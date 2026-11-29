@@ -462,7 +462,8 @@ def test_admin_model_list_marks_the_incompatible_artifact(app) -> None:
     them side by side without saying so invites an administrator to activate the
     "better" one.
     """
-    rows = login_as(app, "QT-01", "admin").get("/api/v1/admin/models").json()
+    admin = login_as(app, "QT-01", "admin")
+    rows = admin.get("/api/v1/admin/models", params={"retired": True}).json()
     by_name = {r["name"]: r for r in rows}
 
     assert by_name["ridge_resp_v1"]["compatible"] is True
@@ -470,6 +471,18 @@ def test_admin_model_list_marks_the_incompatible_artifact(app) -> None:
     assert "đơn vị suy luận" in by_name["ridge_v3"]["incompatible_reason"]
     # The trap is real: the unusable one advertises the better number.
     assert by_name["ridge_v3"]["cv_pcc"] > by_name["ridge_resp_v1"]["cv_pcc"]
+
+
+def test_the_admin_model_list_leaves_out_retired_versions_but_not_the_active_one(app) -> None:
+    """Old uncalibrated versions and the whole-exam model stay on disk, off the list."""
+    from aicefr.services.core.assessment.admin_api import RETIRED_MODELS
+    from aicefr.services.core.assessment.context import active_model_name
+
+    admin = login_as(app, "QT-01", "admin")
+    names = {r["name"] for r in admin.get("/api/v1/admin/models").json()}
+    active = active_model_name()
+    assert names & RETIRED_MODELS <= {active}
+    assert active in names
 
 
 def test_moi_de_bai_deu_cham_duoc_bang_mot_trong_hai_cach(tmp_path) -> None:
