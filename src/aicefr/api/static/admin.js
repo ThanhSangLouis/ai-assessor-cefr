@@ -20,7 +20,8 @@ const TABS = [
   },
   // D099. The run-pack orders live in admin_orders.js, loaded first.
   { button: "tab-orders", panel: "panel-orders", load: () => window.adminOrders.load() },
-  { button: "tab-erase", panel: "panel-erase", load: null },
+  // The Data tab suggests learners' emails, read from the accounts list.
+  { button: "tab-erase", panel: "panel-erase", load: () => accounts.length || loadAccounts() },
   // D072. The language model's use lives in admin_coach.js, loaded first.
   { button: "tab-coach", panel: "panel-coach", load: () => window.adminCoach.load() },
   { button: "tab-ops", panel: "panel-ops", load: loadOps },
@@ -116,12 +117,34 @@ const accRole = document.getElementById("acc-role");
 const accEmails = document.getElementById("acc-emails");
 const accPreview = document.getElementById("acc-preview");
 const accSearch = document.getElementById("acc-search");
-const accFilter = document.getElementById("acc-filter");
+const accRoles = document.getElementById("acc-roles");
+const accState = document.getElementById("acc-state");
+const accPager = document.getElementById("acc-pager");
+const accBulk = document.getElementById("acc-bulk");
+const accCreateDialog = document.getElementById("acc-create-dialog");
 const slipsEl = document.getElementById("slips");
 const slipGrid = document.getElementById("slip-grid");
 
 let accounts = [];
 let slips = [];
+// The list's view: which role, which state, how sorted, which page, and the
+// rows ticked for a bulk action. Kept here, not in the DOM, so a reload of the
+// data (after every action) repaints the same view.
+const view = { role: "", sort: "name", dir: 1, page: 0 };
+const PAGE_SIZE = 25;
+const picked = new Set();
+
+// The app's own confirm sheet; the browser's grey box as a last resort.
+const ask = (opts) => (window.ui && window.ui.confirm ? window.ui.confirm(opts) : Promise.resolve(window.confirm(opts.message || opts.title)));
+
+const openCreate = () => {
+  accCreateDialog.showModal();
+  accEmails.focus();
+};
+document.getElementById("acc-new").addEventListener("click", openCreate);
+["acc-create-close", "acc-create-cancel"].forEach((id) =>
+  document.getElementById(id).addEventListener("click", () => accCreateDialog.close())
+);
 
 // One email per line (commas and spaces work too), duplicates dropped.
 const typedEmails = () => [
@@ -149,64 +172,166 @@ function accountState(a) {
   return chips.join(" ");
 }
 
-// A short word beside the icon: a key and a power symbol alone left people
-// guessing which one locks an account. The full sentence stays for readers.
-function iconButton(action, a, icon, short, label, extra = "") {
+// One menu per row instead of a row of buttons: the list stays readable and
+// every action has room for its full name. Turning an account off sits apart,
+// under a rule, at the bottom (DESIGN.md: destructive actions stand apart).
+function menuItem(action, a, icon, label, extra = "") {
   return (
-    `<button type="button" class="small secondary ${extra}" data-account-action="${action}"` +
-    ` data-account="${escapeHtml(a.account_id)}" aria-label="${escapeHtml(label)}">` +
-    `${window.ui.icon(icon)}<span>${escapeHtml(short)}</span></button>`
+    `<button type="button" class="menu-item ${extra}" role="menuitem" data-account-action="${action}"` +
+    ` data-account="${escapeHtml(a.account_id)}">${window.ui.icon(icon)}<span>${escapeHtml(label)}</span></button>`
   );
 }
 
 function accountActions(a) {
-  const who = nameOf(a);
   if (a.account_id === myAccountId) {
-    return '<span class="muted small-note">Tài khoản của bạn</span>';
+    return '<span class="you-tag">Bạn</span>';
   }
-  let h = iconButton("reset", a, "key", "Mật khẩu tạm", `Cấp mật khẩu tạm mới cho ${who}`);
-  if (a.locked_until) h += iconButton("unlock", a, "unlock", "Gỡ khoá", `Gỡ khoá đăng nhập của ${who}`);
-  h += a.disabled
-    ? iconButton("enable", a, "check", "Bật lại", `Bật lại tài khoản ${who}`)
-    : iconButton("disable", a, "power", "Tắt", `Tắt tài khoản ${who}`, "danger");
-  return `<div class="row-actions">${h}</div>`;
+  const id = escapeHtml(a.account_id);
+  let items =
+    `<button type="button" class="menu-item" role="menuitem" data-account-open="${id}">${window.ui.icon("pencil")}<span>Xem và sửa</span></button>` +
+    menuItem("reset", a, "key", "Cấp mật khẩu tạm") +
+    menuItem("revoke", a, "logout", "Đăng xuất mọi thiết bị");
+  if (a.locked_until) items += menuItem("unlock", a, "unlock", "Gỡ khoá đăng nhập");
+  if (a.role === "student") {
+    items += `<button type="button" class="menu-item" role="menuitem" data-account-grant="${id}">${window.ui.icon("gift")}<span>Tặng lượt</span></button>`;
+  }
+  items += '<hr class="menu-rule">';
+  items += a.disabled
+    ? menuItem("enable", a, "check", "Bật lại tài khoản")
+    : menuItem("disable", a, "power", "Tắt tài khoản", "danger");
+  return (
+    `<details class="acc-menu"><summary class="icon-only" aria-label="${escapeHtml("Thao tác với " + nameOf(a))}">` +
+    `${window.ui.icon("more")}</summary><div class="acc-menu-list" role="menu">${items}</div></details>`
+  );
+}
+
+// The states a row can be filtered on (the select above the list).
+const STATE_TEST = {
+  active: (a) => !a.disabled,
+  disabled: (a) => a.disabled,
+  locked: (a) => !!a.locked_until,
+  temporary: (a) => a.must_change_password,
+  never: (a) => !a.last_login_at,
+};
+
+function visibleAccounts() {
+  const q = accSearch.value.trim().toLowerCase();
+  const test = STATE_TEST[accState.value];
+  const rows = accounts.filter(
+    (a) =>
+      (!view.role || a.role === view.role) &&
+      (!test || test(a)) &&
+      (!q || [a.email, a.full_name, a.account_id].some((v) => (v || "").toLowerCase().includes(q)))
+  );
+  const key = {
+    name: (a) => nameOf(a).toLowerCase(),
+    role: (a) => a.role,
+    last: (a) => a.last_login_at || "",
+    created: (a) => a.created_at || "",
+  }[view.sort];
+  return rows.sort((x, y) => (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0) * view.dir);
+}
+
+function sortHead(key, label) {
+  const on = view.sort === key;
+  const sortState = on ? (view.dir > 0 ? "ascending" : "descending") : "none";
+  const arrow = on ? window.ui.icon(view.dir > 0 ? "arrow-up" : "arrow-down") : "";
+  return `<th aria-sort="${sortState}"><button type="button" class="sort-head${on ? " on" : ""}" data-sort="${key}">${label}${arrow}</button></th>`;
+}
+
+function paintRoleCounts() {
+  document.querySelectorAll("#acc-roles .seg-n").forEach((el) => {
+    const r = el.dataset.n;
+    el.textContent = String(accounts.filter((a) => !r || a.role === r).length);
+  });
+}
+
+function paintBulk() {
+  // A ticked row that a filter hid stays ticked: the bar counts what will be acted on.
+  [...picked].forEach((id) => accounts.some((a) => a.account_id === id) || picked.delete(id));
+  accBulk.hidden = !picked.size;
+  document.getElementById("acc-bulk-count").textContent = picked.size ? `Đã chọn ${picked.size} tài khoản` : "";
 }
 
 function renderAccounts() {
-  const q = accSearch.value.trim().toLowerCase();
-  const role = accFilter.value;
-  const rows = accounts.filter(
-    (a) =>
-      (!role || a.role === role) &&
-      (!q || [a.email, a.full_name].some((v) => (v || "").toLowerCase().includes(q)))
-  );
-  const counts = Object.keys(ROLE_NAMES)
-    .map((r) => `${ROLE_NAMES[r]} ${accounts.filter((a) => a.role === r).length}`)
-    .join(" · ");
+  paintRoleCounts();
+  const rows = visibleAccounts();
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  view.page = Math.min(view.page, pages - 1);
+  const shown = rows.slice(view.page * PAGE_SIZE, (view.page + 1) * PAGE_SIZE);
+  paintBulk();
   if (!rows.length) {
-    accountsEl.innerHTML = `<p class="muted">${accounts.length ? "Không có tài khoản nào khớp." : "Chưa có tài khoản nào."}</p>`;
+    accPager.hidden = true;
+    accountsEl.innerHTML = accounts.length
+      ? '<div class="empty-state"><p>Không có tài khoản nào khớp.</p><button type="button" class="secondary small" data-clear-filters>Bỏ lọc</button></div>'
+      : '<div class="empty-state"><p>Chưa có tài khoản nào.</p><button type="button" class="small" data-open-create>Thêm tài khoản</button></div>';
     return;
   }
-  let h = `<p class="muted">${escapeHtml(counts)}</p>
-    <table class="accounts-table">
-      <thead><tr><th>Người dùng</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-      <tbody>`;
-  rows.forEach((a) => {
+  const pickable = shown.filter((a) => a.account_id !== myAccountId);
+  const allPicked = pickable.length && pickable.every((a) => picked.has(a.account_id));
+  let h = `<div class="table-scroll"><table class="accounts-table">
+      <thead><tr>
+        <th class="pick-col"><input type="checkbox" id="acc-pick-all" aria-label="Chọn mọi tài khoản trên trang này"${allPicked ? " checked" : ""}></th>
+        ${sortHead("name", "Người dùng")}${sortHead("role", "Vai trò")}<th>Trạng thái</th>${sortHead("last", "Đăng nhập gần nhất")}
+        <th class="action-col"><span class="visually-hidden">Thao tác</span></th>
+      </tr></thead><tbody>`;
+  shown.forEach((a) => {
+    const mine = a.account_id === myAccountId;
+    const id = escapeHtml(a.account_id);
     const last = a.last_login_at ? window.ui.localTime(a.last_login_at) : "Chưa đăng nhập";
-    const sessions = a.active_sessions ? ` · ${a.active_sessions} phiên đang mở` : "";
-    h += `<tr class="${a.disabled ? "row-muted" : ""}">
+    const sessions = a.active_sessions ? `${a.active_sessions} phiên đang mở` : "";
+    // The email under the name only when a name exists; otherwise the name is the email.
+    const sub = a.full_name ? escapeHtml(a.email) : "";
+    h += `<tr class="${a.disabled ? "row-muted" : ""}${picked.has(a.account_id) ? " row-picked" : ""}">
+      <td class="pick-col">${mine ? "" : `<input type="checkbox" data-pick="${id}" aria-label="${escapeHtml("Chọn " + nameOf(a))}"${picked.has(a.account_id) ? " checked" : ""}>`}</td>
       <td><span class="account-cell">${avatarHtml(a)}<span>
-        <button type="button" class="link-button account-open" data-account-open="${escapeHtml(a.account_id)}"
+        <button type="button" class="link-button account-open" data-account-open="${id}"
           aria-label="${escapeHtml("Xem chi tiết " + nameOf(a))}">${escapeHtml(nameOf(a))}</button>
-        <span class="cell-sub">${escapeHtml(a.email)} · ${escapeHtml(ROLE_NAMES[a.role] || a.role)}</span></span></span></td>
-      <td>${escapeHtml(last)}<span class="cell-sub">${escapeHtml(sessions)}</span></td>
-      <td>${accountState(a)}</td>
+        ${sub ? `<span class="cell-sub">${sub}</span>` : ""}</span></span></td>
+      <td><span class="role-tag" data-role="${escapeHtml(a.role)}">${escapeHtml(ROLE_NAMES[a.role] || a.role)}</span></td>
+      <td><span class="state-chips">${accountState(a)}</span></td>
+      <td>${escapeHtml(last)}${sessions ? `<span class="cell-sub">${escapeHtml(sessions)}</span>` : ""}</td>
       <td class="action-cell">${accountActions(a)}</td>
     </tr>`;
   });
-  accountsEl.innerHTML = h + "</tbody></table>";
+  accountsEl.innerHTML = h + "</tbody></table></div>";
+  // The pager: where this page sits in the list, and the way to the next one.
+  if (pages > 1) {
+    const from = view.page * PAGE_SIZE + 1;
+    const to = from + shown.length - 1;
+    accPager.hidden = false;
+    accPager.innerHTML =
+      `<span class="muted">${from}–${to} trong ${rows.length}</span>` +
+      `<button type="button" class="secondary small" data-page="-1"${view.page === 0 ? " disabled" : ""}>Trang trước</button>` +
+      `<span class="pager-at">Trang ${view.page + 1}/${pages}</span>` +
+      `<button type="button" class="secondary small" data-page="1"${view.page >= pages - 1 ? " disabled" : ""}>Trang sau</button>`;
+  } else {
+    accPager.hidden = true;
+    accPager.innerHTML = "";
+  }
 }
-[accSearch, accFilter].forEach((el) => el.addEventListener("input", renderAccounts));
+
+[accSearch, accState].forEach((el) =>
+  el.addEventListener("input", () => {
+    view.page = 0;
+    renderAccounts();
+  })
+);
+accRoles.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-role]");
+  if (!b) return;
+  view.role = b.dataset.role;
+  view.page = 0;
+  accRoles.querySelectorAll("[data-role]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  renderAccounts();
+});
+accPager.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-page]");
+  if (!b) return;
+  view.page += Number(b.dataset.page);
+  renderAccounts();
+  accountsEl.scrollIntoView({ block: "start", behavior: "smooth" });
+});
 
 // The administrator's own account: actions on it are refused by the server
 // (no self-reset, no self-disable, no self-demotion), so they are not offered.
@@ -223,6 +348,11 @@ async function loadAccounts() {
   window.clearBusy(accountsEl);
   renderAccounts();
   paintPreview();
+  // The Data tab suggests the learners' emails as one types.
+  document.getElementById("erase-emails").innerHTML = accounts
+    .filter((a) => a.role === "student" && a.email)
+    .map((a) => `<option value="${escapeHtml(a.email)}">${escapeHtml(a.full_name || "")}</option>`)
+    .join("");
 }
 
 async function postJson(url, body) {
@@ -291,8 +421,14 @@ document.getElementById("slips-csv").addEventListener("click", () => {
   URL.revokeObjectURL(url);
 });
 
-document.getElementById("slips-close").addEventListener("click", () => {
-  if (!window.confirm("Ẩn phiếu? Mật khẩu tạm sẽ không xem lại được nữa.")) return;
+document.getElementById("slips-close").addEventListener("click", async () => {
+  const sure = await ask({
+    title: "Ẩn phiếu?",
+    message: "Mật khẩu tạm sẽ không xem lại được nữa. In hoặc tải CSV trước khi ẩn.",
+    ok: "Ẩn phiếu",
+    danger: true,
+  });
+  if (!sure) return;
   slips = [];
   paintSlips();
 });
@@ -319,6 +455,7 @@ accForm.addEventListener("submit", async (e) => {
     const d = await postJson("/api/v1/admin/accounts", body);
     if (!d) return;
     window.toast(`Đã tạo ${d.created.length} tài khoản. Hãy in hoặc tải phiếu trước khi rời trang.`, "ok");
+    accCreateDialog.close();
     addSlips(d.created, d.role);
     accEmails.value = "";
     paintPreview();
@@ -328,6 +465,8 @@ accForm.addEventListener("submit", async (e) => {
   }
 });
 
+// Each action: the question asked first (null: none), the endpoint, and what
+// to say once done. `danger` puts the confirm button in red.
 const ACCOUNT_ACTIONS = {
   revoke: {
     ask: (a) => "Đăng xuất " + nameOf(a) + " khỏi mọi thiết bị? Mật khẩu giữ nguyên.",
@@ -350,6 +489,7 @@ const ACCOUNT_ACTIONS = {
     },
   },
   disable: {
+    danger: true,
     ask: (a) => "Tắt tài khoản " + nameOf(a) + "? Người dùng bị đăng xuất ngay; dữ liệu vẫn giữ nguyên.",
     url: (a) => `/api/v1/admin/accounts/${encodeURIComponent(a.account_id)}/disable`,
     done: (a) => window.toast("Đã tắt " + nameOf(a) + ".", "ok"),
@@ -366,11 +506,29 @@ const ACCOUNT_ACTIONS = {
   },
 };
 
+const ACTION_TITLES = {
+  revoke: "Đăng xuất mọi thiết bị?",
+  unlinkGoogle: "Gỡ liên kết Google?",
+  reset: "Cấp mật khẩu tạm mới?",
+  disable: "Tắt tài khoản?",
+};
+const ACTION_OK = {
+  revoke: "Đăng xuất",
+  unlinkGoogle: "Gỡ liên kết",
+  reset: "Cấp mật khẩu tạm",
+  disable: "Tắt tài khoản",
+};
+
 async function runAccountAction(button) {
   const a = accounts.find((x) => x.account_id === button.dataset.account);
-  const action = ACCOUNT_ACTIONS[button.dataset.accountAction];
+  const key = button.dataset.accountAction;
+  const action = ACCOUNT_ACTIONS[key];
   if (!a || !action) return;
-  if (action.ask && !window.confirm(action.ask(a))) return;
+  closeMenus();
+  if (action.ask) {
+    const sure = await ask({ title: ACTION_TITLES[key], message: action.ask(a), ok: ACTION_OK[key], danger: !!action.danger });
+    if (!sure) return;
+  }
   button.disabled = true;
   const d = await postJson(action.url(a));
   button.disabled = false;
@@ -384,14 +542,179 @@ async function runAccountAction(button) {
   else openAccount(a.account_id);
 }
 
+// The menu floats (position: fixed) so the table's own scroll box does not
+// clip it; it opens below its button, or above when the button is low.
+accountsEl.addEventListener(
+  "toggle",
+  (e) => {
+    const menu = e.target;
+    if (!menu.matches || !menu.matches("details.acc-menu") || !menu.open) return;
+    const list = menu.querySelector(".acc-menu-list");
+    const r = menu.querySelector("summary").getBoundingClientRect();
+    list.style.visibility = "hidden";
+    requestAnimationFrame(() => {
+      const h = list.offsetHeight;
+      const below = r.bottom + 6 + h < window.innerHeight;
+      list.style.top = `${below ? r.bottom + 6 : Math.max(8, r.top - h - 6)}px`;
+      list.style.left = `${Math.max(8, Math.min(r.right, window.innerWidth - 8) - list.offsetWidth)}px`;
+      list.style.visibility = "";
+      const first = list.querySelector("button");
+      if (first) first.focus({ preventScroll: true });
+    });
+  },
+  true
+);
+// A scroll of the page closes the menu, past a few pixels: tapping the button on
+// a phone can nudge the page, and that must not close what it just opened.
+let menuScrollY = 0;
+// Taken on the click itself: the toggle event comes a task later, after any
+// scroll the click caused, and would compare against a stale position.
+document.addEventListener("click", (e) => { if (e.target.closest(".acc-menu > summary")) menuScrollY = window.scrollY; }, true);
+window.addEventListener("scroll", () => Math.abs(window.scrollY - menuScrollY) > 40 && closeMenus(), { passive: true });
+window.addEventListener("resize", () => closeMenus());
+
+// One open row menu at a time; a click elsewhere or Esc closes it.
+function closeMenus(except) {
+  document.querySelectorAll("details.acc-menu[open]").forEach((d) => d !== except && d.removeAttribute("open"));
+}
+document.addEventListener("click", (e) => closeMenus(e.target.closest("details.acc-menu")));
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  const open = document.querySelector("details.acc-menu[open]");
+  if (!open) return;
+  open.removeAttribute("open");
+  open.querySelector("summary").focus();
+});
+
 accountsEl.addEventListener("click", (e) => {
   const open = e.target.closest("[data-account-open]");
   if (open) {
+    closeMenus();
     openAccount(open.dataset.accountOpen);
+    return;
+  }
+  const grant = e.target.closest("[data-account-grant]");
+  if (grant) {
+    closeMenus();
+    openAccount(grant.dataset.accountGrant, "grant");
+    return;
+  }
+  const sort = e.target.closest("[data-sort]");
+  if (sort) {
+    view.dir = view.sort === sort.dataset.sort ? -view.dir : 1;
+    view.sort = sort.dataset.sort;
+    renderAccounts();
+    return;
+  }
+  if (e.target.closest("[data-clear-filters]")) {
+    accSearch.value = "";
+    accState.value = "";
+    accRoles.querySelector('[data-role=""]').click();
+    return;
+  }
+  if (e.target.closest("[data-open-create]")) {
+    openCreate();
     return;
   }
   const button = e.target.closest("[data-account-action]");
   if (button) runAccountAction(button);
+});
+
+accountsEl.addEventListener("change", (e) => {
+  if (e.target.id === "acc-pick-all") {
+    accountsEl.querySelectorAll("[data-pick]").forEach((box) => {
+      box.checked = e.target.checked;
+      if (e.target.checked) picked.add(box.dataset.pick);
+      else picked.delete(box.dataset.pick);
+      box.closest("tr").classList.toggle("row-picked", e.target.checked);
+    });
+  } else if (e.target.dataset.pick) {
+    if (e.target.checked) picked.add(e.target.dataset.pick);
+    else picked.delete(e.target.dataset.pick);
+    e.target.closest("tr").classList.toggle("row-picked", e.target.checked);
+  } else return;
+  paintBulk();
+});
+
+// ---- many accounts at once
+//
+// The server has no batch endpoint: each account goes through the same single
+// call a row would make, one after another, so the audit log names every one.
+
+function csvOf(rows) {
+  const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const head = ["ma_tai_khoan", "email", "ho_ten", "vai_tro", "tao_luc", "dang_nhap_gan_nhat", "da_tat", "cho_doi_mat_khau", "co_google"];
+  const lines = [head.join(",")];
+  rows.forEach((a) =>
+    lines.push(
+      [a.account_id, a.email, a.full_name || "", a.role, a.created_at, a.last_login_at || "", a.disabled ? 1 : 0, a.must_change_password ? 1 : 0, a.google_linked ? 1 : 0]
+        .map(cell)
+        .join(",")
+    )
+  );
+  return lines;
+}
+
+function download(name, lines) {
+  const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function runBulk(kind, extra) {
+  const chosen = accounts.filter((a) => picked.has(a.account_id) && a.account_id !== myAccountId);
+  if (!chosen.length) return;
+  const steps = {
+    disable: { rows: chosen.filter((a) => !a.disabled), url: (a) => `/disable`, body: null, done: "Đã tắt" },
+    enable: { rows: chosen.filter((a) => a.disabled), url: (a) => `/enable`, body: null, done: "Đã bật lại" },
+    role: { rows: chosen.filter((a) => a.role !== extra), url: (a) => `/role`, body: { role: extra }, done: "Đã đổi vai trò" },
+  }[kind];
+  if (!steps.rows.length) {
+    window.toast("Các tài khoản đã chọn không cần đổi gì.", "ok");
+    return;
+  }
+  const n = steps.rows.length;
+  const question = {
+    disable: { title: `Tắt ${n} tài khoản?`, message: "Họ bị đăng xuất ngay; dữ liệu vẫn giữ nguyên. Bật lại được bất cứ lúc nào.", ok: "Tắt tài khoản", danger: true },
+    enable: { title: `Bật lại ${n} tài khoản?`, message: "Họ đăng nhập lại được bằng mật khẩu cũ.", ok: "Bật lại" },
+    role: { title: `Đổi vai trò của ${n} tài khoản?`, message: `Vai trò mới: ${ROLE_NAMES[extra]}. Quyền của họ đổi ngay ở lần bấm tiếp theo.`, ok: "Đổi vai trò" },
+  }[kind];
+  if (!(await ask(question))) {
+    document.getElementById("acc-bulk-role").value = "";
+    return;
+  }
+  accBulk.querySelectorAll("button, select").forEach((b) => (b.disabled = true));
+  let ok = 0;
+  for (const a of steps.rows) {
+    const d = await postJson(`/api/v1/admin/accounts/${encodeURIComponent(a.account_id)}${steps.url(a)}`, steps.body);
+    if (d) ok += 1;
+  }
+  accBulk.querySelectorAll("button, select").forEach((b) => (b.disabled = false));
+  document.getElementById("acc-bulk-role").value = "";
+  window.toast(`${steps.done} ${ok}/${n} tài khoản.`, ok === n ? "ok" : "error");
+  picked.clear();
+  await loadAccounts();
+}
+
+accBulk.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-bulk]");
+  if (!b) return;
+  const kind = b.dataset.bulk;
+  if (kind === "clear") {
+    picked.clear();
+    renderAccounts();
+  } else if (kind === "csv") {
+    download("tai-khoan-da-chon.csv", csvOf(accounts.filter((a) => picked.has(a.account_id))));
+  } else runBulk(kind);
+});
+document.getElementById("acc-bulk-role").addEventListener("change", (e) => {
+  if (e.target.value) runBulk("role", e.target.value);
 });
 
 // ---- one account in detail (D029)
@@ -438,25 +761,50 @@ function detailHtml(d) {
   const roleOptions = Object.keys(ROLE_NAMES)
     .map((r) => `<option value="${r}"${r === d.role ? " selected" : ""}>${ROLE_NAMES[r]}</option>`)
     .join("");
+  // D049: runs an administrator credits by hand (a NetID line, a receipt), once
+  // per reference. Learners only: staff do not spend runs.
+  const grant =
+    !self && d.role === "student"
+      ? `<section class="acc-block" id="grant-block" aria-labelledby="grant-h">
+        <h3 id="grant-h">Tặng lượt</h3>
+        <div class="grant-form">
+          <div class="field"><label for="grant-runs">Số lượt</label>
+            <input id="grant-runs" type="number" min="1" max="10000" step="1" value="5" inputmode="numeric"></div>
+          <div class="field field-grow"><label for="grant-ref">Lý do hoặc số chứng từ</label>
+            <input id="grant-ref" maxlength="80" placeholder="Ví dụ: Bù lượt lỗi ngày 29/11" autocomplete="off"></div>
+          <button type="button" id="grant-save">${window.ui.icon("gift")} Tặng lượt</button>
+        </div>
+        <p class="cell-sub">Mỗi lý do chỉ cộng một lần.</p>
+      </section>`
+      : "";
   const actions = self
     ? '<p class="muted">Đây là tài khoản của bạn: đổi mật khẩu, phiên và Google ở trang Tài khoản.</p>'
-    : `<div class="button-row">
-        ${actionButton("reset", d, "key", "Cấp mật khẩu tạm")}
-        ${actionButton("revoke", d, "logout", "Đăng xuất mọi thiết bị")}
-        ${d.google_linked ? actionButton("unlinkGoogle", d, "x", "Gỡ liên kết Google") : ""}
-        ${d.locked_until ? actionButton("unlock", d, "unlock", "Gỡ khoá") : ""}
-        ${d.disabled ? actionButton("enable", d, "check", "Bật lại") : actionButton("disable", d, "power", "Tắt tài khoản", "danger")}
-        <a class="button secondary" href="#erase" data-erase="${escapeHtml(d.email)}">Xoá dữ liệu…</a>
-      </div>
-      <div class="inline-form role-form">
-        <div class="field"><label for="role-select">Vai trò</label><select id="role-select">${roleOptions}</select></div>
-        <div class="button-row"><button type="button" class="secondary" id="role-save">Đổi vai trò</button></div>
-      </div>
-      <div class="inline-form role-form">
+    : `<div class="acc-detail-grid">
+      <section class="acc-block" aria-labelledby="profile-h">
+        <h3 id="profile-h">Hồ sơ</h3>
         <div class="field"><label for="contact-name">Họ và tên</label><input id="contact-name" maxlength="80" value="${escapeHtml(d.full_name || "")}"></div>
         <div class="field"><label for="contact-email">Email đăng nhập</label><input id="contact-email" type="email" maxlength="254" value="${escapeHtml(d.email || "")}"></div>
         <div class="button-row"><button type="button" class="secondary" id="contact-save">Lưu họ tên và email</button></div>
+        <div class="role-row">
+          <div class="field"><label for="role-select">Vai trò</label><select id="role-select">${roleOptions}</select></div>
+          <button type="button" class="secondary" id="role-save">Đổi vai trò</button>
+        </div>
+      </section>
+      <section class="acc-block" aria-labelledby="security-h">
+        <h3 id="security-h">Đăng nhập và bảo mật</h3>
+        <div class="action-list">
+          ${actionButton("reset", d, "key", "Cấp mật khẩu tạm")}
+          ${actionButton("revoke", d, "logout", "Đăng xuất mọi thiết bị")}
+          ${d.google_linked ? actionButton("unlinkGoogle", d, "x", "Gỡ liên kết Google") : ""}
+          ${d.locked_until ? actionButton("unlock", d, "unlock", "Gỡ khoá") : ""}
+          <a class="button secondary" href="#erase" data-erase="${escapeHtml(d.email)}">${window.ui.icon("trash")} Xoá dữ liệu bài nói…</a>
+        </div>
+        <div class="action-apart">
+          ${d.disabled ? actionButton("enable", d, "check", "Bật lại tài khoản") : actionButton("disable", d, "power", "Tắt tài khoản", "danger")}
+        </div>
+      </section>
       </div>
+      ${grant}
       <details class="danger-zone">
         <summary>${window.ui.icon("alert")} Xoá tài khoản</summary>
         <p>Xoá vĩnh viễn tài khoản cùng bài nói, bản ghi âm và tiến độ học của người này. Không khôi phục được.
@@ -490,19 +838,17 @@ function detailHtml(d) {
   return `<div class="sheet-head">
       <div class="profile-head">${avatarHtml(d)}
         <div><h2 id="account-dialog-h">${escapeHtml(nameOf(d))}</h2>
-        <p class="muted">${escapeHtml(ROLE_NAMES[d.role] || d.role)} · ${accountState(d)}</p></div></div>
+        <p class="profile-meta"><span class="role-tag" data-role="${escapeHtml(d.role)}">${escapeHtml(ROLE_NAMES[d.role] || d.role)}</span> ${accountState(d)}</p></div></div>
       <button type="button" class="secondary icon-only" id="account-dialog-close" aria-label="Đóng">${window.ui.icon("x")}</button>
     </div>
     <dl class="facts">
-      ${fact("Email", d.email ? d.email + (d.email_verified ? " (Google đã xác minh)" : "") : "Chưa có")}
       ${fact("Tạo lúc", when(d.created_at))}
-      ${fact("Đăng nhập gần nhất", when(d.last_login_at))}
-      ${fact("Đổi mật khẩu gần nhất", when(d.password_changed_at))}
-      ${fact("Liên kết Google", d.google_linked ? "từ " + when(d.google_linked_at) : "Chưa")}
-      ${fact("Lần đăng nhập sai liên tiếp", String(d.failed_attempts))}
+      ${fact("Đăng nhập gần nhất", d.last_login_at ? when(d.last_login_at) : "Chưa đăng nhập")}
+      ${d.google_linked ? fact("Liên kết Google", "từ " + when(d.google_linked_at)) : ""}
+      ${d.failed_attempts ? fact("Đăng nhập sai liên tiếp", String(d.failed_attempts)) : ""}
     </dl>
     ${actions}
-    <h3>Phiên đang mở</h3>${sessions}
+    ${d.sessions.length ? `<h3>Phiên đang mở</h3>${sessions}` : ""}
     <h3>Hoạt động gần đây</h3>${activity}`;
 }
 
@@ -513,7 +859,7 @@ function actionButton(action, a, icon, label, extra = "") {
   );
 }
 
-async function openAccount(accountId) {
+async function openAccount(accountId, focus) {
   const r = await fetch(`/api/v1/admin/accounts/${encodeURIComponent(accountId)}`);
   if (window.redirectToLoginIfExpired(r)) return;
   if (!r.ok) {
@@ -523,6 +869,13 @@ async function openAccount(accountId) {
   const d = await r.json();
   accountDialogBody.innerHTML = detailHtml(d);
   if (!accountDialog.open) accountDialog.showModal();
+  if (focus === "grant") {
+    const block = document.getElementById("grant-block");
+    if (block) {
+      block.scrollIntoView({ block: "center" });
+      document.getElementById("grant-ref").focus();
+    }
+  }
 }
 
 accountDialogBody.addEventListener("click", async (e) => {
@@ -559,6 +912,43 @@ accountDialogBody.addEventListener("click", async (e) => {
     await loadAccounts();
     return;
   }
+  if (e.target.closest("#grant-save")) {
+    const button = e.target.closest("#grant-save");
+    const id = accountDialogBody.querySelector("[data-account]").dataset.account;
+    const a = accounts.find((x) => x.account_id === id);
+    const runs = Number(document.getElementById("grant-runs").value);
+    const reference = document.getElementById("grant-ref").value.trim();
+    if (!a || !a.email) return;
+    if (!Number.isInteger(runs) || runs < 1 || runs > 10000) {
+      window.toast("Số lượt phải là số nguyên từ 1 đến 10.000.", "error");
+      document.getElementById("grant-runs").focus();
+      return;
+    }
+    if (!reference) {
+      window.toast("Ghi lý do hoặc số chứng từ để sau này đối chiếu.", "error");
+      document.getElementById("grant-ref").focus();
+      return;
+    }
+    const sure = await ask({
+      title: `Tặng ${runs} lượt?`,
+      message: `Cộng ${runs} lượt vào ví của ${nameOf(a)}. Lý do: ${reference}.`,
+      ok: "Tặng lượt",
+      icon: "gift",
+    });
+    if (!sure) return;
+    button.disabled = true;
+    const d = await postJson("/api/v1/admin/credits/grant", { email: a.email, runs, reference });
+    button.disabled = false;
+    if (!d) return;
+    window.toast(
+      d.credited
+        ? `Đã tặng ${runs} lượt. Ví của ${nameOf(a)} còn ${d.wallet_runs} lượt.`
+        : `Lý do này đã được cộng trước đó, không cộng thêm. Ví còn ${d.wallet_runs} lượt.`,
+      d.credited ? "ok" : "error"
+    );
+    document.getElementById("grant-ref").value = "";
+    return;
+  }
   if (e.target.closest("#contact-save")) {
     const id = accountDialogBody.querySelector("[data-account]").dataset.account;
     const body = {};
@@ -588,7 +978,12 @@ accountDialogBody.addEventListener("click", async (e) => {
     const a = accounts.find((x) => x.account_id === id);
     const role = document.getElementById("role-select").value;
     if (!a || role === a.role) return;
-    if (!window.confirm("Đổi vai trò của " + nameOf(a) + " thành " + ROLE_NAMES[role] + "?")) return;
+    const sure = await ask({
+      title: "Đổi vai trò?",
+      message: "Đổi vai trò của " + nameOf(a) + " thành " + ROLE_NAMES[role] + ". Quyền đổi ngay ở lần bấm tiếp theo của họ.",
+      ok: "Đổi vai trò",
+    });
+    if (!sure) return;
     const d = await postJson(`/api/v1/admin/accounts/${encodeURIComponent(id)}/role`, { role });
     if (!d) return;
     window.toast("Đã đổi vai trò của " + nameOf(a) + ".", "ok");
@@ -599,27 +994,9 @@ accountDialogBody.addEventListener("click", async (e) => {
 
 // The list as a spreadsheet: who exists and in what state. No password, no
 // hash, nothing that opens an account.
-document.getElementById("acc-csv").addEventListener("click", () => {
-  const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["ma_tai_khoan", "email", "ho_ten", "vai_tro", "tao_luc", "dang_nhap_gan_nhat", "da_tat", "cho_doi_mat_khau", "co_google"];
-  const lines = [head.join(",")];
-  accounts.forEach((a) =>
-    lines.push(
-      [a.account_id, a.email, a.full_name || "", a.role, a.created_at, a.last_login_at || "", a.disabled ? 1 : 0, a.must_change_password ? 1 : 0, a.google_linked ? 1 : 0]
-        .map(cell)
-        .join(",")
-    )
-  );
-  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "danh-sach-tai-khoan.csv";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-});
+document.getElementById("acc-csv").addEventListener("click", () =>
+  download("danh-sach-tai-khoan.csv", csvOf(accounts))
+);
 
 // ---------- Tab: models (FR-36) ----------
 
@@ -640,9 +1017,9 @@ async function loadModels() {
 
   // Four columns instead of ten, so the action is on screen: what the
   // artifact is, how it was evaluated, its state, and what can be done with it.
-  let h = `<h2>Mô hình chấm</h2>
+  let h = `<h2 class="visually-hidden">Mô hình chấm</h2>
     <table class="models-table">
-      <thead><tr><th>Mô hình</th><th>Kiểm định chéo</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <thead><tr><th>Mô hình</th><th>Độ khớp với giám khảo</th><th>Trạng thái</th><th><span class="visually-hidden">Thao tác</span></th></tr></thead>
       <tbody>`;
 
   let hasUnusable = false;
@@ -664,9 +1041,9 @@ async function loadModels() {
       if (m.error) state += `<span class="cell-sub">${escapeHtml(m.error)}</span>`;
     } else if (!compatible) {
       state += '<span class="badge REVIEW_REQUIRED">Không tương thích</span>';
-      if (m.incompatible_reason) {
-        state += `<span class="cell-sub">${escapeHtml(m.incompatible_reason)}</span>`;
-      }
+      // The server's long reason stays one hover away; the row says what it means.
+      state = state.replace('class="badge REVIEW_REQUIRED"', `class="badge REVIEW_REQUIRED" title="${escapeHtml(m.incompatible_reason || "")}"`);
+      state += '<span class="cell-sub">Không dùng được cho hệ thống này</span>';
     } else if (!m.active) {
       state += '<span class="badge QUEUED">Sẵn sàng</span>';
     }
@@ -679,20 +1056,14 @@ async function loadModels() {
       action = `<button type="button" class="small secondary" data-activate="${escapeHtml(m.name)}">Kích hoạt</button>`;
     }
 
-    // One line under the name: the feature set and the calibration. The model
-    // version equals the artifact name, so it is not repeated.
-    const calib = !calibration
-      ? ""
-      : calibration === "chua-hieu-chuan"
-        ? " · chưa hiệu chuẩn"
-        : ` · hiệu chuẩn <code>${escapeHtml(calibration)}</code>`;
-    const sub = usable
-      ? `<span class="cell-sub">Đặc trưng <code>${escapeHtml(m.feature_version ?? "—")}</code>${calib}</span>`
+    // Under the name, only whether its band is calibrated: the one technical
+    // fact that changes what a teacher reads. The rest stays in the model card.
+    const sub = usable && calibration
+      ? `<span class="cell-sub">${calibration === "chua-hieu-chuan" ? "Chưa hiệu chuẩn" : "Đã hiệu chuẩn"}</span>`
       : "";
     h += `<tr class="${m.active ? "row-active" : usable ? "" : "row-broken"}">
       <td><b>${escapeHtml(m.name ?? m.model_version ?? "—")}</b>${sub}</td>
-      <td>PCC <b>${numberOrDash(m.cv_pcc, 3)}</b> · RMSE ${numberOrDash(m.cv_rmse, 3)}
-        <span class="cell-sub">${m.train_n == null ? "—" : escapeHtml(m.train_n)} mẫu</span></td>
+      <td><b>${numberOrDash(m.cv_pcc, 2)}</b>${m.train_n == null ? "" : `<span class="cell-sub">trên ${escapeHtml(m.train_n)} bài</span>`}</td>
       <td>${state}</td>
       <td class="action-cell">${action}</td>
     </tr>`;
@@ -706,7 +1077,7 @@ async function loadModels() {
   // than a single-response one because an exam carries more signal, not
   // because it is better here (the comparison the SDD says not to make).
   if (units.size > 1) {
-    h += '<div class="notice">Có mô hình khác đơn vị suy luận: đừng so PCC, RMSE giữa các dòng đó.</div>';
+    h += '<div class="notice">Có mô hình chấm cả bài thi: đừng so độ khớp của nó với các mô hình chấm từng bài nói.</div>';
   }
   window.clearBusy(el);
   el.innerHTML = h;
@@ -716,9 +1087,11 @@ async function loadModels() {
 }
 
 async function activate(name, button) {
-  const sure = window.confirm(
-    `Kích hoạt mô hình ${name}? Mọi bài nộp từ bây giờ sẽ được chấm bằng mô hình này.`
-  );
+  const sure = await ask({
+    title: `Kích hoạt ${name}?`,
+    message: "Mọi bài nộp từ bây giờ sẽ được chấm bằng mô hình này. Bài đã chấm giữ nguyên điểm.",
+    ok: "Kích hoạt",
+  });
   if (!sure) return;
   button.disabled = true;
   try {
@@ -743,36 +1116,6 @@ async function activate(name, button) {
 
 // ---------- Tab 2: QC configuration (FR-08) ----------
 
-// Vietnamese labels for the keys the API returns. Any key not listed here is
-// still shown, under its raw name, rather than dropped: a threshold the
-// interface does not recognise is still a threshold in force.
-const CONFIG_LABELS = {
-  qc_config_version: "Phiên bản bộ ngưỡng",
-  changed_by: "Người sửa gần nhất",
-  changed_at: "Lúc sửa gần nhất",
-  config_version: "Phiên bản cấu hình",
-  candidate_thresholds: "Ngưỡng mặc định ban đầu",
-  max_bytes: "Kích thước tệp tối đa",
-  target_sr: "Tần số lấy mẫu chuẩn hoá (Hz)",
-  reject_below: "Dưới mức này thì từ chối bài",
-  review_below: "Dưới mức này thì chuyển giảng viên duyệt",
-  review_at: "Từ mức này thì chuyển giảng viên duyệt",
-  reject_above: "Trên mức này thì từ chối bài",
-};
-
-function formatConfigValue(v, key) {
-  if (v === null || v === undefined) return "—";
-  if (key === "max_bytes" && typeof v === "number") return `${Math.round(v / 1048576)} MB`;
-  if (typeof v === "boolean") return v ? "có" : "không";
-  return escapeHtml(v);
-}
-
-function configRow(key, value, groupLabel) {
-  const what = groupLabel ? `${groupLabel} · ${CONFIG_LABELS[key] || key}` : CONFIG_LABELS[key] || key;
-  return `<tr><td>${escapeHtml(what)}</td>
-    <td><b>${formatConfigValue(value, key)}</b></td></tr>`;
-}
-
 // Each editable threshold, where its current value sits in the GET payload,
 // and how to say it in Vietnamese. The server is the judge of ranges and of
 // ordering; this table only lays the form out.
@@ -793,20 +1136,20 @@ async function loadConfig() {
   const data = await getJson("/api/v1/admin/config", el);
   if (!data) return;
 
-  // Versions and other scalars, read-only.
-  let h = '<h2>Ngưỡng đang áp dụng</h2><table class="kv"><tbody>';
-  Object.entries(data).forEach(([k, v]) => {
-    if (["editable_here", "editable_fields"].includes(k)) return;
-    if (v && typeof v === "object" && !Array.isArray(v)) return;
-    if (k === "changed_at" && v) v = window.ui.localTime(v);
-    h += configRow(k, v, null);
-  });
-  h += "</tbody></table>";
+  // One line on the thresholds in force (version, last change, file limit),
+  // then the form itself: the version table said the same in nine rows.
+  const meta = [
+    data.qc_config_version ? `Phiên bản <b>${escapeHtml(data.qc_config_version)}</b>` : "",
+    data.changed_at
+      ? `sửa lần cuối ${escapeHtml(window.ui.localTime(data.changed_at))}${data.changed_by ? " bởi " + escapeHtml(data.changed_by) : ""}`
+      : "chưa sửa lần nào",
+    typeof data.max_bytes === "number" ? `tệp tối đa ${Math.round(data.max_bytes / 1048576)} MB` : "",
+  ].filter(Boolean).join(" · ");
+  let h = `<h2>Ngưỡng kiểm tra bài nộp</h2><p class="muted config-meta">${meta}</p>`;
 
   const fields = data.editable_fields || {};
   const rows = EDITABLE.filter(([key]) => fields[key]);
   if (data.editable_here && rows.length) {
-    h += '<h2 class="block-title">Sửa ngưỡng</h2>';
     h += '<form id="config-form" class="config-grid">';
     rows.forEach(([key, group, sub, label]) => {
       const now = (data[group] || {})[sub];
@@ -901,9 +1244,12 @@ async function saveConfig(e) {
   const list = Object.entries(changes)
     .map(([k, v]) => `${k} = ${v}`)
     .join(", ");
-  if (!window.confirm(`Lưu ngưỡng mới (${list})? Bài nộp từ bây giờ sẽ được kiểm tra theo ngưỡng này.`)) {
-    return;
-  }
+  const sure = await ask({
+    title: "Lưu ngưỡng mới?",
+    message: `${list}. Bài nộp từ bây giờ được kiểm tra theo ngưỡng này.`,
+    ok: "Lưu ngưỡng",
+  });
+  if (!sure) return;
   const r = await fetch("/api/v1/admin/config", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -938,6 +1284,8 @@ function resetErasePanel() {
   previewedEmail = null;
   previewBody.innerHTML = "";
   confirmBody.hidden = true;
+  document.getElementById("confirm-hint").hidden = false;
+  document.getElementById("erase-step-2").classList.remove("on");
   eraseInputAgain.value = "";
   eraseButton.disabled = true;
   eraseMessage.innerHTML = "";
@@ -954,20 +1302,20 @@ document.getElementById("preview-button").addEventListener("click", async () => 
   if (!data) return;
 
   const ids = data.response_ids || [];
-  let h = `<h2>Sẽ xoá những gì</h2>
-    <table>
-      <tr><th>Mục</th><th>Số lượng</th></tr>
-      <tr><td>Bài nói</td><td><b>${escapeHtml(data.responses ?? 0)}</b></td></tr>
-      <tr><td>Tệp ghi âm trên ổ đĩa</td><td><b>${escapeHtml(data.audio_files ?? 0)}</b></td></tr>
-      <tr><td>Lần duyệt của giảng viên</td><td><b>${escapeHtml(
-        data.review_actions ?? 0
-      )}</b></td></tr>
-    </table>`;
+  const count = (n, label) => `<div><b>${escapeHtml(n ?? 0)}</b><span>${label}</span></div>`;
+  let h = `<div class="erase-counts" aria-label="Sẽ xoá">
+      ${count(data.responses, "bài nói")}
+      ${count(data.audio_files, "tệp ghi âm")}
+      ${count(data.review_actions, "lần duyệt")}
+    </div>`;
   if (!ids.length) h += '<p class="muted">Tài khoản này chưa có bài nói nào.</p>';
   previewBody.innerHTML = h;
 
   previewedEmail = data.email ?? email;
   confirmBody.hidden = false;
+  document.getElementById("confirm-hint").hidden = true;
+  document.getElementById("erase-step-2").classList.add("on");
+  eraseInputAgain.focus();
 });
 
 // The confirm button only wakes up when the second field matches the email
@@ -1022,6 +1370,8 @@ eraseButton.addEventListener("click", async () => {
   previewedEmail = null;
   previewBody.innerHTML = "";
   confirmBody.hidden = true;
+  document.getElementById("confirm-hint").hidden = false;
+  document.getElementById("erase-step-2").classList.remove("on");
   eraseInput.value = "";
   eraseInputAgain.value = "";
 });
@@ -1034,37 +1384,21 @@ async function loadOps() {
   await loadAudit();
 }
 
-function yesNo(v) {
-  return v ? '<span class="badge COMPLETED">có</span>' : '<span class="badge FAILED">không</span>';
-}
 
 async function loadHealth() {
   const el = document.getElementById("health-body");
   const d = await getJson("/api/v1/health", el);
   if (!d) return;
-
-  const asr = `<code>${escapeHtml(d.asr_engine)}</code>` +
-    (d.asr_is_real === false ? ' <span class="badge FAILED">giả lập</span>' : "");
-  let h = `<h2>Tình trạng hệ thống</h2>
-    <table class="kv"><tbody>
-      <tr><td>Trạng thái</td><td>${
-        d.status === "ok"
-          ? '<span class="badge COMPLETED">Hoạt động bình thường</span>'
-          : `<span class="badge FAILED">${escapeHtml(d.status)}</span>`
-      }</td></tr>
-      <tr><td>Nhận dạng tiếng nói</td><td>${asr}</td></tr>
-      <tr><td>Ghi âm trên trình duyệt</td><td>${yesNo(d.recording_enabled)}</td></tr>
-      <tr><td>Mô hình đang chấm</td><td><code>${escapeHtml(d.model_version)}</code></td></tr>
-      <tr><td>Phiên bản cấu hình</td><td><code>${escapeHtml(d.config_version)}</code></td></tr>
-    </tbody></table>`;
-  if (d.asr_is_real === false) {
-    h += '<div class="notice notice-danger">ASR giả lập: điểm chỉ để thử giao diện.</div>';
-  }
-  if (d.recording_enabled === false) {
-    h += '<div class="notice">Thiếu ffmpeg: nút ghi âm bị ẩn, vẫn tải tệp lên được.</div>';
-  }
+  // One line when all is well; a sentence per problem otherwise. The model in
+  // use and the threshold version have their own tabs.
+  const problems = [];
+  if (d.status !== "ok") problems.push(`Hệ thống báo lỗi: ${escapeHtml(d.status)}.`);
+  if (d.asr_is_real === false) problems.push("Đang chép lời giả lập: máy không nghe bài nói thật, điểm chỉ để thử.");
+  if (d.recording_enabled === false) problems.push("Máy chủ thiếu ffmpeg: nút ghi âm bị ẩn, người học chỉ tải tệp lên được.");
   window.clearBusy(el);
-  el.innerHTML = h;
+  el.innerHTML = problems.length
+    ? `<h2>Cần xử lý</h2>${problems.map((p) => `<div class="notice notice-danger">${p}</div>`).join("")}`
+    : `<p class="health-ok">${window.ui.icon("check-circle")} Hệ thống hoạt động bình thường</p>`;
 }
 
 async function loadStats() {
@@ -1073,36 +1407,43 @@ async function loadStats() {
   if (!d) return;
 
   const byStatus = Object.entries(d.by_status || {});
-  const byBand = Object.entries(d.by_band || {});
-  let h = `<h2>Thống kê tổng quan</h2>
-    <table>
-      <tr><th>Mục</th><th>Số lượng</th></tr>
-      <tr><td>Tổng số bài nộp</td><td><b>${escapeHtml(d.total ?? 0)}</b></td></tr>
-      <tr><td>Bài đã được giảng viên duyệt</td><td><b>${escapeHtml(
-        d.teacher_verified ?? 0
-      )}</b></td></tr>
-    </table>`;
+  const total = Number(d.total ?? 0);
+  const verified = Number(d.teacher_verified ?? 0);
+  let h = `<h2>Bài nộp</h2>
+    <dl class="ops-figures">
+      <div><dt>Tổng số bài nộp</dt><dd>${escapeHtml(total)}</dd></div>
+      <div><dt>Giảng viên đã duyệt</dt><dd>${escapeHtml(verified)}${total ? `<span class="cell-sub">${Math.round((verified / total) * 100)}%</span>` : ""}</dd></div>
+    </dl>`;
 
-  h += "<h2>Theo trạng thái xử lý</h2>";
+  h += '<div class="ops-split"><div><h3>Theo trạng thái xử lý</h3>';
   h += byStatus.length
-    ? "<table><tr><th>Trạng thái</th><th>Số lượng</th></tr>" +
+    ? '<ul class="status-list">' +
       byStatus
-        .map(
-          ([k, v]) =>
-            `<tr><td>${window.ui.statusBadge(k)}</td><td>${escapeHtml(v)}</td></tr>`
-        )
+        .sort((x, y) => y[1] - x[1])
+        .map(([k, v]) => `<li>${window.ui.statusBadge(k)}<b>${escapeHtml(v)}</b></li>`)
         .join("") +
-      "</table>"
+      "</ul>"
     : '<p class="muted">Chưa có bài nào.</p>';
 
-  h += "<h2>Theo band CEFR</h2>";
-  h += byBand.length
-    ? "<table><tr><th>Band</th><th>Số lượng</th></tr>" +
-      byBand
-        .map(([k, v]) => `<tr><td><span class="band-chip" data-band="${escapeHtml(k)}">${escapeHtml(k)}</span></td><td>${escapeHtml(v)}</td></tr>`)
+  // One A1–C2 scale, every band drawn in its band colour (DESIGN.md), even
+  // the bands no answer reached yet: an empty row says something too.
+  const bands = ["A1", "A2", "B1", "B2", "C1", "C2"];
+  const byBand = d.by_band || {};
+  const most = Math.max(1, ...bands.map((b) => Number(byBand[b] || 0)));
+  h += "</div><div><h3>Theo band CEFR</h3>";
+  h += Object.keys(byBand).length
+    ? '<div class="band-bars">' +
+      bands
+        .map((b) => {
+          const n = Number(byBand[b] || 0);
+          return `<div class="band-bar" data-band="${b}"><span class="band-chip" data-band="${b}">${b}</span>` +
+            `<span class="band-bar-track"><span class="band-bar-fill" style="width:${((n / most) * 100).toFixed(1)}%"></span></span>` +
+            `<span class="band-bar-n"><b>${n}</b></span></div>`;
+        })
         .join("") +
-      "</table>"
+      "</div>"
     : '<p class="muted">Chưa có bài nào được chấm xong.</p>';
+  h += "</div></div>";
   window.clearBusy(el);
   el.innerHTML = h;
 }
@@ -1113,24 +1454,71 @@ async function loadAudit() {
   if (!rows) return;
   if (!rows.length) {
     window.clearBusy(el);
-    el.innerHTML = '<h2>Nhật ký kiểm toán</h2><p class="muted">Chưa có bản ghi nào.</p>';
+    el.innerHTML = '<h2>Nhật ký thao tác</h2><p class="muted">Chưa có thao tác nào.</p>';
     return;
   }
-  let h = `<h2>Nhật ký kiểm toán gần đây</h2>
-    <table><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hành động</th>
-    <th>Đối tượng</th><th>Lý do / chi tiết</th></tr>`;
-  rows.forEach((x) => {
-    h += `<tr>
-      <td class="muted">${escapeHtml(window.ui.localTime(x.created_at))}</td>
-      <td>${escapeHtml(x.actor_id)}</td>
-      <td><code>${escapeHtml(x.action)}</code></td>
-      <td>${escapeHtml(x.target_id ?? "—")}</td>
-      <td>${escapeHtml(x.detail ?? "—")}</td>
-    </tr>`;
-  });
+  // Who is who: account codes become emails where the list already knows them.
+  if (!accounts.length) {
+    const list = await fetch("/api/v1/admin/accounts").then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    if (Array.isArray(list)) accounts = list;
+  }
+  const who = (id) => {
+    const a = accounts.find((x) => x.account_id === id);
+    return a ? nameOf(a) : id || "—";
+  };
+  auditRows = rows;
+  auditWho = who;
   window.clearBusy(el);
-  el.innerHTML = h + "</table>";
+  el.innerHTML = `<div class="audit-head"><h2>Nhật ký thao tác</h2>
+      <label class="visually-hidden" for="audit-filter">Lọc nhật ký</label>
+      <input id="audit-filter" type="search" placeholder="Lọc theo người, hành động hoặc chi tiết" autocomplete="off"></div>
+    <div id="audit-table"></div>`;
+  document.getElementById("audit-filter").addEventListener("input", paintAudit);
+  paintAudit();
 }
+
+let auditRows = [];
+let auditWho = (id) => id;
+
+// The audit actions an administrator reads most, in words; any other code is
+// shown as it is, so a new kind of entry is never hidden.
+const AUDIT_NAMES = {
+  ...ACTIVITY_NAMES,
+  "metering.grant": "Tặng lượt",
+  "config.update": "Sửa ngưỡng",
+  "model.activate": "Kích hoạt mô hình",
+  "erase.subject": "Xoá dữ liệu người học",
+};
+
+function paintAudit() {
+  const box = document.getElementById("audit-table");
+  if (!box) return;
+  const q = (document.getElementById("audit-filter").value || "").trim().toLowerCase();
+  const rows = auditRows.filter((x) =>
+    !q || [auditWho(x.actor_id), auditWho(x.target_id), AUDIT_NAMES[x.action] || x.action, x.action, x.detail]
+      .some((v) => String(v || "").toLowerCase().includes(q))
+  );
+  if (!rows.length) {
+    box.innerHTML = '<p class="muted">Không có dòng nào khớp.</p>';
+    return;
+  }
+  box.innerHTML =
+    `<div class="table-scroll"><table class="audit-table"><thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hành động</th>
+    <th>Đối tượng</th><th>Chi tiết</th></tr></thead><tbody>` +
+    rows
+      .map(
+        (x) => `<tr>
+      <td class="muted nowrap">${escapeHtml(window.ui.localTime(x.created_at))}</td>
+      <td>${escapeHtml(auditWho(x.actor_id))}</td>
+      <td title="${escapeHtml(x.action)}">${escapeHtml(AUDIT_NAMES[x.action] || x.action)}</td>
+      <td>${escapeHtml(x.target_id ? auditWho(x.target_id) : "—")}</td>
+      <td>${escapeHtml(x.detail ?? "—")}</td>
+    </tr>`
+      )
+      .join("") +
+    "</tbody></table></div>";
+}
+
 
 // Open the tab named in the URL, or the first one; follow the back button too.
 const tabFromHash = () => TABS.find((t) => `#${tabKey(t)}` === location.hash) || TABS[0];
