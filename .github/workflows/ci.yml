@@ -59,7 +59,7 @@ jobs:
       # Every pull request into `dev` names its Jira task (SCRUM-<number>) in
       # its title or branch, so Jira links the PR and its commits by itself.
       # Dependabot is exempt; "[NO-JIRA]" in the title is for repository
-      # upkeep with no task, and the reviewer has to agree with it. On any
+      # upkeep with no task, and the PR description says why. On any
       # other event the job passes, so it can stay a required check.
       - name: Kiem tra ma SCRUM
         env:

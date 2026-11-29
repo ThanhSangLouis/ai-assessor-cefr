@@ -1,8 +1,8 @@
 # Quy tắc viết mã của nhóm
 
-Tài liệu gom các quy tắc nhóm đã thống nhất và **đang áp dụng thật**. Mỗi quy tắc có cột "Kiểm ở đâu": một công cụ, một test hoặc một bước CI chặn khi vi phạm. Quy tắc nào chưa có máy kiểm thì ghi "review PR".
+Tài liệu gom các quy tắc nhóm đã thống nhất và **đang áp dụng thật**. Mỗi quy tắc có cột "Kiểm ở đâu": một công cụ, một test hoặc một bước CI chặn khi vi phạm. Quy tắc nào chưa có máy kiểm thì ghi "review PR": người mở PR tự rà diff theo quy tắc đó trước khi merge.
 
-Áp dụng cho toàn repo từ 13/09/2026. Cập nhật lần cuối 28/11/2026.
+Áp dụng cho toàn repo từ 13/09/2026. Cập nhật lần cuối 29/11/2026.
 
 ## 1. Ngôn ngữ
 
@@ -53,7 +53,7 @@ Mã giao diện là các tệp `<script>` thường trong `src/aicefr/api/static
 | Nhánh mới tạo từ `origin/dev` mới nhất; cập nhật bằng cách merge `origin/dev` vào, trước khi code và trước khi push | review PR |
 | Commit: `SCRUM-<số>: <việc đã làm>`; việc theo quyết định thêm mã quyết định (`SCRUM-130: D113 …`) | review PR |
 | Tiêu đề PR `[SCRUM-<số>] <tóm tắt>` | Job CI `Ma Jira trong PR` |
-| Ít nhất **một thành viên khác** duyệt PR trước khi merge | Branch protection của `dev` (1 lượt duyệt bắt buộc) |
+| Ai mở PR thì người đó merge khi CI xanh; không bắt buộc lượt duyệt | Branch protection của `dev` và `production` (bắt buộc PR và 5 check CI, 0 lượt duyệt) |
 | PR chỉ merge khi CI xanh; vào `dev` bằng squash | Branch protection, `.github/workflows/ci.yml` |
 | PR vào `production` chỉ từ `dev` (phát hành, merge commit) hoặc `hotfix/*` | Job CI `Nhanh nguon cua PR vao production` |
 | Một PR một việc; không trộn tái cấu trúc với tính năng | review PR |

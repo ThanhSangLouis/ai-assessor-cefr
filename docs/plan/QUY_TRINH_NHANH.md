@@ -30,7 +30,7 @@ flowchart LR
 5. **Deploy:** merge vào `production` → CI chạy trên `production` → xanh thì `Deploy EC2` sao lưu, dựng lại ảnh và kiểm `/healthz`. CI đỏ hoặc bị huỷ thì không deploy.
 6. **Sửa gấp production:** `git switch -c hotfix/<việc> origin/production`, PR vào `production`. Merge xong, mở PR `production` → `dev` để `dev` không thiếu bản sửa.
 
-## Đặt tên và duyệt (từ W12, 30/11/2026)
+## Đặt tên và merge (từ W12, 30/11/2026)
 
 Mỗi việc là một task Jira `SCRUM-<số>`; nhánh, commit và PR đều mang mã đó để Jira tự nối PR và commit vào task.
 
@@ -40,8 +40,8 @@ Mỗi việc là một task Jira `SCRUM-<số>`; nhánh, commit và PR đều ma
 | Commit | `SCRUM-<số>: <việc đã làm>` | `SCRUM-130: thêm phiếu SUS 10 câu` |
 | Tiêu đề PR | `[SCRUM-<số>] <tóm tắt>` | `[SCRUM-130] Phiếu SUS cho thực nghiệm` |
 
-- Job CI **Ma Jira trong PR** chặn PR vào `dev` thiếu mã SCRUM ở tiêu đề hoặc tên nhánh. Dependabot được miễn; việc bảo trì repo không có task thì ghi `[NO-JIRA]` trong tiêu đề và người duyệt phải đồng ý.
-- PR vào `dev` cần **1 lượt duyệt của một thành viên khác** người mở PR. Người mở PR không tự duyệt.
+- Job CI **Ma Jira trong PR** chặn PR vào `dev` thiếu mã SCRUM ở tiêu đề hoặc tên nhánh. Dependabot được miễn; việc bảo trì repo không có task thì ghi `[NO-JIRA]` trong tiêu đề và nói lý do trong mô tả PR.
+- Không bắt buộc duyệt: **ai mở PR thì người đó merge**, sau khi CI xanh. Muốn người khác xem thì thêm reviewer, nhưng không phải chờ lượt duyệt mới merge được.
 - Việc không ra PR (research, kiểm tra bảo mật, review, lập kế hoạch, viết báo cáo) cũng là một task Jira để log work, không cần nhánh.
 
 ## Quy tắc
