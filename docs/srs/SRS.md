@@ -47,6 +47,7 @@
 | **1.21** | **03/11/2026** | **D090.** +1 FR: FR-98 đoạn đọc viết quanh 3–5 từ đang luyện dở: mô hình ngôn ngữ viết theo band (học viên trả 0,1 lượt mỗi đoạn mới, đọc lại miễn phí) hoặc ghép từ cụm của chính học viên (miễn phí); mỗi lần đọc là một lượt của từng từ. Collection `drill_passage` (lược đồ phiên bản 19). | D090 (APPROVED) |
 | **1.22** | **04/11/2026** | **D091.** Phiên đăng nhập mang bằng JWT (HS256) trong cookie `HttpOnly`, `SameSite=Lax`, ký bằng khoá của bản triển khai; mỗi token vẫn ứng với một bản ghi `session` nên đăng xuất, đổi mật khẩu, tắt tài khoản vẫn thu hồi phiên ngay (BR-09 giữ nguyên). NFR-07 sửa theo; thay QD-07. Phiên mở trước bản này phải đăng nhập lại một lần. | D091 (APPROVED) |
 | **1.33** | **16/11/2026** | **D108.** Lưu trữ lớp là thu lại quyền: giảng viên của lớp đã lưu trữ không còn xem, duyệt bài hay giao lộ trình cho học viên của lớp đó; khôi phục lớp thì có lại. Thêm học viên bằng email của giảng viên hay quản trị viên báo "không phải tài khoản sinh viên". Sửa FR-88, thêm AC-88.4, AC-88.5 | D108 |
+| **1.37** | **28/11/2026** | **D113.** Bài học dễ theo bậc: A1–B1 thêm bước mô tả tranh và khung câu giữa bước từ khoá và bài nói dài; A1–A2 bắt đầu từ đoạn mẫu, nói tự do hai lượt cùng chủ đề, chấm mức Dễ, cần 60 % số bước; 9 tranh nhóm tự vẽ; bài mẫu chưa ai sửa được thay tại chỗ. Thêm FR-105 (AC-105.1..AC-105.8); sửa AC-47.1 | D113 |
 | **1.36** | **28/11/2026** | **Không thêm FR.** Đối chiếu tài liệu với mã đang chạy: ghi chú tên đề tài đã duyệt (A2–B2) và phạm vi hiển thị A1–C2 của D059; mục 1.2 ghi mô hình chấm `fusion_resp_v4` (Ridge v4 + DeBERTa-LoRA), 18 đặc trưng, thang 1–6, thanh toán payOS là phần mở rộng ngoài KPI; FR-20 thêm trạng thái hiện thực | — |
 | **1.35** | **21/11/2026** | **Mở rộng D101.** FR-104 thêm đường quản trị viên xoá tài khoản mọi vai trò ở trang quản trị: gõ lại email (hoặc mã tài khoản), không tự xoá mình, nhật ký `by=admin`; thêm AC-104.6..AC-104.10 | D101 |
 | **1.34** | **16/11/2026** | **D109.** Sinh viên vào lớp chỉ bằng việc của chính mình: giảng viên mời bằng email và sinh viên chấp nhận hay từ chối ở trang Lớp của tôi, hoặc sinh viên nhập mã lớp 6 ký tự giảng viên đưa (bật, đổi, tắt được). Quản trị viên vẫn thêm thẳng. Sinh viên rời lớp được. Email báo lời mời cho sinh viên và báo học viên mới cho giảng viên. Sửa FR-88 (AC-88.1, AC-88.2 viết lại; thêm AC-88.6..AC-88.13), UC-30; thêm UC-36; AC-53.1 thêm số lời mời trên thanh bên. Rà mục 4 theo hệ thống đang chạy: thêm UC-37..UC-41 (tự đăng ký và xác minh email, luyện lại từ chưa rõ, đoạn đọc AI, tự xoá tài khoản, theo dõi đơn nạp lượt) có đặc tả; UC-30 thêm Quản trị viên, UC-35 cho mọi vai trò; ba sơ đồ use case theo vai vẽ lại | D109 |
@@ -940,7 +941,7 @@ Thay lộ trình 15 nhiệm vụ của M9 bằng các bài học có thứ tự.
 
 | Acceptance Criteria |
 | --- |
-| **AC-47.1** — *Given* một đoạn văn mẫu và sáu từ khóa, *When* dựng bài, *Then* bài có đủ bốn bậc theo thứ tự và bước cuối là nói tự do ba lượt (`test_generator_builds_the_four_stage_ladder_from_one_text`). |
+| **AC-47.1** — *Given* một đoạn văn mẫu và sáu từ khóa, *When* dựng bài, *Then* các bậc đi theo thứ tự, bước cuối là nói tự do: hai lượt ở A1–A2, ba lượt từ B1 (D113) (`test_generator_builds_the_four_stage_ladder_from_one_text`). |
 | **AC-47.2** — *Given* văn bản có chữ số và từ "colour", *When* soát lỗi, *Then* có một mục soát lỗi cho từng chỗ: chữ số ở mức cảnh báo vì máy chép lúc ra số lúc ra chữ, cách viết Anh ở mức lưu ý vì bộ đo đã coi hai cách viết là một (`test_linter_warns_about_asr_traps`). |
 | **AC-47.3** — *Given* tài khoản sinh viên, *When* gọi API soạn bài, *Then* nhận HTTP 403 (`test_students_cannot_edit_paths`). |
 | **AC-47.4** — *Given* giọng mẫu mà máy chép ra lệch văn bản, *When* tải lên, *Then* có cảnh báo kèm tỷ lệ từ nghe ra (`test_model_audio_that_does_not_match_its_text_is_flagged`). |
@@ -1759,6 +1760,22 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 | **AC-104.8** — *Given* quản trị viên, *When* xác nhận bằng email khác email của tài khoản, *Then* 422 và tài khoản còn nguyên (`test_the_administrator_must_type_the_accounts_email`). |
 | **AC-104.9** — *Given* quản trị viên, *When* xoá chính tài khoản đang dùng, *Then* 409 và tài khoản còn nguyên (`test_an_administrator_cannot_delete_their_own_account`). |
 | **AC-104.10** — *Given* giảng viên, *When* gọi xoá tài khoản người khác, *Then* 403; mã tài khoản không tồn tại thì 404 (`test_only_an_administrator_deletes_other_accounts`). |
+
+### FR-105 — Bài học dễ theo bậc: mô tả tranh và khung câu (D113)
+
+**Mô tả:** Thang bài học đổi theo bậc để người mới không phải nhảy từ một câu lên một bài nói dài. A1: đọc to → nghe và nhắc lại → ghép câu từ khoá → [mô tả tranh] → [khung câu] → nói tự do hai lượt (30, 20 giây). A2: đọc to → nhắc lại → chỗ trống → từ khoá → [mô tả tranh] → [khung câu] → nói theo dàn ý có sẵn các từ của bài → nói tự do hai lượt (40, 30 giây), đề cùng chủ đề với đoạn mẫu. B1: đọc to → đọc rồi nói lại → từ khoá → [mô tả tranh] → [khung câu] → dàn ý → nói tự do ba lượt. B2 trở lên giữ thang cũ, không có tranh và khung câu. A1, A2 chấm ở mức Dễ cho các bước có hướng dẫn và nói tự do, và chỉ cần 60 % số bước (thay vì 80 %) cùng bước nói tự do để hoàn thành bài. Các bài mẫu A1–A2 xen kẽ tranh và khung câu để các bài liền nhau không giống nhau. Tranh của bài mẫu là 9 hình minh hoạ nhóm tự vẽ (`static/art/lessons/`, khoá `art:<tên>`), ngân hàng từ chỉ gồm vật có trong tranh; giáo viên vẫn thay bằng ảnh tải lên. Khi cập nhật lên bố cục mới, bài mẫu chưa ai sửa được thay tại chỗ (phiên bản 2); bài giáo viên đã sửa giữ nguyên.
+**Ưu tiên:** S
+
+| Acceptance Criteria |
+| --- |
+| **AC-105.1** — *Given* một đoạn mẫu, tranh và khung câu ở A1, A2, B1, *When* dựng bài, *Then* tranh và khung câu nằm sau bước từ khoá, trước dàn ý (A1: trước nói tự do), thuộc bậc có hướng dẫn, chấm mức Dễ ở A1–A2 (`test_picture_and_frame_sit_between_the_short_steps_and_the_long_talk`). |
+| **AC-105.2** — *Given* tranh và khung câu ở B2, *When* dựng bài, *Then* bài không có hai bước này (`test_above_b1_the_picture_and_frame_are_left_out`). |
+| **AC-105.3** — *Given* bài A2, *When* dựng bài, *Then* bước dàn ý mang các từ của bài (`test_a2_outline_keeps_the_lesson_words_at_hand`). |
+| **AC-105.4** — *Given* lộ trình mẫu, *When* xem các bài A1–A2, *Then* bài nào cũng bắt đầu bằng đọc to, cần 60 % số bước và nói tự do hai lượt (`test_every_sample_lesson_up_to_a2_climbs_from_a_model`). |
+| **AC-105.5** — *Given* các bài mẫu A1–A2, *When* so thang bài, *Then* có ít nhất 6 thang khác nhau, ít nhất 8 bài có tranh và 6 bài có khung câu (`test_consecutive_a1_a2_lessons_do_not_all_climb_the_same_ladder`). |
+| **AC-105.6** — *Given* mọi bước mô tả tranh của bài mẫu, *When* kiểm tra, *Then* ảnh là tệp tĩnh có trong repo, có mô tả thay thế và ngân hàng ít nhất 5 từ (`test_every_sample_picture_is_shipped_art_with_a_description`). |
+| **AC-105.7** — *Given* khoá ảnh có `..`, chữ hoa, dấu `/` hoặc không có tiền tố `art:`, *When* đổi ra đường dẫn tĩnh, *Then* không có đường dẫn nào (`test_only_plain_art_names_become_static_urls`). |
+| **AC-105.8** — *Given* một bài mẫu chưa ai sửa và một bài giáo viên đã sửa, *When* cài bản có bố cục mẫu mới, *Then* bài thứ nhất lên phiên bản 2 đúng thang mới, bài thứ hai giữ nguyên, và việc nâng cấp chỉ chạy một lần (`test_upgrade_replaces_untouched_sample_lessons_and_keeps_edited_ones`). |
 
 ## 3.10. Yêu cầu xác nhận KHÔNG cài đặt (Won't)
 

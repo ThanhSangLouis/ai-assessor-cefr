@@ -68,7 +68,11 @@ SR = 16_000
 
 # The A2 sample lesson and its seven steps, in ladder order.
 SAMPLE = "lesson-a2-neighborhood"
-READ, REPEAT, GAP, LOOK_UP, KEYWORDS, OUTLINE, FREE = (f"{SAMPLE}-s{i}" for i in range(1, 8))
+# D113: the rebuilt A2 ladder names its steps by kind and rank.
+READ, REPEAT, GAP, KEYWORDS, PICTURE, OUTLINE, FREE = (
+    f"{SAMPLE}-{kind}-1"
+    for kind in ("read-aloud", "repeat", "gap", "keywords", "picture", "outline", "free")
+)
 REPEAT_TEXT = "I like my neighborhood because the people are friendly."
 # Holds the three key words of the KEYWORDS step: morning, walk, bus stop.
 KEYWORD_TEXT = "every morning I walk to the bus stop near my home"
@@ -203,18 +207,21 @@ def test_saving_an_unchanged_draft_leaves_nothing_to_publish(m, tmp_path):
     saving the same lesson again must not mark it changed.
     """
     repo = LessonRepository(tmp_path / "drafts.db")
-    lesson, meta = repo.draft(SAMPLE)
+    # A B2 lesson keeps the default pass ratio, so dropping the field from the
+    # stored version stands for a version published before the field existed.
+    lid = "lesson-b2-online"
+    lesson, meta = repo.draft(lid)
     assert meta["published_version"] >= 1 and meta["draft_changed"] is False
-    row = repo.col("lesson").find_one({"lesson_id": SAMPLE})
+    row = repo.col("lesson").find_one({"lesson_id": lid})
     old = [{**v, "lesson": {k: x for k, x in v["lesson"].items() if k != "pass_ratio"}}
            for v in row["versions"]]  # fmt: skip
-    repo.col("lesson").update_one({"lesson_id": SAMPLE}, {"$set": {"versions": old}})
-    repo.save_draft(SAMPLE, lesson)
-    assert repo.draft(SAMPLE)[1]["draft_changed"] is False
-    repo.save_draft(SAMPLE, lesson.model_copy(update={"title": lesson.title + " (sửa)"}))
-    assert repo.draft(SAMPLE)[1]["draft_changed"] is True
-    repo.publish(SAMPLE)
-    assert repo.draft(SAMPLE)[1]["draft_changed"] is False
+    repo.col("lesson").update_one({"lesson_id": lid}, {"$set": {"versions": old}})
+    repo.save_draft(lid, lesson)
+    assert repo.draft(lid)[1]["draft_changed"] is False
+    repo.save_draft(lid, lesson.model_copy(update={"title": lesson.title + " (sửa)"}))
+    assert repo.draft(lid)[1]["draft_changed"] is True
+    repo.publish(lid)
+    assert repo.draft(lid)[1]["draft_changed"] is False
 
 
 def test_fresh_install_seeds_the_sample_path(m, tmp_path):
@@ -247,26 +254,26 @@ def test_students_see_the_published_version_until_republished(m):
     teacher = login_as(m, "GV-01", "teacher")
     student = login_as(m, "SV-001")
     draft = teacher_draft(teacher)
-    original = draft["steps"][3]["text"]
-    draft["steps"][3]["text"] = "The only problem is the noise at night."
+    original = draft["steps"][4]["text"]
+    draft["steps"][4]["text"] = "What is the noisiest thing on this street?"
 
     assert teacher.put(f"/api/v1/teach/lessons/{SAMPLE}", json=draft).status_code == 200
     assert teacher.get(f"/api/v1/teach/lessons/{SAMPLE}").json()["meta"]["draft_changed"] is True
 
     seen = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()
-    assert seen["version"] == 1 and seen["lesson"]["steps"][3]["text"] == original
+    assert seen["version"] == 1 and seen["lesson"]["steps"][4]["text"] == original
 
     assert teacher.post(f"/api/v1/teach/lessons/{SAMPLE}/publish").json() == {"version": 2}
     seen = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()
     assert seen["version"] == 2
-    assert seen["lesson"]["steps"][3]["text"] == "The only problem is the noise at night."
+    assert seen["lesson"]["steps"][4]["text"] == "What is the noisiest thing on this street?"
 
 
 def test_attempt_records_lesson_version_and_rules_version(m):
     teacher = login_as(m, "GV-01", "teacher")
     student = login_as(m, "SV-001")
     draft = teacher_draft(teacher)
-    draft["steps"][4]["keywords"] = ["morning", "walk", "home"]
+    draft["steps"][3]["keywords"] = ["morning", "walk", "home"]
     teacher.put(f"/api/v1/teach/lessons/{SAMPLE}", json=draft)
     assert teacher.post(f"/api/v1/teach/lessons/{SAMPLE}/publish").json() == {"version": 2}
 
@@ -278,7 +285,7 @@ def test_attempt_records_lesson_version_and_rules_version(m):
     assert row["result"].rules_version == body["result"]["rules_version"] == STEP_RULES_VERSION
 
     # A later version does not change what the attempt was measured against.
-    draft["steps"][4]["keywords"] = ["evening", "bus", "home"]
+    draft["steps"][3]["keywords"] = ["evening", "bus", "home"]
     teacher.put(f"/api/v1/teach/lessons/{SAMPLE}", json=draft)
     assert teacher.post(f"/api/v1/teach/lessons/{SAMPLE}/publish").json() == {"version": 3}
     seen = teacher.get(f"/api/v1/teach/attempts/{body['attempt_id']}").json()
@@ -420,6 +427,20 @@ def test_recorded_step_counts_its_speaking_time_and_an_unmeasured_one_does_not(m
     assert sorted(i["word"] for i in m.lessons.open_reviews(acc)) == ["bus stop", "walk"]
 
 
+def test_a_sample_picture_step_shows_the_shipped_art(m):
+    """D113: the picture of a sample lesson is a static file every installation serves."""
+    student = login_as(m, "SV-001")
+
+    lesson = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()["lesson"]
+    picture = next(s for s in lesson["steps"] if s["step_id"] == PICTURE)
+
+    assert picture["kind"] == "picture"
+    assert picture["image_url"] == "/static/art/lessons/street.svg"
+    assert picture["image_alt"] and "shops" in picture["hint_words"]
+    art = student.get(picture["image_url"])
+    assert art.status_code == 200 and art.headers["content-type"].startswith("image/svg")
+
+
 def test_learner_lesson_view_never_carries_gap_answers_but_attempts_use_them(m):
     student = login_as(m, "SV-001")
     teacher = login_as(m, "GV-01", "teacher")
@@ -439,7 +460,8 @@ def test_learner_lesson_view_never_carries_gap_answers_but_attempts_use_them(m):
     ]
 
 
-def test_free_round_three_result_carries_the_comparison_with_round_one(m):
+def test_last_free_round_result_carries_the_comparison_with_round_one(m):
+    """D113: A2 talks in two rounds, so the second one is the last."""
     say(m, "last weekend I went to the market with my friends and we bought fresh fruit")
     student = login_as(m, "SV-001")
     acc = account_id(m, "SV-001")
@@ -450,13 +472,13 @@ def test_free_round_three_result_carries_the_comparison_with_round_one(m):
     assert first["result"]["round"] == 1 and first["result"]["changes"] == []
     assert m.lessons.open_reviews(acc) == []  # the talk comes back only after the last round
 
-    third = record(
-        student, SAMPLE, FREE, encode(pcm(("tone", 6), ("pause", 1.2), ("tone", 6))), round_=3
+    last = record(
+        student, SAMPLE, FREE, encode(pcm(("tone", 6), ("pause", 1.2), ("tone", 6))), round_=2
     )
-    assert third["result"]["round"] == 3
+    assert last["result"]["round"] == 2
     assert (
         "Quãng ngừng dài nhất giảm từ 3,0 giây còn 1,2 giây, tốt hơn lượt đầu"
-        in third["result"]["changes"]
+        in last["result"]["changes"]
     )
     assert [(i["kind"], i["step_id"]) for i in m.lessons.open_reviews(acc)] == [("talk", FREE)]
 
