@@ -1,11 +1,15 @@
 """Sample lessons of the topic units added to the sample path (D027).
 
 Thirteen lessons, five at A2, four at B1 and four at B2, each laid out by
-`build_lesson` from one model text, its key words and a free-speaking prompt on
-a parallel topic. All of it is SAMPLE content: written by the development team,
-marked `sample`, and waiting for a teacher of the Faculty of Foreign Languages
-to review it before it is used with real students. Texts use American spelling
-and no digits, so the linter has nothing to warn about.
+`build_lesson` from one model text, its key words and a free-speaking prompt.
+D113: an A2 prompt stays on the text's own topic, so the words just practised
+carry over to the free talk; B1 and B2 move to a parallel topic. A2 lessons
+get a picture or a sentence frame, B1 lessons a sentence frame, alternating so
+consecutive lessons do not climb the same ladder. All of it is SAMPLE content:
+written by the development team, marked `sample`, and waiting for a teacher of
+the Faculty of Foreign Languages to review it before it is used with real
+students. Texts use American spelling and no digits, so the linter has nothing
+to warn about.
 
 Key words are ordered on purpose: the first three become the key-word step, and
 the first two that are not blanked become the distractors of the gap step, so
@@ -18,16 +22,37 @@ stored attempt keeps pointing at its step.
 from __future__ import annotations
 
 from aicefr.contracts import Band
-from aicefr.lessons.generate import build_lesson
+from aicefr.lessons.generate import StarterSpec, build_lesson
 from aicefr.lessons.model import Lesson
+from aicefr.lessons.scenes import SCENES
+
+# D113 rebuilt the ladders of every A1 and A2 lesson and of the B1 topic
+# lessons. Their steps are named by kind and rank ("…-picture-1") instead of
+# position, so an attempt stored against the old ladder never lands on a step
+# of a different kind. Lessons whose ladder did not change keep positional ids.
+REBUILT_BANDS = frozenset({Band.A1, Band.A2})
+REBUILT_TOPIC_BANDS = frozenset({Band.A2, Band.B1})
+
+
+def sample_step_ids(lesson: Lesson, by_kind: bool | None = None) -> Lesson:
+    """Give every step a fixed id derived from the lesson id."""
+    if by_kind is None:
+        by_kind = lesson.band in REBUILT_BANDS
+    seen: dict[str, int] = {}
+    for i, step in enumerate(lesson.steps, 1):
+        if by_kind:
+            kind = step.kind.value.replace("_", "-")
+            seen[kind] = seen.get(kind, 0) + 1
+            step.step_id = f"{lesson.lesson_id}-{kind}-{seen[kind]}"
+        else:
+            step.step_id = f"{lesson.lesson_id}-s{i}"
+    return lesson
 
 
 def _sample(lesson: Lesson, lesson_id: str) -> Lesson:
     """Mark a built lesson as sample content, with a fixed id and fixed step ids."""
     lesson.lesson_id = lesson_id
-    for i, step in enumerate(lesson.steps, 1):
-        step.step_id = f"{lesson_id}-s{i}"
-    return lesson
+    return sample_step_ids(lesson, by_kind=lesson.band in REBUILT_TOPIC_BANDS)
 
 
 # ---------------------------------------------------------------- A2
@@ -42,7 +67,7 @@ def _a2_school() -> Lesson:
         "happy."
     )
     keywords = ["favorite", "subject", "lunch", "cafeteria", "classes", "library"]
-    prompt = "Kể về một ngày cuối tuần bình thường của bạn: bạn làm gì, ở đâu và với ai?"
+    prompt = "Kể về một ngày ở trường của bạn: bạn học môn gì, ăn trưa với ai, làm gì sau giờ học?"
     lesson = build_lesson(
         "Một ngày ở trường",
         Band.A2,
@@ -52,6 +77,7 @@ def _a2_school() -> Lesson:
         summary=(
             "Kể một ngày ở trường của bạn: các tiết học, môn học yêu thích, bạn bè và bữa trưa."
         ),
+        picture=SCENES["classroom"],
     )
     return _sample(lesson, "lesson-a2-school")
 
@@ -64,7 +90,7 @@ def _a2_breakfast() -> Lesson:
         "I like this breakfast because it is hot, tasty, and cheap."
     )
     keywords = ["breakfast", "stall", "tasty", "cheap", "noodle", "coffee"]
-    prompt = "Tả bữa tối thường ngày ở nhà bạn: ăn gì, với ai và món nào bạn thích nhất?"
+    prompt = "Tả bữa sáng của bạn: bạn ăn gì, ở đâu, với ai và vì sao bạn thích?"
     lesson = build_lesson(
         "Bữa sáng của tôi",
         Band.A2,
@@ -72,6 +98,7 @@ def _a2_breakfast() -> Lesson:
         keywords,
         prompt,
         summary="Tả bữa sáng của bạn: ăn gì, ở đâu, với ai và vì sao bạn thích.",
+        picture=SCENES["food-stall"],
     )
     return _sample(lesson, "lesson-a2-breakfast")
 
@@ -84,7 +111,7 @@ def _a2_beach() -> Lesson:
         "beach and watched the sunset. It was a short trip, but I enjoyed every minute."
     )
     keywords = ["beach", "sunset", "seafood", "enjoyed", "swam", "sand"]
-    prompt = "Kể về một chuyến đi ngắn bạn nhớ nhất: đi đâu, với ai, làm gì?"
+    prompt = "Kể về một chuyến đi biển hay đi chơi của bạn: đi đâu, với ai, đã làm gì?"
     lesson = build_lesson(
         "Kỳ nghỉ ở biển",
         Band.A2,
@@ -92,6 +119,7 @@ def _a2_beach() -> Lesson:
         keywords,
         prompt,
         summary="Kể lại một chuyến đi biển ngắn: đi với ai, ở đâu, đã làm gì và bạn thấy thế nào.",
+        picture=SCENES["beach"],
     )
     return _sample(lesson, "lesson-a2-beach")
 
@@ -106,8 +134,7 @@ def _a2_dream_job() -> Lesson:
     )
     keywords = ["dream", "weekends", "boring", "guide", "visitors", "practice"]
     prompt = (
-        "Kể về công việc của một người trong gia đình bạn: họ làm nghề gì, công việc thế nào, "
-        "bạn có muốn làm nghề đó không?"
+        "Nói về công việc mơ ước của bạn: đó là nghề gì, vì sao bạn thích, bạn đang chuẩn bị gì?"
     )
     lesson = build_lesson(
         "Công việc mơ ước",
@@ -116,6 +143,11 @@ def _a2_dream_job() -> Lesson:
         keywords,
         prompt,
         summary="Nói về công việc bạn mơ ước: đó là nghề gì, vì sao bạn thích và công việc ra sao.",
+        starter=StarterSpec(
+            "What job do you want to do in the future?",
+            "I want to be",
+            ("because", "dream"),
+        ),
     )
     return _sample(lesson, "lesson-a2-dream-job")
 
@@ -128,10 +160,7 @@ def _a2_healthy() -> Lesson:
         "park three times a week. After a run, I feel fresh and full of energy."
     )
     keywords = ["sleep", "jogging", "water", "vegetables", "healthy", "habits"]
-    prompt = (
-        "Kể về một thói quen chưa tốt của bạn, như thức khuya hay ít vận động: vì sao bạn muốn "
-        "thay đổi và bạn sẽ làm gì?"
-    )
+    prompt = "Kể về các thói quen giữ sức khoẻ của bạn: ngủ, ăn uống và tập thể dục thế nào?"
     lesson = build_lesson(
         "Thói quen lành mạnh",
         Band.A2,
@@ -142,6 +171,7 @@ def _a2_healthy() -> Lesson:
             "Nói về các thói quen giữ sức khoẻ của bạn: giấc ngủ, nước uống, rau xanh và tập "
             "thể dục."
         ),
+        picture=SCENES["park"],
     )
     return _sample(lesson, "lesson-a2-healthy")
 
@@ -171,6 +201,11 @@ def _b1_club() -> Lesson:
         summary=(
             "Kể về câu lạc bộ bạn tham gia: vì sao bạn vào, các bạn làm gì và bạn học được gì."
         ),
+        starter=StarterSpec(
+            "What club would you like to join, and why?",
+            "I would like to join",
+            ("because", "team"),
+        ),
     )
     return _sample(lesson, "lesson-b1-club")
 
@@ -196,6 +231,11 @@ def _b1_part_time() -> Lesson:
         keywords,
         prompt,
         summary="Kể về một công việc làm thêm: công việc thế nào, có điểm gì tốt và chưa tốt.",
+        starter=StarterSpec(
+            "What part-time job would suit you, and why?",
+            "A good part-time job for me is",
+            ("because", "experience"),
+        ),
     )
     return _sample(lesson, "lesson-b1-part-time")
 
@@ -223,6 +263,11 @@ def _b1_home_dish() -> Lesson:
             "Giới thiệu một món ăn truyền thống của quê bạn: món gì, làm thế nào và người ta "
             "ăn khi nào."
         ),
+        starter=StarterSpec(
+            "What dish does your family cook best?",
+            "My family's best dish is",
+            ("first", "then"),
+        ),
     )
     return _sample(lesson, "lesson-b1-home-dish")
 
@@ -249,6 +294,11 @@ def _b1_phone() -> Lesson:
         prompt,
         summary=(
             "Nói về cách bạn dùng điện thoại để học, những rắc rối nó gây ra và quy tắc bạn tự đặt."
+        ),
+        starter=StarterSpec(
+            "How do you use your phone for studying?",
+            "Every day, I use my phone to",
+            ("however",),
         ),
     )
     return _sample(lesson, "lesson-b1-phone")

@@ -128,7 +128,7 @@ Tệp: `tests/test_lessons_unit.py`.
 | TC-LS-I07 | `test_step_runner_says_why_a_recording_was_not_measured` | FR-46 | Âm | Im lặng, quá ngắn, không phải tiếng Anh: chưa đo được, kèm lý do và gợi ý |
 | TC-LS-I08 | `test_recorded_step_counts_its_speaking_time_and_an_unmeasured_one_does_not` | AC-50.1 | Biên | Lượt đo được cộng giây đã nói; lượt không đo được cộng 0 |
 | TC-LS-I09 | `test_learner_lesson_view_never_carries_gap_answers_but_attempts_use_them` | FR-46 | Âm | API sinh viên không trả đáp án chỗ trống, nhưng bộ đo vẫn dùng đáp án |
-| TC-LS-I10 | `test_free_round_three_result_carries_the_comparison_with_round_one` | AC-46.5 | Thuận | Qua API: kết quả lượt 3 có so sánh với lượt 1 |
+| TC-LS-I10 | `test_last_free_round_result_carries_the_comparison_with_round_one` | AC-46.5 | Thuận | Qua API: kết quả lượt cuối (lượt 2 ở A2, D113) có so sánh với lượt 1 |
 | TC-LS-I11 | `test_students_cannot_edit_paths` | AC-47.3 | Âm | Sinh viên gọi API soạn bài nhận 403 |
 | TC-LS-I12 | `test_lesson_endpoints_check_login_and_role` | FR-47 | Âm | Mọi endpoint bài học đòi đăng nhập; endpoint soạn bài đòi vai trò giảng viên |
 | TC-LS-I13 | `test_keywords_without_a_text_build_a_word_lesson` | FR-47 | Thuận | Tạo bài: có đoạn văn, chỉ có từ khóa, hay để trống, mỗi trường hợp ra đúng loại bài |
@@ -159,6 +159,7 @@ Tệp: `tests/test_lessons_unit.py`.
 | TC-LS-I38 | `test_units_carry_their_topic_through_the_api_export_and_import` | FR-47 | Thuận | Chủ đề của chặng đi qua API, sửa được, chủ đề lạ bị từ chối, giữ nguyên khi xuất rồi nhập (D027) |
 | TC-LS-I39 | `test_an_older_sample_path_is_laid_out_by_topic_once` | FR-45 | Biên | Cơ sở dữ liệu có lộ trình mẫu kiểu cũ (chưa có chủ đề) được xếp lại theo chủ đề đúng một lần: lượt luyện giữ nguyên, chặng của giảng viên giữ nguyên, lần khởi động sau không đè thay đổi của giảng viên (D027) |
 | TC-LS-I41 | `test_saving_an_unchanged_draft_leaves_nothing_to_publish` | FR-45 | Hồi quy | D105: "có sửa đổi chưa xuất bản" tính bằng cách so bài nháp với phiên bản đang xuất bản dưới dạng `Lesson`; lưu lại bài không đổi (kể cả khi phiên bản cũ thiếu trường mặc định) không bật nhãn, sửa tên thì bật, xuất bản thì tắt |
+| TC-LS-I42 | `test_a_sample_picture_step_shows_the_shipped_art` | FR-46 | Thuận | D113: bước mô tả tranh của bài mẫu có `image_url` là tệp tĩnh `/static/art/lessons/street.svg`, có mô tả thay thế và ngân hàng từ; tệp trả 200, kiểu `image/svg` |
 | TC-LS-I40 | `test_band_entry_open_but_later_lessons_require_completion` | FR-45 | Biên | Bài đầu mỗi band mở sẵn, các bài sau khoá; bài khoá trả 403 cả khi xem lẫn khi nộp (chặn trước khi đọc âm thanh); xong bài đầu thì mở đúng bài kế (Thắng, f84b377) |
 
 Tệp: `tests/test_lessons_integration.py`.

@@ -14,18 +14,34 @@ stored attempt keeps pointing at its step.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from aicefr.contracts import Band, MissionKind
-from aicefr.lessons.generate import MARKERS, OUTLINE_POINTS, PREP_SECONDS
+from aicefr.lessons.generate import (
+    DEFAULT_PASS_RATIO,
+    EASY_BANDS,
+    LADDER_ROUNDS,
+    MARKERS,
+    OUTLINE_POINTS,
+    PASS_RATIO,
+    PREP_SECONDS,
+    PictureSpec,
+    StarterSpec,
+    picture_step,
+    starter_step,
+)
 from aicefr.lessons.model import Lesson, Step, StepKind, Strictness, Topic
-from aicefr.lessons.seed_topics import topic_lessons
+from aicefr.lessons.scenes import SCENES
+from aicefr.lessons.seed_topics import sample_step_ids, topic_lessons
 from aicefr.practice.bank import PRACTICE_TASKS, PracticeSeed
 
 SAMPLE_PATH_ID = "path-sample"
 # Bump when SAMPLE_UNITS or the lessons in them change, so an installation made
 # with an older layout is brought up to date once (LessonRepository.seed_sample).
 # 1: one unit per band (D025). 2: units by topic within each band (D027).
-# 3: the path covers A1 to C2 (D059).
-SAMPLE_LAYOUT = 3
+# 3: the path covers A1 to C2 (D059). 4: easier A1–B1 ladders with pictures and
+# sentence frames (D113); sample lessons nobody edited are replaced in place.
+SAMPLE_LAYOUT = 4
 SAMPLE_PATH = {
     "path_id": SAMPLE_PATH_ID,
     "title": "Nói tiếng Anh A1 → C2",
@@ -235,10 +251,8 @@ SAMPLE_LAYOUT_LESSONS: dict[str, list[str]] = {
 
 
 def _ids(lesson: Lesson) -> Lesson:
-    """Give every step a fixed id derived from the lesson id."""
-    for i, step in enumerate(lesson.steps, 1):
-        step.step_id = f"{lesson.lesson_id}-s{i}"
-    return lesson
+    """Give every step a fixed id derived from the lesson id (see `sample_step_ids`)."""
+    return sample_step_ids(lesson)
 
 
 def _a2_neighborhood() -> Lesson:
@@ -249,10 +263,7 @@ def _a2_neighborhood() -> Lesson:
         "is the traffic in the evening."
     )
     keywords = ["apartment", "quiet", "nearby", "neighborhood", "friendly", "traffic"]
-    prompt = (
-        "Tả một nơi bạn hay đến: quán cà phê, chợ hay khuôn viên trường. Nó ở đâu, có gì, "
-        "vì sao bạn thích?"
-    )
+    prompt = "Tả khu phố của bạn: bạn sống ở đâu, gần nhà có gì, bạn thích và không thích gì?"
     return _ids(
         Lesson(
             lesson_id="lesson-a2-neighborhood",
@@ -289,19 +300,14 @@ def _a2_neighborhood() -> Lesson:
                     max_seconds=20,
                 ),
                 Step(
-                    kind=StepKind.LOOK_UP,
-                    instruction="Đọc câu trong lúc nó còn hiện. Khi chữ ẩn đi, nói lại câu.",
-                    text="The only problem is the traffic in the evening.",
-                    show_seconds=5,
-                    max_seconds=15,
-                ),
-                Step(
                     kind=StepKind.KEYWORDS,
                     instruction="Nói một câu về buổi sáng của bạn có các từ dưới đây.",
                     keywords=["morning", "walk", "bus stop"],
                     min_words=6,
                     max_seconds=25,
+                    strictness=Strictness.EASY,
                 ),
+                picture_step(Band.A2, SCENES["street"]),
                 Step(
                     kind=StepKind.OUTLINE,
                     instruction="Chuẩn bị một phút, rồi nói theo dàn ý. Dùng first, then, finally.",
@@ -311,21 +317,25 @@ def _a2_neighborhood() -> Lesson:
                     ),
                     outline=["Bạn sống ở đâu", "Gần nhà có gì", "Bạn thích và không thích gì"],
                     markers=MARKERS[Band.A2],
+                    keywords=keywords,
                     prep_seconds=60,
                     min_seconds=30,
                     max_seconds=60,
+                    strictness=Strictness.EASY,
                 ),
                 Step(
                     kind=StepKind.FREE,
                     instruction=(
-                        "Nói tự do, ba lượt. Mỗi lượt ngắn hơn lượt trước: nói lại cùng nội "
-                        "dung, nhanh và ít ngừng hơn."
+                        "Nói tự do, hai lượt. Lượt sau ngắn hơn: nói lại cùng nội dung, nhanh "
+                        "và ít ngừng hơn."
                     ),
                     text=prompt,
-                    rounds=[45, 35, 25],
-                    max_seconds=45,
+                    rounds=LADDER_ROUNDS[Band.A2],
+                    max_seconds=LADDER_ROUNDS[Band.A2][0],
+                    strictness=Strictness.EASY,
                 ),
             ],
+            pass_ratio=PASS_RATIO[Band.A2],
         )
     )
 
@@ -520,20 +530,129 @@ def _round(x: float) -> int:
     return max(10, int(round(x / 5) * 5))
 
 
+# D113: what an A1 or A2 lesson built from a practice task gets before its free
+# talk, so it climbs from a model to free speech instead of starting there.
+_LADDER: dict[str, dict] = {
+    "PR-FLU-A1": {
+        "read": (
+            "My name is Nam. I am nineteen years old. I live in Da Nang with my family. "
+            "I like music and football."
+        ),
+        "repeat": "I live in Da Nang with my family.",
+        "starter": StarterSpec("What do you like?", "I like", ("music", "sport", "food")),
+    },
+    "PR-RAN-A1": {
+        "read": (
+            "This is my family. My father is a teacher. My mother is kind and happy. "
+            "I have one brother and one sister."
+        ),
+        "repeat": "My mother is kind and happy.",
+        "picture": SCENES["family"],
+        "starter": StarterSpec("Who is in your family?", "In my family, there are"),
+    },
+    "PR-ACC-A1": {
+        "read": (
+            "I have a cat. Her name is Mimi. She is small and orange. She has a red ball. "
+            "She is on the sofa now."
+        ),
+        "repeat": "She has a red ball.",
+        "picture": SCENES["pet"],
+        "starter": StarterSpec("What is your favorite animal?", "My favorite animal is"),
+    },
+    "PR-COH-A1": {
+        "read": (
+            "First, I wake up early. Then I have breakfast with my mother. After that, I take "
+            "the bus to school."
+        ),
+        "repeat": "Then I have breakfast with my mother.",
+        "picture": SCENES["morning"],
+    },
+    "PR-PHO-A1": {
+        "repeat": "There is a bed, a desk and a big window.",
+        "picture": SCENES["bedroom"],
+    },
+    "PR-FLU-A2": {
+        "read": (
+            "I usually get up early. In the morning, I have classes at school. At noon, I eat "
+            "lunch with my friends. In the evening, I do my homework and watch a little TV."
+        ),
+        "repeat": "At noon, I eat lunch with my friends.",
+        "starter": StarterSpec("What do you do every morning?", "Every morning, I", ("then",)),
+    },
+    "PR-RAN-A2": {
+        "read": (
+            "My room is small but bright. My bed is next to the window, and my desk is near "
+            "the door. There is a lamp and a shelf with many books. I like my room because it "
+            "is quiet."
+        ),
+        "repeat": "My bed is next to the window.",
+        "picture": SCENES["bedroom"],
+    },
+    "PR-ACC-A2": {
+        "read": (
+            "Last weekend, I visited my grandparents. On Saturday, we cooked dinner together. "
+            "On Sunday, I went to the park with my cousin, and we played football."
+        ),
+        "repeat": "On Saturday, we cooked dinner together.",
+        "picture": replace(
+            SCENES["park"], question="What did the people do in the park last weekend?"
+        ),
+    },
+    "PR-COH-A2": {
+        "read": (
+            "I love fried rice because it is tasty and cheap. I also like fruit, but I do not "
+            "like bitter melon, so I never order it."
+        ),
+        "repeat": "I also like fruit, but I do not like bitter melon.",
+        "starter": StarterSpec(
+            "Which food do you like, and which food don't you like?",
+            "I like",
+            ("but", "because"),
+        ),
+    },
+    "PR-PHO-A2": {
+        "repeat": "I live with my family in a small house near the market.",
+        "starter": StarterSpec("Where do you live?", "I live", ("near", "with")),
+    },
+}
+
+
+def _repeat(sentence: str, band) -> Step:
+    return Step(
+        kind=StepKind.REPEAT,
+        instruction="Nghe câu mẫu một lần rồi nhắc lại. Lần thứ hai thử không nhìn chữ.",
+        text=sentence,
+        max_seconds=15,
+        strictness=Strictness.EASY if band in EASY_BANDS else Strictness.NORMAL,
+    )
+
+
 def from_practice_task(seed: PracticeSeed) -> Lesson:
-    """A short lesson around one D023 task: a guided step, then its prompt as free speech."""
+    """A short lesson around one D023 task: a guided step, then its prompt as free speech.
+
+    D113: A1 and A2 get a model to read or repeat and a picture or sentence frame
+    first (`_LADDER`), skip the outline at A1, and talk in two shorter rounds.
+    """
     steps: list[Step] = []
     kinds = {m.kind for m in seed.missions}
     words = next((m.words for m in seed.missions if m.kind is MissionKind.USE_WORDS), ())
-    if seed.reference_text:
+    extra = _LADDER.get(seed.task_id, {})
+    easy = seed.band in EASY_BANDS
+    loose = Strictness.EASY if easy else Strictness.NORMAL
+    reading = seed.reference_text or extra.get("read")
+    if reading:
         steps.append(
             Step(
                 kind=StepKind.READ_ALOUD,
                 instruction="Đọc to cả đoạn, rõ và đúng nhịp.",
-                text=seed.reference_text,
+                text=reading,
                 max_seconds=min(180, seed.max_seconds + 30),
+                strictness=Strictness.EASY if seed.band.value == "A1" else Strictness.NORMAL,
             )
         )
+    if extra.get("repeat"):
+        steps.append(_repeat(extra["repeat"], seed.band))
+    if seed.reference_text:
         prompt = _READ_FREE.get(seed.task_id, seed.prompt_text)
     else:
         prompt = seed.prompt_text
@@ -545,6 +664,7 @@ def from_practice_task(seed: PracticeSeed) -> Lesson:
                     keywords=list(words)[:3],
                     min_words=8,
                     max_seconds=35,
+                    strictness=loose,
                 )
             )
         elif MissionKind.PAST_VERBS in kinds:
@@ -556,6 +676,7 @@ def from_practice_task(seed: PracticeSeed) -> Lesson:
                     starter="Last weekend, I",
                     min_words=6,
                     max_seconds=30,
+                    strictness=loose,
                 )
             )
         elif MissionKind.CONDITIONALS in kinds:
@@ -569,7 +690,7 @@ def from_practice_task(seed: PracticeSeed) -> Lesson:
                     max_seconds=30,
                 )
             )
-        else:
+        elif seed.band.value != "A1":
             steps.append(
                 Step(
                     kind=StepKind.OUTLINE,
@@ -580,21 +701,32 @@ def from_practice_task(seed: PracticeSeed) -> Lesson:
                     prep_seconds=PREP_SECONDS[seed.band],
                     min_seconds=seed.min_seconds,
                     max_seconds=seed.max_seconds,
+                    strictness=loose,
                 )
             )
+    picture: PictureSpec | None = extra.get("picture")
+    if picture:
+        steps.append(picture_step(seed.band, picture))
+    starter: StarterSpec | None = extra.get("starter")
+    if starter:
+        # Before an outline, so the frame warms up the talk the outline plans.
+        at = next((i for i, s in enumerate(steps) if s.kind is StepKind.OUTLINE), len(steps))
+        steps.insert(at, starter_step(seed.band, starter))
     top = seed.max_seconds
+    rounds = LADDER_ROUNDS.get(seed.band, [_round(top), _round(top * 0.75), _round(top * 0.55)])
     steps.append(
         Step(
             kind=StepKind.FREE,
             instruction=(
-                "Nói tự do, ba lượt. Mỗi lượt ngắn hơn lượt trước: nói lại cùng nội dung, "
-                "nhanh và ít ngừng hơn."
+                f"Nói tự do, {len(rounds)} lượt. Mỗi lượt ngắn hơn lượt trước: nói lại cùng "
+                "nội dung, nhanh và ít ngừng hơn."
             ),
             text=prompt,
-            rounds=[_round(top), _round(top * 0.75), _round(top * 0.55)],
-            max_seconds=top,
+            rounds=rounds,
+            max_seconds=rounds[0],
             missions=[m for m in seed.missions if m.kind is not MissionKind.READ_ALOUD],
             tip=seed.tips[0] if seed.tips else "",
+            strictness=loose,
         )
     )
     return _ids(
@@ -605,6 +737,7 @@ def from_practice_task(seed: PracticeSeed) -> Lesson:
             band=seed.band,
             criterion=seed.criterion,
             steps=steps,
+            pass_ratio=PASS_RATIO.get(seed.band, DEFAULT_PASS_RATIO),
         )
     )
 

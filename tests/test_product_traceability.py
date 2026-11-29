@@ -232,6 +232,13 @@ PLANS = [
         "10[34]",
         15,
     ),
+    Plan(
+        "D113",
+        ROOT / "docs" / "test" / "TEST_PLAN_D113.md",
+        {"TC-LD-U": ROOT / "tests" / "test_d113_lesson_ladder.py"},
+        "105",
+        8,
+    ),
 ]
 LAYERS = [(plan, prefix) for plan in PLANS for prefix in plan.layers]
 

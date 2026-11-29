@@ -295,7 +295,7 @@ def test_a_student_submits_practises_and_is_erased_across_the_services(system):
     # learning -> speech (request-reply) -> learning.
     lesson = "lesson-a2-neighborhood"
     r = student.post(
-        f"/api/v1/learn/lessons/{lesson}/steps/{lesson}-s5/attempts",
+        f"/api/v1/learn/lessons/{lesson}/steps/{lesson}-keywords-1/attempts",
         files={"audio": ("s.wav", _wav(4), "audio/wav")},
     )
     assert r.status_code == 200, r.text
@@ -355,7 +355,7 @@ def test_a_submission_is_scored_and_a_step_measured_through_redis(over_redis):
 
     lesson = "lesson-a2-neighborhood"
     r = student.post(
-        f"/api/v1/learn/lessons/{lesson}/steps/{lesson}-s5/attempts",
+        f"/api/v1/learn/lessons/{lesson}/steps/{lesson}-keywords-1/attempts",
         files={"audio": ("s.wav", _wav(4), "audio/wav")},
     )
     assert r.status_code == 200, r.text
