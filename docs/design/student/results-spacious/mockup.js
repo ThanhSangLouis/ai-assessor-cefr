@@ -1,0 +1,100 @@
+const $=id=>document.getElementById(id);
+const art='../../../../src/aicefr/api/static/art/adventure/';
+const state={tab:'progress',scenario:'ready',achievements:'partial',pronunciation:'ready',words:'three',habits:'many',notes:'intended',export:'ready'};
+const choices={achievements:['partial|Đạt một phần','all|Đạt toàn bộ','none|Chưa đạt','loading|Đang tải','error|Lỗi tải'],pronunciation:['ready|Đủ mẫu','zero|Không có lỗi','few|Thiếu mẫu','empty|Chưa có mẫu','loading|Đang tải','error|Lỗi tải'],words:['three|Còn 3 từ','two|Còn 2 từ','done|Đã luyện hết','hidden|Chưa luyện'],habits:['many|Đúng hướng','down|Ngược hướng','flat|Chưa đổi','one|Một điểm đo','hidden|Không có điểm đo'],notes:['intended|Có câu định nói','ready|Có ghi chú','hidden|Không có ghi chú'],export:['ready|Sẵn sàng','loading|Đang tải','success|Tải thành công','error|Lỗi tải']};
+const names={achievements:'Thành tựu',pronunciation:'Phát âm',words:'Từ cần luyện',habits:'Thói quen',notes:'Ghi chú',export:'Tải JSON'};
+$('controls').innerHTML=Object.entries(choices).map(([key,options])=>`<label>${names[key]}<select data-control="${key}">${options.map(o=>{const [v,t]=o.split('|');return `<option value="${v}">${t}</option>`}).join('')}</select></label>`).join('');
+const badge=(text,cls='')=>`<span class="pill ${cls}">${text}</span>`;
+const sectionIcons={'Kết quả theo thời gian':'trend','Từng bài':'file-check','Thành tựu':'trophy','Phát âm cần chú ý':'volume','Từ cần luyện':'book-open','Thói quen nói qua các bài':'chart','Ghi chú khi nghe lại':'pencil','Lịch sử nộp bài':'folder','Hồ sơ năng lực':'chart'};
+const card=(title,body,extra='')=>`<section class="card ${extra}"><h2>${reviewIcon(sectionIcons[title]||"info","icon section-icon")}${title}</h2>${/pronunciation-card|words-card/.test(extra)?`<div class="detail-content">${body}</div>`:body}</section>`;
+const skeleton=(kind='list')=>reviewSkeleton(kind);
+const empty=(title,body,action='',kind='empty')=>reviewState(title,body,action,kind);
+const retry=()=>'<button data-action="retry">Thử lại</button>';
+function notice(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(notice.timer);notice.timer=setTimeout(()=>$('toast').hidden=true,4500)}
+// Preview fixtures follow the current source defaults; production reads API band fields.
+const demoEdges=[0,1.75,2.75,3.75,4.75,5.75,6],demoBands=['A1','A2','B1','B2','C1','C2'];
+function demoBand(v){const i=demoBands.findIndex((_,i)=>v<demoEdges[i+1]||i===5),t=(v-demoEdges[i])/(demoEdges[i+1]-demoEdges[i]);return demoBands[i]+' '+(t<1/3?'đầu':t<2/3?'giữa':'cuối')}
+function chart(values,small=false){
+ const width=window.innerWidth<=900?340:small?480:720,height=small?190:260,left=58,right=small?44:58,bottom=40,top=18;
+ const raw=Math.max(...values)*1.15, step=raw>100?20:raw>40?10:raw>15?5:raw>5?2:1;
+ const max=small?Math.ceil(raw/step)*step:6;
+ const x=i=>left+(values.length===1?(width-left-right)/2:i*(width-left-right)/(values.length-1));
+ const y=v=>top+(max-v)/max*(height-top-bottom);
+ const ticks=small?[0,max/2,max]:[0,1,2,3,4,5,6];
+ return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${small?'Chỉ số luyện nói':'Điểm từ 0 đến 6, band A1 đến C2'} qua ${values.length} bài">${!small?demoBands.map((name,i)=>`<text class="band-axis-label" x="${width-3}" y="${y((demoEdges[i]+demoEdges[i+1])/2)+4}" text-anchor="end">${name}</text>${i?`<line class="band-edge" x1="${left}" x2="${width-right}" y1="${y(demoEdges[i])}" y2="${y(demoEdges[i])}"/>`:''}`).join(''):''}${ticks.map(v=>`<line class="grid" x1="${left}" x2="${width-right}" y1="${y(v)}" y2="${y(v)}"/><text x="4" y="${y(v)+5}">${v.toLocaleString('vi-VN',{maximumFractionDigits:1})}</text>`).join('')}${values.length>1?`<polyline class="curve" points="${values.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}"/>`:''}${values.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${small?4:5}" fill="${!small&&i%3===2?'var(--accent)':'var(--surface)'}" stroke="${!small&&i%3===2?'var(--accent)':'var(--green)'}" stroke-width="2"/><text x="${x(i)}" y="${height-9}" text-anchor="middle">${small?'Bài '+(i+1):''}</text>${!small?`<title>${i+1} · ${values[i].toFixed(2)} / 6 · ${demoBand(values[i])}</title>`:''}`).join('')}${!small?`<text x="${left}" y="${height-9}">${(values.length<=4?'27/11':'26/11')+' · '+String(22-values.length).padStart(2,'0')+':15'}</text>${values.length>1?`<text x="${width-right}" y="${height-9}" text-anchor="end">27/11 · 21:15</text>`:''}`:''}</svg>`;
+}
+const rows=[['FAILED','Một ngày ở trường'],['REJECTED','Nói về sở thích'],['COMPLETED','Kể về một chuyến đi',3.62,true],['COMPLETED','Giới thiệu bản thân',3.4,false],['REVIEW_REQUIRED','Tả căn phòng của bạn',3.15,false],['RUNNING','Kế hoạch cuối tuần'],['QUEUED','Một người bạn thân']];
+const labels={FAILED:'Xử lý thất bại',REJECTED:'Bản ghi bị từ chối',COMPLETED:'Đã chấm xong',REVIEW_REQUIRED:'Chờ giảng viên duyệt',RUNNING:'Đang chấm',QUEUED:'Đang chờ xử lý'};
+function row(r,i,compact=false){
+ const [status,title,score,verified]=r,pending=['RUNNING','QUEUED'].includes(status),failed=['FAILED','REJECTED'].includes(status);
+ const date=i<4?'27/11/2026':'26/11/2026';
+ return `<article class="response ${score===undefined?'no-score':''}"><div class="task"><div class="response-icon">${reviewIcon(failed?'alert':pending?'hourglass':'file-check')}</div><div class="task-copy"><b>${title}</b><small>${compact?date+' · '+String(21-i).padStart(2,'0')+':15':String(21-i).padStart(2,'0')+':15 · Mã bài demo-'+(i+1)}</small></div></div><div class="row-status">${badge(labels[status],failed?'bad':pending||status==='REVIEW_REQUIRED'?'wait':'good')}</div><div class="result" ${score===undefined?'aria-label="Chưa có điểm"':''}>${score===undefined?'<span class="no-score-label">—</span>':`<strong>${score.toFixed(2).replace('.',',')} <span>/ 6 · ${compact?demoBand(score):demoBand(score).split(' ')[0]}</span></strong><small class="${verified?'verified':''}">${reviewIcon(verified?'check-circle':'info')}${verified?'Đã xác nhận':'Máy ước lượng'}</small>`}</div><button class="row-action" data-action="${pending?'progress':'report'}">${pending?'Tiến trình':failed?'Xem lý do':'Báo cáo'} ${reviewIcon('chevron-right')}</button></article>`;
+}
+const tableHead=()=>'<div class="table-head"><span>Bài nói</span><span>Trạng thái</span><span>Kết quả</span><span></span></div>';
+function results(){const s=state.scenario;if(s==='loading')return card('Kết quả theo thời gian',skeleton('chart'));if(['error','invalid'].includes(s))return card('Kết quả theo thời gian',empty('Chưa tải được kết quả','Kiểm tra kết nối rồi thử lại.',retry(),'error'));if(s==='empty')return card('Kết quả theo thời gian',empty('Chưa có bài nào được chấm','Nộp bài đánh giá đầu tiên để bắt đầu theo dõi.', '<a href="http://localhost:8000/">Nộp bài đầu tiên ↗</a>'));
+ const values=s==='one'?[3.62]:s==='few'?[3,3.2,3.62]:s==='down'?[4.5,4.2,3.9,3.7,3.5,3.3,3.2,3.1]:s==='unclear'?[3.4,3.5,3.4,3.5,3.6,3.5,3.4,3.62]:[2.5,2.8,3.1,3.3,3.1,3.5,3.45,3.62];
+ const trend=values.length<5?'Chưa đủ dữ liệu':s==='down'?'Có dấu hiệu đi xuống':s==='unclear'?'Chưa kết luận được':'Có dấu hiệu đi lên';const note=values.length<5?'Cần ít nhất 5 bài có điểm để nói về xu hướng.':s==='unclear'?'Thay đổi còn nhỏ hơn sai số của mô hình.':'So sánh trung bình các bài đầu và gần nhất. Đây vẫn là ước lượng của máy.';
+ const last=values.at(-1).toFixed(2).replace('.',',');return card('Kết quả theo thời gian',`<div class="metrics" style="margin-top:24px"><div class="metric"><b>${values.length}</b><span>Bài đã có điểm</span></div><div class="metric"><b>${Math.floor(values.length/3)}</b><span>Giảng viên đã xác nhận</span></div><div class="metric"><b>${last}</b><span>Điểm gần nhất · ${demoBand(values.at(-1))}</span></div></div><div class="legend"><span class="dot">● Giảng viên đã xác nhận</span><span class="estimate">○ Máy ước lượng</span></div>${chart(values)}<div class="notice trend-${s}">${reviewIcon(s==='down'?'arrow-down':s==='unclear'?'info':'trend')}<div><b>${trend}</b><br>${note}</div></div><p class="muted">Điểm phục vụ luyện tập, không phải chứng chỉ CEFR.</p>`)+card('Từng bài',tableHead()+values.slice().reverse().map((v,i)=>row(['COMPLETED',['Giới thiệu bản thân','Kể về một chuyến đi','Nói về sở thích'][i%3],v,(values.length-1-i)%3===2],i,true)).join(''));
+}
+const medals=[['Đều đặn','Ba ngày liền',3,'ngày',0],['Đều đặn','Tròn một tuần',7,'ngày',1],['Đều đặn','Ba mươi ngày',30,'ngày',2],['Đều đặn','Đủ mục tiêu ngày',1,'ngày',3],['Đều đặn','Mười ngày đủ mục tiêu',10,'ngày',3],['Đều đặn','Quay lại',1,'lần',10],['Thời gian nói','Lượt nói đầu tiên',1,'lượt',4],['Thời gian nói','Mười phút',10,'phút',5],['Thời gian nói','Một giờ',60,'phút',6],['Lộ trình','Bài học đầu tiên',1,'bài',7],['Lộ trình','Mười bài học',10,'bài',8],['Lộ trình','Xong một chặng',1,'chặng',9],['Kiên trì','Nói tự do',1,'lượt',4],['Kiên trì','Thử lại và qua',1,'bước',10],['Kiên trì','Mười lượt ôn',10,'lượt',10],['Đánh giá','Bài đánh giá đầu tiên',1,'bài',11],['Đánh giá','Đủ để thấy xu hướng',5,'bài',11]];
+const medalDescriptions=["Luyện nói ba ngày liên tiếp.", "Giữ chuỗi bảy ngày. Mỗi tuần được nghỉ một ngày mà chuỗi không đứt.", "Giữ chuỗi ba mươi ngày.", "Nói đủ mục tiêu của một ngày.", "Mười ngày nói đủ mục tiêu, không cần liên tiếp.", "Luyện tiếp sau ba ngày trở lên không luyện. Nghỉ rồi quay lại vẫn là giữ nhịp.", "Ghi một lượt nói mà máy nghe được tiếng nói.", "Tổng cộng mười phút nói trong bài học và phần ôn.", "Tổng cộng sáu mươi phút nói.", "Hoàn thành một bài học.", "Hoàn thành mười bài học.", "Hoàn thành mọi bài học của một chặng.", "Nói một lượt ở bước nói tự do, không có văn bản để dựa vào.", "Qua một bước mà lần trước chưa qua.", "Nói mười lượt trong phần Ôn tập.", "Nộp một bài đánh giá và nhận kết quả.", "Năm bài đánh giá có kết quả: từ đây trang Tiến độ mới nói về xu hướng."];
+function achievements(){
+ const s=state.scenario==='empty'?'new':state.achievements;
+ if(s==='loading')return card('Thành tựu',skeleton('badges'));
+ if(s==='error')return card('Thành tựu',empty('Chưa tải được thành tựu','Bạn vẫn có thể xem các kết quả khác.',retry(),'error'));
+ const achieved=i=>s==='all'||(s==='partial'&&[0,6,9].includes(i))||(s==='new'&&i===6),n=medals.filter((_,i)=>achieved(i)).length;
+ let body=`<div class="achievement-summary"><p>Ghi nhận công sức luyện tập, không dựa vào điểm và không so với ai. Chỉ bạn thấy; đã đạt thì giữ mãi.</p><strong>${n}<span>/17 đã đạt</span></strong></div>`;
+ for(const group of [...new Set(medals.map(m=>m[0]))])body+=`<div class="achievement-group"><h3>${group}</h3><div class="medals">${medals.map((m,i)=>{if(m[0]!==group)return '';const got=achieved(i),v=got?m[2]:s==='none'||s==='new'?0:Math.floor(m[2]*.4),x=(i%5)*25,y=Math.floor(i/5)*100/3;return `<div class="medal ${got?'earned':'locked'}"><span class="medal-art" aria-hidden="true" style="background-position:${x}% ${y}%"></span><div><b>${m[1]}</b><span class="medal-description">${medalDescriptions[i]}</span>${got?`<small class="earned-date">${reviewIcon('check-circle')}26/11/2026</small>`:`<progress value="${v}" max="${m[2]}" aria-label="${m[1]}"></progress><small>${v}/${m[2]} ${m[3]} · chưa đạt</small>`}</div></div>`}).join('')}</div></div>`;
+ return card('Thành tựu',body,'achievement-card');
+}
+function details(){
+ if(state.scenario==='empty')return card('Phát âm cần chú ý',reviewState('Bắt đầu từ bài nói đầu tiên','Các gợi ý sẽ xuất hiện khi có bài phù hợp được đo.','','sample',true));
+ let out='';const p=state.pronunciation;
+ const pronunciation=p==='loading'?skeleton():p==='error'?reviewState('Chưa tải được phát âm','Kiểm tra kết nối rồi thử lại.',retry(),'error',true):p==='empty'?reviewState('Chưa có mẫu phát âm','Gợi ý sẽ xuất hiện sau khi có bài phù hợp được đo.','','sample',true):p==='zero'?reviewState('Chưa ghi nhận lỗi ở âm này','Âm cuối /t/ · 0/10 lần được đo.','','success',true):p==='few'?reviewState('Cần thêm mẫu để gợi ý','Âm cuối /t/ · 2/5 lần gặp.','','sample',true):`<div class="phoneme-summary"><strong>Âm cuối /t/</strong><span>3/10 lần · 30%</span></div><div class="pronounce-pair"><span>Máy nghe</span><b>ask</b><span>Từ trong bài</span><b class="correct-word">as<span>k</span><em>ed</em></b></div><p class="muted">Máy đo qua chữ nghe được; đây là gợi ý phần cần luyện.</p><button class="text-action" data-action="lesson">Xem bài học ${reviewIcon('chevron-right')}</button>`;
+ out+=card('Phát âm cần chú ý',pronunciation,'pronunciation-card');
+ if(state.words!=='hidden'){
+  const w=state.words,words=w==='two'?['world','asked']:['world','asked','months'];
+  out+=card('Từ cần luyện',w==='done'?reviewState('Đã luyện hết từ đang dở','Đã luyện lại 5 từ; 5 từ máy đã nghe rõ.','','success',true):`<p class="muted">Đã luyện lại 5 từ · ${w==='two'?3:2} từ máy đã nghe rõ</p><div class="practice-words">${words.map((word,i)=>`<div class="word-row"><div class="word-context"><a href="#" data-action="drill" lang="en">${word}</a><small class="word-phrase" lang="en">${['around the world','I asked my teacher','three months ago'][i]}</small></div><span>${reviewIcon(i?'clock':'refresh')}${i%2}/2 lượt rõ liên tiếp</span></div>`).join('')}</div>${w==='three'?'<button class="word-passage" data-action="passage">Đọc đoạn văn có các từ này</button>':''}`,'words-card');
+ }
+ if(state.habits!=='hidden'){
+  const baseSamples=[['Tốc độ nói','từ/phút',[96,101,108,106,112]],['Số lần ngừng','lần/phút',[10,9,8,7,6]],['Chỗ ngừng dài hơn 1 giây','% số lần ngừng',[35,30,28,25,20]],['Số từ khác nhau','từ',[42,50,55,62,70]],['Từ máy nghe chưa rõ','% số từ',[20,15,14,10,8]]];const samples=baseSamples.map(([label,unit,values])=>[label,unit,state.habits==='down'?values.slice().reverse():state.habits==='flat'?values.map(()=>values.at(-1)):values]);
+  out+=card('Thói quen nói qua các bài',`<p class="muted">Đề dài ngắn khác nhau; xem nhiều bài cùng nhau.</p><div class="habit-grid ${state.habits==='one'?'single-sample':''}">`+samples.map(([label,unit,values])=>`<figure class="habit-chart"><figcaption><span>${label}<small>${unit}</small></span><strong>${values.at(-1)}</strong></figcaption><p class="habit-direction">${['Tốc độ nói','Số từ khác nhau'].includes(label)?'Cao hơn là tốt':'Thấp hơn là tốt'}</p>${state.habits==='one'?'<p class="muted">Một điểm đo · cần ít nhất 3 bài đánh giá để thấy hướng đi</p>':chart(values,true)+`<p class="habit-movement" data-direction="${state.habits}"><span>${state.habits==='flat'?'Chưa đổi':state.habits==='down'?'Ngược hướng':'Đúng hướng'}</span> ${values.at(-1)===values[0]?'Giữ nguyên':values.at(-1)>values[0]?'Tăng':'Giảm'} từ ${values[0]} đến ${values.at(-1)} ${unit}<small>TB 1 bài đầu so với 1 bài gần nhất</small></p>`}</figure>`).join('')+'</div>','habit-card');
+ }
+ if(state.notes!=='hidden')out+=card('Ghi chú khi nghe lại',`<div class="replay-note"><a href="#" data-action="report">${reviewIcon('headphones')}26/11/2026 · đoạn 0:12–0:18</a><p>Đoạn này hơi ngập ngừng.</p>${state.notes==='intended'?'<blockquote><small>Bạn định nói</small>“I walk to school.”</blockquote>':''}</div>`,'notes-card');
+ return `<div class="details-grid">${out}</div>`;
+}
+function exportCard(){const s=state.export;return card('Hồ sơ năng lực',`<div class="export"><p class="muted">Chỉ gồm các kết quả giảng viên đã xác nhận.</p><button data-action="export" ${s==='loading'?'disabled':''}>${s==='loading'?'Đang tải…':'Tải hồ sơ năng lực (JSON)'}</button></div>${s==='success'?`<div class="inline-state success" role="status">${reviewIcon('check-circle')}Đã tải hồ sơ mẫu.</div>`:s==='error'?`<div class="inline-state error" role="alert">${reviewIcon('alert')}Không xuất được hồ sơ. Hãy thử lại.</div>`:''}`)}
+function responses(){
+ const s=state.scenario;
+ let body=s==='loading'?skeleton():s==='empty'?empty('Bạn chưa nộp bài nói nào','Ghi âm một bài để bắt đầu.', '<a class="primary" href="http://localhost:8000/">Nộp bài đầu tiên</a><a href="http://localhost:8000/practice">Theo lộ trình</a>'):['error','invalid'].includes(s)?empty(s==='invalid'?'Không đọc được danh sách bài':'Không kết nối được máy chủ','Kiểm tra kết nối rồi thử lại.',retry(),'error'):`<p class="muted list-count">7 bài nói</p>${tableHead()}<div class="day">27 tháng 11, 2026 <span>4 bài</span></div>`+rows.slice(0,4).map((r,i)=>row(r,i)).join('')+'<div class="day">26 tháng 11, 2026 <span>3 bài</span></div>'+rows.slice(4).map((r,i)=>row(r,i+4)).join('');
+ return card('Lịch sử nộp bài',body,'response-list')+exportCard();
+}
+function render(){const dark=$('theme').value==='dark',world=$('world').value;document.documentElement.dataset.theme=dark?'dark':'light';reviewHero(world,dark);$('heading').textContent=state.tab==='progress'?'Tiến độ của tôi':'Bài của tôi';$('subtitle').textContent=state.tab==='progress'?'':'Điểm chưa được giảng viên xác nhận là ước lượng.';document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===state.tab);b.setAttribute('aria-pressed',b.dataset.tab===state.tab)});$('actions').innerHTML=state.tab==='progress'?'<button data-action="print">In báo cáo</button><button data-action="export">Tải JSON</button>':'<a class="primary" style="padding:12px 20px;border-radius:10px" href="http://localhost:8000/">Nộp bài mới ↗</a>';$('content').innerHTML=state.scenario==='expired'?card('Phiên đăng nhập đã hết hạn',empty('Đăng nhập để tiếp tục','Phiên đăng nhập của bạn đã kết thúc.','<a class="primary" href="http://localhost:8000/login">Đăng nhập lại</a>','session')):state.tab==='progress'?results()+achievements()+details():responses();decorateResults();}
+document.addEventListener('change',e=>{if(e.target.id==='scenario')state.scenario=e.target.value;if(e.target.dataset.control)state[e.target.dataset.control]=e.target.value;render()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-action]');if(!b)return;e.preventDefault();if(b.dataset.tab){state.tab=b.dataset.tab;render();return}const action=b.dataset.action;if(action==='retry'){state.scenario='ready';state.achievements='partial';state.pronunciation='ready';$('scenario').value='ready';document.querySelectorAll('[data-control]').forEach(c=>c.value=state[c.dataset.control]);render()}else if(action==='export'){if(state.export==='loading')return;state.export='loading';render();setTimeout(()=>{const blob=new Blob([JSON.stringify({mockup:true,results:[]},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='speaking-profile-MOCKUP.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);state.export='success';render()},700)}else notice(action==='print'?'Bản in báo cáo sẽ dùng nội dung và dữ liệu đang xem.':`Liên kết minh họa → ${action==='report'?'/report/{response_id}':action==='progress'?'/progress/{response_id}':action==='lesson'?'/practice/lessons/{lesson_id}':action==='drill'?'/drill/{response_id}':'/passage'}`)});
+function decorateResults(){
+ requestAnimationFrame(sizeChartLabels);
+ document.querySelectorAll('.metric').forEach((el,i)=>{
+  if(!el.querySelector('.icon')){
+   const box=document.createElement('div');
+   while(el.firstChild)box.append(el.firstChild);
+   el.append(box);el.insertAdjacentHTML('afterbegin',reviewIcon(['file-check','check-circle','star'][i]));
+  }
+ });
+ document.querySelectorAll('[data-action="print"],[data-action="export"]').forEach(el=>{
+  if(!el.querySelector('.icon'))el.insertAdjacentHTML('afterbegin',reviewIcon(el.dataset.action==='print'?'printer':'download'));
+ });
+}
+function sizeChartLabels(){
+ document.querySelectorAll('svg.chart').forEach(svg=>{
+  const scale=svg.getBoundingClientRect().width/svg.viewBox.baseVal.width;
+  if(scale>0)svg.querySelectorAll('text').forEach(label=>label.style.fontSize=`${12/scale}px`);
+ });
+}
+window.addEventListener('resize',sizeChartLabels);
+const reviewParams=restoreReviewLink();
+if(['progress','responses'].includes(reviewParams.get('tab')))state.tab=reviewParams.get('tab');
+state.scenario=$('scenario').value;
+document.querySelectorAll('[data-control]').forEach(control=>state[control.dataset.control]=control.value);
+setupReviewPresentation();
+render();

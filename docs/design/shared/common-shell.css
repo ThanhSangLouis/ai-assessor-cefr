@@ -1,0 +1,21 @@
+/* The chrome uses the real common layer, rather than a second sidebar design. */
+:is(.app-sidebar.app-sidebar,.mobile-topbar.mobile-topbar,.app-tabbar.app-tabbar,.drawer-scrim.drawer-scrim),
+:is(.app-sidebar.app-sidebar,.mobile-topbar.mobile-topbar,.app-tabbar.app-tabbar,.drawer-scrim.drawer-scrim) *{all:revert-layer}
+body.review-common-shell{font-family:var(--font);font-size:var(--t-base);line-height:var(--lh-normal)}
+body.review-common-shell .shell,body.review-common-shell .app{display:block}
+body.review-common-shell #main{margin:revert-layer;max-width:revert-layer;padding:revert-layer;width:revert-layer;min-width:0}
+body.review-common-shell #main>.roadmap-page{font-family:var(--rm-font);font-size:14px;line-height:var(--lh-normal)}
+body.review-common-shell #main h1,body.review-common-shell #main h2,body.review-common-shell #main h3{font-family:var(--rm-font)}
+body.review-common-shell #main .hero h1{color:inherit}
+body.review-common-shell #main button{margin:0}
+body.review-common-shell #main .legend .dot,body.review-common-shell #main .legend .estimate{display:inline-flex;width:auto;height:auto;align-items:center;padding:0;border:0;border-radius:0;background:none}
+body.review-common-shell #main .row-action,body.review-common-shell #main .text-action{box-shadow:none;transform:none}
+body.review-common-shell #main .notice{border:0}
+body.review-common-shell #main button,body.review-common-shell #main input,body.review-common-shell #main select{font-family:inherit}
+body.review-common-shell .chart text{font-family:var(--rm-font)}
+body.review-common-shell .app-sidebar .brand img{display:none}
+body.review-common-shell .app-sidebar #invite-count{all:revert-layer}
+body.review-common-shell .review-tools>summary{z-index:110}
+/* Keep the complete vertical painting: ears/horns must survive wide layouts. */
+body.review-common-shell #main .hero{width:100%;min-width:0;box-sizing:border-box;aspect-ratio:3/1;min-height:280px;height:auto;max-height:none;background-size:cover;background-position:right center}
+@media(max-width:900px){body.review-common-shell #main .hero{aspect-ratio:auto;min-height:220px;background-size:auto 100%;background-position:right center}}

@@ -1,0 +1,4 @@
+/* Use the production sources without allowing their page rules to override the design. */
+@layer app-common;
+@import url('../../../src/aicefr/api/static/style.css') layer(app-common);
+@import url('../../../src/aicefr/api/static/practice_path.css') layer(app-common);
