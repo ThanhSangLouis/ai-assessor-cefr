@@ -2569,18 +2569,42 @@
     "summary": "List Models",
     "description": "Scoring artifacts on disk, with the metrics each one reports. FR-36.",
     "operationId": "list_models_api_v1_admin_models_get",
+    "parameters": [
+     {
+      "name": "retired",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "Cả các mô hình đã thôi dùng",
+       "default": false,
+       "title": "Retired"
+      },
+      "description": "Cả các mô hình đã thôi dùng"
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
       "content": {
        "application/json": {
         "schema": {
-         "items": {
-          "additionalProperties": true,
-          "type": "object"
-         },
          "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
          "title": "Response List Models Api V1 Admin Models Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }

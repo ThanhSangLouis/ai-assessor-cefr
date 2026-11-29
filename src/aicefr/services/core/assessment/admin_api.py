@@ -40,6 +40,14 @@ router = APIRouter()
 
 HEALTH_QUEUE = "speech.health"
 
+# Artifacts kept on disk because something still reads them -- `ridge_resp_v2`
+# is the default model and the base of `ridge_resp_v2_cal` and of the CV+
+# calibration, `ridge_resp_v1` names old results -- but no longer offered: an
+# uncalibrated earlier version, and `ridge_v3`, which grades whole exam
+# sittings and cannot be activated anyway. One of them still shows while it is
+# the active model, so the list never hides what is grading.
+RETIRED_MODELS = frozenset({"ridge_resp_v1", "ridge_resp_v2", "ridge_v3"})
+
 
 @router.get("/api/v1/responses", response_model=list[QueueItem], tags=["admin"])
 def list_responses(
@@ -58,7 +66,10 @@ def stats_summary(account: Account = ADMIN_ONLY) -> dict:
 
 
 @router.get("/api/v1/admin/models", tags=["admin"])
-def list_models(account: Account = ADMIN_ONLY) -> list[dict]:
+def list_models(
+    retired: bool = Query(False, description="Cả các mô hình đã thôi dùng"),
+    account: Account = ADMIN_ONLY,
+) -> list[dict]:
     """Scoring artifacts on disk, with the metrics each one reports. FR-36."""
     from aicefr.scoring import artifacts
     from aicefr.scoring.factory import build_scorer
@@ -70,6 +81,8 @@ def list_models(account: Account = ADMIN_ONLY) -> list[dict]:
         # The CV+ calibration artifact (D022) sits in the same folder but is not a
         # scoring model; listing it as "incompatible" would mean nothing.
         if stem.startswith("conformal_"):
+            continue
+        if stem in RETIRED_MODELS and stem != active and not retired:
             continue
         try:
             m = load_model(stem)
