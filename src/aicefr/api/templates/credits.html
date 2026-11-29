@@ -20,6 +20,14 @@
   <ul class="cost-tiles" id="price-tiles"></ul>
 </section>
 
+{#- D114: monthly plans. One plan a cycle; past its recordings, run packs as before. -#}
+<section class="card" id="plans-card" aria-labelledby="plans-h" hidden>
+  <div class="card-head"><h2 id="plans-h">Gói tháng</h2><span class="badge" id="plans-note"></span></div>
+  <div id="plan-now"></div>
+  <div class="plan-grid" id="plans"></div>
+  <p class="plan-rule muted" id="plan-rule"></p>
+</section>
+
 <section class="card" id="packs-card" aria-labelledby="packs-h" hidden>
   <div class="card-head"><h2 id="packs-h">Mua thêm lượt</h2><span class="badge" id="packs-note"></span></div>
   <div class="pack-grid" id="packs"></div>

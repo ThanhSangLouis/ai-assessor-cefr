@@ -1296,6 +1296,94 @@
     }
    }
   },
+  "/api/v1/me/plan-orders": {
+   "post": {
+    "tags": [
+     "student"
+    ],
+    "summary": "My Plan Order",
+    "description": "Order a monthly plan (D114): refused while a plan runs, past its last days.",
+    "operationId": "my_plan_order_api_v1_me_plan_orders_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlanOrderIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response My Plan Order Api V1 Me Plan Orders Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/plan-upgrades": {
+   "post": {
+    "tags": [
+     "student"
+    ],
+    "summary": "My Plan Upgrade",
+    "description": "Raise the running plan to the dearer one, paying the difference (D114).",
+    "operationId": "my_plan_upgrade_api_v1_me_plan_upgrades_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpgradeOrderIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response My Plan Upgrade Api V1 Me Plan Upgrades Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/admin/credit-orders": {
    "get": {
     "tags": [
@@ -8416,6 +8504,78 @@
     ],
     "title": "PhraseReview"
    },
+   "PlanIn": {
+    "properties": {
+     "tier": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 1,
+      "pattern": "^[a-z0-9_-]+$",
+      "title": "Tier"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 30,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "runs": {
+      "type": "integer",
+      "maximum": 10000.0,
+      "minimum": 1.0,
+      "title": "Runs"
+     },
+     "price_vnd": {
+      "type": "integer",
+      "maximum": 100000000.0,
+      "minimum": 1.0,
+      "title": "Price Vnd"
+     },
+     "days": {
+      "type": "integer",
+      "maximum": 366.0,
+      "minimum": 1.0,
+      "title": "Days",
+      "default": 30
+     }
+    },
+    "type": "object",
+    "required": [
+     "tier",
+     "name",
+     "runs",
+     "price_vnd"
+    ],
+    "title": "PlanIn",
+    "description": "D114: one monthly plan: its code, the name a learner reads, recordings, price, days."
+   },
+   "PlanOrderIn": {
+    "properties": {
+     "tier": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Tier"
+     },
+     "gateway": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gateway"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tier"
+    ],
+    "title": "PlanOrderIn"
+   },
    "PricesIn": {
     "properties": {
      "first_minute_runs": {
@@ -8484,6 +8644,21 @@
       "maxItems": 10,
       "minItems": 1,
       "title": "Packs"
+     },
+     "plans": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/PlanIn"
+        },
+        "type": "array",
+        "maxItems": 5
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plans"
      }
     },
     "type": "object",
@@ -9341,6 +9516,24 @@
      "band"
     ],
     "title": "UnitIn"
+   },
+   "UpgradeOrderIn": {
+    "properties": {
+     "gateway": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gateway"
+     }
+    },
+    "type": "object",
+    "title": "UpgradeOrderIn"
    },
    "ValidationError": {
     "properties": {

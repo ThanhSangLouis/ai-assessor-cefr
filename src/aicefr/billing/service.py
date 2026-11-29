@@ -76,6 +76,12 @@ class BillingService:
         packs: Callable[[], tuple[tuple[int, int], ...]] | None = None,
         # D096: where a settled order is announced (the message bus); None: nowhere.
         publish: Callable[[str, dict], None] | None = None,
+        # D114: the monthly plans -- the metering service's `plans`,
+        # `plan_state`, `start_plan` and `upgrade_plan`; None where nothing is metered.
+        plans: Callable[[], list[dict]] | None = None,
+        plan_state: Callable[[str], dict] | None = None,
+        start_plan: Callable[[str, str, str, str, int, int], bool] | None = None,
+        upgrade_plan: Callable[[str, str, str, str, int], bool] | None = None,
     ) -> None:
         self.store = store
         self.settings = settings
@@ -87,6 +93,10 @@ class BillingService:
         self._credit = credit
         self._packs = packs or (lambda: tuple(self.settings.credit_packs))
         self._publish = publish
+        self._plans = plans
+        self._plan_state = plan_state
+        self._start_plan = start_plan
+        self._upgrade_plan = upgrade_plan
 
     # ------------------------------------------------------------ basics
 
@@ -233,6 +243,132 @@ class BillingService:
         )
         return self.store.order(order_id), url  # type: ignore[return-value]
 
+    # ------------------------------------------------------------ monthly plans (D114)
+
+    @property
+    def sells_plans(self) -> bool:
+        return self.enabled and self._plans is not None and bool(self._plans())
+
+    def plans(self) -> list[dict]:
+        return list(self._plans()) if self._plans is not None else []
+
+    def _plan(self, tier: str) -> dict:
+        plan = next((p for p in self.plans() if p["tier"] == tier), None)
+        if plan is None:
+            raise OrderError("không có gói tháng này")
+        return plan
+
+    def plan_offer(self, account_id: str) -> dict:
+        """What this account may buy now: a plan, the next cycle's, an upgrade; and why not.
+
+        D114, one plan a cycle: with a plan running, a plan may be bought only
+        in its last days and only once (it starts when this one ends); an
+        upgrade may be bought to a dearer plan, once, paying the difference.
+        Past the plan's recordings, run packs as before.
+        """
+        state = self._plan_state(account_id) if self._plan_state else {}
+        current, after = state.get("current"), state.get("next")
+        waiting = self.store.pending_plan_order(account_id)
+        plans = self.plans()
+        upgrade = None
+        if current is not None and after is None and waiting is None:
+            now_plan = next((p for p in plans if p["tier"] == current["tier"]), None)
+            dearer = [p for p in plans if now_plan and p["price_vnd"] > now_plan["price_vnd"]]
+            if now_plan and dearer:
+                top = dearer[0]
+                upgrade = {
+                    "tier": top["tier"],
+                    "name": top["name"],
+                    "add_runs": max(0, top["runs"] - now_plan["runs"]),
+                    "price_vnd": top["price_vnd"] - now_plan["price_vnd"],
+                }
+        if waiting is not None:
+            why = "Bạn đang có một đơn gói tháng chờ thanh toán."
+        elif after is not None:
+            why = "Bạn đã mua gói cho chu kỳ sau."
+        elif current is not None and not state.get("renew_open"):
+            why = "Mỗi chu kỳ một gói tháng. Hết bài thì mua thêm lượt lẻ."
+        else:
+            why = ""
+        return {
+            "plans": plans,
+            "current": current,
+            "next": after,
+            "can_buy": not why,
+            "renews": current is not None and not why,
+            "why_not": why,
+            "upgrade": upgrade if upgrade and upgrade["price_vnd"] > 0 else None,
+        }
+
+    def _place(self, by_account, gateway_name, order, description, site, client_ip):
+        """Create an order already checked and open its payment; (order, address)."""
+        gateway = self._chosen_gateway(gateway_name)
+        now = self.now()
+        self.store.expire_pending(self._stamp())
+        since = (now - OPEN_ORDER_WINDOW).astimezone(UTC).isoformat(timespec="seconds")
+        if self.store.pending_count(by_account, since) >= OPEN_ORDER_LIMIT:
+            raise TooManyOrders("Bạn đang có nhiều đơn chờ thanh toán. Đợi vài phút rồi thử lại.")
+        order |= {
+            "status": OrderStatus.PENDING.value,
+            "buyer_id": by_account,
+            "created_at": self._stamp(),
+            "expires_at": self._expiry(now),
+        }
+        self.store.create_order(order)
+        self.store.add_event(
+            order["order_id"], "created",
+            {"amount": order["amount_vnd"], "runs": order["runs"], "kind": order["kind"]},
+        )  # fmt: skip
+        self._audit(
+            by_account, f"billing.{order['kind']}_order", order["order_id"],
+            f"tier={order.get('tier')} runs={order['runs']} amount={order['amount_vnd']}",
+        )  # fmt: skip
+        url = self._open_checkout(
+            gateway, order["order_id"], order["amount_vnd"], description, site, client_ip, now
+        )
+        return self.store.order(order["order_id"]), url
+
+    def place_plan_order(
+        self, tier: str, by_account: str, site: str, client_ip: str, gateway_name: str | None = None
+    ) -> tuple[dict, str]:
+        """A monthly plan for the account that orders it (D114), and the address to pay it at."""
+        if not self.sells_plans:
+            raise BillingOff
+        plan = self._plan(tier)
+        self.store.expire_pending(self._stamp())
+        offer = self.plan_offer(by_account)
+        if not offer["can_buy"]:
+            raise OrderError(offer["why_not"])
+        order_id = self._new_order_id("GT", self.now())
+        return self._place(
+            by_account, gateway_name,
+            {"order_id": order_id, "kind": "plan", "tier": plan["tier"], "runs": plan["runs"],
+             "days": plan["days"], "amount_vnd": plan["price_vnd"]},
+            f"Thanh toan don {order_id} goi {plan['name']}", site, client_ip,
+        )  # fmt: skip
+
+    def place_upgrade_order(
+        self, by_account: str, site: str, client_ip: str, gateway_name: str | None = None
+    ) -> tuple[dict, str]:
+        """Raise the running plan to the dearer one, paying the difference (D114)."""
+        if not self.sells_plans:
+            raise BillingOff
+        self.store.expire_pending(self._stamp())
+        up = self.plan_offer(by_account)["upgrade"]
+        if up is None:
+            raise OrderError("Không nâng được gói lúc này.")
+        order_id = self._new_order_id("NG", self.now())
+        return self._place(
+            by_account, gateway_name,
+            {"order_id": order_id, "kind": "plan_upgrade", "tier": up["tier"],
+             "runs": up["add_runs"], "amount_vnd": up["price_vnd"]},
+            f"Thanh toan don {order_id} nang len {up['name']}", site, client_ip,
+        )  # fmt: skip
+
+    def _plan_name(self, tier: str | None) -> str:
+        plan = next((p for p in self.plans() if p["tier"] == tier), None)
+        return plan["name"] if plan else (tier or "").capitalize()
+
     def credit_order(self, order: dict) -> bool:
         """Put a paid run pack in its buyer's wallet; True once it is there.
 
@@ -245,10 +381,26 @@ class BillingService:
             return False
         if order.get("credited_at"):
             return True
-        if self._credit is None:
-            return False
+        kind = order.get("kind") or "pack"
         try:
-            self._credit(order["buyer_id"], int(order["runs"]), order["order_id"])
+            if kind == "plan":
+                if self._start_plan is None:
+                    return False
+                self._start_plan(
+                    order["buyer_id"], order["order_id"], order["tier"],
+                    self._plan_name(order["tier"]), int(order["runs"]), int(order["days"] or 30),
+                )  # fmt: skip
+            elif kind == "plan_upgrade":
+                if self._upgrade_plan is None:
+                    return False
+                self._upgrade_plan(
+                    order["buyer_id"], order["order_id"], order["tier"],
+                    self._plan_name(order["tier"]), int(order["runs"]),
+                )  # fmt: skip
+            else:
+                if self._credit is None:
+                    return False
+                self._credit(order["buyer_id"], int(order["runs"]), order["order_id"])
         except Exception:  # noqa: BLE001 - retried later; the payment itself is kept
             logger.exception("crediting order %s failed; will retry", order["order_id"])
             return False
@@ -364,6 +516,10 @@ class BillingService:
             "status": order["status"],
             "runs": int(order["runs"]),
             "amount_vnd": int(order["amount_vnd"]),
+            # D114: what was bought, as the buyer reads it.
+            "kind": order.get("kind") or "pack",
+            "plan_name": self._order_name(order),
+            "days": order.get("days"),
             "gateway_title": self._gateway_title(),
             "reference": order["reference"] or "",
             "live": self._live(),
@@ -376,11 +532,23 @@ class BillingService:
 
     # ------------------------------------------------------------ what the screens read
 
+    def _order_name(self, order: dict) -> str:
+        """What the order bought, as a buyer reads it."""
+        kind = order.get("kind") or "pack"
+        if kind == "plan":
+            name, days = self._plan_name(order.get("tier")), order.get("days") or 30
+            return f"Gói {name} · {order['runs']} bài / {days} ngày"
+        if kind == "plan_upgrade":
+            return f"Nâng lên gói {self._plan_name(order.get('tier'))} · thêm {order['runs']} bài"
+        return f"Gói {order['runs']} lượt"
+
     def order_view(self, order: dict) -> dict:
         state = state_of(order["status"])
         return {
             "order_id": order["order_id"],
-            "plan_name": f"Gói {order['runs']} lượt",
+            "plan_name": self._order_name(order),
+            "kind": order.get("kind") or "pack",
+            "days": order.get("days"),
             "runs": order["runs"],
             "credited": bool(order.get("credited_at")),
             "amount_vnd": order["amount_vnd"],

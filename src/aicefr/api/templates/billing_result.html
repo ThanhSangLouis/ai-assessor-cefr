@@ -20,9 +20,12 @@
       </div>
       <h1 id="result-h">Thanh toán thành công</h1>
       <p class="pay-lede">
-        <span class="visually-hidden">{{ order.runs }} lượt {% if order.credited %}đã vào ví{% else %}đang vào ví{% endif %}</span>
-        <span class="pay-gain" aria-hidden="true"><b>+{{ order.runs }}</b> lượt</span>
-        <span class="pay-gain-note" aria-hidden="true">{% if order.credited %}đã vào ví{% else %}đang vào ví{% endif %}</span>
+        {%- set unit = "lượt" if order.kind in (None, "pack") else "bài" -%}
+        {%- set where = "đã vào ví" if order.kind in (None, "pack") else "đã vào gói tháng" -%}
+        {%- set coming = "đang vào ví" if order.kind in (None, "pack") else "đang được cộng" -%}
+        <span class="visually-hidden">{{ order.runs }} {{ unit }} {% if order.credited %}{{ where }}{% else %}{{ coming }}{% endif %}</span>
+        <span class="pay-gain" aria-hidden="true"><b>+{{ order.runs }}</b> {{ unit }}</span>
+        <span class="pay-gain-note" aria-hidden="true">{% if order.credited %}{{ where }}{% else %}{{ coming }}{% endif %}</span>
       </p>
       <div class="pay-ticket">
         <dl class="pay-facts">

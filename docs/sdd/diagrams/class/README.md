@@ -9,7 +9,7 @@ Mọi sơ đồ lớp của hệ thống đang chạy nằm trong thư mục nà
 | **Trình bày với giảng viên, đưa vào báo cáo** | [`02_class_core.drawio`](02_class_core.drawio) | [`02_class_core.png`](../../images/02_class_core.png) (Hình 2a trong SDD) |
 | Rã xuống code, đối chiếu từng trường, đặt ở phụ lục | [`detailed/02_class_detailed.drawio`](detailed/02_class_detailed.drawio) | [`02_class_detailed.png`](../../images/02_class_detailed.png) (Hình 2c) |
 
-Hai hình có **cùng bố cục, cùng vị trí hộp và đường nối**, cùng 19 lớp, 7 kiểu liệt kê, 43 quan hệ. Chỉ khác số thuộc tính:
+Hai hình có **cùng bố cục, cùng vị trí hộp và đường nối**, cùng 20 lớp, 7 kiểu liệt kê, 45 quan hệ. Chỉ khác số thuộc tính:
 
 - **Bản trình bày (gọn):** mỗi lớp chỉ giữ thuộc tính chính, gồm mã định danh, thuộc tính thể hiện quan hệ, trạng thái nghiệp vụ, và trường mà một luật nghiệp vụ dựa vào.
 - **Bản chi tiết:** đủ trường nghiệp vụ; vẫn bỏ chi tiết kỹ thuật thuần (mốc thời gian không luật nào dựa vào, mã tham chiếu cổng thanh toán, mã OTP, khoá duyệt).
@@ -32,7 +32,7 @@ Hai hình có **cùng bố cục, cùng vị trí hộp và đường nối**, c
 | ──▷ | Generalization | B là một loại A | "B có phải là một A không?" |
 | ┄┄▶ | Dependency | A chỉ dùng tạm B, không lưu | "A có lưu B thành thuộc tính không?" → không |
 
-Trên hai hình: 5 composition (Response◆Review, Response◆CoachUpgrade, LessonPath◆Unit, Unit◆Lesson, Lesson◆Step), 5 aggregation (Classroom◇Account ×3, LearningPlan◇Lesson, DrillPassage◇WordDrill `1..*`), 33 association. Không có dependency và generalization.
+Trên hai hình: 6 composition (Response◆Review, Response◆CoachUpgrade, LessonPath◆Unit, Unit◆Lesson, Lesson◆Step, Wallet◆MonthlyPlan), 5 aggregation (Classroom◇Account ×3, LearningPlan◇Lesson, DrillPassage◇WordDrill `1..*`), 34 association. D114 thêm `MonthlyPlan` (gói tháng, bộ phận của `Wallet`, trỏ tới `Order` đã mua nó); hộp này không có trên bản A4 nên `tools/derive_class_diagram.py` vẽ nó dưới `Wallet` trong khung Thương mại. Không có dependency và generalization.
 
 Ba quy ước khác của nhóm:
 
