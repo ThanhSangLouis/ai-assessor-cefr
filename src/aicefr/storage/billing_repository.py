@@ -82,6 +82,12 @@ class Order:
     reference: str | None = None  # the gateway's transaction number
     settled_at: str | None = None
     events: list[dict] = field(default_factory=list)
+    # D114: what was bought -- "pack" (runs, the default and every order
+    # before D114), "plan" (a monthly plan of `runs` recordings for `days`) or
+    # "plan_upgrade" (the running plan raised to `tier`, `runs` more).
+    kind: str = "pack"
+    tier: str | None = None
+    days: int | None = None
 
     @classmethod
     def from_doc(cls, doc: dict) -> Order:
@@ -155,6 +161,19 @@ class BillingRepository(MongoStore):
                 "status": OrderStatus.PENDING.value,
                 "created_at": {"$gte": since},
             }
+        )
+
+    def pending_plan_order(self, account_id: str) -> dict | None:
+        """D114: a plan or upgrade order of this account still waiting for payment."""
+        return _view(
+            self.col("order").find_one(
+                {
+                    "buyer_id": account_id,
+                    "status": OrderStatus.PENDING.value,
+                    "kind": {"$in": ["plan", "plan_upgrade"]},
+                },
+                NO_EVENTS,
+            )
         )
 
     def recent(self, limit: int = 200, status: str | None = None) -> list[dict]:

@@ -56,6 +56,20 @@ def build(settings: Settings, peers: Peers, bus: MessageBus) -> Parts:
         ),
         # D096: a settled order is an event; the identity service emails the buyer.
         publish=bus.publish,
+        # D114: the monthly plans live on the metering service's wallet.
+        **(
+            {
+                "plans": lambda: peers.metering.plans(),
+                "plan_state": lambda account_id: peers.metering.plan_state(account_id=account_id),
+                "start_plan": lambda account_id, order_id, tier, name, runs, days: (
+                    peers.metering.start_plan(account_id=account_id, order_id=order_id,
+                                              tier=tier, name=name, runs=runs, days=days)),
+                "upgrade_plan": lambda account_id, order_id, tier, name, add_runs: (
+                    peers.metering.upgrade_plan(account_id=account_id, order_id=order_id,
+                                                tier=tier, name=name, add_runs=add_runs)),
+            }
+            if settings.metering_enabled else {}
+        ),
     )  # fmt: skip
     stop = threading.Event()
 

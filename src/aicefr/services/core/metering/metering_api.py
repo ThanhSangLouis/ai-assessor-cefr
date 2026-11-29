@@ -96,6 +96,8 @@ def my_credits(account: Account = Depends(require_login)) -> dict:
         "free_runs_left": as_runs(balance["free_left"]),
         "wallet_runs": as_runs(balance["wallet"]),
         "wallet_idpoint": as_idpoint(s.prices, balance["wallet"]),
+        # D114: the monthly plan running, and the one bought for the next cycle.
+        "plan": s.peers.metering.plan_state(account_id=account.account_id),
         # What a one-minute recording costs, for people to read (D057).
         "one_minute": {"assessment": as_runs(hold_for(s.prices, 60.0))},
         "lesson": s.peers.metering.lesson_quote(account_id=account.account_id),
@@ -121,6 +123,8 @@ def quote(
         "free_locked": locked,
         "free_runs_left": as_runs(s.store.free_left(account.account_id, free=not locked)),
         "wallet_runs": as_runs(s.store.wallet(account.account_id)),
+        # D114: the recordings the monthly plan running still has.
+        "plan_runs_left": as_runs(s.store.plan_left(account.account_id)),
     }
 
 
@@ -163,6 +167,16 @@ class PackIn(BaseModel):
     price_vnd: int = Field(ge=1, le=100_000_000)
 
 
+class PlanIn(BaseModel):
+    """D114: one monthly plan: its code, the name a learner reads, recordings, price, days."""
+
+    tier: str = Field(min_length=1, max_length=20, pattern=r"^[a-z0-9_-]+$")
+    name: str = Field(min_length=1, max_length=30)
+    runs: int = Field(ge=1, le=10_000)
+    price_vnd: int = Field(ge=1, le=100_000_000)
+    days: int = Field(default=30, ge=1, le=366)
+
+
 class PricesIn(BaseModel):
     first_minute_runs: float = Field(ge=0, le=100)
     extra_minute_runs: float = Field(ge=0, le=100)
@@ -175,6 +189,8 @@ class PricesIn(BaseModel):
     idpoint_per_run: int = Field(ge=0, le=10_000_000)
     free_runs: float = Field(ge=0, le=1000)
     packs: list[PackIn] = Field(min_length=1, max_length=10)
+    # D114: None keeps the plans on sale (a dashboard of before sends none).
+    plans: list[PlanIn] | None = Field(default=None, max_length=5)
 
 
 @router.get("/api/v1/admin/prices", tags=["admin"])
@@ -189,7 +205,10 @@ def set_prices(body: PricesIn, account: Account = ADMIN_ONLY) -> dict:
     """A new version of the prices; charges already made keep theirs."""
     s = svc()
     try:
-        saved = s.book.set(body.model_dump())
+        values = body.model_dump()
+        if values.get("plans") is None:
+            values.pop("plans", None)
+        saved = s.book.set(values)
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
     s.audit.write(account.account_id, "metering.prices", None, saved["version"])

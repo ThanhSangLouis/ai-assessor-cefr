@@ -60,6 +60,7 @@ ENTITY_CLASS = {
     "Order": "storage/billing_repository.py",
     "Wallet": "storage/metering_repository.py",
     "PriceList": "metering/pricing.py",
+    "MonthlyPlan": "storage/metering_repository.py",  # D114
 }
 
 # Attributes not on their entity's class under their own name. The value is
@@ -104,6 +105,9 @@ ELSEWHERE = {
     ("PriceList", "freeRuns"): 'services/core/metering/price_book.py:"free_runs"',
     ("PriceList", "packs"): 'services/core/metering/price_book.py:"packs"',
     ("PriceList", "changedAt"): 'services/core/metering/price_book.py:"changed_at"',
+    # D114: the monthly plans on sale, and the order that bought a plan.
+    ("PriceList", "plans"): 'services/core/metering/price_book.py:"plans"',
+    ("MonthlyPlan", "order"): "order_id",
     ("Response", "replayLabels"): 'storage/replay_repository.py:"replay_labels"',
     ("Response", "createdAt"): 'storage/repository.py:"created_at"',
     # The response's report: the scored result the response holds.
@@ -146,6 +150,7 @@ EMBEDDED = {
     "CoachUpgrade": "Response",
     "Unit": "LessonPath",
     "Step": "Lesson",
+    "MonthlyPlan": "Wallet",  # D114: `wallet.plans`
 }
 # Collections of the technical machinery, not of the business: not drawn.
 NOT_DRAWN = {

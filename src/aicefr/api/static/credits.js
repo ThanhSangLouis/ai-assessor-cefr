@@ -28,13 +28,16 @@ async function load() {
     historyEl.innerHTML = "";
     return;
   }
-  const total = credits.free_runs_left + credits.wallet_runs;
+  // D114: the monthly plan's recordings count with the rest, used before the bought runs.
+  const plan = credits.plan && credits.plan.current;
+  const total = credits.free_runs_left + credits.wallet_runs + (plan ? Number(plan.left) : 0);
   balanceEl.innerHTML = `
     <div class="wallet-hero">
       <div class="wallet-total"><b>${num(total)}</b><span>lượt còn dùng được</span></div>
       <div class="wallet-split">
         <div><span class="wallet-dot free"></span><b>${num(credits.free_runs_left)}</b><span>miễn phí · làm mới ${renewDate(credits.free_runs_renew_on)}</span></div>
-        <div><span class="wallet-dot paid"></span><b>${num(credits.wallet_runs)}</b><span>đã mua · không hết hạn</span></div>
+        ${plan ? `<div><span class="wallet-dot plan"></span><b>${num(plan.left)}</b><span>gói ${escapeHtml(plan.name)} · đến ${dayMonth(plan.ends_at)}</span></div>` : ""}
+        <div><span class="wallet-dot paid"></span><b>${num(credits.wallet_runs)}</b><span>đã mua lẻ · không hết hạn</span></div>
       </div>
     </div>${credits.free_locked ? verifyNudge(credits.free_runs_per_cycle) : ""}`;
   showPrices(credits.prices, credits.one_minute, credits.lesson);
@@ -42,6 +45,70 @@ async function load() {
     ? `<ul class="ledger">${credits.history.map(ledgerRow).join("")}</ul>`
     : '<p class="muted">Chưa có bài nào được tính lượt.</p>';
   if (packs && packs.on_sale) showPacks(packs);
+  if (packs && packs.plan_offer) showPlans(packs.plan_offer);
+}
+
+// "28/12", the day a plan ends, in Vietnam time.
+const dayMonth = (iso) => {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit" })
+    .formatToParts(new Date(iso));
+  const get = (t) => (parts.find((p) => p.type === t) || {}).value;
+  return `${get("day")}/${get("month")}`;
+};
+
+// D114: the plan running (a bar of what is used), the plans on sale, and the
+// one rule that matters: one plan a cycle, then run packs.
+function showPlans(o) {
+  document.getElementById("plans-card").hidden = false;
+  const now = o.current;
+  const nowEl = document.getElementById("plan-now");
+  if (now) {
+    const share = Number(now.runs) ? Math.min(100, (Number(now.used) / Number(now.runs)) * 100) : 0;
+    nowEl.innerHTML = `<div class="plan-now">
+        <div class="plan-now-head"><b>Gói ${escapeHtml(now.name)}</b>
+          <span>còn <b>${num(now.left)}</b>/${num(now.runs)} bài · đến ${dayMonth(now.ends_at)}</span></div>
+        <div class="plan-meter" role="meter" aria-valuemin="0" aria-valuemax="${Number(now.runs)}"
+             aria-valuenow="${Number(now.used)}" aria-label="Bài đã dùng của gói"><span style="width:${share.toFixed(1)}%"></span></div>
+        ${o.next ? `<p class="muted small">Đã gia hạn: gói ${escapeHtml(o.next.name)} chạy từ ${dayMonth(o.next.starts_at)}.</p>` : ""}
+        ${o.upgrade ? `<button type="button" class="button small" id="plan-upgrade">${icon("arrow-up")} Nâng lên ${escapeHtml(o.upgrade.name)} · +${num(o.upgrade.add_runs)} bài · ${vnd(o.upgrade.price_vnd)}</button>` : ""}
+      </div>`;
+    const up = document.getElementById("plan-upgrade");
+    if (up) up.addEventListener("click", () => order("/api/v1/me/plan-upgrades", {}, up));
+  } else {
+    nowEl.innerHTML = "";
+  }
+  document.getElementById("plans-note").textContent = now ? "Đang dùng" : "30 ngày";
+  const most = Math.max(...o.plans.map((p) => p.runs));
+  document.getElementById("plans").innerHTML = o.plans
+    .map((p) => {
+      const mine = now && now.tier === p.tier;
+      const label = o.renews ? "Gia hạn gói này" : "Mua gói này";
+      return `<div class="plan-tile${p.runs === most ? " best" : ""}${mine ? " mine" : ""}">
+        ${p.runs === most && o.plans.length > 1 ? '<span class="pack-flag">Nhiều bài nhất</span>' : ""}
+        <div class="plan-name">${escapeHtml(p.name)}</div>
+        <div class="pack-runs">${num(p.runs)} bài</div>
+        <div class="pack-price">${vnd(p.price_vnd)}<small> / ${Number(p.days)} ngày</small></div>
+        <div class="muted small">${vnd(Math.round(p.price_vnd / p.runs))}/bài</div>
+        ${o.can_buy ? `<button type="button" class="button small" data-tier="${escapeHtml(p.tier)}">${label}</button>` : ""}
+      </div>`;
+    })
+    .join("");
+  document.querySelectorAll("#plans button[data-tier]").forEach((b) =>
+    b.addEventListener("click", () => order("/api/v1/me/plan-orders", { tier: b.dataset.tier }, b)),
+  );
+  document.getElementById("plan-rule").textContent = o.why_not
+    || (o.renews ? "Gói mới chạy tiếp ngay khi gói này hết hạn." : "Mỗi chu kỳ một gói. Hết bài thì mua thêm lượt lẻ.");
+}
+
+async function order(url, body, button) {
+  button.disabled = true;
+  const d = await window.apiJson(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...body, gateway: document.getElementById("gateway").value || null }),
+  });
+  button.disabled = false;
+  if (d && d.checkout_url) window.location.assign(d.checkout_url);
 }
 
 const num = (n) => Number(n).toLocaleString("vi-VN", { maximumFractionDigits: 3 });

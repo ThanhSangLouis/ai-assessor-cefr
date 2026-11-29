@@ -267,7 +267,8 @@ async function showPrice(task) {
   const q = await r.json();
   const note = document.getElementById("price-note");
   if (!q.metering || !note || chosenTask !== task) return;
-  const left = q.free_runs_left + q.wallet_runs;
+  // D114: the monthly plan's recordings count too.
+  const left = q.free_runs_left + q.wallet_runs + Number(q.plan_runs_left || 0);
   const n = (x) => Number(x).toLocaleString("vi-VN", { maximumFractionDigits: 3 });
   note.innerHTML =
     `Chấm bài này: <b>${n(q.runs)} lượt</b>, đã gồm AI viết lại bài, chỉ trừ khi có kết quả; ` +

@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 from pathlib import Path
 
@@ -87,6 +87,9 @@ class LedgerEntry:
     # D107: an AI answer a scored recording's run already paid for (its
     # rewrite, or the reading passage that run brought): held and charged 0.
     included: bool | None = None
+    # D114: what the monthly plan paid, and which plan (its order id).
+    from_plan: int = 0
+    plan_ref: str | None = None
 
     @classmethod
     def from_doc(cls, doc: dict) -> LedgerEntry:
@@ -98,11 +101,40 @@ class LedgerEntry:
 
     @property
     def held(self) -> int:
-        """What was held: the free runs and the wallet runs taken together (D103)."""
-        return self.from_free + self.from_wallet
+        """What was held: free runs, (D114) plan runs and wallet runs together (D103)."""
+        return self.from_free + self.from_plan + self.from_wallet
 
     def to_doc(self) -> dict:
         return {**asdict(self), "action": self.action.value, "state": self.state.value}
+
+
+@dataclass
+class MonthlyPlan:
+    """D114: one monthly plan bought, a cycle of its own on the wallet.
+
+    Kept inside its wallet (`Wallet.plans`), never alone: it lives and dies
+    with the wallet. `plan_id` names it; `order_id` is the order that paid for
+    it, one plan an order.
+    """
+
+    plan_id: str
+    order_id: str  # the order that bought it (`Order`)
+    tier: str
+    name: str
+    units: int  # recordings, in thousandths of a run
+    used: int
+    starts_at: str
+    ends_at: str
+    upgrades: list[str] = field(default_factory=list)  # upgrade orders applied
+
+    def left(self) -> int:
+        """The units still to use."""
+        return max(0, self.units - self.used)
+
+    @classmethod
+    def from_doc(cls, doc: dict) -> MonthlyPlan:
+        names = cls.__dataclass_fields__
+        return cls(**{k: v for k, v in doc.items() if k in names})
 
 
 @dataclass
@@ -118,6 +150,10 @@ class Wallet:
     lesson_day: str = ""
     lesson_used: int = 0
     lesson_free_used: int = 0
+    # D114: the monthly plans bought (`MonthlyPlan`, kept as documents),
+    # oldest first. Each one a cycle that does not overlap another; at most one
+    # is running at a moment.
+    plans: list[MonthlyPlan] = field(default_factory=list)
 
     @classmethod
     def from_doc(cls, doc: dict) -> Wallet:
@@ -130,12 +166,23 @@ class Wallet:
             lesson_day=doc.get("lesson_day", ""),
             lesson_used=int(doc.get("lesson_used", 0)),
             lesson_free_used=int(doc.get("lesson_free_used", 0)),
+            plans=[MonthlyPlan.from_doc(p) for p in doc.get("plans", [])],
         )
 
-    def available(self, free_units: int, period: str) -> int:
-        """What can be spent now: the free runs left in `period`, then the balance."""
+    def plan_at(self, now: str) -> MonthlyPlan | None:
+        """D114: the plan running at `now` (ISO, UTC), or None."""
+        return next((p for p in self.plans if p.starts_at <= now < p.ends_at), None)
+
+    def plan_after(self, now: str) -> MonthlyPlan | None:
+        """D114: a plan bought for a later cycle, not started yet at `now`."""
+        return next((p for p in self.plans if p.starts_at > now), None)
+
+    def available(self, free_units: int, period: str, now: str | None = None) -> int:
+        """What can be spent now: free runs left in `period`, (D114) the plan's, the balance."""
         used = self.free_used if self.period == period else 0
-        return max(0, free_units - used) + self.balance
+        plan = self.plan_at(now or _now())
+        plan_left = plan.left() if plan else 0
+        return max(0, free_units - used) + plan_left + self.balance
 
 
 def _entry(row: dict | None) -> dict | None:
@@ -179,7 +226,13 @@ class MeteringRepository(MongoStore):
     def __init__(self, db_path: str | Path, free_units: int = FREE_UNITS_PER_CYCLE) -> None:
         self.db_path = str(db_path)
         self._free_units = free_units
+        # D114: when a plan runs is a matter of the clock; tests move it.
+        self.clock = lambda: datetime.now(UTC)
         ensure_current(self.db_path)
+
+    def _stamp(self, at: datetime | None = None) -> str:
+        """A moment as plans keep it: UTC ISO to the second, comparable as text."""
+        return (at or self.clock()).astimezone(UTC).isoformat(timespec="seconds")
 
     # ------------------------------------------------------------ prices (D078)
 
@@ -253,9 +306,142 @@ class MeteringRepository(MongoStore):
         return {"wallet": self.wallet(user_ref), "free_left": self.free_left(user_ref, free=free)}
 
     def available(self, user_ref: str, free: bool = True) -> int:
-        return self._wallet(user_ref).available(self.free_units if free else 0, cycle())
+        return self._wallet(user_ref).available(
+            self.free_units if free else 0, cycle(), self._stamp()
+        )
 
-    # ------------------------------------------------------------ top-ups
+    # ------------------------------------------------------------ monthly plans (D114)
+
+    def plan_left(self, user_ref: str) -> int:
+        """The units the running plan still has; 0 without one."""
+        plan = self._wallet(user_ref).plan_at(self._stamp())
+        return plan.left() if plan else 0
+
+    def plan_state(self, user_ref: str) -> dict:
+        """The plan running now and the one bought for the next cycle, either may be None."""
+        w = self._wallet(user_ref)
+        now = self._stamp()
+        current, after = w.plan_at(now), w.plan_after(now)
+        return {
+            "current": asdict(current) if current else None,
+            "next": asdict(after) if after else None,
+            "now": now,
+        }
+
+    def start_plan(
+        self, user_ref: str, order_id: str, tier: str, name: str, units: int, days: int
+    ) -> dict:
+        """Put a paid plan on the wallet once per order; the plan as kept.
+
+        It starts now, or where the plan running now ends: two cycles never
+        overlap, so a second plan paid in the same cycle (the next one bought
+        early, or two payments of a double click) waits for its own cycle.
+        """
+        if units <= 0 or days <= 0:
+            raise ValueError("gói tháng phải có số bài và số ngày dương")
+        self._ensure_wallet(user_ref)
+        for _ in range(4):
+            w = self._wallet(user_ref)
+            kept = next((p for p in w.plans if p.order_id == order_id), None)
+            if kept is not None:
+                return asdict(kept)
+            now = self._stamp()
+            later = [p.ends_at for p in w.plans if p.ends_at > now]
+            starts = max([now, *later])
+            ends = self._stamp(datetime.fromisoformat(starts) + timedelta(days=days))
+            plan = asdict(
+                MonthlyPlan(uuid.uuid4().hex[:12], order_id, tier, name, units, 0, starts, ends)
+            )
+            # Only onto the wallet as it was read: a plan pushed in between
+            # moves the start, so the loop reads again.
+            # The list as read: no element past its end, and (when it has
+            # one) the same last plan.
+            where: dict = {
+                "user_ref": user_ref,
+                "plans": {"$not": {"$elemMatch": {"order_id": order_id}}},
+                f"plans.{len(w.plans)}": {"$exists": False},
+            }
+            if w.plans:
+                where[f"plans.{len(w.plans) - 1}.order_id"] = w.plans[-1].order_id
+            done = self.col("wallet").update_one(where, {"$push": {"plans": plan}})
+            if done.modified_count:
+                return plan
+        raise RuntimeError("không ghi được gói tháng, thử lại")
+
+    def upgrade_plan(
+        self, user_ref: str, order_id: str, tier: str, name: str, add_units: int
+    ) -> dict | None:
+        """Raise the running plan to `tier`, `add_units` more, same end; once per order.
+
+        None when no plan is running any more (the cycle ended before the
+        payment came): the caller then credits the runs to the wallet instead.
+        """
+        w = self._wallet(user_ref)
+        done_before = next((p for p in w.plans if order_id in p.upgrades), None)
+        if done_before is not None:
+            return asdict(done_before)
+        plan = w.plan_at(self._stamp())
+        if plan is None:
+            return None
+        # Plans are only ever appended, so the running one keeps its place.
+        i = w.plans.index(plan)
+        moved = self.col("wallet").find_one_and_update(
+            {
+                "user_ref": user_ref,
+                f"plans.{i}.order_id": plan.order_id,
+                f"plans.{i}.upgrades": {"$ne": order_id},
+            },
+            {
+                "$inc": {f"plans.{i}.units": add_units},
+                "$set": {f"plans.{i}.tier": tier, f"plans.{i}.name": name},
+                "$push": {f"plans.{i}.upgrades": order_id},
+            },
+            return_document=ReturnDocument.AFTER,
+        )
+        if moved is None:
+            return self.upgrade_plan(user_ref, order_id, tier, name, add_units)
+        return next(p for p in moved["plans"] if p["order_id"] == plan.order_id)
+
+    def _take_plan(self, user_ref: str, wanted: int) -> tuple[int, str | None]:
+        """Take up to `wanted` units of the running plan, atomically; (taken, its order id)."""
+        for _ in range(8):
+            w = self._wallet(user_ref)
+            plan = w.plan_at(self._stamp())
+            if plan is None:
+                return 0, None
+            take = min(wanted, plan.left())
+            if take <= 0:
+                return 0, None
+            # Compare-and-set on the count read, as for the free runs; plans
+            # are only ever appended, so its place in the list holds.
+            i = w.plans.index(plan)
+            done = self.col("wallet").update_one(
+                {
+                    "user_ref": user_ref,
+                    f"plans.{i}.order_id": plan.order_id,
+                    f"plans.{i}.used": plan.used,
+                },
+                {"$inc": {f"plans.{i}.used": take}},
+            )
+            if done.modified_count:
+                return take, plan.order_id
+        return 0, None
+
+    def _give_back_plan(self, user_ref: str, plan_ref: str | None, units: int) -> None:
+        """Back into the plan it came from; a plan that has ended keeps it, unused."""
+        if not (units and plan_ref):
+            return
+        plans = self._wallet(user_ref).plans
+        i = next((n for n, p in enumerate(plans) if p.order_id == plan_ref), None)
+        if i is not None:
+            self.col("wallet").update_one(
+                {
+                    "user_ref": user_ref,
+                    f"plans.{i}.order_id": plan_ref,
+                    f"plans.{i}.used": {"$gte": units},
+                },
+                {"$inc": {f"plans.{i}.used": -units}},
+            )
 
     def grant(self, user_ref: str, units: int, source: str, ref: str, by: str | None) -> bool:
         """Credit `units` once per (source, ref); False when this top-up was credited before.
@@ -314,7 +500,16 @@ class MeteringRepository(MongoStore):
                 return take
         return 0
 
-    def _give_back(self, user_ref: str, period: str, free: int, wallet: int) -> None:
+    def _give_back(
+        self,
+        user_ref: str,
+        period: str,
+        free: int,
+        wallet: int,
+        plan: int = 0,
+        plan_ref: str | None = None,
+    ) -> None:
+        self._give_back_plan(user_ref, plan_ref, plan)
         if free:
             # Only into the cycle it came from: a new cycle starts afresh anyway.
             self.col("wallet").update_one(
@@ -327,22 +522,27 @@ class MeteringRepository(MongoStore):
 
     def _take(
         self, user_ref: str, period: str, units: int, free_ok: bool = True
-    ) -> tuple[int, int]:
-        """Take `units`: free runs of `period` first, then the wallet; (free, wallet).
+    ) -> tuple[int, int, int, str | None]:
+        """Take `units`: free runs of `period`, (D114) the running plan, then the wallet.
 
-        Without `free_ok` (D101: an email not yet verified) only the wallet pays.
-        Raises InsufficientCredits, taking nothing, when the two fall short.
+        Returns (free, plan, wallet, the plan's order id). The plan comes before
+        the wallet because it ends and the wallet does not: a run bought in a
+        pack is never lost to a plan's unused recordings. Without `free_ok`
+        (D101: an email not yet verified) the free runs are skipped; a plan or
+        a pack was paid for and is not. Raises InsufficientCredits, taking
+        nothing, when they fall short together.
         """
         free = self._take_free(user_ref, period, units) if free_ok else 0
-        rest = units - free
+        plan, plan_ref = self._take_plan(user_ref, units - free) if units - free else (0, None)
+        rest = units - free - plan
         if rest:
             paid = self.col("wallet").update_one(
                 {"user_ref": user_ref, "balance": {"$gte": rest}}, {"$inc": {"balance": -rest}}
             )
             if not paid.modified_count:
-                self._give_back(user_ref, period, free, 0)
+                self._give_back(user_ref, period, free, 0, plan, plan_ref)
                 raise InsufficientCredits(units, self.available(user_ref, free_ok))
-        return free, rest
+        return free, plan, rest, plan_ref
 
     def hold(
         self,
@@ -364,7 +564,9 @@ class MeteringRepository(MongoStore):
         if existing is not None:
             return existing
         period = cycle()
-        free, rest = (0, 0) if included else self._take(user_ref, period, units, free_ok)
+        free, plan, rest, plan_ref = (
+            (0, 0, 0, None) if included else self._take(user_ref, period, units, free_ok)
+        )
         entry = LedgerEntry(
             entry_id=uuid.uuid4().hex[:16],
             user_ref=user_ref,
@@ -377,12 +579,14 @@ class MeteringRepository(MongoStore):
             period=period,
             created_at=_now(),
             included=True if included else None,
+            from_plan=plan,
+            plan_ref=plan_ref,
         )
         try:
             self.col("ledger").insert_one(entry.to_doc())
         except IntegrityError:
             # The same key held by a concurrent request: give back what this one took.
-            self._give_back(user_ref, period, free, rest)
+            self._give_back(user_ref, period, free, rest, plan, plan_ref)
             return self.entry(key, action)  # type: ignore[return-value]
         return _entry(entry.to_doc())
 
@@ -471,7 +675,7 @@ class MeteringRepository(MongoStore):
         units = 0 if free_slot else units
         period = cycle()
         try:
-            free, rest = self._take(user_ref, period, units, free_ok)
+            free, plan, rest, plan_ref = self._take(user_ref, period, units, free_ok)
         except InsufficientCredits:
             self._give_back_slot(user_ref, day, free_slot)
             raise
@@ -488,11 +692,13 @@ class MeteringRepository(MongoStore):
             created_at=_now(),
             day=day,
             free_slot=free_slot,
+            from_plan=plan,
+            plan_ref=plan_ref,
         )
         try:
             self.col("ledger").insert_one(entry.to_doc())
         except IntegrityError:
-            self._give_back(user_ref, period, free, rest)
+            self._give_back(user_ref, period, free, rest, plan, plan_ref)
             self._give_back_slot(user_ref, day, free_slot)
             return self.entry(key, MeteredAction.LESSON)  # type: ignore[return-value]
         return _entry(entry.to_doc())
@@ -528,9 +734,19 @@ class MeteringRepository(MongoStore):
         )
         if moved is None:
             return self.entry(key, action)  # settled by another event a moment ago
+        # What goes back goes where it came from: the wallet first, then
+        # (D114) the plan, then the free runs.
         refund = current["held"] - charged
         to_wallet = min(refund, current["from_wallet"])
-        self._give_back(current["user_ref"], current["period"], refund - to_wallet, to_wallet)
+        to_plan = min(refund - to_wallet, int(current.get("from_plan") or 0))
+        self._give_back(
+            current["user_ref"],
+            current["period"],
+            refund - to_wallet - to_plan,
+            to_wallet,
+            to_plan,
+            current.get("plan_ref"),
+        )
         if not result and current.get("day"):
             # D094: a lesson recording with no result gives its place of the day back.
             self._give_back_slot(current["user_ref"], current["day"], bool(current["free_slot"]))

@@ -2,11 +2,11 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **191 thao tác**, trong đó **156** dưới `/api/` và 35 trang HTML hoặc đường dẫn khác.
+Tổng: **193 thao tác**, trong đó **158** dưới `/api/` và 35 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
-| `student` | 50 |
+| `student` | 52 |
 | `teacher` | 48 |
 | `admin` | 32 |
 | `auth` | 20 |
@@ -15,7 +15,7 @@ Tổng: **191 thao tác**, trong đó **156** dưới `/api/` và 35 trang HTML 
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 158 |
+| `core` | 160 |
 | `web` | 33 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
@@ -118,6 +118,8 @@ Tổng: **191 thao tác**, trong đó **156** dưới `/api/` và 35 trang HTML 
 | POST | `/api/v1/me/password` | auth | core | Change My Password |
 | GET | `/api/v1/me/phrases` | student | core | My Phrases |
 | POST | `/api/v1/me/phrases/review` | student | core | Review Phrase |
+| POST | `/api/v1/me/plan-orders` | student | core | My Plan Order |
+| POST | `/api/v1/me/plan-upgrades` | student | core | My Plan Upgrade |
 | PATCH | `/api/v1/me/profile` | auth | core | Change My Profile |
 | GET | `/api/v1/me/profile.json` | student | core | Speaking Profile |
 | GET | `/api/v1/me/progress` | student | core | My Progress |

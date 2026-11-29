@@ -7145,6 +7145,25 @@ body.has-sidebar .ground-lines {
 .wallet-dot { width: 10px; height: 10px; border-radius: 50%; align-self: center; }
 .wallet-dot.free { background: var(--ok); }
 .wallet-dot.paid { background: var(--brand); }
+.wallet-dot.plan { background: var(--warn); }
+/* D114: the monthly plan. The plan running is a bar of what is used; the plans
+   on sale are the pack tiles with their days; the rule sits under them. */
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0; }
+.plan-name { font-weight: 700; color: var(--brand); text-transform: none; letter-spacing: 0; }
+/* A plan tile reads like a pack tile but is its own thing: a pack is runs, a plan is a cycle. */
+.plan-tile { position: relative; display: grid; gap: var(--sp-1); padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg-elevated); }
+.plan-tile.best { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
+.plan-tile .pack-price small { color: var(--fg-muted); font-weight: 500; }
+.plan-tile.mine { background: color-mix(in srgb, var(--brand) 6%, var(--bg-elevated)); }
+.plan-tile .button { justify-self: start; }
+.plan-now { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg-elevated); }
+.plan-now-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); flex-wrap: wrap; }
+.plan-now-head span { color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.plan-now-head span b { color: var(--fg); }
+.plan-now .button { justify-self: start; }
+.plan-meter { height: 10px; border-radius: 999px; background: var(--bg-sunken); overflow: hidden; }
+.plan-meter span { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
+.plan-rule { margin: 0; font-size: var(--t-sm); }
 /* D101: the free runs wait for a verified email. */
 .verify-nudge {
   display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3);

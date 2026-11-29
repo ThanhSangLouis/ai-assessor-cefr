@@ -119,6 +119,25 @@ Số lượt cần bán để hoà vốn:
 
 Bảng này chưa tính công phát triển của nhóm, vì đó là công sức làm đồ án, không phải tiền trả ra ngoài.
 
+## 4a. Gói tháng Plus và Pro (D114, 29/11/2026)
+
+Hai gói 30 ngày, mỗi chu kỳ một gói; hết bài thì mua lượt lẻ ở mục 3.3. Một bài tối đa 60 giây và đúng 1 lượt (D106), nên chi phí mỗi bài có trần **187 đ** (mục 3.2). Gói không có trần ngày: trần tháng đã chặn chi phí của mỗi người.
+
+| Gói | Giá | Bài trong 30 ngày | Giá mỗi bài | Chi phí tối đa (dùng hết) | Lãi gộp tối thiểu | Tỷ lệ |
+| --- | --- | --- | --- | --- | --- | --- |
+| Plus | 49.000 đ | 60 | 817 đ | 60 × 187 = 11.220 đ | 37.780 đ | 77,1 % |
+| Pro | 99.000 đ | 150 | 660 đ | 150 × 187 = 28.050 đ | 70.950 đ | 71,7 % |
+| Nâng Plus lên Pro | 50.000 đ | +90 | 556 đ | 90 × 187 = 16.830 đ | 33.170 đ | 66,3 % |
+
+Hoà vốn chi phí cố định (2.572.400 đ/tháng, mục 4) khi mọi người đều dùng hết bài:
+
+- **Chỉ bán Plus:** 2.572.400 / 37.780 ≈ **69 gói/tháng**.
+- **Chỉ bán Pro:** 2.572.400 / 70.950 ≈ **37 gói/tháng**.
+
+Người dùng không hết bài thì chi phí biến đổi thấp hơn, nên số gói cần bán ít hơn. Bài của gói dùng trước lượt lẻ, vì gói hết hạn còn lượt lẻ thì không: người học không mất lượt đã trả tiền.
+
+So với lượt lẻ: Plus rẻ hơn 2,4 lần gói 5 lượt (2.000 đ/lượt) và Pro rẻ hơn 2,3 lần gói 100 lượt (1.490 đ/lượt). Đổi lại bài của gói có hạn 30 ngày.
+
 ## 5. Vì sao không chọn giá khác
 
 | Phương án | Hệ quả |

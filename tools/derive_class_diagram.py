@@ -83,6 +83,10 @@ REPLACE = {
     ("Lesson", "title"): ["- title: str", "- summary: str", "- keywords: List<str>"],
     ("LessonPath", "title"): ["- title: str", "- description: str"],
     ("Order", "createdBy"): ["- buyer: Account"],
+    # D114: what an order bought, the wallet's monthly plans, the plans on sale.
+    ("Order", "expiresAt"): ["- expiresAt: datetime", "- kind: str", "- tier: str", "- days: int"],
+    ("Wallet", "grants"): ["- grants: List<str>", "- plans: List<MonthlyPlan>"],
+    ("PriceList", "packs"): ["- packs: List<str>", "- plans: List<str>"],
     ("ReviewItem", "drill"): ["- drill: WordDrill", "- step: Step"],
     ("ReviewItem", "dueDate"): ["- dueDate: date", "- done: bool"],
     ("StepAttempt", "result"): [
@@ -140,10 +144,20 @@ CORE_ROWS = {
     "LearningPlan": ["- planId: str", "- owner: Account", "- goal: str", "- audience: Role",
                      "- lessons: List<Lesson>"],
     "Order": ["- orderId: str", "- runs: int", "- amountVnd: int", "- status: OrderStatus",
-              "- buyer: Account"],
-    "Wallet": ["- owner: Account", "- balance: int", "+ available(): int"],
-    "PriceList": ["- version: str", "- freeRuns: float", "- packs: List<str>"],
+              "- buyer: Account", "- kind: str", "- tier: str"],
+    "Wallet": ["- owner: Account", "- balance: int", "- plans: List<MonthlyPlan>",
+               "+ available(): int"],
+    "PriceList": ["- version: str", "- freeRuns: float", "- packs: List<str>",
+                  "- plans: List<str>"],
+    "MonthlyPlan": ["- planId: str", "- order: Order", "- tier: str", "- units: int",
+                    "- used: int", "- endsAt: datetime", "+ left(): int"],
 }  # fmt: skip
+# D114: a monthly plan, a part of its wallet. Not on the A4 page: drawn below
+# `Wallet` in the commerce frame, where the column is free.
+MONTHLY_PLAN_ROWS = [
+    "- planId: str", "- order: Order", "- tier: str", "- name: str", "- units: int", "- used: int",
+    "- startsAt: datetime", "- endsAt: datetime", "- upgrades: List<str>", "+ left(): int",
+]  # fmt: skip
 
 # Not drawn: technical records, not business concepts. `AuditEntry` (audit_log)
 # is a log of who did what; `LedgerEntry` (ledger) is how a run is held,
@@ -237,6 +251,32 @@ for bid, name in boxes.items():
         r.find("mxGeometry").set("y", str(TITLE + k * ROW))
         model_root.insert(insert_at + k, r)
     cells[bid].find("mxGeometry").set("height", str(TITLE + len(out) * ROW))
+
+# --- D114: MonthlyPlan, below Wallet in the commerce frame, rows like Wallet's
+wallet = by_name["Wallet"]
+wg = cells[wallet].find("mxGeometry")
+plan_rows = CORE_ROWS["MonthlyPlan"] if LEVEL == "core" else MONTHLY_PLAN_ROWS
+plan_box = copy.deepcopy(cells[wallet])
+plan_box.set("id", "MPlan")
+plan_box.set("value", (cells[wallet].get("value") or "").replace("Wallet", "MonthlyPlan"))
+pg = plan_box.find("mxGeometry")
+# Below the lane Order -> Account runs along (y=750) on both pages.
+pg.set("y", str(max(float(wg.get("y")) + float(wg.get("height")) + 64, 790.0)))
+pg.set("height", str(TITLE + len(plan_rows) * ROW))
+at = list(model_root).index(cells[wallet]) + 1 + len(rows_of(wallet))
+model_root.insert(at, plan_box)
+row_template = rows_of(wallet)[0]
+for k, v in enumerate(plan_rows):
+    r = copy.deepcopy(row_template)
+    r.set("id", f"MPlan-r{k}")
+    r.set("parent", "MPlan")
+    r.set("value", html.escape(v))
+    r.find("mxGeometry").set("y", str(TITLE + k * ROW))
+    model_root.insert(at + 1 + k, r)
+cells["MPlan"] = plan_box
+boxes["MPlan"] = "MonthlyPlan"
+by_name["MonthlyPlan"] = "MPlan"
+old_h["MPlan"] = float(pg.get("height"))
 
 new_h = {bid: float(cells[bid].find("mxGeometry").get("height")) for bid in boxes}
 geo = {
@@ -471,6 +511,47 @@ add_edge(
     "0..*",
     "0..1",
 )
+
+# --- D114: Wallet ◆ MonthlyPlan straight down; MonthlyPlan -> Order (the order
+# that bought it) out of the plan's left side at its `order` row, left to just
+# right of OrderStatus, then up into Order's bottom: clear of Order -> Account,
+# which leaves Order's right side.
+add_edge(
+    "n4",
+    "Wallet",
+    "MonthlyPlan",
+    (0.5, 1.0),
+    (0.5, 0.0),
+    [],
+    "1",
+    "0..*",
+    like=("Response", "Review"),
+)
+comp = next(x for x in model_root if x.get("id") == "n4")
+cd = style_dict(comp.get("style"))
+cd.update({"startArrow": "diamondThin", "startFill": "1", "startSize": "22", "endArrow": "none"})
+cd.pop("endSize", None)
+comp.set("style", style_str(cd))
+mg = geo["MPlan"]
+y_out = mg[1] + TITLE + ROW * 1.5  # the `order` row, under `planId`
+x_in = 475  # right of OrderStatus (ends at 460), left of Order's right side (490)
+add_edge(
+    "n5",
+    "MonthlyPlan",
+    "Order",
+    (0.0, frac_y("MonthlyPlan", y_out)),
+    (frac_x("Order", x_in), 1.0),
+    [(x_in, y_out)],
+    "0..1",
+    "1",
+)
+
+# Their multiplicities beside the line, never on a box's title.
+for lid, (ox, oy) in {
+    "n4-s": (12, 16), "n4-t": (12, -16), "n5-s": (-26, -12), "n5-t": (10, 18),
+}.items():  # fmt: skip
+    lab = next(x for x in model_root if x.get("id") == lid)
+    lab.find("mxGeometry").find("mxPoint").attrib.update({"x": str(ox), "y": str(oy)})
 
 # --- frames grow to hold the tallest box
 bottom = max(geo[b][1] + new_h[b] for b in boxes) + 40

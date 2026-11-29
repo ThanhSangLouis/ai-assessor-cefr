@@ -386,6 +386,10 @@ CLASSES = [
             "- reference: str",
             "- settledAt: datetime",
             "- events: List<str>",
+            # D114: what was bought -- a pack, a monthly plan or an upgrade.
+            "- kind: str",
+            "- tier: str",
+            "- days: int",
         ],
     ),
     _e(
@@ -400,7 +404,25 @@ CLASSES = [
             "- lessonUsed: int",
             "- lessonFreeUsed: int",
             "- grants: List<str>",
+            "- plans: MonthlyPlan [0..*]",  # D114
             "+ available(): int",
+        ],
+    ),
+    # D114: a monthly plan, a part of its wallet: a cycle of recordings.
+    _e(
+        "MPlan",
+        "MonthlyPlan",
+        [
+            "- planId: str",
+            "- order: Order [1]",  # the order that bought it
+            "- tier: str",
+            "- name: str",
+            "- units: int",
+            "- used: int",
+            "- startsAt: datetime",
+            "- endsAt: datetime",
+            "- upgrades: List<str>",
+            "+ left(): int",
         ],
     ),
     # D078: the prices an administrator sets on the dashboard, one version at a
@@ -420,6 +442,7 @@ CLASSES = [
             "- idpointPerRun: int",
             "- freeRuns: float",
             "- packs: List<str>",
+            "- plans: List<str>",  # D114: the monthly plans on sale
             "- changedAt: datetime",
         ],
     ),
@@ -492,6 +515,9 @@ EDGES = [
     ("Plan", "Lesson", "0..* : 1..*", "assoc"),
     ("Order", "Account", "0..* : 1", "assoc"),
     ("Wallet", "Account", "0..1 : 1", "assoc"),
+    # D114: a wallet holds its monthly plans; each one was bought by one order.
+    ("Wallet", "MPlan", "1 : 0..*", "comp"),
+    ("MPlan", "Order", "0..1 : 1", "assoc"),
 ]
 
 # Phu thuoc UML (net dut, mui ten mo) tu thuc the toi enum ma thuoc tinh cua no
@@ -524,7 +550,7 @@ EDGES += [
 ZONES = [
     ("identity", "Định danh", 0, [(2, ["Account"]), (3, ["Role"])]),
     ("commerce", "Thương mại: ví IDPoint, sổ lượt, đơn nạp lượt", 0,
-     [(4, ["Wallet"]), (5, ["Order"]),
+     [(4, ["Wallet", "MPlan"]), (5, ["Order"]),
       (6, ["OrderSt", "Price"])]),
     ("classroom", "Lớp học", 1, [(0, ["Class"])]),
     ("assessment", "Đánh giá", 1,

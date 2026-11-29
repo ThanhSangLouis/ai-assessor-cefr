@@ -219,15 +219,16 @@ def payment_email(to: str, name: str, order: dict, site: str) -> Email:
     transaction number: what the buyer needs to recognise it, or to dispute it.
     Never a card, an account number or a password (BR-32).
     """
-    order_id, runs = order["order_id"], int(order["runs"])
+    order_id = order["order_id"]
     amount, gateway = _dong(int(order["amount_vnd"])), order["gateway_title"]
     paid = order["status"] == "paid"
+    what = _bought(order)
     if paid:
-        subject = f"Đã thanh toán gói {runs} lượt · {order_id}"
+        subject = f"Đã thanh toán {what} · {order_id}"
         lines = [
             f"Chào {name},",
-            f"SpeakUp đã nhận {amount} cho gói {runs} lượt qua {gateway}.",
-            f"{runs} lượt đã được cộng vào ví của bạn, dùng ngay được.",
+            f"SpeakUp đã nhận {amount} cho {what} qua {gateway}.",
+            _gained(order),
             f"Mã đơn: {order_id}"
             + (f" · Mã giao dịch: {order['reference']}" if order.get("reference") else ""),
         ]
@@ -236,7 +237,7 @@ def payment_email(to: str, name: str, order: dict, site: str) -> Email:
         subject = f"Thanh toán chưa thành công · {order_id}"
         lines = [
             f"Chào {name},",
-            f"Thanh toán {amount} cho gói {runs} lượt qua {gateway} chưa thành công.",
+            f"Thanh toán {amount} cho {what} qua {gateway} chưa thành công.",
             "Không có lượt nào bị trừ hay được cộng. Bạn có thể đặt lại gói ở trang Lượt của tôi.",
             f"Mã đơn: {order_id}",
         ]
@@ -246,6 +247,27 @@ def payment_email(to: str, name: str, order: dict, site: str) -> Email:
     lines.append("Nếu bạn không thực hiện giao dịch này, hãy báo ngay cho quản trị viên.")
     text = "\n\n".join(lines) + (f"\n\n{link[0]}: {link[1]}" if link else "") + f"\n\n{BRAND}"
     return Email(to=to, subject=subject, text=text, html=_payment_html(name, order, site, link))
+
+
+def _bought(order: dict) -> str:
+    """What an order bought, in a sentence: a run pack or (D114) a monthly plan."""
+    runs = int(order["runs"])
+    kind = order.get("kind") or "pack"
+    if kind in ("plan", "plan_upgrade") and order.get("plan_name"):
+        return str(order["plan_name"]).replace("Gói", "gói", 1).replace("Nâng", "nâng", 1)
+    return f"gói {runs} lượt"
+
+
+def _gained(order: dict) -> str:
+    """What reached the buyer once paid."""
+    runs = int(order["runs"])
+    kind = order.get("kind") or "pack"
+    if kind == "plan":
+        days = order.get("days") or 30
+        return f"Gói có {runs} bài nói được chấm trong {days} ngày, dùng ngay được."
+    if kind == "plan_upgrade":
+        return f"Gói tháng của bạn có thêm {runs} bài, ngày hết hạn giữ nguyên."
+    return f"{runs} lượt đã được cộng vào ví của bạn, dùng ngay được."
 
 
 def _when(stamp: str | None) -> str:
@@ -263,11 +285,14 @@ def _when(stamp: str | None) -> str:
 def _payment_html(name: str, order: dict, site: str, link: tuple[str, str] | None) -> str:
     paid = order["status"] == "paid"
     runs, amount = int(order["runs"]), _dong(int(order["amount_vnd"]))
+    plan = (order.get("kind") or "pack") != "pack"
+    unit = "bài" if plan else "lượt"
     if paid:
         body = (
             f'<div style="font-size:44px;line-height:1.1;font-weight:800;color:{CORAL}">+{runs}'
-            '<span style="font-size:20px;font-weight:700"> lượt</span></div>'
-            f'<div style="font-size:15px;color:{MUTED};margin-top:4px">đã vào ví của bạn</div>'
+            f'<span style="font-size:20px;font-weight:700"> {unit}</span></div>'
+            f'<div style="font-size:15px;color:{MUTED};margin-top:4px">'
+            f"{escape(_gained(order)) if plan else 'đã vào ví của bạn'}</div>"
         )
     else:
         body = _muted("Không có lượt nào bị trừ hay được cộng.") + _muted(
@@ -281,7 +306,7 @@ def _payment_html(name: str, order: dict, site: str, link: tuple[str, str] | Non
         )
     rows = [
         ("Số tiền", f"<b>{escape(amount)}</b>"),
-        ("Gói", escape(f"{runs} lượt")),
+        ("Gói", escape(str(order.get("plan_name") or f"{runs} lượt"))),
         ("Cổng", escape(str(order["gateway_title"]))),
     ]
     if when := _when(order.get("settled_at")):
@@ -299,7 +324,7 @@ def _payment_html(name: str, order: dict, site: str, link: tuple[str, str] | Non
             "Luyện nói ngay &rarr;</a></div>"
         )
     return _card(
-        preheader=f"Đã nhận {amount} · +{runs} lượt vào ví"
+        preheader=f"Đã nhận {amount} · +{runs} {unit}" + ("" if plan else " vào ví")
         if paid
         else f"Đơn {amount} chưa thanh toán",
         site=site,
