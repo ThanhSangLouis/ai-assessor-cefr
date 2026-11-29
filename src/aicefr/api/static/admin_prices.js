@@ -42,6 +42,18 @@
     </li>`;
   }
 
+  // D114: a monthly plan: its code stays (orders keep it), name, recordings, price, days.
+  function planRow(p) {
+    const per = p.runs && p.price_vnd ? `${int(p.price_vnd / p.runs)} đ/bài` : "";
+    return `<li class="pack-row plan-row" data-tier="${escapeHtml(p.tier || "")}">
+      <label class="unit-input"><input type="text" maxlength="30" class="plan-in-name" value="${escapeHtml(p.name || "")}" aria-label="Tên gói"></label>
+      <label class="unit-input"><input type="number" min="1" step="1" class="plan-in-runs" value="${Number(p.runs) || ""}" aria-label="Số bài"><span>bài</span></label>
+      <label class="unit-input"><input type="number" min="1000" step="1000" class="plan-in-price" value="${Number(p.price_vnd) || ""}" aria-label="Giá (đồng)"><span>đ</span></label>
+      <label class="unit-input"><input type="number" min="1" max="366" step="1" class="plan-in-days" value="${Number(p.days) || 30}" aria-label="Số ngày"><span>ngày</span></label>
+      <span class="muted pack-per">${per}</span>
+    </li>`;
+  }
+
   function field([k, label, unit, step], d) {
     return `<div class="price-field"><label for="price-${k}">${label}</label>
       <span class="unit-input"><input id="price-${k}" type="number" min="0" step="${step}" value="${Number(d[k])}" required><span>${unit}</span></span></div>`;
@@ -65,6 +77,10 @@
       ${d.metering ? "" : '<p class="notice">Chưa bật tính lượt: giá chỉ áp dụng khi bật.</p>'}
       <form id="price-form" class="stack" novalidate>
         <div class="price-groups">${groups}</div>
+        <fieldset class="price-group price-packs-group"><legend>${icon("star")} Gói tháng</legend>
+          <ul class="pack-list" id="price-plans">${(d.plans || []).map(planRow).join("")}</ul>
+          <p class="muted small">Mỗi chu kỳ người học mua được một gói; hết bài thì mua gói lượt.</p>
+        </fieldset>
         <fieldset class="price-group price-packs-group"><legend>${icon("plus")} Gói lượt đang bán</legend>
           <ul class="pack-list" id="price-packs">${(d.packs || []).map(packRow).join("")}</ul>
           <button type="button" class="secondary small" id="price-add-pack">${icon("plus")}<span>Thêm gói</span></button>
@@ -88,6 +104,18 @@
       body.packs = [...packs.querySelectorAll("li")]
         .map((li) => ({ runs: Number(li.querySelector(".pack-in-runs").value), price_vnd: Number(li.querySelector(".pack-in-price").value) }))
         .filter((p) => p.runs && p.price_vnd);
+      // D114: the plans keep their codes; only name, recordings, price and days change here.
+      body.plans = [...$("price-plans").querySelectorAll("li")].map((li) => ({
+        tier: li.dataset.tier,
+        name: li.querySelector(".plan-in-name").value.trim(),
+        runs: Number(li.querySelector(".plan-in-runs").value),
+        price_vnd: Number(li.querySelector(".plan-in-price").value),
+        days: Number(li.querySelector(".plan-in-days").value),
+      }));
+      if (body.plans.some((p) => !p.name || !p.runs || !p.price_vnd || !p.days)) {
+        window.toast("Mỗi gói tháng cần tên, số bài, giá và số ngày.", "error");
+        return;
+      }
       if (!body.packs.length) {
         window.toast("Cần ít nhất một gói lượt.", "error");
         return;

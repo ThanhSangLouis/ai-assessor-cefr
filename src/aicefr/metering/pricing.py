@@ -36,6 +36,27 @@ UNITS_PER_RUN = 1000
 # Three runs a month for everyone before anything is charged.
 FREE_UNITS_PER_CYCLE = 3 * UNITS_PER_RUN
 
+# D114: the monthly plans on sale until an administrator sets others -- a
+# number of scored recordings for 30 days, one plan a cycle; past it, run packs
+# as before. (tier, name, runs, price in VND, days).
+DEFAULT_PLANS = (
+    ("plus", "Plus", 60, 49_000, 30),
+    ("pro", "Pro", 150, 99_000, 30),
+)
+# D114: the last days of a cycle in which the next one may be bought; it starts
+# where this one ends, so two cycles never overlap.
+RENEW_DAYS = 3
+
+
+def plan_dicts(rows) -> list[dict]:
+    """Plans as the screens and the stores read them, cheapest first."""
+    plans = [
+        {"tier": str(t), "name": str(n), "runs": int(r), "price_vnd": int(p), "days": int(d)}
+        for t, n, r, p, d in rows
+    ]
+    return sorted(plans, key=lambda x: x["price_vnd"])
+
+
 # The longest recording the price covers; QC refuses anything longer anyway.
 MAX_MINUTES = 5
 MAX_SECONDS = MAX_MINUTES * 60.0

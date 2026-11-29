@@ -131,6 +131,8 @@ def my_credit_packs(account: Account = Depends(require_login)) -> dict:
     return {
         "on_sale": True,
         "packs": billing.credit_packs(),
+        # D114: the monthly plans, and what this account may buy of them now.
+        "plan_offer": billing.plan_offer(account.account_id) if billing.sells_plans else None,
         "gateways": [
             {"name": g.name, "title": g.title, "live": g.live} for g in billing.gateways.values()
         ],
@@ -161,6 +163,58 @@ def my_credit_order(
     except PaymentUnavailable as e:
         raise HTTPException(502, str(e)) from e
     return {"order": billing.order_view(order), "checkout_url": url}
+
+
+# ================================================================= monthly plans (D114)
+
+
+class PlanOrderIn(BaseModel):
+    tier: str = Field(min_length=1, max_length=20)
+    gateway: str | None = Field(default=None, max_length=20)
+
+
+class UpgradeOrderIn(BaseModel):
+    gateway: str | None = Field(default=None, max_length=20)
+
+
+def _place_or_raise(place) -> dict:
+    billing = _billing()
+    try:
+        order, url = place()
+    except BillingOff:
+        raise HTTPException(409, "bản triển khai này không bán gói tháng") from None
+    except TooManyOrders as e:
+        raise HTTPException(429, str(e)) from e
+    except OrderError as e:
+        # One plan a cycle: a second one is a conflict with the one running.
+        raise HTTPException(409, str(e)) from e
+    except PaymentUnavailable as e:
+        raise HTTPException(502, str(e)) from e
+    return {"order": billing.order_view(order), "checkout_url": url}
+
+
+@router.post("/api/v1/me/plan-orders", tags=["student"])
+def my_plan_order(
+    body: PlanOrderIn, request: Request, account: Account = Depends(require_login)
+) -> dict:
+    """Order a monthly plan (D114): refused while a plan runs, past its last days."""
+    ip = request.client.host if request.client else "127.0.0.1"
+    return _place_or_raise(
+        lambda: _billing().place_plan_order(
+            body.tier, account.account_id, _site(request), ip, body.gateway
+        )
+    )
+
+
+@router.post("/api/v1/me/plan-upgrades", tags=["student"])
+def my_plan_upgrade(
+    body: UpgradeOrderIn, request: Request, account: Account = Depends(require_login)
+) -> dict:
+    """Raise the running plan to the dearer one, paying the difference (D114)."""
+    ip = request.client.host if request.client else "127.0.0.1"
+    return _place_or_raise(
+        lambda: _billing().place_upgrade_order(account.account_id, _site(request), ip, body.gateway)
+    )
 
 
 # ================================================================= the administrator's side (D099)

@@ -14,10 +14,11 @@ that is what the rule closes.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from aicefr.metering.pricing import (
     DEFAULT_PRICES,
+    RENEW_DAYS,
     UNITS_PER_RUN,
     PriceList,
     as_idpoint,
@@ -140,7 +141,7 @@ class MeteringFacade:
             "free_locked": not free,
             "daily_cap": prices.lesson_daily_cap,
             "left_today": max(0, prices.lesson_daily_cap - done["used"]),
-            "runs_left": as_runs(b["free_left"] + b["wallet"]),
+            "runs_left": as_runs(b["free_left"] + self.store.plan_left(account_id) + b["wallet"]),
         }
 
     @exposed
@@ -344,11 +345,97 @@ class MeteringFacade:
 
     @exposed
     def runs_left(self, account_id: str) -> float | None:
-        """Free and bought runs together; None where nothing is counted."""
+        """Free, (D114) plan and bought runs together; None where nothing is counted."""
         if not self.enabled:
             return None
         b = self.store.balance(account_id, self.free_ok(account_id))
-        return as_runs(b["free_left"] + b["wallet"])
+        return as_runs(b["free_left"] + self.store.plan_left(account_id) + b["wallet"])
+
+    # ------------------------------------------------------------ monthly plans (D114)
+
+    @exposed
+    def plans(self) -> list[dict]:
+        """The monthly plans on sale, cheapest first."""
+        return self.book.plans() if self.enabled else []
+
+    @staticmethod
+    def _plan_view(plan: dict | None) -> dict | None:
+        if plan is None:
+            return None
+        return {
+            "order_id": plan["order_id"],
+            "tier": plan["tier"],
+            "name": plan["name"],
+            "runs": as_runs(plan["units"]),
+            "used": as_runs(plan["used"]),
+            "left": as_runs(max(0, plan["units"] - plan["used"])),
+            "starts_at": plan["starts_at"],
+            "ends_at": plan["ends_at"],
+        }
+
+    @exposed
+    def plan_state(self, account_id: str) -> dict:
+        """The plan running and the one bought for the next cycle, and what may be bought.
+
+        `renew_open`: the running plan is in its last RENEW_DAYS and no next
+        one is bought yet, so the next cycle may be (D114: one plan a cycle).
+        """
+        if not self.enabled:
+            return {"current": None, "next": None, "renew_open": False}
+        state = self.store.plan_state(account_id)
+        current, after = state["current"], state["next"]
+        renew_open = False
+        if current is not None and after is None:
+            ends = datetime.fromisoformat(current["ends_at"])
+            renew_open = ends - datetime.fromisoformat(state["now"]) <= timedelta(days=RENEW_DAYS)
+        return {
+            "current": self._plan_view(current),
+            "next": self._plan_view(after),
+            "renew_open": renew_open,
+        }
+
+    @exposed
+    def start_plan(
+        self, account_id: str, order_id: str, tier: str, name: str, runs: int, days: int
+    ) -> bool:
+        """Put a paid monthly plan on the wallet, once per order (D114)."""
+        if not self.enabled:
+            return False
+        before = self.store.plan_state(account_id)
+        plan = self.store.start_plan(account_id, order_id, tier, name, runs * UNITS_PER_RUN, days)
+        known = {p["order_id"] for p in (before["current"], before["next"]) if p}
+        if order_id not in known:
+            self.audit.write(
+                "billing", "metering.plan_start", account_id,
+                f"tier={tier} runs={runs} order={order_id} from={plan['starts_at']}",
+            )  # fmt: skip
+            count("metering_plans_started_total", 1, tier=tier)
+        return True
+
+    @exposed
+    def upgrade_plan(
+        self, account_id: str, order_id: str, tier: str, name: str, add_runs: int
+    ) -> bool:
+        """Raise the running plan to `tier` with `add_runs` more, same end (D114).
+
+        A payment that arrives after the cycle ended still gets what it paid
+        for: the runs go to the wallet, where they do not expire.
+        """
+        if not self.enabled:
+            return False
+        plan = self.store.upgrade_plan(account_id, order_id, tier, name, add_runs * UNITS_PER_RUN)
+        if plan is None:
+            self.store.grant(account_id, add_runs * UNITS_PER_RUN, "order", order_id, None)
+            self.audit.write(
+                "billing", "metering.plan_upgrade_late", account_id,
+                f"runs={add_runs} order={order_id}",
+            )  # fmt: skip
+            return True
+        self.audit.write(
+            "billing", "metering.plan_upgrade", account_id,
+            f"tier={tier} runs=+{add_runs} order={order_id}",
+        )  # fmt: skip
+        return True
 
     @exposed
     def credit(self, account_id: str, runs: int, order_id: str) -> bool:

@@ -15,7 +15,14 @@ with a fraction is refused; one saved before D106 is read as its whole part.
 
 from __future__ import annotations
 
-from aicefr.metering.pricing import RUN_PRICES, UNITS_PER_RUN, PriceList, is_whole
+from aicefr.metering.pricing import (
+    DEFAULT_PLANS,
+    RUN_PRICES,
+    UNITS_PER_RUN,
+    PriceList,
+    is_whole,
+    plan_dicts,
+)
 from aicefr.storage.metering_repository import MeteringRepository
 
 FIELDS = RUN_PRICES
@@ -47,6 +54,16 @@ class PriceBook:
             version=doc["version"],
         )
 
+    def plans(self) -> list[dict]:
+        """D114: the monthly plans on sale, cheapest first; the defaults until set."""
+        doc = self.store.price_list()
+        rows = (doc or {}).get("plans")
+        if rows is None:
+            return plan_dicts(DEFAULT_PLANS)
+        return plan_dicts(
+            (p["tier"], p["name"], p["runs"], p["price_vnd"], p["days"]) for p in rows
+        )
+
     def packs(self) -> tuple[tuple[int, int], ...]:
         doc = self.store.price_list()
         if not doc:
@@ -59,6 +76,7 @@ class PriceBook:
             **self.current().as_dict(),
             "free_runs": self.store.free_units / UNITS_PER_RUN,
             "packs": [{"runs": r, "price_vnd": p} for r, p in self.packs()],
+            "plans": self.plans(),
             "from_settings": not doc,
             "changed_at": doc.get("changed_at"),
             "history": [
@@ -81,6 +99,8 @@ class PriceBook:
             raise ValueError("gói lượt phải có số lượt và giá lớn hơn 0")
         if float(values["free_runs"]) < 0:
             raise ValueError("lượt miễn phí không được âm")
+        # D114: a version saved without plans keeps the ones on sale.
+        plans = self._checked_plans(values.get("plans", self.plans()))
         return self.store.set_price_list(
             {
                 **{f: float(values[f]) for f in FIELDS},
@@ -88,5 +108,22 @@ class PriceBook:
                 "idpoint_per_run": int(values["idpoint_per_run"]),
                 "free_runs": float(values["free_runs"]),
                 "packs": [{"runs": r, "price_vnd": v} for r, v in packs],
+                "plans": plans,
             }
         )
+
+    @staticmethod
+    def _checked_plans(rows) -> list[dict]:
+        """D114: each plan a tier named once, recordings, a price and days above 0."""
+        plans = plan_dicts(
+            (p["tier"], p["name"], p["runs"], p["price_vnd"], p["days"]) for p in rows
+        )
+        tiers = [p["tier"] for p in plans]
+        if len(set(tiers)) != len(tiers):
+            raise ValueError("mỗi gói tháng một mã riêng")
+        for p in plans:
+            if not p["tier"] or not p["name"].strip():
+                raise ValueError("gói tháng phải có mã và tên")
+            if p["runs"] <= 0 or p["price_vnd"] <= 0 or not 1 <= p["days"] <= 366:
+                raise ValueError("gói tháng phải có số bài, giá lớn hơn 0 và 1–366 ngày")
+        return plans
