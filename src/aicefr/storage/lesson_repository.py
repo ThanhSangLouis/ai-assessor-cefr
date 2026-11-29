@@ -32,6 +32,7 @@ from pymongo import ASCENDING, DESCENDING
 
 from aicefr.contracts import Band, Criterion
 from aicefr.lessons.model import Lesson, PathStatus, StepResult, Topic, WordStatus, new_id
+from aicefr.lessons.scenes import ART_PREFIX
 from aicefr.lessons.seed import (
     SAMPLE_LAYOUT,
     SAMPLE_PATH,
@@ -330,6 +331,8 @@ class LessonRepository(MongoStore):
                 if lesson_docs.find_one({"lesson_id": item.lesson_id}) is None:
                     self.add_lesson(uid, item)
                     self.publish(item.lesson_id)
+                elif upgrade:
+                    self._refresh_sample(item)
             ids = [item.lesson_id for item in lessons[uid]]
             # Sample lessons first, in layout order; anything a teacher added
             # to this unit follows in its own order.
@@ -344,6 +347,27 @@ class LessonRepository(MongoStore):
                 )
         # Sample units first, in layout order; a teacher's own units follow.
         self._order_units(SAMPLE_PATH_ID, [u["unit_id"] for u in SAMPLE_UNITS])
+
+    def _refresh_sample(self, item: Lesson) -> None:
+        """Publish the new layout of a sample lesson nobody has edited (D113).
+
+        Only a lesson still exactly as the seed published it is replaced: one
+        published version and a draft equal to it. A teacher's edit, published
+        or not, wins and the lesson is left alone.
+        """
+        row = self.col("lesson").find_one({"lesson_id": item.lesson_id})
+        if row is None or row.get("archived") or row.get("published_version") != 1:
+            return
+        if _draft_changed(row):
+            return
+        seeded = Lesson.model_validate(row["versions"][0]["lesson"])
+        if seeded.model_dump(mode="json") == item.model_dump(mode="json"):
+            return
+        self.save_draft(item.lesson_id, item)
+        try:
+            self.publish(item.lesson_id)
+        except IntegrityError:
+            pass  # another process published it a moment ago
 
     # ------------------------------------------------------------ paths and units
 
@@ -975,7 +999,10 @@ class LessonRepository(MongoStore):
                 for step in lesson["steps"]:
                     step.pop("step_id", None)
                     step["model_audio"] = None
-                    step["image"] = None
+                    # Uploaded media stays behind; the sample lessons' static art
+                    # (D113) is part of every installation and travels as is.
+                    if not str(step.get("image") or "").startswith(ART_PREFIX):
+                        step["image"] = None
         return {
             "format": "aicefr-lesson-path",
             "version": 1,

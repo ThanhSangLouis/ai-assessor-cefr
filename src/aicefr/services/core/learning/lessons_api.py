@@ -51,6 +51,7 @@ from aicefr.lessons.progress import (
     today_summary,
 )
 from aicefr.lessons.review import SESSION_TALKS, SESSION_WORDS, after_review, first_schedule
+from aicefr.lessons.scenes import art_url
 from aicefr.lessons.text import same_word
 from aicefr.platform.bus import BusTimeout, MessageBus
 from aicefr.ports import BlobStore
@@ -331,7 +332,10 @@ def _audio_url(attempt_id: str) -> str:
 
 
 def _media_url(key: str | None) -> str | None:
-    return f"/api/v1/learn/media/{key}" if key else None
+    if not key:
+        return None
+    # D113: the sample lessons' pictures ship as static art, not uploaded media.
+    return art_url(key) or f"/api/v1/learn/media/{key}"
 
 
 def _step_view(step: Step) -> dict:

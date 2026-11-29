@@ -521,8 +521,9 @@ def test_free_step_compares_rounds():
 @pytest.mark.parametrize(
     ("band", "kinds"),
     [
-        (Band.A2, ["read_aloud", "repeat", "gap", "look_up", "keywords", "outline", "free"]),
-        (Band.B1, ["read_aloud", "gap", "look_up", "keywords", "outline", "free"]),
+        (Band.A1, ["read_aloud", "repeat", "keywords", "free"]),
+        (Band.A2, ["read_aloud", "repeat", "gap", "keywords", "outline", "free"]),
+        (Band.B1, ["read_aloud", "look_up", "keywords", "outline", "free"]),
         (Band.B2, ["read_aloud", "look_up", "keywords", "outline", "free"]),
     ],
 )
@@ -530,13 +531,18 @@ def test_generator_builds_the_four_stage_ladder_from_one_text(band, kinds):
     lesson = build_lesson("Khu phố của tôi", band, MODEL_TEXT, KEYWORDS, PROMPT)
 
     stages = [s.stage for s in lesson.steps]
-    assert set(stages) == set(STAGE_ORDER)  # all four rungs
+    # Every rung but the controlled one at A1, where a beginner repeats instead.
+    rungs = set(STAGE_ORDER) - ({Stage.CONTROLLED} if band is Band.A1 else set())
+    assert set(stages) >= rungs
     assert stages == sorted(stages, key=STAGE_ORDER.index)  # never a step back down
     assert [s.kind.value for s in lesson.steps] == kinds  # support fades with the band
     free = lesson.steps[-1]
     assert free.kind is StepKind.FREE and free.text == PROMPT
     rounds = free.round_limits()
-    assert len(rounds) == 3 and rounds == sorted(rounds, reverse=True)  # 4/3/2
+    # D113: A1 and A2 talk in two shorter rounds, B1 and up in three (4/3/2).
+    assert len(rounds) == (2 if band in (Band.A1, Band.A2) else 3)
+    assert rounds == sorted(rounds, reverse=True)
+    assert lesson.pass_ratio == (0.6 if band in (Band.A1, Band.A2) else 0.8)
     assert lesson.model_text == MODEL_TEXT and lesson.keywords == KEYWORDS
 
 
@@ -573,7 +579,7 @@ def test_generator_gives_each_controlled_step_its_own_sentence(band):
     kinds = (StepKind.REPEAT, StepKind.GAP, StepKind.LOOK_UP)
     sentences = [_source(s) for s in lesson.steps if s.kind in kinds]
 
-    assert len(sentences) == (3 if band is Band.A2 else 2)
+    assert len(sentences) == (2 if band is Band.A2 else 1)
     assert len(set(sentences)) == len(sentences), sentences
 
 
@@ -821,12 +827,24 @@ def test_sample_path_runs_by_level_and_topic_with_one_lesson_per_practice_task()
         assert len(topics) == len(set(topics)) >= 2
     for unit in SAMPLE_UNITS:
         assert all(lesson.band is unit["band"] for lesson in by_unit[unit["unit_id"]])
+    again = {lesson.lesson_id: lesson for unit in sample_lessons().values() for lesson in unit}
     for lesson in lessons:
         assert lesson.steps[-1].kind is StepKind.FREE
-        # Fixed step ids: re-seeding never orphans a stored attempt.
-        assert [s.step_id for s in lesson.steps] == [
-            f"{lesson.lesson_id}-s{i}" for i in range(1, len(lesson.steps) + 1)
-        ]
+        # Fixed step ids: re-seeding gives every step the same id again.
+        ids = [s.step_id for s in lesson.steps]
+        assert ids == [s.step_id for s in again[lesson.lesson_id].steps]
+        rebuilt = lesson.band in (Band.A1, Band.A2) or (
+            lesson.band is Band.B1 and lesson.lesson_id in topic_lessons()
+        )
+        if rebuilt:
+            # D113: named by kind, so an attempt on the old ladder never lands on
+            # a step of another kind.
+            assert all(i.startswith(lesson.lesson_id + "-") for i in ids)
+            assert [i.rsplit("-", 1)[0].removeprefix(lesson.lesson_id + "-") for i in ids] == [
+                s.kind.value.replace("_", "-") for s in lesson.steps
+            ]
+        else:
+            assert ids == [f"{lesson.lesson_id}-s{i}" for i in range(1, len(ids) + 1)]
 
 
 def test_sample_lessons_raise_no_linter_warnings():

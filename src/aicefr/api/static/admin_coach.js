@@ -21,12 +21,10 @@
   // Answers written: learners' upgrades, (D075) teachers' lesson drafts and
   // (D090) learners' reading passages.
   const done = (d) => (Number(d.upgrades) || 0) + (Number(d.drafts) || 0) + (Number(d.passages) || 0);
-  const retries = (d) => Math.max(0, d.requests - done(d) - d.failed);
   const sum = (days, k) => days.reduce((a, d) => a + (Number(d[k]) || 0), 0);
 
   // ---------------------------------------------------------------- today
   function gauge(d) {
-    const t = d.today;
     const budget = d.tier === "paid";
     const used = d.used_today;
     const limit = d.cap_today;
@@ -47,18 +45,17 @@
   }
 
   function stats(d) {
+    // Today in three figures: what was written, what failed, who was turned
+    // away. Tokens and per-request prices stay in the daily table's source.
     const t = d.today;
-    const per = done(t) ? Math.round((t.input_tokens + t.output_tokens) / done(t)) : 0;
     const refused = t.refused_global + t.refused_user;
     const tile = (value, label, attention) =>
       `<div class="stat${attention ? " attention" : ""}"><b>${value}</b><span>${label}</span></div>`;
     return `<div class="stat-grid coach-stats">
-      ${tile(int(done(t)), `bản AI viết xong · ${int(t.upgrades)} nâng cấp, ${int(t.drafts || 0)} soạn bài, ${int(t.passages || 0)}/${int(d.passage_daily || 0)} đoạn đọc`)}
-      ${tile(int(t.failed), `lỗi · ${int(retries(t))} lần gọi lại`, t.failed > 0)}
-      ${tile(int(refused), `bị từ chối · ${int(t.refused_global)} do giới hạn chung, ${int(t.refused_user)} do giới hạn mỗi người`, t.refused_global > 0)}
-      ${tile(int(t.accounts), "người dùng")}
-      ${tile(int(t.input_tokens + t.output_tokens), `token · ${int(t.input_tokens)} vào, ${int(t.output_tokens)} ra${per ? ` · ~${int(per)} mỗi bản` : ""}`)}
-      ${tile(usd(t.paid_cost_usd), t.paid_requests ? `đã tiêu ở gói trả phí · ${int(t.paid_requests)} yêu cầu` : "đã tiêu ở gói trả phí")}
+      ${tile(int(done(t)), `bản viết xong cho ${int(t.accounts)} người`)}
+      ${tile(int(t.failed), "lỗi", t.failed > 0)}
+      ${tile(int(refused), "lượt bị từ chối vì hết giới hạn", t.refused_global > 0)}
+      ${d.tier === "paid" ? tile(usd(t.paid_cost_usd), "đã tiêu hôm nay") : ""}
     </div>`;
   }
 
@@ -110,7 +107,6 @@
   function period(d) {
     const days = d.days;
     const ups = days.reduce((a, x) => a + done(x), 0);
-    const tokens = sum(days, "input_tokens") + sum(days, "output_tokens");
     const cost = sum(days, "cost_usd");
     const capDays = days.filter((x) => x.refused_global > 0).length;
     const busiest = Math.max(...days.map((x) => x.requests));
@@ -118,12 +114,9 @@
     days.forEach((x) => Object.entries(x.errors || {}).forEach(([k, n]) => (errors[k] = (errors[k] || 0) + n)));
     const top = Object.entries(errors).sort((a, b) => b[1] - a[1]).slice(0, 5);
     let h = `<dl class="coach-period">
-      <div><dt>Yêu cầu</dt><dd>${int(sum(days, "requests"))}</dd></div>
       <div><dt>Bản viết xong</dt><dd>${int(ups)}</dd></div>
-      <div><dt>Ngày cao nhất</dt><dd>${int(busiest)}</dd></div>
-      <div><dt>Token</dt><dd>${int(tokens)}</dd></div>
-      <div><dt>Chi phí nếu tính tiền mọi yêu cầu</dt><dd>${usd(cost)}</dd></div>
-      <div><dt>Mỗi bản</dt><dd>${ups ? usd(cost / ups) : "—"}</dd></div>
+      <div><dt>Ngày nhiều nhất</dt><dd>${int(busiest)} yêu cầu</dd></div>
+      ${d.tier === "paid" ? `<div><dt>Chi phí ước tính</dt><dd>${usd(cost)}</dd></div>` : ""}
     </dl>`;
     if (capDays >= CAP_DAYS_SIGNAL && d.tier === "free") {
       h += `<div class="notice">${icon("alert")} Giới hạn chung đã từ chối người dùng trong <b>${capDays}/${days.length} ngày</b>:
@@ -144,13 +137,12 @@
       .reverse()
       .map((x) => `<tr>
         <th scope="row">${dm(x.day)}</th><td>${int(x.requests)}</td><td>${int(done(x))}</td>
-        <td>${int(x.failed)}</td><td>${int(x.refused_global)} / ${int(x.refused_user)}</td>
-        <td>${int(x.accounts)}</td><td>${int(x.input_tokens)}</td><td>${int(x.output_tokens)}</td><td>${usd(x.cost_usd)}</td></tr>`)
+        <td>${int(x.failed)}</td><td>${int(x.refused_global + x.refused_user)}</td>
+        <td>${int(x.accounts)}</td></tr>`)
       .join("");
     return `<details class="coach-table"><summary>Số liệu từng ngày</summary><table>
       <thead><tr><th scope="col">Ngày</th><th scope="col">Yêu cầu</th><th scope="col">Viết xong</th><th scope="col">Lỗi</th>
-      <th scope="col">Từ chối (chung / mỗi người)</th><th scope="col">Người dùng</th><th scope="col">Token vào</th>
-      <th scope="col">Token ra</th><th scope="col">Chi phí</th></tr></thead><tbody>${rows}</tbody></table></details>`;
+      <th scope="col">Bị từ chối</th><th scope="col">Người dùng</th></tr></thead><tbody>${rows}</tbody></table></details>`;
   }
 
   function head(d) {
@@ -165,14 +157,9 @@
       : d.missing_key
         ? `<p class="muted">Thiếu khoá <code>${escapeHtml(d.missing_key)}</code> trong <code>.env</code>.</p>`
         : '<p class="muted">Chưa đặt <code>AICEFR_COACH_PROVIDER</code> trong <code>.env</code>.</p>';
-    const mode =
-      d.tier === "paid"
-        ? `Gói trả phí · ngân sách <b>${usd(d.budget_usd)}</b>/ngày`
-        : `Gói miễn phí · tối đa <b>${int(d.daily_requests)}</b> yêu cầu/ngày`;
     return `<div class="coach-head">
-      <h2>${icon("sparkle")} ${escapeHtml(name)} ${d.model ? `<code>${escapeHtml(d.model)}</code>` : ""} ${state}</h2>
-      <p class="muted">${mode} · mỗi người <b>${int(d.per_student_daily)}</b> bản/ngày ·
-        giá ${usd(d.price_input_usd)} / ${usd(d.price_output_usd)} cho 1 triệu token vào / ra</p>
+      <h2>${escapeHtml(name)} ${state}</h2>
+      <p class="muted">Mỗi người tối đa <b>${int(d.per_student_daily)}</b> bản/ngày.</p>
       ${why}
     </div>`;
   }
@@ -251,7 +238,10 @@
           ? `Chuyển sang gói trả phí với ngân sách tối đa ${usd(b)} mỗi ngày? Google sẽ tính tiền theo token vào thẻ của project trả phí.`
           : "Quay về gói miễn phí? Giới hạn chung lại tính theo số yêu cầu miễn phí của ngày.";
       if (tier === d.tier && tier === "free") return;
-      if (!window.confirm(ask)) return;
+      const sure = window.ui && window.ui.confirm
+        ? await window.ui.confirm({ title: tier === "paid" ? "Chuyển sang gói trả phí?" : "Quay về gói miễn phí?", message: ask, ok: "Lưu" })
+        : window.confirm(ask);
+      if (!sure) return;
       const body = tier === "paid" ? { tier, budget_usd: b } : { tier };
       const r = await window.apiJson("/api/v1/admin/coach/tier", {
         method: "PUT",
@@ -286,7 +276,7 @@
     el.innerHTML = `
       <div class="card">${head(d)}${gauge(d)}${stats(d)}${tierBox(d)}</div>
       <div class="card">
-        <div class="card-head"><h2>${icon("chart")} ${d.days.length} ngày gần nhất</h2>
+        <div class="card-head"><h2>${d.days.length} ngày gần nhất</h2>
           <button type="button" class="secondary small" id="coach-refresh">${icon("refresh")} Làm mới</button></div>
         ${chart(d)}${period(d)}${table(d)}
       </div>`;

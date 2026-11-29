@@ -166,6 +166,8 @@ function content(step) {
       (step.text ? `<p class="question" lang="en">${escapeHtml(step.text)}</p>` : "") +
       points +
       (markers.length ? `<p class="eyebrow">Từ nối theo thứ tự</p>${chips(markers)}` : "") +
+      // D113: A2 keeps the lesson's words at hand while it plans the talk.
+      (step.keywords && step.keywords.length ? `<p class="eyebrow">Từ của bài nên dùng</p>${chips(step.keywords)}` : "") +
       prep
     );
   }
