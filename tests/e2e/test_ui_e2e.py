@@ -247,8 +247,8 @@ def test_admin_edits_a_threshold_and_the_submit_page_follows(context, live_serve
     expect(field).to_have_value("20")
     try:
         field.fill("15")
-        admin.once("dialog", lambda d: d.accept())
         admin.get_by_role("button", name="Lưu ngưỡng mới").click()
+        admin.locator("dialog.confirm-sheet").get_by_role("button", name="Lưu ngưỡng").click()
         expect(admin.locator("#config-body")).to_contain_text("qc-")
         # "/" sends an administrator to the admin screen (D026); a student, in a
         # context of their own, reads the new threshold on the submit page.
@@ -261,8 +261,8 @@ def test_admin_edits_a_threshold_and_the_submit_page_follows(context, live_serve
     finally:
         admin.goto("/admin#config")
         admin.locator("#cfg-min_duration_s").fill("20")
-        admin.once("dialog", lambda d: d.accept())
         admin.get_by_role("button", name="Lưu ngưỡng mới").click()
+        admin.locator("dialog.confirm-sheet").get_by_role("button", name="Lưu ngưỡng").click()
         expect(admin.locator("#cfg-min_duration_s")).to_have_value("20")
 
 
@@ -283,8 +283,8 @@ def test_admin_activation_asks_first_and_only_compatible_models_offer_it(context
     if not offer.count():
         pytest.skip("chỉ có một mô hình dùng được")
     before = active.inner_text()
-    admin.once("dialog", lambda d: d.dismiss())
     offer.click()
+    admin.locator("dialog.confirm-sheet").get_by_role("button", name="Huỷ").click()
     expect(active).to_have_text(before)
 
 

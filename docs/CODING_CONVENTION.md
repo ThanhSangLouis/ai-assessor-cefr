@@ -1,8 +1,8 @@
 # Quy tắc viết mã của nhóm
 
-Tài liệu gom các quy tắc nhóm đã thống nhất và **đang áp dụng thật**. Mỗi quy tắc có cột "Kiểm ở đâu": một công cụ, một test hoặc một bước CI chặn khi vi phạm. Quy tắc nào chưa có máy kiểm thì ghi "review PR".
+Tài liệu gom các quy tắc nhóm đã thống nhất và **đang áp dụng thật**. Mỗi quy tắc có cột "Kiểm ở đâu": một công cụ, một test hoặc một bước CI chặn khi vi phạm. Quy tắc nào chưa có máy kiểm thì ghi "review PR": người mở PR tự rà diff theo quy tắc đó trước khi merge.
 
-Áp dụng cho toàn repo từ 13/09/2026. Cập nhật lần cuối 28/11/2026.
+Áp dụng cho toàn repo từ 13/09/2026. Cập nhật lần cuối 29/11/2026.
 
 ## 1. Ngôn ngữ
 
@@ -44,15 +44,21 @@ Mã giao diện là các tệp `<script>` thường trong `src/aicefr/api/static
 
 ## 4. Nhánh, commit và pull request
 
+Áp dụng từ W12 (30/11/2026). Chi tiết luồng nhánh: [QUY_TRINH_NHANH.md](plan/QUY_TRINH_NHANH.md).
+
 | Quy tắc | Kiểm ở đâu |
 | --- | --- |
-| Không đẩy thẳng lên `main`; mọi thay đổi qua pull request | Branch protection của `main` |
-| Tên nhánh `loai/nguoi/chu-de`, ví dụ `feat/sang/d109-join-class`, `docs/sang/submission-evidence`; `loai` ∈ `feat`, `fix`, `docs`, `refactor`, `test`, `ui` | review PR |
-| Nhánh mới tạo từ `origin/main` mới nhất; cập nhật bằng cách merge `origin/main` vào | review PR |
-| PR chỉ merge khi CI xanh; chủ dự án merge | Branch protection, `.github/workflows/ci.yml` |
-| Tiêu đề commit/PR nêu việc làm; việc theo quyết định ghi mã quyết định đầu dòng (`D109: …`) | review PR |
+| Không đẩy thẳng lên `dev` hay `production`; mọi thay đổi qua pull request | Branch protection của `dev`, `production` |
+| Tên nhánh `loai/nguoi/SCRUM-<số>-mo-ta`, ví dụ `feat/nguyen/SCRUM-130-sus-survey`; `loai` ∈ `feat`, `fix`, `docs`, `test`, `refactor`, `ci`, `ui`, `hotfix` | Job CI `Ma Jira trong PR`, review PR |
+| Nhánh mới tạo từ `origin/dev` mới nhất; cập nhật bằng cách merge `origin/dev` vào, trước khi code và trước khi push | review PR |
+| Commit: `SCRUM-<số>: <việc đã làm>`; việc theo quyết định thêm mã quyết định (`SCRUM-130: D113 …`) | review PR |
+| Tiêu đề PR `[SCRUM-<số>] <tóm tắt>` | Job CI `Ma Jira trong PR` |
+| Ai mở PR thì người đó merge khi CI xanh; không bắt buộc lượt duyệt | Branch protection của `dev` và `production` (bắt buộc PR và 5 check CI, 0 lượt duyệt) |
+| PR chỉ merge khi CI xanh; vào `dev` bằng squash | Branch protection, `.github/workflows/ci.yml` |
+| PR vào `production` chỉ từ `dev` (phát hành, merge commit) hoặc `hotfix/*` | Job CI `Nhanh nguon cua PR vao production` |
 | Một PR một việc; không trộn tái cấu trúc với tính năng | review PR |
-| Merge vào `main` là tự deploy lên EC2 | `.github/workflows/deploy.yml` |
+| Không force push, không merge nhánh của người khác vào nhánh mình | Branch protection, review PR |
+| Merge vào `production` là tự deploy lên EC2 | `.github/workflows/deploy.yml` |
 
 ## 5. Tệp không được commit
 
