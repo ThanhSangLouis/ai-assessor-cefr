@@ -56,6 +56,9 @@ def test_an_administrator_hands_out_an_account_and_its_first_login_sets_a_passwo
     admin = context.new_page()
     login(admin, live_server, live_server.account("admin"), "/admin")
     expect(admin.get_by_role("tab", name="Tài khoản")).to_have_attribute("aria-selected", "true")
+    # Adding accounts opens in a sheet above the list.
+    admin.get_by_role("button", name="Thêm tài khoản").click()
+    expect(admin.locator("#acc-create-dialog")).to_be_visible()
     admin.get_by_label("Vai trò", exact=True).select_option("teacher")
     admin.get_by_label("Email", exact=True).fill(NEW_TEACHER)
     expect(admin.locator("#acc-preview")).to_have_text("Sẽ tạo 1 tài khoản")
@@ -68,8 +71,9 @@ def test_an_administrator_hands_out_an_account_and_its_first_login_sets_a_passwo
     row = admin.locator("#accounts-body tr").filter(has_text=NEW_TEACHER)
     expect(row).to_contain_text("Chờ đổi mật khẩu tạm")
     # Hiding the slips asks first: the passwords cannot be shown again.
-    admin.once("dialog", lambda d: d.accept())
+    expect(admin.locator("#acc-create-dialog")).to_be_hidden()
     admin.get_by_role("button", name="Ẩn phiếu").click()
+    admin.locator("dialog.confirm-sheet").get_by_role("button", name="Ẩn phiếu").click()
     expect(admin.locator("#slips")).to_be_hidden()
 
     ctx = fresh_context(browser, live_server)
