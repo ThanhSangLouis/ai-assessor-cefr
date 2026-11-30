@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tài khoản · SpeakUp · Bản mẫu</title>
+  <link rel="stylesheet" href="../common-imports.css">
+  <link rel="stylesheet" href="../common-shell.css">
+  <link rel="stylesheet" href="account-preview.css">
+</head>
+<body>
+  <aside></aside>
+  <main id="main"><div class="roadmap-page" id="page" aria-label="Tài khoản cá nhân"></div></main>
+  <details class="review-tools">
+    <summary>Xem bản mẫu</summary>
+    <div class="review-panel">
+      <p>Mockup thiết kế. Dữ liệu và thao tác mô phỏng, không thay đổi tài khoản thật.</p>
+      <label>Trường hợp<select id="case"></select></label>
+      <label>Vai trò<select id="role"><option value="student">Sinh viên</option><option value="teacher">Giảng viên</option><option value="admin">Quản trị viên</option></select></label>
+      <label>Giao diện<select id="theme"><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
+      <label>Phong cảnh<select id="world"><option value="forest">Rừng xanh</option><option value="volcano">Núi lửa</option><option value="snow">Tuyết</option><option value="river">Sông</option><option value="desert">Sa mạc</option><option value="flowers">Đồng hoa</option></select></label>
+      <p id="case-note"></p>
+      <p id="flow-note" aria-live="polite"></p>
+      <a href="preview-evidence/profile-light-1440.png">Ảnh tham khảo đã duyệt</a>
+    </div>
+  </details>
+  <div id="preview-toast" role="status" hidden></div>
+  <script src="../common-chrome.js"></script>
+  <script src="account-preview.js"></script>
+</body>
+</html>
