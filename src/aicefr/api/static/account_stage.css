@@ -4,6 +4,8 @@
 .ac-page .rs-hero { margin-bottom: 30px; }
 .ac-identity { display: flex; align-items: center; gap: 18px; padding: 18px 22px; }
 .ac-identity .avatar-lg { width: 64px; height: 64px; }
+.ac-identity > div { min-width: 0; }
+.ac-name { overflow-wrap: anywhere; }
 .ac-name { font-size: 1.3125rem; font-weight: 600; line-height: 1.4; }
 .ac-identity .rs-muted { margin-top: 2px; font-size: 0.875rem; }
 .ac-notice { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 24px; padding: 14px 18px; border-radius: 12px; font-size: 0.875rem; line-height: 1.75; background: var(--rs-inset); }
@@ -97,8 +99,12 @@
 @media (max-width: 900px) {
   .ac-identity { padding: 16px; }
   .ac-tabs { overflow-x: auto; }
-  .rs-page .ac-tabs button { padding: 10px 14px; font-size: 0.875rem; flex: none; }
+  .rs-page .ac-tabs button { width: auto; min-width: 0; padding: 10px 14px; font-size: 0.875rem; flex: none; }
   .ac-two { grid-template-columns: 1fr; }
   .ac-page .icon-picker { gap: 8px; }
   .ac-sessions .session { flex-wrap: wrap; }
+}
+@media (max-width: 400px) {
+  .ac-tabs { gap: 2px; }
+  .rs-page .ac-tabs button { gap: 6px; padding: 10px 8px; }
 }
