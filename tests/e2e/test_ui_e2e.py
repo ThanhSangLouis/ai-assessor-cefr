@@ -210,7 +210,7 @@ def test_my_responses_lists_assessments_without_a_kind_filter(context, live_serv
     assert r.status == 422
 
     page.goto("/my-responses")
-    expect(page.locator(".response-item")).to_have_count(1)
+    expect(page.locator(".rs-row")).to_have_count(1)
     expect(page.locator("#list-filter")).to_have_count(0)
 
 
@@ -352,13 +352,13 @@ def test_the_progress_page_prints_as_a_report_not_as_the_screen(context, live_se
     report = page.locator("#print-report")
     expect(report).to_contain_text("Báo cáo tiến độ")  # built once the page has loaded
     assert report.evaluate("e => getComputedStyle(e).display") == "none"
-    for tool in page.locator(".page-tools .button").all():
-        assert tool.bounding_box()["height"] < 40  # one line each, label and icon
+    for tool in page.locator(".rs-actions .rs-ghost").all():
+        assert tool.bounding_box()["height"] < 48  # one line each, label and icon (42px, SCRUM-156)
 
     page.emulate_media(media="print")
     expect(report).to_be_visible()
     expect(report.locator("h2")).to_have_text(["Kết quả", "Cần luyện tiếp", "Thành tựu"])
     expect(report).to_contain_text("không phải chứng chỉ CEFR")
-    for screen_only in ("#progress-panel", "#achievements", ".site-header", ".page-tools"):
+    for screen_only in ("#progress-panel", "#achievements", ".site-header", ".rs-actions"):
         expect(page.locator(screen_only).first).to_be_hidden()
     assert report.evaluate("e => getComputedStyle(e).opacity") == "1"  # no half-run animation

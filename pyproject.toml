@@ -105,6 +105,9 @@ aicefr = [
   "api/static/art/adventure/*.png",
   "api/static/art/adventure/*.webp",
   "api/static/art/adventure/*.json",
+  # SCRUM-156: the results banners and achievement atlas, from tools/export_results_art.py.
+  "api/static/art/results/*.webp",
+  "api/static/art/results/*.json",
   # D113: the sample lessons' pictures; without this line production serves 404s.
   "api/static/art/lessons/*.svg",
   # Roboto, served by the app itself (D031), and its licence.
