@@ -4,29 +4,59 @@
 {% block content %}
 {#- D109. A student joins a class only by their own act: by the code the
     teacher gives out, or by accepting an invitation. The teachers of a class
-    see its members' recordings and results; leaving ends that. -#}
-<div class="page-head">
-  <h1><span class="head-icon">{{ icon("users") }}</span>Lớp của tôi</h1>
-  <p class="lede">Giảng viên của lớp xem và duyệt được bài nói của bạn.</p>
-</div>
+    see its members' recordings and results; leaving ends that.
+    SCRUM-157: the approved design (docs/design/student/my-classes); the ids
+    below are the contract with my_classes.js. -#}
+<link rel="stylesheet" href="{{ asset('results_stage.css') }}">
+<link rel="stylesheet" href="{{ asset('classes_stage.css') }}">
+<div class="rs-page cl-page" id="rs-page" data-world="forest">
+<header class="rs-hero">
+  <div class="rs-hero-copy">
+    <h1>Lớp của tôi</h1>
+    <p>Giảng viên của lớp xem và duyệt được bài nói của bạn.</p>
+  </div>
+</header>
+<p class="cl-consent">{{ icon("shield") }}<span>Giảng viên của lớp xem và duyệt được bài nói của bạn.</span></p>
 
-<section class="card" id="invites-card" aria-labelledby="invites-h" hidden>
-  <div class="card-head"><h2 id="invites-h">Lời mời vào lớp</h2></div>
-  <ul class="plain-list" id="invites"></ul>
+<div id="cl-session" hidden></div>
+<div id="cl-body">
+<section class="rs-card" id="invites-card" aria-labelledby="invites-h" hidden>
+  <div class="cl-head">
+    <h2 id="invites-h" class="rs-title">{{ icon("inbox") }}<span>Lời mời vào lớp</span></h2>
+    <span class="cl-count" id="invites-total"></span>
+  </div>
+  <div id="invites"></div>
 </section>
 
-<section class="card" aria-labelledby="join-h">
-  <div class="card-head"><h2 id="join-h">Vào lớp bằng mã</h2></div>
-  <form id="join-form" class="inline-form" autocomplete="off">
-    <label class="field"><span>Mã lớp giảng viên đưa</span>
-      <input name="code" class="code-input" maxlength="12" required placeholder="VD: K7M2QX" autocapitalize="characters" spellcheck="false" inputmode="text"></label>
-    <button class="button" type="submit">Vào lớp</button>
+<section class="rs-card cl-join" aria-labelledby="join-h">
+  <div class="cl-join-intro"><span class="cl-key" aria-hidden="true">{{ icon("key") }}</span><h2 id="join-h">Vào lớp bằng mã</h2></div>
+  <form id="join-form" autocomplete="off" novalidate>
+    <label for="code">Mã lớp giảng viên đưa</label>
+    <div class="cl-input-row">
+      <input id="code" name="code" maxlength="12" required placeholder="VD: K7M2QX" autocapitalize="characters"
+             spellcheck="false" inputmode="text" aria-describedby="join-feedback">
+      <button class="rs-primary" type="submit" id="join-submit">Vào lớp</button>
+    </div>
+    <p id="join-feedback" class="cl-feedback" role="status"></p>
   </form>
 </section>
 
-<section class="card" aria-labelledby="mine-h">
-  <div class="card-head"><h2 id="mine-h">Lớp đang học</h2></div>
-  <div id="mine" aria-live="polite" aria-busy="true"><div class="skeleton skeleton-line"></div></div>
+<section class="rs-card" aria-labelledby="mine-h">
+  <h2 id="mine-h" class="rs-title" tabindex="-1">{{ icon("layers") }}<span>Các lớp đã tham gia</span></h2>
+  <div id="mine" aria-live="polite" aria-busy="true"><div class="rs-skeleton-list"><span></span><span></span></div></div>
 </section>
+</div>
+</div>
+
+<dialog id="leave-dialog" class="cl-dialog" aria-labelledby="leave-title" aria-describedby="leave-description">
+  <div class="cl-dialog-mark" aria-hidden="true">{{ icon("logout") }}</div>
+  <h2 id="leave-title">Rời lớp?</h2>
+  <p id="leave-description">Giảng viên của lớp sẽ không còn xem và duyệt bài của bạn. Muốn quay lại, bạn cần mã lớp hoặc lời mời.</p>
+  <p id="leave-error" class="cl-feedback error" role="alert"></p>
+  <div class="cl-dialog-actions">
+    <button type="button" class="rs-ghost" id="stay">Ở lại</button>
+    <button type="button" class="cl-danger" id="confirm-leave">Rời lớp</button>
+  </div>
+</dialog>
 {% endblock %}
-{% block scripts %}<script src="{{ asset('my_classes.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('student_stage.js') }}"></script><script src="{{ asset('results_stage.js') }}"></script><script src="{{ asset('my_classes.js') }}"></script>{% endblock %}
