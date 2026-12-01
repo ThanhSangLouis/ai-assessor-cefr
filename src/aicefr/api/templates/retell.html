@@ -4,43 +4,52 @@
 {% block content %}
 {#- D069: the same task three times, shorter each time (4/3/2), right after its
     report. Each round is measured like a lesson's free step and compared with
-    the first. The upgraded answer, when one was made, is read once before. -#}
-<p class="crumb"><a href="/report/{{ response_id }}">← Báo cáo bài nói</a></p>
-<div id="retell" data-response-id="{{ response_id }}" aria-busy="true">
-  <div class="page-head">
-    <h1><span class="head-icon">{{ icon("refresh") }}</span>Nói lại đề này</h1>
-    <p class="lede">Ba lượt cùng một đề, mỗi lượt ít thời gian hơn. Lặp lại khi đã quen ý giúp bạn nói
-      trôi chảy hơn; máy so mỗi lượt với lượt đầu.</p>
+    the first. The upgraded answer, when one was made, is read once before.
+    SCRUM-158: the approved design (docs/design/student/practice-mockup,
+    screen=retell); the ids below are the contract with retell.js and recorder.js. -#}
+<link rel="stylesheet" href="{{ asset('results_stage.css') }}">
+<link rel="stylesheet" href="{{ asset('practice_stage.css') }}">
+<div class="rs-page pr-page" id="rs-page" data-world="forest">
+<p class="pr-back"><a href="/report/{{ response_id }}"><span aria-hidden="true">←</span>Báo cáo bài nói</a></p>
+<header class="rs-hero">
+  <div class="rs-hero-copy">
+    <span class="pr-eyebrow">Cùng nhau luyện nói</span>
+    <h1>Nói lại đề này</h1>
+    <p>Ba lượt cùng một đề, mỗi lượt ít thời gian hơn.</p>
   </div>
-
-  <section class="card" aria-labelledby="retell-task-h">
-    <h2 id="retell-task-h">Đề bài</h2>
-    <p class="prompt-text" id="retell-prompt"></p>
-    <ol class="retell-rounds" id="retell-rounds" aria-label="Ba lượt"></ol>
+</header>
+<div id="retell" data-response-id="{{ response_id }}" aria-busy="true">
+  <section class="rs-card" aria-labelledby="retell-task-h">
+    <h2 id="retell-task-h" class="rs-title">{{ icon("file-check") }}<span>Đề bài</span></h2>
+    <p class="pr-prompt" id="retell-prompt"></p>
+    <ol class="pr-rounds" id="retell-rounds" aria-label="Ba lượt"></ol>
   </section>
 
-  <details class="card retell-upgrade" id="retell-upgrade" hidden>
-    <summary><b>Đọc bản nâng cấp trước khi nói</b> <span class="muted">(gợi ý của AI)</span></summary>
-    <p class="muted small-note">Nghe và nhại theo một lần, chú ý các chỗ đổi. Khi ghi âm thì nói bằng lời của bạn, không đọc.</p>
+  <details class="rs-card pr-upgrade" id="retell-upgrade" open hidden>
+    <summary><span class="rs-title">{{ icon("sparkle") }}<span>Đọc bản nâng cấp trước khi nói</span><em class="pr-ai">Gợi ý của AI</em></span></summary>
+    <p class="rs-muted">Nghe và nhại theo một lần. Khi ghi âm, nói bằng lời của bạn, không đọc.</p>
     <div id="retell-upgrade-text"></div>
   </details>
 
-  <form class="card recorder-card" id="retell-form">
-    <h2 id="retell-rec-h">Lượt <span id="retell-round-no">1</span>: tối đa <span id="retell-round-max">60</span> giây</h2>
+  <form class="rs-card recorder-card pr-recorder pr-centered" id="retell-form">
+    <h2 id="retell-rec-h" class="rs-title">{{ icon("mic") }}<span>Lượt <span id="retell-round-no">1</span> · tối đa <span id="retell-round-max">60</span> giây</span></h2>
     {% with submit_label="Nộp lượt này",
              floor_seconds=0,
              upload_hint="Định dạng wav, flac, mp3, m4a hoặc webm, tối đa " ~ max_size_mib ~ " MiB. Máy chủ chuyển về " ~ (sample_rate_hz // 1000) ~ " kHz một kênh." %}
       {% include "_recorder.html" %}
     {% endwith %}
-    <div id="retell-wait" aria-live="polite"></div>
+    <div id="retell-wait" class="pr-wait" aria-live="polite"></div>
   </form>
 
-  <section class="card" id="retell-results" aria-labelledby="retell-results-h" hidden>
-    <h2 id="retell-results-h">So với lượt đầu</h2>
-    <div id="retell-results-body" aria-live="polite"></div>
+  <section class="rs-card" id="retell-results" aria-labelledby="retell-results-h" hidden>
+    <h2 id="retell-results-h" class="rs-title">{{ icon("trend") }}<span>So với lượt đầu</span></h2>
+    <div id="retell-results-body" class="pr-results" aria-live="polite"></div>
   </section>
+</div>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ asset('recorder.js') }}"></script>
 <script src="{{ asset('shadow.js') }}"></script>
+<script src="{{ asset('student_stage.js') }}"></script>
+<script src="{{ asset('results_stage.js') }}"></script>
 <script src="{{ asset('retell.js') }}"></script>{% endblock %}
