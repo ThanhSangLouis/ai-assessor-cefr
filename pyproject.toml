@@ -107,6 +107,8 @@ aicefr = [
   "api/static/art/adventure/*.json",
   # D113: the sample lessons' pictures; without this line production serves 404s.
   "api/static/art/lessons/*.svg",
+  # SCRUM-163: the admin page's volcano banner, day and night.
+  "api/static/art/admin/*.webp",
   # Roboto, served by the app itself (D031), and its licence.
   "api/static/fonts/*.woff2",
   "api/static/fonts/*.txt",

@@ -93,12 +93,13 @@
       ? d.orders.map(row).join("")
       : `<tr><td colspan="6" class="muted">Không có đơn nào.</td></tr>`;
     return `<section class="card" aria-labelledby="orders-h">
-        <div class="card-head"><h2 id="orders-h">${icon("chart")} Doanh thu</h2>
+        <div class="card-head"><h2 id="orders-h">${icon("chart")}<span>Doanh thu</span></h2>
           ${d.live ? '<span class="badge state-on">Tiền thật</span>' : '<span class="badge">Chế độ thử</span>'}</div>
         ${tiles(d)}
         ${chart(d.days)}
       </section>
-      <section class="card" aria-label="Danh sách đơn">
+      <section class="card" aria-labelledby="order-list-h">
+        <h2 id="order-list-h">${icon("clipboard")}<span>Danh sách đơn</span></h2>
         <div class="chips" role="group" aria-label="Lọc theo trạng thái">${chips}</div>
         <div class="table-scroll"><table class="order-table">
           <thead><tr><th>Mã đơn</th><th>Người mua</th><th class="num">Lượt</th><th class="num">Số tiền</th><th>Trạng thái</th><th>Lúc</th></tr></thead>

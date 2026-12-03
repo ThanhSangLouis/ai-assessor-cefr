@@ -2,10 +2,16 @@
 {% from "_icons.html" import icon %}
 {% block title %}Quản trị · SpeakUp{% endblock %}
 {% block content %}
-<div class="page-head">
-  <h1>Quản trị</h1>
-</div>
-
+{#- The learner pages' design (SCRUM-156 handoff) worn by the admin page:
+    admin_stage.css re-points the staff tokens and restates the shapes. -#}
+<link rel="stylesheet" href="{{ asset('admin_stage.css') }}">
+<div class="ad-page">
+<header class="ad-hero">
+  <div class="ad-hero-copy">
+    <h1>Quản trị</h1>
+    <p>Tài khoản, giá lượt, mô hình chấm và vận hành của SpeakUp.</p>
+  </div>
+</header>
 
 <div class="tabs" role="tablist" aria-label="Khu vực quản trị">
   <button id="tab-accounts" class="chosen" data-panel="panel-accounts" role="tab"
@@ -76,7 +82,13 @@
   </div>
 
   <div class="card acc-sheet">
-    <h2 class="visually-hidden">Danh sách tài khoản</h2>
+    <div class="card-head">
+      <h2 class="ad-title">{{ icon("users") }}<span>Danh sách tài khoản</span></h2>
+      <div class="acc-head-tools">
+        <button type="button" class="secondary" id="acc-csv">{{ icon("download") }} Tải CSV</button>
+        <button type="button" id="acc-new">{{ icon("user-plus") }} Thêm tài khoản</button>
+      </div>
+    </div>
     <div class="acc-filters">
       <div class="acc-search">
         {{ icon("search") }}
@@ -98,10 +110,6 @@
         <option value="temporary">Chờ đổi mật khẩu tạm</option>
         <option value="never">Chưa đăng nhập</option>
       </select>
-      <div class="acc-head-tools">
-        <button type="button" class="secondary" id="acc-csv">{{ icon("download") }} Tải CSV</button>
-        <button type="button" id="acc-new">{{ icon("user-plus") }} Thêm tài khoản</button>
-      </div>
     </div>
     {#- Appears once a row is ticked: what can be done to many accounts at once. -#}
     <div class="bulk-bar" id="acc-bulk" hidden>
@@ -171,7 +179,7 @@
     Xoá vĩnh viễn bài nói, bản ghi âm và các lần duyệt của một người học. <b>Không hoàn tác được.</b>
   </div>
   <div class="card erase-sheet">
-    <h2 class="visually-hidden">Xoá dữ liệu của một người học</h2>
+    <h2 class="ad-title">{{ icon("trash") }}<span>Xoá dữ liệu của một người học</span></h2>
     <ol class="erase-steps">
       <li class="erase-step" id="erase-step-1">
         <span class="erase-step-n" aria-hidden="true">1</span>
@@ -235,6 +243,7 @@
     <div class="skeleton skeleton-row"></div>
   </div>
 </section>
+</div>
 {% endblock %}
 {% block scripts %}
 <script src="{{ asset('admin_coach.js') }}"></script>

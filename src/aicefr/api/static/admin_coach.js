@@ -158,7 +158,7 @@
         ? `<p class="muted">Thiếu khoá <code>${escapeHtml(d.missing_key)}</code> trong <code>.env</code>.</p>`
         : '<p class="muted">Chưa đặt <code>AICEFR_COACH_PROVIDER</code> trong <code>.env</code>.</p>';
     return `<div class="coach-head">
-      <h2>${escapeHtml(name)} ${state}</h2>
+      <h2>${icon("sparkle")}<span>${escapeHtml(name)}</span> ${state}</h2>
       <p class="muted">Mỗi người tối đa <b>${int(d.per_student_daily)}</b> bản/ngày.</p>
       ${why}
     </div>`;
@@ -276,7 +276,7 @@
     el.innerHTML = `
       <div class="card">${head(d)}${gauge(d)}${stats(d)}${tierBox(d)}</div>
       <div class="card">
-        <div class="card-head"><h2>${d.days.length} ngày gần nhất</h2>
+        <div class="card-head"><h2>${icon("chart")}<span>${d.days.length} ngày gần nhất</span></h2>
           <button type="button" class="secondary small" id="coach-refresh">${icon("refresh")} Làm mới</button></div>
         ${chart(d)}${period(d)}${table(d)}
       </div>`;
