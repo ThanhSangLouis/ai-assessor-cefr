@@ -73,7 +73,7 @@
           .map((h) => `<li>${escapeHtml(h.version || "")} · ${escapeHtml(when(h.changed_at))}</li>`)
           .join("")}</ul></details>`
       : "";
-    return `<div class="card-head"><h2 id="prices-h">${icon("star")} Giá lượt</h2><div class="price-source">${source}</div></div>
+    return `<div class="card-head"><h2 id="prices-h">${icon("star")}<span>Giá lượt</span></h2><div class="price-source">${source}</div></div>
       ${d.metering ? "" : '<p class="notice">Chưa bật tính lượt: giá chỉ áp dụng khi bật.</p>'}
       <form id="price-form" class="stack" novalidate>
         <div class="price-groups">${groups}</div>

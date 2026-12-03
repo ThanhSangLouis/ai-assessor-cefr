@@ -1017,7 +1017,7 @@ async function loadModels() {
 
   // Four columns instead of ten, so the action is on screen: what the
   // artifact is, how it was evaluated, its state, and what can be done with it.
-  let h = `<h2 class="visually-hidden">Mô hình chấm</h2>
+  let h = `<h2>${window.ui.icon("layers")}<span>Mô hình chấm</span></h2>
     <table class="models-table">
       <thead><tr><th>Mô hình</th><th>Độ khớp với giám khảo</th><th>Trạng thái</th><th><span class="visually-hidden">Thao tác</span></th></tr></thead>
       <tbody>`;
@@ -1145,7 +1145,7 @@ async function loadConfig() {
       : "chưa sửa lần nào",
     typeof data.max_bytes === "number" ? `tệp tối đa ${Math.round(data.max_bytes / 1048576)} MB` : "",
   ].filter(Boolean).join(" · ");
-  let h = `<h2>Ngưỡng kiểm tra bài nộp</h2><p class="muted config-meta">${meta}</p>`;
+  let h = `<h2>${window.ui.icon("scale")}<span>Ngưỡng kiểm tra bài nộp</span></h2><p class="muted config-meta">${meta}</p>`;
 
   const fields = data.editable_fields || {};
   const rows = EDITABLE.filter(([key]) => fields[key]);
@@ -1191,7 +1191,7 @@ async function loadGoogleSetup() {
     : "";
   const row = (label, value) => `<tr><th scope="row">${label}</th><td>${value}</td></tr>`;
   box.innerHTML =
-    `<div class="card-head"><h2 id="google-setup-h">Đăng nhập bằng Google</h2>${state}</div>` +
+    `<div class="card-head"><h2 id="google-setup-h">${window.ui.icon("key")}<span>Đăng nhập bằng Google</span></h2>${state}</div>` +
     problems +
     '<table class="kv google-kv"><tbody>' +
     row(
@@ -1397,7 +1397,7 @@ async function loadHealth() {
   if (d.recording_enabled === false) problems.push("Máy chủ thiếu ffmpeg: nút ghi âm bị ẩn, người học chỉ tải tệp lên được.");
   window.clearBusy(el);
   el.innerHTML = problems.length
-    ? `<h2>Cần xử lý</h2>${problems.map((p) => `<div class="notice notice-danger">${p}</div>`).join("")}`
+    ? `<h2>${window.ui.icon("alert")}<span>Cần xử lý</span></h2>${problems.map((p) => `<div class="notice notice-danger">${p}</div>`).join("")}`
     : `<p class="health-ok">${window.ui.icon("check-circle")} Hệ thống hoạt động bình thường</p>`;
 }
 
@@ -1409,7 +1409,7 @@ async function loadStats() {
   const byStatus = Object.entries(d.by_status || {});
   const total = Number(d.total ?? 0);
   const verified = Number(d.teacher_verified ?? 0);
-  let h = `<h2>Bài nộp</h2>
+  let h = `<h2>${window.ui.icon("inbox")}<span>Bài nộp</span></h2>
     <dl class="ops-figures">
       <div><dt>Tổng số bài nộp</dt><dd>${escapeHtml(total)}</dd></div>
       <div><dt>Giảng viên đã duyệt</dt><dd>${escapeHtml(verified)}${total ? `<span class="cell-sub">${Math.round((verified / total) * 100)}%</span>` : ""}</dd></div>
@@ -1454,7 +1454,7 @@ async function loadAudit() {
   if (!rows) return;
   if (!rows.length) {
     window.clearBusy(el);
-    el.innerHTML = '<h2>Nhật ký thao tác</h2><p class="muted">Chưa có thao tác nào.</p>';
+    el.innerHTML = `<h2>${window.ui.icon("clock")}<span>Nhật ký thao tác</span></h2><p class="muted">Chưa có thao tác nào.</p>`;
     return;
   }
   // Who is who: account codes become emails where the list already knows them.
@@ -1469,7 +1469,7 @@ async function loadAudit() {
   auditRows = rows;
   auditWho = who;
   window.clearBusy(el);
-  el.innerHTML = `<div class="audit-head"><h2>Nhật ký thao tác</h2>
+  el.innerHTML = `<div class="audit-head"><h2>${window.ui.icon("clock")}<span>Nhật ký thao tác</span></h2>
       <label class="visually-hidden" for="audit-filter">Lọc nhật ký</label>
       <input id="audit-filter" type="search" placeholder="Lọc theo người, hành động hoặc chi tiết" autocomplete="off"></div>
     <div id="audit-table"></div>`;
