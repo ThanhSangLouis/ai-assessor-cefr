@@ -187,11 +187,12 @@ def test_printing_leaves_the_art_out(browser, live_server):
         page = ctx.new_page()
         login(page, live_server, live_server.account(), "/my-progress")
         # Drawn by my_progress.js once the page has asked for the results.
-        page.locator(".empty-state").first.wait_for()
-        horizon = "getComputedStyle(document.querySelector('.empty-state'), '::after')"
-        assert page.evaluate(f"{horizon}.display") == "block"
+        page.locator(".rs-state").first.wait_for()
+        # SCRUM-156: the results banner is the page's art; paper shows the report alone.
+        hero = "getComputedStyle(document.querySelector('.rs-page')).display"
+        assert page.evaluate(hero) != "none"
         page.emulate_media(media="print")
-        assert page.evaluate(f"{horizon}.display") == "none"
+        assert page.evaluate(hero) == "none"
         assert (
             page.evaluate("getComputedStyle(document.querySelector('.ground')).display") == "none"
         )
@@ -318,6 +319,8 @@ NO_WORDS = (
 NO_ART = (
     f"{ART} {{ visibility: hidden !important; }}"
     " .empty-state::after { content: none !important; }"
+    # SCRUM-156: the results banner without its painting, on its own dark ground.
+    " .rs-hero { background-image: none !important; }"
 )
 
 
@@ -353,7 +356,7 @@ def test_the_words_on_the_art_keep_their_contrast(browser, live_server):
                 for url, roots in pages:
                     if url == "/my-progress":
                         login(page, live_server, student, url)
-                        page.locator(".empty-state").first.wait_for()
+                        page.locator(".rs-state").first.wait_for()
                     else:
                         page.goto(url)
                     page.wait_for_load_state("networkidle")

@@ -10,14 +10,9 @@ const listCountEl = document.getElementById("list-count");
 const exportBtn = document.getElementById("export");
 const exportNoteEl = document.getElementById("export-note");
 
-// Statuses where the response has not been scored yet, so the link must go to
-// the progress screen instead of the report screen.
-const PENDING_STATUSES = ["QUEUED", "RUNNING"];
-// AC-09.2: for these statuses no score and no band may be shown, in any form.
-const NO_SCORE_STATUSES = ["REJECTED", "FAILED"];
-
 let allRows = [];
 let titles = {};
+const stage = window.resultsStage;
 
 // Task titles make the list readable; the task id alone means nothing to a
 // student. If the call fails we simply keep showing the id.
@@ -34,67 +29,70 @@ function loadTaskTitles() {
     .catch(() => ({}));
 }
 
-function badgeFor(r) {
-  return window.ui.statusBadge(r.status);
+const two = (n) => String(n).padStart(2, "0");
+
+// "27 tháng 11, 2026": the day heading the rows submitted on it.
+function dayKey(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getDate()} tháng ${d.getMonth() + 1}, ${d.getFullYear()}`;
 }
 
-// The result part of a row. Two rules meet here:
-//   - AC-09.2: a rejected or failed response shows no number at all.
-//   - FR-21: a band the teacher has not verified carries the "estimate" label,
-//     so it is never read as a final result.
-function resultText(r) {
-  if (NO_SCORE_STATUSES.includes(r.status)) return '<span class="muted">Chưa có kết quả</span>';
-  if (r.overall_band == null && r.overall_0_6 == null) return "";
-  let h = "";
-  if (r.overall_band != null) h += `Band <b>${escapeHtml(r.overall_band)}</b>`;
-  if (r.overall_0_6 != null) h += ` <span class="muted">${Number(r.overall_0_6).toFixed(2)}/6</span>`;
-  h += r.teacher_verified
-    ? ' <span class="success">· Giảng viên đã xác nhận</span>'
-    : ' <span class="muted">· ước lượng, chưa xác nhận</span>';
-  return h;
+function clock(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : `${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
-function hrefFor(r) {
-  const id = encodeURIComponent(r.response_id);
-  if (PENDING_STATUSES.includes(r.status)) return `/progress/${id}`;
-  return `/report/${id}`;
-}
-
+// FR-21: the band of a score the teacher has not verified carries the
+// "estimate" label (row() writes it under the number).
 function item(r) {
-  const title = titles[r.task_id] || r.task_id;
-  const result = resultText(r);
-  return `
-    <li class="response-item">
-      <div class="response-main">
-        <a class="response-title" href="${hrefFor(r)}">${escapeHtml(title)}</a>
-        <p class="response-meta">
-          <span>${escapeHtml(window.ui.localTime(r.created_at))}</span>
-          ${badgeFor(r)}
-          ${result ? `<span>${result}</span>` : ""}
-        </p>
-        <p class="response-id muted">Mã bài <code>${escapeHtml(r.response_id)}</code></p>
-      </div>
-    </li>`;
+  const when = [clock(r.created_at), `Mã bài ${r.response_id}`].filter(Boolean).join(" · ");
+  return stage.row(r, { title: titles[r.task_id] || r.task_id, when, bandText: r.overall_band || "" });
 }
 
 function emptyState() {
-  return (
-    '<div class="empty-state"><div class="empty-mark" aria-hidden="true">♪</div>' +
-    "<h2>Bạn chưa nộp bài nói nào</h2>" +
-    "<p>Ghi âm khoảng một phút trả lời một đề bài, hệ thống sẽ trả về một ước lượng " +
-    "tổng thể kèm bằng chứng cụ thể để bạn biết nên luyện tiếp phần nào.</p>" +
-    '<div class="button-row"><a class="button" href="/">Nộp bài đầu tiên</a>' +
-    '<a class="button secondary" href="/practice">Học theo lộ trình trước</a></div></div>'
-  );
+  return stage.state({
+    title: "Bạn chưa nộp bài nói nào",
+    body:
+      "Ghi âm khoảng một phút trả lời một đề bài, hệ thống sẽ trả về một ước lượng tổng thể " +
+      "kèm bằng chứng cụ thể để bạn biết nên luyện tiếp phần nào.",
+    actions:
+      '<a class="rs-primary" href="/">Nộp bài đầu tiên</a><a class="rs-ghost" href="/practice">Học theo lộ trình trước</a>',
+  });
+}
+
+function errorState(title) {
+  return stage.state({
+    kind: "error",
+    title,
+    body: "Kiểm tra kết nối rồi thử lại.",
+    actions: '<button type="button" class="rs-ghost" data-retry>Thử lại</button>',
+  });
 }
 
 function render() {
-  listCountEl.textContent = allRows.length ? `${allRows.length} bài` : "";
+  listCountEl.textContent = allRows.length ? `${allRows.length} bài nói` : "";
   if (!allRows.length) {
     listEl.innerHTML = emptyState();
     return;
   }
-  listEl.innerHTML = `<ul class="response-list">${allRows.map(item).join("")}</ul>`;
+  // Days in the order the server sends the rows (newest first).
+  const days = [];
+  for (const r of allRows) {
+    const key = dayKey(r.created_at);
+    const last = days[days.length - 1];
+    if (last && last.key === key) last.rows.push(r);
+    else days.push({ key, rows: [r] });
+  }
+  listEl.innerHTML =
+    stage.tableHead() +
+    days
+      .map(
+        (d) =>
+          `<div class="rs-day"><span>${escapeHtml(d.key || "Không rõ ngày")}</span><span>${d.rows.length} bài</span></div>` +
+          d.rows.map(item).join(""),
+      )
+      .join("");
 }
 
 function load() {
@@ -109,7 +107,7 @@ function load() {
       if (rows === null) return;
       window.clearBusy(listEl);
       if (!Array.isArray(rows)) {
-        listEl.innerHTML = '<p class="error">Không đọc được danh sách bài.</p>';
+        listEl.innerHTML = errorState("Không đọc được danh sách bài");
         return;
       }
       allRows = rows;
@@ -118,7 +116,7 @@ function load() {
     })
     .catch(() => {
       window.clearBusy(listEl);
-      listEl.innerHTML = '<p class="error">Không kết nối được máy chủ.</p>';
+      listEl.innerHTML = errorState("Không kết nối được máy chủ");
       window.toast("Không kết nối được máy chủ.", "error");
     });
 }
@@ -129,6 +127,7 @@ function load() {
 function exportProfile() {
   exportNoteEl.innerHTML = "";
   exportBtn.disabled = true;
+  exportBtn.setAttribute("aria-busy", "true");
   fetch("/api/v1/me/profile.json")
     .then((r) => {
       if (window.redirectToLoginIfExpired(r)) return null;
@@ -146,18 +145,26 @@ function exportProfile() {
       a.remove();
       URL.revokeObjectURL(url);
       exportNoteEl.innerHTML =
-        '<p class="success">Đã tải tệp <code>speaking_profile.json</code>. ' +
-        "Tệp chỉ gồm những kết quả giảng viên đã xác nhận.</p>";
+        `<p class="rs-inline success">${window.ui.icon("check-circle")}<span>Đã tải tệp <code>speaking_profile.json</code>. ` +
+        "Tệp chỉ gồm những kết quả giảng viên đã xác nhận.</span></p>";
       window.toast("Đã tải tệp speaking_profile.json.", "ok");
     })
     .catch(() => {
-      exportNoteEl.innerHTML = '<p class="error">Không xuất được hồ sơ. Hãy thử lại sau.</p>';
+      exportNoteEl.innerHTML =
+        `<p class="rs-inline error" role="alert">${window.ui.icon("alert")}<span>Không xuất được hồ sơ. Hãy thử lại sau.</span></p>`;
       window.toast("Không xuất được hồ sơ. Hãy thử lại sau.", "error");
     })
     .finally(() => {
       exportBtn.disabled = false;
+      exportBtn.removeAttribute("aria-busy");
     });
 }
 
 exportBtn.addEventListener("click", exportProfile);
+listEl.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-retry]")) return;
+  listEl.setAttribute("aria-busy", "true");
+  listEl.innerHTML = '<div class="rs-skeleton-list"><span></span><span></span><span></span></div>';
+  load();
+});
 load();
