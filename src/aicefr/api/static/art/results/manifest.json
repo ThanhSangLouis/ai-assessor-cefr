@@ -1,0 +1,409 @@
+[
+  {
+    "file": "src/aicefr/api/static/art/results/banner-forest-day-768.webp",
+    "source": "docs/design/student/results-spacious/forest-banner-day.png",
+    "source_sha256": "8d549d36a7bec2679d624bacefa25aa490fcc776552e37d37dfd56f2699fbab4",
+    "size": [
+      768,
+      256
+    ],
+    "bytes": 48346,
+    "sha256": "bca85698c197d8b8f017d993b916081a7b2ea3b67de7039d80223b3afef69d91"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-forest-day-1280.webp",
+    "source": "docs/design/student/results-spacious/forest-banner-day.png",
+    "source_sha256": "8d549d36a7bec2679d624bacefa25aa490fcc776552e37d37dfd56f2699fbab4",
+    "size": [
+      1280,
+      427
+    ],
+    "bytes": 114436,
+    "sha256": "9a9fc2a2892a0dd1003e58c10b97b23f372e860ad7d360aa8779c65ab482f09a"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-forest-day-1800.webp",
+    "source": "docs/design/student/results-spacious/forest-banner-day.png",
+    "source_sha256": "8d549d36a7bec2679d624bacefa25aa490fcc776552e37d37dfd56f2699fbab4",
+    "size": [
+      1800,
+      600
+    ],
+    "bytes": 190844,
+    "sha256": "8788ef6e9919ea9186ffd9435c4c32a69d70b168a2c065e4fd50a9a92a098bc6"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-forest-night-768.webp",
+    "source": "docs/design/student/results-spacious/forest-banner-night.png",
+    "source_sha256": "8cfc0b7f13cb5c42f5ab8657132b9ba78d88da7aa1fe6dfa194405215327bdfd",
+    "size": [
+      768,
+      256
+    ],
+    "bytes": 38810,
+    "sha256": "d87fd22c37d1ccdbaa2bdaaa08d8143d0363ff4e4103246f45f858d64e8ca4e5"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-forest-night-1280.webp",
+    "source": "docs/design/student/results-spacious/forest-banner-night.png",
+    "source_sha256": "8cfc0b7f13cb5c42f5ab8657132b9ba78d88da7aa1fe6dfa194405215327bdfd",
+    "size": [
+      1280,
+      427
+    ],
+    "bytes": 88210,
+    "sha256": "4b406bfd4f5d4572c54bd03a0bd498847086dc73482f9d681fc927631e6df72a"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-forest-night-1800.webp",
+    "source": "docs/design/student/results-spacious/forest-banner-night.png",
+    "source_sha256": "8cfc0b7f13cb5c42f5ab8657132b9ba78d88da7aa1fe6dfa194405215327bdfd",
+    "size": [
+      1800,
+      600
+    ],
+    "bytes": 146952,
+    "sha256": "4d9f11b239b455ff86a400460bbff2d1d0e1f3f54ce77abcd7380aed06593b40"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-desert-day-768.webp",
+    "source": "docs/design/shared/banners-v3/desert-day.png",
+    "source_sha256": "0bb14b07157f7344e0bce152be00de1ba9ffd8cbc0d63de1dfa723ec64462feb",
+    "size": [
+      768,
+      256
+    ],
+    "bytes": 64988,
+    "sha256": "cf15b8df464645ea0ba32580a14fbb2420c7141730c0ab4d9e0bdde2c499bfe1"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-desert-day-1280.webp",
+    "source": "docs/design/shared/banners-v3/desert-day.png",
+    "source_sha256": "0bb14b07157f7344e0bce152be00de1ba9ffd8cbc0d63de1dfa723ec64462feb",
+    "size": [
+      1280,
+      427
+    ],
+    "bytes": 155274,
+    "sha256": "87326ea61b35a3a1af19b40eeaaced3809c86e9865a6c19895ec0c2b36546781"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-desert-day-1800.webp",
+    "source": "docs/design/shared/banners-v3/desert-day.png",
+    "source_sha256": "0bb14b07157f7344e0bce152be00de1ba9ffd8cbc0d63de1dfa723ec64462feb",
+    "size": [
+      1800,
+      600
+    ],
+    "bytes": 265146,
+    "sha256": "582eb4e344c695b6691754fd5cf65b5c8e9813d66f6af55b29505182d50b3583"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-desert-night-768.webp",
+    "source": "docs/design/shared/banners-v3/desert-night.png",
+    "source_sha256": "481b2ad1bf9cdf04680e59c7f3172a7b12ba68dfdeb95cfc6d56787e96f8272f",
+    "size": [
+      768,
+      256
+    ],
+    "bytes": 62318,
+    "sha256": "3494eafe273dd8b22e0a941b31074da929f74f0da9eecf848ebe0ee5a31b6a54"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-desert-night-1280.webp",
+    "source": "docs/design/shared/banners-v3/desert-night.png",
+    "source_sha256": "481b2ad1bf9cdf04680e59c7f3172a7b12ba68dfdeb95cfc6d56787e96f8272f",
+    "size": [
+      1280,
+      427
+    ],
+    "bytes": 154898,
+    "sha256": "995de5cb7ae41182c7702e3ec819aac3c942cb8ce1b1b4b4aa0bd821aece9c78"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-desert-night-1800.webp",
+    "source": "docs/design/shared/banners-v3/desert-night.png",
+    "source_sha256": "481b2ad1bf9cdf04680e59c7f3172a7b12ba68dfdeb95cfc6d56787e96f8272f",
+    "size": [
+      1800,
+      600
+    ],
+    "bytes": 262218,
+    "sha256": "33861a85138fc2ce755b0deb0ca5963bb80c5f0b7d78b25c1c6bfc54de0dd0dc"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-flowers-day-768.webp",
+    "source": "docs/design/shared/banners-v3/flowers-day.png",
+    "source_sha256": "a48a474321b0a9511c5474d0f590cd92e4ff4e6df1c73d0916907da076d87353",
+    "size": [
+      768,
+      256
+    ],
+    "bytes": 67634,
+    "sha256": "8123a1a40e3d1f172c0a3a57b9ad0154d60faf420b235544de6e5461d24c8106"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-flowers-day-1280.webp",
+    "source": "docs/design/shared/banners-v3/flowers-day.png",
+    "source_sha256": "a48a474321b0a9511c5474d0f590cd92e4ff4e6df1c73d0916907da076d87353",
+    "size": [
+      1280,
+      427
+    ],
+    "bytes": 159546,
+    "sha256": "b86b3de911fc13663c58b97a30dca3a2e348fbd0e539d19c153ac7aad79b83f6"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-flowers-day-1800.webp",
+    "source": "docs/design/shared/banners-v3/flowers-day.png",
+    "source_sha256": "a48a474321b0a9511c5474d0f590cd92e4ff4e6df1c73d0916907da076d87353",
+    "size": [
+      1800,
+      600
+    ],
+    "bytes": 270058,
+    "sha256": "d342f71e8c1f6a9b3c614576d1cb0d51c4a66b760f9e3e7dcb6cc73d7da49098"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-flowers-night-768.webp",
+    "source": "docs/design/shared/banners-v3/flowers-night.png",
+    "source_sha256": "040aa6502bf974b5d0888254e49694941f0f306670439cdd1701ec87fa53d606",
+    "size": [
+      768,
+      256
+    ],
+    "bytes": 69316,
+    "sha256": "dcc2fb9a4ec828aaa78f5bb59c3fc89506dbce99980709aa35c01c3c21adc11a"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-flowers-night-1280.webp",
+    "source": "docs/design/shared/banners-v3/flowers-night.png",
+    "source_sha256": "040aa6502bf974b5d0888254e49694941f0f306670439cdd1701ec87fa53d606",
+    "size": [
+      1280,
+      427
+    ],
+    "bytes": 165506,
+    "sha256": "7b3fd087e69ca32a9356ff0105e70f17abded09ff21cd9ac0e8ab71dc1b6df0c"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-flowers-night-1800.webp",
+    "source": "docs/design/shared/banners-v3/flowers-night.png",
+    "source_sha256": "040aa6502bf974b5d0888254e49694941f0f306670439cdd1701ec87fa53d606",
+    "size": [
+      1800,
+      600
+    ],
+    "bytes": 277988,
+    "sha256": "f88c4d757bf44d6ebd1c46cfac2032938be15022a5370a5aca0491104cbbdcfc"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-river-day-768.webp",
+    "source": "docs/design/shared/banners-v3/river-day.png",
+    "source_sha256": "6ebb51f5bae4e55cf218c106c5010b947110cdfd380569c17bc1a8353d0b4728",
+    "size": [
+      768,
+      256
+    ],
+    "bytes": 63684,
+    "sha256": "0a346b7280833fcd99e9ef9811b324c3eaa255031d373dd513b59b63809acda3"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-river-day-1280.webp",
+    "source": "docs/design/shared/banners-v3/river-day.png",
+    "source_sha256": "6ebb51f5bae4e55cf218c106c5010b947110cdfd380569c17bc1a8353d0b4728",
+    "size": [
+      1280,
+      427
+    ],
+    "bytes": 155890,
+    "sha256": "e0a83a603c9e9da76e7f17a484b364e140c456e621699cbbc1d8895f90008c1d"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-river-day-1800.webp",
+    "source": "docs/design/shared/banners-v3/river-day.png",
+    "source_sha256": "6ebb51f5bae4e55cf218c106c5010b947110cdfd380569c17bc1a8353d0b4728",
+    "size": [
+      1800,
+      600
+    ],
+    "bytes": 265034,
+    "sha256": "aa67a623489554e6fe6a8592a50357c6c185949530fe29dfa180620b0e842377"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-river-night-768.webp",
+    "source": "docs/design/shared/banners-v3/river-night.png",
+    "source_sha256": "f7122e93b83c2174705c72bbf6bcd8c86725f08df3fd876ec827a92f78676a0a",
+    "size": [
+      768,
+      256
+    ],
+    "bytes": 63754,
+    "sha256": "8057137273b9e1f49fca2bb7468908bc3cee0fbdd3dfea108371abc71b84c8c3"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-river-night-1280.webp",
+    "source": "docs/design/shared/banners-v3/river-night.png",
+    "source_sha256": "f7122e93b83c2174705c72bbf6bcd8c86725f08df3fd876ec827a92f78676a0a",
+    "size": [
+      1280,
+      427
+    ],
+    "bytes": 158136,
+    "sha256": "2c7f27f213d395a2e36295ef6c078a821cc59f17e88458bfb5a3574fac57df53"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-river-night-1800.webp",
+    "source": "docs/design/shared/banners-v3/river-night.png",
+    "source_sha256": "f7122e93b83c2174705c72bbf6bcd8c86725f08df3fd876ec827a92f78676a0a",
+    "size": [
+      1800,
+      600
+    ],
+    "bytes": 261458,
+    "sha256": "ad0586b23f0fd917dcbe5f80a0b0e38a780e865fd2afe3fff9f0e1250580e344"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-snow-day-768.webp",
+    "source": "docs/design/shared/banners-v3/snow-day.png",
+    "source_sha256": "13ed153418e295db5f9f30eebe61aff74c4b064c359bddc7bc648d72403e82bd",
+    "size": [
+      768,
+      256
+    ],
+    "bytes": 64864,
+    "sha256": "ca7767d0608c310f9e24d3460495c740983530f9cdab6ca1cad65b398f9a296a"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-snow-day-1280.webp",
+    "source": "docs/design/shared/banners-v3/snow-day.png",
+    "source_sha256": "13ed153418e295db5f9f30eebe61aff74c4b064c359bddc7bc648d72403e82bd",
+    "size": [
+      1280,
+      427
+    ],
+    "bytes": 158150,
+    "sha256": "3d07a58f3376241da163ab80a68ee26db7cf7b1a5f44664f2ec564ea9c3c71f8"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-snow-day-1800.webp",
+    "source": "docs/design/shared/banners-v3/snow-day.png",
+    "source_sha256": "13ed153418e295db5f9f30eebe61aff74c4b064c359bddc7bc648d72403e82bd",
+    "size": [
+      1800,
+      600
+    ],
+    "bytes": 271480,
+    "sha256": "ed53747df8969cfba450c49db6221d57f9aeffef71a198d01c2cf4ff65931a25"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-snow-night-768.webp",
+    "source": "docs/design/shared/banners-v3/snow-night.png",
+    "source_sha256": "95b655be94b930ce75dfcb463c0f95edd4ba5a92f784bf23786306fb6aa879b1",
+    "size": [
+      768,
+      256
+    ],
+    "bytes": 65676,
+    "sha256": "9d692632e4b1b255f9cd4ba560c212f7bdcbe22d06cf9ae9f14ae82e4c20c820"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-snow-night-1280.webp",
+    "source": "docs/design/shared/banners-v3/snow-night.png",
+    "source_sha256": "95b655be94b930ce75dfcb463c0f95edd4ba5a92f784bf23786306fb6aa879b1",
+    "size": [
+      1280,
+      427
+    ],
+    "bytes": 163500,
+    "sha256": "a4c72d82d597f027ac0649261af8b00fad714097caf5f0c2b97e300784e43101"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-snow-night-1800.webp",
+    "source": "docs/design/shared/banners-v3/snow-night.png",
+    "source_sha256": "95b655be94b930ce75dfcb463c0f95edd4ba5a92f784bf23786306fb6aa879b1",
+    "size": [
+      1800,
+      600
+    ],
+    "bytes": 273046,
+    "sha256": "18a4e310753a69738de659b663b87fd6839da1aa56631343ca50c2df28780b8d"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-volcano-day-768.webp",
+    "source": "docs/design/shared/banners-v3/volcano-day.png",
+    "source_sha256": "702ce55a5b28e3adbf1c575a25bce317f088ded797a1dd7bfd45f622a32bd9c5",
+    "size": [
+      768,
+      256
+    ],
+    "bytes": 57152,
+    "sha256": "da1b5e41b3fd0f8c55d66a6787c2c979d46fffb2f40f4fdd67d12d8bdfaa0ec4"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-volcano-day-1280.webp",
+    "source": "docs/design/shared/banners-v3/volcano-day.png",
+    "source_sha256": "702ce55a5b28e3adbf1c575a25bce317f088ded797a1dd7bfd45f622a32bd9c5",
+    "size": [
+      1280,
+      427
+    ],
+    "bytes": 133824,
+    "sha256": "a1fbe8cb70ae1667ef39083bef18e28498b0d292a49b1422e5584ba4ab836bb2"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-volcano-day-1800.webp",
+    "source": "docs/design/shared/banners-v3/volcano-day.png",
+    "source_sha256": "702ce55a5b28e3adbf1c575a25bce317f088ded797a1dd7bfd45f622a32bd9c5",
+    "size": [
+      1800,
+      600
+    ],
+    "bytes": 227410,
+    "sha256": "3eb8d4a5e058b057bae2b65c3f3c502e0e9c791a8fd0290ef1441b20bb2f9d64"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-volcano-night-768.webp",
+    "source": "docs/design/shared/banners-v3/volcano-night.png",
+    "source_sha256": "a80ea9c2f61ead71cd905498674e6762307a50f183372fdb1a61411acbae9ebd",
+    "size": [
+      768,
+      256
+    ],
+    "bytes": 51086,
+    "sha256": "c7d35c1f7306a486412d87dd15dcbbb88ea43391bcb63f0cb522bf02aa029402"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-volcano-night-1280.webp",
+    "source": "docs/design/shared/banners-v3/volcano-night.png",
+    "source_sha256": "a80ea9c2f61ead71cd905498674e6762307a50f183372fdb1a61411acbae9ebd",
+    "size": [
+      1280,
+      427
+    ],
+    "bytes": 122270,
+    "sha256": "e3c754b5fbacfe0f338bdf1451953b40bb3af8f13ef68b66452cf06f68335b3e"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/banner-volcano-night-1800.webp",
+    "source": "docs/design/shared/banners-v3/volcano-night.png",
+    "source_sha256": "a80ea9c2f61ead71cd905498674e6762307a50f183372fdb1a61411acbae9ebd",
+    "size": [
+      1800,
+      600
+    ],
+    "bytes": 209804,
+    "sha256": "d9038e4332dc300c6600bedc1022728a14515fe856ca525b2a67758c6a6fafe1"
+  },
+  {
+    "file": "src/aicefr/api/static/art/results/achievements-v4.webp",
+    "source": "docs/design/student/results-spacious/achievement-garden-v4.png",
+    "source_sha256": "a491d9c9b14e4c563e5502a3c121af9708c54c3d8f238040dc417c73cc31ac6d",
+    "size": [
+      1000,
+      800
+    ],
+    "bytes": 322914,
+    "sha256": "fd5fc4e02241d077e79a8740500af1691ee38e21ad715d166d3b0482fcc18346"
+  }
+]

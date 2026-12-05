@@ -1,4 +1,4 @@
-// Single-response review screen. See docs/web/SPEC_WEB.md section M6.
+// Single-response review screen. See docs/sdd/SPEC_WEB.md section M6.
 //
 // SDD R-10 sets a target of under 3 minutes of average review time per
 // response, so everything has to fit on ONE screen and have keyboard shortcuts,
@@ -427,7 +427,7 @@ async function save(agree, close = false) {
   window.toast("Đã lưu quyết định. Đang mở bài kế tiếp…", "ok");
   const queue = await (await fetch("/api/v1/review/queue")).json();
   const next = queue.find((x) => x.response_id !== ID && !x.locked_by);
-  location.href = next ? `/review/${next.response_id}` : "/review";
+  location.href = next ? `/teach/review/${next.response_id}` : "/teach/review";
 }
 
 function seekTo(seconds) {

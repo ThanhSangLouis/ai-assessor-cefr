@@ -20,9 +20,9 @@ Browser review used only fixture accounts and a generated one-second tone to mak
 
 Screenshots captured from the local fixture UI:
 
-- [Student task list](../../../../../../output/playwright/scrum88-student-tasks.png)
-- [Student upload page](../../../../../../output/playwright/scrum88-student-upload.png)
-- [Blind rating form with rubric expanded](../../../../../../output/playwright/scrum88-blind-rating-rubric.png)
+- [Student task list](img/scrum88-student-tasks.png)
+- [Student upload page](img/scrum88-student-upload.png)
+- [Blind rating form with rubric expanded](img/scrum88-blind-rating-rubric.png)
 
 Chromium logged `Transition was aborted because of invalid state. ViewTransition opt-in disabled` during navigation to the teacher rating page. The page, prompt, audio player, rubric, and controls still rendered and responded. This is recorded as a non-blocking browser console issue; the screen remains usable.
 

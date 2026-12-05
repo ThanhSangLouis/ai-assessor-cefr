@@ -119,7 +119,7 @@ def test_the_report_marks_the_estimated_band_among_the_six(context, live_server)
     response_id = r.json()["response_id"]
     scored(live_server, response_id)
 
-    page.goto(f"/report/{response_id}")
+    page.goto(f"/responses/{response_id}")
     podium = page.locator(".band-podium")
     expect(podium).to_have_attribute("aria-hidden", "true")
     expect(podium.locator(".cube")).to_have_count(6)  # A1 to C2 (D059)

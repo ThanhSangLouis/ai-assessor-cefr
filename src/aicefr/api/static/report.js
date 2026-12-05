@@ -1,4 +1,4 @@
-// Result report screen. See docs/web/SPEC_WEB.md section M4.
+// Result report screen. See docs/sdd/SPEC_WEB.md section M4.
 //
 // HONESTY NOTE, and the reason this screen is shaped the way it is
 // --------------------------------------------------------------------------
@@ -105,7 +105,7 @@ fetch(`/api/v1/responses/${ID}`)
     }
     // Not scored yet, so send the user back to the progress screen.
     if (d.status === "QUEUED" || d.status === "RUNNING") {
-      location.href = `/progress/${ID}`;
+      location.href = `/responses/${ID}/progress`;
       return;
     }
     reportEl.innerHTML = buildReport(d);
@@ -214,7 +214,7 @@ function nextStepBlock(a, d) {
   // D069: the same task again, three times, shorter each time.
   const scored = d && (d.status === "COMPLETED" || d.status === "REVIEW_REQUIRED");
   const retell = scored
-    ? `<a class="button secondary" href="/retell/${encodeURIComponent(ID)}">${window.ui.icon("refresh")}<span>Nói lại đề này</span></a>`
+    ? `<a class="button secondary" href="/responses/${encodeURIComponent(ID)}/retell">${window.ui.icon("refresh")}<span>Nói lại đề này</span></a>`
     : "";
   return (
     `<div class="next-step">${h}<div class="button-row">${practise}${retell}` +
@@ -742,7 +742,7 @@ function transcriptBlock(d) {
   if (isStudent && scored && (asr.words || []).some((w) => w.is_uncertain)) {
     h +=
       '<p class="drill-callout">Nói lại từng từ tô cam cho máy nghe rõ ' +
-      `<a class="button small" href="/drill/${encodeURIComponent(ID)}">Luyện lại các từ này</a></p>`;
+      `<a class="button small" href="/responses/${encodeURIComponent(ID)}/drill">Luyện lại các từ này</a></p>`;
   }
   h += '<div class="transcript" id="transcript-body">';
   if (asr.words && asr.words.length) {
@@ -940,9 +940,9 @@ function coachUpgrade(u) {
     (changes ? `<h4>Các chỗ đổi</h4><ul class="coach-changes">${changes}</ul>` : "") +
     (phrases
       ? `<h4>Cụm từ nên dùng</h4><ul class="coach-phrases">${phrases}</ul>` +
-        '<p class="muted small-note">Các cụm này đã vào <a href="/phrases">Sổ cụm từ</a> để ôn mỗi ngày.</p>'
+        '<p class="muted small-note">Các cụm này đã vào <a href="/practice/phrases">Sổ cụm từ</a> để ôn mỗi ngày.</p>'
       : "") +
-    `<div class="button-row"><a class="button" href="/retell/${encodeURIComponent(ID)}">Đọc rồi nói lại đề này</a></div>`
+    `<div class="button-row"><a class="button" href="/responses/${encodeURIComponent(ID)}/retell">Đọc rồi nói lại đề này</a></div>`
   );
 }
 

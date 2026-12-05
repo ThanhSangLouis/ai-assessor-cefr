@@ -94,6 +94,9 @@ aicefr = [
   # The icon sprite (D027) and the favicons.
   "api/static/*.svg",
   "api/static/*.png",
+  # D115: the React screens, built by Vite from frontend/ (committed, see frontend/README.md).
+  "api/static/app/*.js",
+  "api/static/app/*.css",
   # The icons of the installed app (PWA) and of its notifications.
   "api/static/icons/*.svg",
   "api/static/icons/*.png",
@@ -105,6 +108,9 @@ aicefr = [
   "api/static/art/adventure/*.png",
   "api/static/art/adventure/*.webp",
   "api/static/art/adventure/*.json",
+  # SCRUM-156: the results banners and achievement atlas, from tools/export_results_art.py.
+  "api/static/art/results/*.webp",
+  "api/static/art/results/*.json",
   # D113: the sample lessons' pictures; without this line production serves 404s.
   "api/static/art/lessons/*.svg",
   # Roboto, served by the app itself (D031), and its licence.
@@ -155,6 +161,7 @@ extend-immutable-calls = [
 "tests/e2e/test_achievements_e2e.py" = ["F811"]
 "tests/e2e/test_billing_e2e.py" = ["F811"]
 "tests/e2e/test_gateways_e2e.py" = ["F811"]
+"tests/e2e/test_student_screens_e2e.py" = ["F811"]
 "tests/e2e/test_google_setup_e2e.py" = ["F811"]
 "tests/e2e/test_art_e2e.py" = ["F811"]
 "tests/e2e/test_learning_evidence_e2e.py" = ["F811"]

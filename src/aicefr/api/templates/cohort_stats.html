@@ -3,7 +3,7 @@
 {% from "_icons.html" import icon %}
 {% block title %}Thống kê lớp · SpeakUp{% endblock %}
 {% block content %}
-{{ subnav('Thống kê', [['/review/stats', 'Cả lớp', 'stats'], ['/teach/insights', 'Theo lộ trình', 'insights']], 'stats') }}
+{{ subnav('Thống kê', [['/teach/stats', 'Cả lớp', 'stats'], ['/teach/insights', 'Theo lộ trình', 'insights']], 'stats') }}
 <div class="page-head">
   <h1><span class="head-icon">{{ icon("chart") }}</span>Thống kê lớp</h1>
   <p class="lede">Bức tranh chung của cả lớp. Không xếp hạng sinh viên hay giảng viên.</p>
@@ -12,7 +12,7 @@
 <div class="page-toolbar">
   <button type="button" class="button secondary" id="print-stats">In hoặc lưu PDF</button>
   <span class="spacer"></span>
-  <a class="button secondary" href="/review">Về hàng đợi duyệt</a>
+  <a class="button secondary" href="/teach/review">Về hàng đợi duyệt</a>
 </div>
 
 <div class="card" id="stats-panel" aria-busy="true" aria-live="polite">

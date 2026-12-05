@@ -1,0 +1,61 @@
+// Numbers, money and times the way a Vietnamese reader writes them.
+
+const VN = new Intl.NumberFormat("vi-VN");
+
+/** 12345 -> "12.345" */
+export const int = (n: unknown): string => VN.format(Math.round(Number(n) || 0));
+
+/** 120000 -> "120.000 đ" */
+export const dong = (n: unknown): string => `${int(n)} đ`;
+
+/** 0.0042 -> "$0.0042", 3 -> "$3.00" */
+export const usd = (n: unknown): string => {
+  const v = Number(n) || 0;
+  return "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: v && v < 0.01 ? 4 : 2 });
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** "06/10/2026 18:30", in the browser's own time zone (as the legacy screens did). */
+export function localTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return iso;
+  return `${pad(t.getDate())}/${pad(t.getMonth() + 1)}/${t.getFullYear()} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+}
+
+/** "2026-12-05" -> "05/12" */
+export const dayMonth = (day: string): string => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+
+/** An instant in Vietnam's time, hours and minutes: provider quotas reset on their own clock. */
+export const vnClock = (iso: string): string =>
+  new Date(iso).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** "05/12 14:03" in Vietnam's time, for orders. */
+export const vnShort = (iso: string | null | undefined): string =>
+  iso
+    ? new Date(iso).toLocaleString("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
+
+/** Rows as CSV text. The byte-order mark makes Excel read UTF-8, so Vietnamese survives. */
+export function toCsv(rows: (string | number | null | undefined)[][]): string {
+  const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
+}
+
+export function downloadText(name: string, text: string, type = "text/csv;charset=utf-8"): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

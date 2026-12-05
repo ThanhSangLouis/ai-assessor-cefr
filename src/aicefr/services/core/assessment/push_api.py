@@ -142,4 +142,4 @@ def tell_device(
     title, body = _REVIEWED if reviewed else _FINISHED.get(status or "", (None, None))
     if title is None:
         return
-    s.push.notify(owner_id, title, body, f"/report/{response_id}", f"response-{response_id}")
+    s.push.notify(owner_id, title, body, f"/responses/{response_id}", f"response-{response_id}")

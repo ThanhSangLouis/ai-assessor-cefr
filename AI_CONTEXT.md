@@ -12,9 +12,9 @@ Mục tiêu dự kiến là một hệ thống hỗ trợ đánh giá bài nói 
 - Nguồn yêu cầu/tiến độ cho từng module: `docs/sdd/modules/<module>/01-requirement.md` và `07-status.md`.
 - W3: [Specification](docs/sdd/features/w3-local-integration/03-specification.md), [Tasks](docs/sdd/features/w3-local-integration/06-tasks.md), [Prompt Log](docs/sdd/features/w3-local-integration/prompts/prompt-log.md), [Evidence](docs/sdd/features/w3-local-integration/evidence/evidence-manifest.md), [Review](docs/sdd/features/w3-local-integration/reviews/review-log.md).
 - W5 SDD mới: M09 Trust Layer, M10 Learning Experience, M11 Identity & Account, M12 Blind Evaluation, M13 Learning Evidence, M14 Billing & Licensing, M15 Product Web, M16 Monolith Runtime tại `docs/sdd/modules/`; mọi artifact 02–06 hiện chỉ là planning packet DRAFT và không thay approval tuần tự.
-- [Hướng dẫn chạy local](docs/local-run.md); dữ liệu, audio và model giữ ngoài Git. Runtime không tự tải weights, không tạo tài khoản/consent hay transcript/score kiểm thử mặc định.
+- [Hướng dẫn chạy local](docs/plan/CHAY_TREN_LOCALHOST.md); dữ liệu, audio và model giữ ngoài Git. Runtime không tự tải weights, không tạo tài khoản/consent hay transcript/score kiểm thử mặc định.
 - Tổng kết W1 và giả định giờ công: docs/reports/week-01/tong-ket-w1.md.
 - Báo cáo tuần 1 bản gốc: `docs/reports/week-01/bao-cao-tuan-01.docx`.
-- Rubric đánh giá đồ án: `docs/rubric/`.
+- Rubric đánh giá đồ án: `docs/evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf`.
 
 `ai-assessor-cefr` là dự án chính thức do nhóm phát triển từ đầu theo SDD. `docs/sources/` lưu đề cương, model provenance và hồ sơ kỹ thuật nội bộ do nhóm tạo; mỗi nguồn quan trọng có checksum hoặc đường dẫn xuất xứ. Trạng thái và quyền duyệt W2 đọc từ từng module, vì một số scope chỉ nghiệm thu phần W2 hoặc còn chờ cross-owner review. Kết quả trong hồ sơ kỹ thuật nội bộ không phải kết quả của repo này; chỉ dùng phép đo gắn revision trong evidence hiện hành. Chưa có validation CEFR trên người học hay phê duyệt rubric học thuật mới từ lượt W3 này.

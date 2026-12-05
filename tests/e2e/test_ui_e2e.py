@@ -73,7 +73,7 @@ def submit_assessment(page, live_server) -> str:
     page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
     expect(page.locator("#rec-take")).to_contain_text("full-35s.wav")
     page.get_by_role("button", name="Nộp bài và chấm").click()
-    page.wait_for_url(re.compile(r"/report/[0-9a-f]+$"), timeout=30_000)
+    page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
     return urlparse(page.url).path.rsplit("/", 1)[1]
 
 
@@ -83,27 +83,46 @@ def submit_assessment(page, live_server) -> str:
 def test_each_role_sees_only_its_own_navigation_and_lands_on_its_home(context, live_server):
     student = context.new_page()
     login_home(student, live_server, live_server.account(), "/practice")
-    # D068: one "Kết quả" entry; D075: no "Bài được giao" any more; "Lượt của
-    # tôi" shows only where runs are counted.
-    assert nav_texts(student) == ["Lộ trình học", "Nộp bài", "Kết quả"]
+    # D068: one "Kết quả" entry; D075: no "Bài được giao" any more; D109: "Lớp của
+    # tôi"; "Lượt của tôi" shows only where runs are counted.
+    assert nav_texts(student) == ["Lộ trình học", "Nộp bài", "Kết quả", "Lớp của tôi"]
     expect(student.locator(".site-nav a[href='/my-assignments']")).to_have_count(0)
 
     teacher = context.browser.new_context(base_url=live_server.base_url).new_page()
     try:
-        login_home(teacher, live_server, live_server.account("teacher"), "/review")
-        # D054 added the classes, D076 the prompts by band; D078 took the blind rating away.
+        login_home(teacher, live_server, live_server.account("teacher"), "/teach/review")
+        # D054 added the classes, D076 the prompts by band; D078 took the blind rating
+        # away. SCRUM-165: ordered by use; staff spend no runs, so no "Lượt của tôi".
         assert nav_texts(teacher) == [
             "Hàng đợi duyệt",
-            "Lớp học",
-            "Lộ trình luyện",
-            "Đề đánh giá",
             "Thống kê",
+            "Lớp học",
+            "Đề đánh giá",
+            "Lộ trình luyện",
         ]
         expect(teacher.locator(".site-nav a[href='/rate']")).to_have_count(0)
         teacher.get_by_role("link", name=re.compile("SpeakUp")).click()
-        teacher.wait_for_url(lambda url: urlparse(url).path == "/review")
+        teacher.wait_for_url(lambda url: urlparse(url).path == "/teach/review")
     finally:
         teacher.context.close()
+
+    # SCRUM-165: the administrator's own work first, then the teaching pages.
+    admin = context.browser.new_context(base_url=live_server.base_url).new_page()
+    try:
+        login_home(admin, live_server, live_server.account("admin"), "/admin")
+        assert nav_texts(admin) == [
+            "Quản trị",
+            "Hàng đợi duyệt",
+            "Thống kê",
+            "Lớp học",
+            "Đề đánh giá",
+            "Lộ trình luyện",
+        ]
+        groups = admin.locator(".app-sidebar .nav-group").all_inner_texts()
+        assert [g.strip().casefold() for g in groups] == ["quản trị", "giảng dạy"]
+        expect(admin.locator(".site-nav a[href='/credits']")).to_have_count(0)
+    finally:
+        admin.context.close()
 
 
 def test_account_menu_holds_theme_and_sign_out(context, live_server):
@@ -166,7 +185,7 @@ def test_uploaded_file_is_heard_back_then_submitted_to_a_report(context, live_se
     expect(page.locator("#rec-take")).to_contain_text("0:35")
     expect(page.get_by_role("button", name="Chọn file khác")).to_be_visible()
     page.get_by_role("button", name="Nộp bài và chấm").click()
-    page.wait_for_url(re.compile(r"/report/[0-9a-f]+$"), timeout=30_000)
+    page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
     # The next step sits in the result card: a practice link for a student.
     practise = page.locator("#report-summary .next-step a").first
     expect(practise).to_have_attribute("href", re.compile(r"^/practice"))
@@ -210,7 +229,7 @@ def test_my_responses_lists_assessments_without_a_kind_filter(context, live_serv
     assert r.status == 422
 
     page.goto("/my-responses")
-    expect(page.locator(".response-item")).to_have_count(1)
+    expect(page.locator(".rs-row")).to_have_count(1)
     expect(page.locator("#list-filter")).to_have_count(0)
 
 
@@ -221,11 +240,11 @@ def test_teacher_opens_the_next_free_response_and_reads_names_not_codes(context,
     try:
         gv = live_server.account("teacher")
         live_server.teach(gv, learner.request.get("/api/v1/me").json()["email"])
-        login(teacher, live_server, gv, "/review")
+        login(teacher, live_server, gv, "/teach/review")
         next_button = teacher.get_by_role("link", name="Duyệt bài tiếp theo")
         expect(next_button).not_to_have_attribute("aria-disabled", "true")
         next_button.click()
-        teacher.wait_for_url(re.compile(r"/review/[0-9a-f]+$"))
+        teacher.wait_for_url(re.compile(r"/teach/review/[0-9a-f]+$"))
         machine = teacher.locator("#machine-score")
         expect(machine).to_contain_text("Chờ giảng viên duyệt")
         assert not re.search(r"\b[A-Z]+(?:_[A-Z]+)+\b", machine.inner_text())
@@ -352,13 +371,13 @@ def test_the_progress_page_prints_as_a_report_not_as_the_screen(context, live_se
     report = page.locator("#print-report")
     expect(report).to_contain_text("Báo cáo tiến độ")  # built once the page has loaded
     assert report.evaluate("e => getComputedStyle(e).display") == "none"
-    for tool in page.locator(".page-tools .button").all():
-        assert tool.bounding_box()["height"] < 40  # one line each, label and icon
+    for tool in page.locator(".rs-actions .rs-ghost").all():
+        assert tool.bounding_box()["height"] < 48  # one line each, label and icon (42px, SCRUM-156)
 
     page.emulate_media(media="print")
     expect(report).to_be_visible()
     expect(report.locator("h2")).to_have_text(["Kết quả", "Cần luyện tiếp", "Thành tựu"])
     expect(report).to_contain_text("không phải chứng chỉ CEFR")
-    for screen_only in ("#progress-panel", "#achievements", ".site-header", ".page-tools"):
+    for screen_only in ("#progress-panel", "#achievements", ".site-header", ".rs-actions"):
         expect(page.locator(screen_only).first).to_be_hidden()
     assert report.evaluate("e => getComputedStyle(e).opacity") == "1"  # no half-run animation

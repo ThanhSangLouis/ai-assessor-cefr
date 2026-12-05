@@ -131,7 +131,7 @@ def test_the_account_header_round_trips_and_rejects_garbage():
         ("/auth/google/callback", "core"),
         ("/api/v1/admin/accounts/x/role", "core"),
         ("/api/v1/admin/erase", "core"),
-        ("/review/stats", "web"),
+        ("/teach/stats", "web"),
         ("/static/app.js", "web"),
         ("/internal/identity/session", None),
     ],

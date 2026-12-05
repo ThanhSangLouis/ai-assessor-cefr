@@ -245,7 +245,7 @@ def test_saying_it_again_measures_three_rounds_against_the_first(m):
     second = r.json()["result"]
     assert second["round"] == 2 and isinstance(second["changes"], list)
     assert [a["round"] for a in student.get(f"/api/v1/learn/retell/{rid}").json()["done"]] == [1, 2]
-    assert 'data-response-id="' + rid + '"' in student.get(f"/retell/{rid}").text
+    assert 'data-response-id="' + rid + '"' in student.get(f"/responses/{rid}/retell").text
 
 
 def test_only_the_owner_says_it_again(m):

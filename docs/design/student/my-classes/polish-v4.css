@@ -1,0 +1,5 @@
+/* Follow the concept's form hierarchy while retaining the app's common shell. */
+.join{display:block;background:var(--surface)!important}.join-intro{margin-bottom:23px}.join-intro .muted{display:none!important}.join form{max-width:none}.input-row{gap:16px}.input-row #code{flex:1}.input-row button{min-width:138px}
+.class-mark{border:1px solid var(--line);background:linear-gradient(135deg,var(--inset),var(--surface))}.class-row{padding-top:23px;padding-bottom:23px}.class-row .buttons button{font-weight:600}.class-row [data-action=leave]{border-color:color-mix(in srgb,var(--accent) 65%,var(--line));color:var(--accent)}
+.invites,.classes{background:linear-gradient(120deg,var(--surface),var(--bg))}.class-row .meta{max-width:540px}.section-heading{margin-bottom:17px}
+@media(max-width:900px){.join-intro{margin-bottom:20px}.input-row{gap:13px}.class-row{padding:22px 20px}.class-row:last-child{padding-bottom:22px}.class-row h3{font-size:17px}.class-row .meta{font-size:13px;line-height:1.8}.class-row .buttons{margin-top:7px}.class-mark{background:var(--inset);border-color:transparent}}

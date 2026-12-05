@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 | --- | --- |
-| Phạm vi | Đợt 5 của `docs/web/SPEC_WEB.md`, tiêu chí UX-01..UX-11 |
+| Phạm vi | Đợt 5 của `docs/sdd/SPEC_WEB.md`, tiêu chí UX-01..UX-11 |
 | Quyết định | D024, chủ dự án duyệt ngày 06/10/2026 |
 | Tầng | E2E (Playwright, chỉ chạy trên máy) và tích hợp (TestClient) |
 | Mã kiểm thử | `tests/e2e/test_ui_e2e.py`, `tests/test_progress_and_stats.py` |

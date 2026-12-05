@@ -167,7 +167,7 @@ def test_the_daily_goal_sets_the_target_on_the_path_page(m):
 def test_the_sidebar_draws_the_chosen_avatar(m):
     c = login_as(m, "GV-01", "teacher")
     c.patch("/api/v1/me/profile", json={"avatar_icon": "plane", "avatar_color": "travel"})
-    page = c.get("/review").text
+    page = c.get("/teach/review").text
     assert 'class="avatar avatar-travel"' in page
     assert "#i-plane" in page
 

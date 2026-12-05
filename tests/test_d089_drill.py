@@ -90,7 +90,7 @@ def test_only_the_owner_of_a_scored_response_practises_its_words(m):
     assert take(other, rid, "worked").status_code == 404
     teacher = login_as(m, "GV-D01", "teacher")
     assert teacher.get(f"/api/v1/learn/drill/{rid}").status_code == 403
-    assert 'data-response-id="' + rid + '"' in owner.get(f"/drill/{rid}").text
+    assert 'data-response-id="' + rid + '"' in owner.get(f"/responses/{rid}/drill").text
 
 
 def test_the_unclear_words_are_offered_with_their_place_phrase_and_tip(m):

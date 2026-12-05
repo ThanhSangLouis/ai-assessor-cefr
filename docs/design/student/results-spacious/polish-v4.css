@@ -1,0 +1,10 @@
+/* Garden rewards: 17 distinct objects, using a 5 x 4 transparent atlas. */
+.medal-art{background-image:url('achievement-garden-v4.png');background-size:500% 400%;border-radius:0;width:100px;height:100px;flex-basis:100px}
+.medals{gap:18px}.medal{padding:20px 17px;min-height:146px;gap:14px;background:linear-gradient(135deg,var(--inset),var(--surface))}.medal b{font-size:15px;line-height:1.65}.medal small{font-size:11px;line-height:1.7}
+.medal.earned{background:radial-gradient(ellipse at 18% 70%,#31bf3820,transparent 70%),linear-gradient(135deg,var(--green-soft),var(--surface));border-color:color-mix(in srgb,var(--green) 45%,var(--line));box-shadow:inset 0 1px 0 #ffffff06}
+.locked .medal-art{opacity:.8;filter:grayscale(1)}.achievement-group{margin-top:30px}.achievement-group>h3{padding-bottom:11px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.medals{grid-template-columns:repeat(2,minmax(0,1fr))}.achievement-summary{margin-bottom:28px}.achievement-summary>strong{font-size:36px}
+.metrics{margin-top:22px!important}.metric{min-height:84px;padding:16px 18px}.response{min-height:84px;padding-top:16px;padding-bottom:16px}
+@media(min-width:901px){.hero{min-height:200px}.actions{margin-bottom:20px}.response-list .response{min-height:88px}.habit-chart:last-child .chart{max-width:480px}.habit-chart:last-child{display:grid;grid-template-columns:1fr 1.4fr;align-items:center;gap:20px}.habit-chart:last-child figcaption{display:block}.habit-chart:last-child figcaption strong{display:block;margin-top:12px}.habit-chart:last-child p{grid-column:1/-1}}
+@media(max-width:900px){.medals{gap:14px}.medal{padding:17px 10px;gap:10px;min-height:201px}.medal-art{width:84px;height:84px;flex-basis:84px}.medal b{font-size:13px}.medal small{font-size:11px}.medal .earned-date{font-size:10px}.medal progress{margin-top:11px}.achievement-group{margin-top:27px}.metric{min-height:116px;padding:14px 7px}.response{padding:19px 0}.achievement-summary>strong{font-size:31px}}
+@media(max-width:370px){.medal{padding:15px 8px}.medal small{font-size:10px}}

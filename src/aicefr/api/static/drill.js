@@ -107,7 +107,7 @@ function showResult(d) {
   else if (w.passed && words.every((x) => x.passed)) {
     h +=
       '<p class="drill-ok">Đã luyện xong mọi từ của bài này.</p>' +
-      `<div class="button-row"><a class="button" href="/report/${encodeURIComponent(RID)}">Về báo cáo</a>` +
+      `<div class="button-row"><a class="button" href="/responses/${encodeURIComponent(RID)}">Về báo cáo</a>` +
       '<a class="button secondary" href="/my-progress">Xem tiến độ</a></div>';
   }
   resultEl.innerHTML = h;
@@ -166,9 +166,13 @@ fetch(`/api/v1/learn/drill/${encodeURIComponent(RID)}`)
     passStreak = d.pass_streak;
     words = d.words;
     if (!words.length) {
-      listEl.outerHTML =
-        '<p class="empty-state">Bài này không có từ nào máy nghe chưa rõ. ' +
-        `<a href="/report/${encodeURIComponent(RID)}">Về báo cáo</a></p>`;
+      // SCRUM-159: the shared state panel, across the whole strip.
+      listEl.outerHTML = `<div class="pr-strip-state">${window.resultsStage.state({
+        kind: "success",
+        title: "Bài này không có từ nào máy nghe chưa rõ",
+        actions: `<a class="rs-ghost" href="/responses/${encodeURIComponent(RID)}">Về báo cáo</a>`,
+        compact: true,
+      })}</div>`;
       return;
     }
     select(words.find((w) => !w.passed) || words[0]);

@@ -1,4 +1,4 @@
-"""Presentation layer tests. Cross-reference docs/web/SPEC_WEB.md section 9.
+"""Presentation layer tests. Cross-reference docs/sdd/SPEC_WEB.md section 9.
 
 The three screens used to live inside Python strings with no test touching them, so all
 three could break completely while the test suite stayed green.
@@ -21,10 +21,10 @@ client = TestClient(app)
 PAGES = [
     "/",
     "/login",
-    "/review",
-    "/review/stats",
-    "/report/abc123",
-    "/progress/abc123",
+    "/teach/review",
+    "/teach/stats",
+    "/responses/abc123",
+    "/responses/abc123/progress",
     "/my-responses",
     "/my-progress",
     "/admin",
@@ -125,22 +125,24 @@ def _signed_in(name: str, role: str) -> TestClient:
 
 
 def test_report_page_carries_the_response_id() -> None:
-    t = _signed_in("SV-WEB1", "student").get("/report/xyz789").text
+    t = _signed_in("SV-WEB1", "student").get("/responses/xyz789").text
     assert "xyz789" in t
 
 
 def test_class_stats_page_is_not_mistaken_for_a_response_id() -> None:
     """Route ordering, pinned.
 
-    `/review/{response_id}` and `/review/stats` are both valid matches for
-    this path, and FastAPI takes whichever was declared first. With the
-    parameterised route ahead of it, the statistics screen silently renders as
-    "duyệt bài stats" and then "không tìm thấy bài này" -- a page that is
+    The statistics screen lives at /teach/stats since SCRUM-165. Its old address
+    /review/stats still has to move there, not be read by /review/{response_id}
+    as the review of a response whose id is "stats" -- a page that would be
     wrong in a way no 404 or exception ever reports.
     """
-    body = _signed_in("GV-WEB1", "teacher").get("/review/stats").text
+    teacher = _signed_in("GV-WEB1", "teacher")
+    body = teacher.get("/teach/stats").text
     assert "Thống kê lớp" in body
     assert "Duyệt bài" not in body
+    moved = teacher.get("/review/stats", follow_redirects=False)
+    assert moved.status_code == 301 and moved.headers["location"] == "/teach/stats"
 
 
 def test_trang_nop_bai_danh_dau_muc_dieu_huong_dang_xem() -> None:

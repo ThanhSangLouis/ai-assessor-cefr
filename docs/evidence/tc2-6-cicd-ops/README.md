@@ -1,6 +1,6 @@
 # TC2.6 — CI/CD và vận hành
 
-**Nguồn tiêu chí:** rubric PDF tại docs/rubric/.
+**Nguồn tiêu chí:** rubric PDF tại `docs/evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf`.
 **Trạng thái:** cập nhật 28/11/2026. Pipeline nằm trong repo, chạy xanh, tự triển khai lên production; môi trường mở công khai. Chờ GVHD xác nhận.
 
 ## Hồ sơ cần có
@@ -28,5 +28,5 @@ Cấu hình pipeline, lịch sử run/deploy, build artifact, hướng dẫn v�
 
 | Artifact | Phạm vi | Trạng thái |
 | --- | --- | --- |
-| [Local run guide](../../local-run.md) | Setup/CLI, external data/model, loopback, restart/shutdown | W3 local demonstration |
+| [Local run guide](../archive/local-run-w3.md) | Setup/CLI, external data/model, loopback, restart/shutdown | W3 local demonstration |
 | [W3 Evidence](../../sdd/features/w3-local-integration/evidence/evidence-manifest.md) | Actual local tests/build/browser/smoke gắn revision | Local verification |

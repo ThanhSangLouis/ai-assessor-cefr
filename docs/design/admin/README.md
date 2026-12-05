@@ -1,6 +1,6 @@
 # Khu quản trị
 
-Trang `/admin` (Tài khoản, Mô hình, Cấu hình, Đơn hàng, Dữ liệu, AI viết lại, Vận hành) dùng chung thế giới "Thời khoá biểu khoa" với khu giảng viên: thanh bên mực xanh, tờ kẻ ô trắng, chip band theo màu band, cam chỉ cho việc chính. Xem [../teacher/README.md](../teacher/README.md).
+Trang `/admin` (Tổng quan, Tài khoản, Đơn hàng, AI viết lại, Mô hình, Cấu hình, Xoá dữ liệu; mỗi tab một đường dẫn `/admin/<tab>`) viết bằng React từ D115 (`frontend/`), dùng chung thế giới "Thời khoá biểu khoa" với khu giảng viên: thanh bên mực xanh, tờ kẻ ô trắng, chip band theo màu band, cam chỉ cho việc chính. Xem [../teacher/README.md](../teacher/README.md).
 
 Riêng cho quản trị:
 
@@ -8,4 +8,4 @@ Riêng cho quản trị:
 - Mỗi hàng chỉ có nút phụ (Kích hoạt mô hình, Mật khẩu tạm); nút cam dành cho việc chính của tab (Tạo tài khoản, Lưu ngưỡng mới).
 - Bảng số liệu kẻ như thời khoá biểu: đầu bảng nền lõm, đường kẻ mảnh giữa hàng và giữa cột.
 
-Ảnh bản build thật: `evidence/`.
+Hành vi từng tab được kiểm bằng `tests/e2e/test_admin_e2e.py`. Ảnh chụp giao diện cũ (trước D115) đã bỏ vì không còn đúng.

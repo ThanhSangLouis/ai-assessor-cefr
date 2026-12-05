@@ -40,12 +40,12 @@ def test_a_first_recording_is_congratulated_then_listed_as_reached(student, live
     # the full list stays on the results page.
     student.goto("/my-progress#achievements")
 
-    tile = student.locator(".ach", has_text="Lượt nói đầu tiên")
-    expect(tile).to_have_class(re.compile(r"\bis-unlocked\b"))
+    tile = student.locator(".rs-medal", has_text="Lượt nói đầu tiên")
+    expect(tile).to_have_class(re.compile(r"\bearned\b"))
     # D105: no "new" mark; the toast above said it once.
     expect(student.locator(".ach-fresh")).to_have_count(0)
-    locked = student.locator(".ach", has_text="Ba ngày liền")
-    expect(locked).to_have_class(re.compile(r"\bis-locked\b"))
+    locked = student.locator(".rs-medal", has_text="Ba ngày liền")
+    expect(locked).to_have_class(re.compile(r"\blocked\b"))
     expect(locked.get_by_role("progressbar")).to_have_attribute("aria-valuemax", "3")
     assert "band" not in student.locator("#achievements").inner_text().lower()
 

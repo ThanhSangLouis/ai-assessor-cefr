@@ -1,4 +1,4 @@
-// Processing progress screen. See docs/web/SPEC_WEB.md section M3.
+// Processing progress screen. See docs/sdd/SPEC_WEB.md section M3.
 const rootEl = document.getElementById("td");
 const ID = rootEl.dataset.responseId;
 const messageEl = document.getElementById("tb");
@@ -94,14 +94,14 @@ async function check() {
     markSteps(4, "done");
     messageEl.textContent = "Đã xử lý xong, đang mở báo cáo…";
     window.toast("Đã chấm xong. Đang mở báo cáo…", "ok");
-    location.href = `/report/${ID}`;
+    location.href = `/responses/${ID}`;
     return;
   }
 
   if (Date.now() - startedAt > TIMEOUT_MS) {
     finished = true;
     markSteps(2, "failed");
-    const later = `/report/${ID}`;
+    const later = `/responses/${ID}`;
     messageEl.innerHTML =
       '<span class="error">Bài xử lý lâu bất thường.</span> ' +
       `Mở lại <a href="${later}">trang kết quả</a> sau ít phút, ` +

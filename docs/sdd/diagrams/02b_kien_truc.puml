@@ -24,7 +24,7 @@ actor "Sinh viên, giảng viên,\nquản trị viên" as User
 node "gateway (nginx)\nmột địa chỉ duy nhất ra ngoài" as GW
 
 package "web" as Web {
-  component "Trang và số đếm thanh bên\n(gọi core qua RemoteFacade)" as Pages
+  component "Trang Jinja2, màn React (Quản trị, D115)\nvà số đếm thanh bên\n(gọi core qua RemoteFacade)" as Pages
 }
 
 package "core — mỗi phần một facade" as Core {

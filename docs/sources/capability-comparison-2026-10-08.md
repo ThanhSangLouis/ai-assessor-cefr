@@ -91,6 +91,6 @@ loopback fixture app với wheel/CLI đã build. Không đưa cấu hình fake-A
 hosting của hồ sơ vào cấu hình chạy chính. Research/tool/deployment disposition
 này không phải claim các artifact ấy đã chạy trên dự án.
 
-Kết quả và nguồn evidence: [verification PARITY-001](../evidence/parity-001-verification-2026-10-08.md).
+Kết quả và nguồn evidence: [verification PARITY-001](../evidence/archive/parity-001-verification-2026-10-08.md).
 Review hợp đồng liên module và user acceptance vẫn PENDING. Không đổi các phase
 W2/W3 sang APPROVED/DONE theo kết quả kỹ thuật của lượt này.

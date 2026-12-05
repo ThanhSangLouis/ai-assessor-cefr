@@ -1,0 +1,61 @@
+/* Review refinement: stronger headers without changing the common navigation. */
+/* The app's generic .session is a horizontal flex row; this review state stacks. */
+body.review-common-shell #main .state-panel.session{display:block;width:100%;min-width:0}
+body.review-common-shell #main .state-panel.session h3{margin:0}
+body.review-common-shell #main .chart text{font-family:var(--rm-font),sans-serif}
+/* Keep the orange action vivid while giving its label readable contrast. */
+body.review-common-shell #main .primary{color:#281b0d;text-shadow:none;background:linear-gradient(120deg,#ffae36,#ff8510);border-color:#ff921a}
+body.review-common-shell #main .primary:hover:not(:disabled){background:linear-gradient(120deg,#ffbc57,#ff972b)}
+.medal-description{display:block;font-size:12px;line-height:1.75;color:var(--muted);margin:8px 0 10px}
+.medal>div{display:flex;flex-direction:column;align-self:stretch;justify-content:center}
+.medal .earned-date{margin-top:auto;padding-top:8px}
+.achievement-summary>p{max-width:58ch;line-height:1.85}
+.word-context{min-width:0}.word-context .word-phrase{display:block;font-size:12px;line-height:1.7;margin-top:5px;color:var(--muted)}
+.word-context>a{font-size:17px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.habit-direction{font-size:12px!important;line-height:1.7;color:var(--muted);margin:8px 0 4px}
+.habit-movement{font-size:12px!important;line-height:1.8;color:var(--text);margin:10px 0 13px}
+.habit-movement>span{display:inline-block;padding:2px 8px;border:1px solid color-mix(in srgb,var(--green) 30%,var(--line));border-radius:7px;color:var(--green);background:var(--green-soft);margin-right:5px}
+.habit-movement>small{display:block;font-size:11px;margin-top:5px}
+.habit-movement[data-direction=down]>span{color:var(--accent);background:var(--amber-soft);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.habit-movement[data-direction=flat]>span{color:var(--muted);background:var(--inset);border-color:var(--line)}
+.habit-chart:last-child>.habit-direction,.habit-chart:last-child>.habit-movement{grid-column:1/-1}
+@media(min-width:901px){
+ .habit-chart:last-child{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);grid-template-rows:auto auto 1fr;gap:8px 24px}
+ .habit-chart:last-child>figcaption{grid-column:1;grid-row:1}
+ .habit-chart:last-child>.habit-direction{grid-column:1;grid-row:2}
+ .habit-chart:last-child>.habit-movement{grid-column:1;grid-row:3}
+ .habit-chart:last-child>.chart{grid-column:2;grid-row:1/span 3;align-self:center;max-width:none}
+}
+.band-edge{stroke:var(--muted);stroke-opacity:.55;stroke-dasharray:4 5}
+@media(max-width:900px){.medal-description{font-size:11px;line-height:1.8}.medal{min-height:280px}.word-context .word-phrase{font-size:11px}.habit-movement{margin-bottom:15px}}
+body.review-common-shell #main .hero>div{max-width:54%;padding:9px 0 9px 23px;border-left:4px solid #ff891e;text-shadow:0 2px 12px #0008}
+body.review-common-shell #main .hero h1{font-size:clamp(34px,3.1vw,48px);font-weight:700;line-height:1.22;letter-spacing:-1.2px;margin:0;color:#fff}
+body.review-common-shell #main .hero p{font-size:15px;font-weight:400;line-height:1.85;max-width:39ch;margin-top:17px;color:#ecf4ef;text-wrap:pretty}
+body.review-common-shell #main .hero:before{background:linear-gradient(90deg,#04151988,transparent 72%)}
+body.review-common-shell #main .hero .eyebrow{display:inline-block!important;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#ffd6a4;margin-bottom:13px}
+body.review-common-shell #main .card h2{display:flex;align-items:center;gap:13px;font-size:22px;font-weight:600;line-height:1.4;letter-spacing:-.4px;margin:0}
+body.review-common-shell #main .card h2 .section-icon{display:block;flex:0 0 44px;width:44px;height:44px;padding:10px;margin:0;border-radius:13px;color:#ff7908;background:linear-gradient(135deg,#ff891e22,#ff891e0a);border:1px solid #ff891e26}
+body.review-common-shell #main .card h2:after{content:'';height:1px;flex:1;min-width:12px;background:linear-gradient(90deg,var(--line),transparent);margin-left:3px}
+.details-grid{align-items:stretch}
+.details-grid>.pronunciation-card,.details-grid>.words-card{display:flex;flex-direction:column;align-self:stretch!important}
+body.review-common-shell #main .pronunciation-card>h2,body.review-common-shell #main .words-card>h2{min-height:62px;align-items:center;margin-bottom:6px}
+.detail-content{display:flex;flex-direction:column;flex:1;min-width:0}
+.detail-content>.state-panel{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%}
+body.review-common-shell #main .detail-content>.text-action,body.review-common-shell #main .detail-content>.word-passage{display:flex;justify-content:center;align-items:center;gap:12px;width:100%;min-height:48px;padding:11px 15px;margin:22px 0 0;border:1px solid #ff891e66;border-radius:11px;background:var(--active);color:var(--accent);font-size:13px;font-weight:600;line-height:1.7;box-shadow:none}
+body.review-common-shell #main .detail-content>.text-action{margin-top:auto}
+body.review-common-shell #main .detail-content>.word-passage{margin-top:auto}
+.detail-content>.practice-words{margin-bottom:22px}.detail-content>.muted:last-of-type{margin-bottom:20px}
+.detail-content>.phoneme-summary{margin-top:19px}
+.section-heading{min-height:48px}
+@media(min-width:901px){.details-grid>.pronunciation-card,.details-grid>.words-card{min-height:365px}}
+@media(max-width:900px){
+ body.review-common-shell #main .hero>div{max-width:58%;padding:6px 0 6px 14px;border-left-width:3px}
+ body.review-common-shell #main .hero h1{font-size:28px;letter-spacing:-.6px;line-height:1.3}
+ body.review-common-shell #main .hero .eyebrow{font-size:9px;letter-spacing:.04em;margin-bottom:10px}
+ body.review-common-shell #main .hero p{font-size:12px;line-height:1.75;max-width:25ch;margin-top:12px}
+ body.review-common-shell #main .card h2{font-size:20px;gap:11px;line-height:1.45}
+ body.review-common-shell #main .card h2 .section-icon{flex-basis:39px;width:39px;height:39px;padding:9px;border-radius:12px}
+ body.review-common-shell #main .card h2:after{display:none}
+ body.review-common-shell #main .pronunciation-card>h2,body.review-common-shell #main .words-card>h2{min-height:54px}
+ .detail-content>.phoneme-summary{margin-top:18px}.detail-content>.text-action,.detail-content>.word-passage{flex:none}
+}

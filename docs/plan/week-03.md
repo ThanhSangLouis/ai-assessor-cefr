@@ -37,6 +37,6 @@
 | Luna speech | W3-TASK-005/006: ASR/VAD adapters, scorer robustness, CI | Codex | [raw-speech-fix-01](../sdd/features/w3-local-integration/evidence/raw-speech-fix-01.md) |
 | Codex lead | W3-TASK-008: review, verification độc lập, docs/manifest/AI log | Thắng nghiệm thu cuối | [Evidence Manifest](../sdd/features/w3-local-integration/evidence/evidence-manifest.md) |
 
-Task IDs trên là local traceability; không tạo Jira keys hoặc giờ công giả. Phân công owner Thắng/Sang/Nguyên trong kế hoạch gốc được giữ để đối chiếu; automation không được xem là xác nhận giờ làm của từng người. [Local run guide](../local-run.md) cung cấp lệnh chạy demo và cấu hình offline. Không push/deploy từ lượt này; remote CI, calibration/validation trên người học và phê duyệt học thuật chỉ ghi khi có evidence/authorization thực.
+Task IDs trên là local traceability; không tạo Jira keys hoặc giờ công giả. Phân công owner Thắng/Sang/Nguyên trong kế hoạch gốc được giữ để đối chiếu; automation không được xem là xác nhận giờ làm của từng người. [Local run guide](../evidence/archive/local-run-w3.md) cung cấp lệnh chạy demo và cấu hình offline. Không push/deploy từ lượt này; remote CI, calibration/validation trên người học và phê duyệt học thuật chỉ ghi khi có evidence/authorization thực.
 
 Hồ sơ tổng hợp theo rubric: [docs/evidence/](../evidence/README.md). Khi có artifact mới, cập nhật manifest TC tương ứng và dẫn về evidence module.

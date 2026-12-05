@@ -1,0 +1,508 @@
+{
+  "date": "2026-11-29",
+  "stage": "owner-approved-design-not-integrated",
+  "ownerApproved": true,
+  "groups": [
+    {
+      "id": "contact",
+      "states": [
+        {
+          "id": "C01",
+          "name": "Chưa có email",
+          "content": "Name Học viên mẫu,emailempty,notice Tài khoản chưa có email. Thêm email để đăng nhập bằng email hoặc Google. NOcurrentpasswordfield; Email/nhắchọccardHIDDEN.",
+          "image": "revision-v4/states-contact-1-pairs.png"
+        },
+        {
+          "id": "C02",
+          "name": "Đổi email",
+          "content": "Oldemailhocvien@example.com,newemailmoi@example.com,showMật khẩu hiện tại (để đổi email) input,buttonLưu.",
+          "image": "revision-v4/states-contact-1-pairs.png"
+        },
+        {
+          "id": "C03",
+          "name": "Đang lưu",
+          "content": "Samechangedemailandcurrentpassworddots; Lưu disabledlabelĐang lưu…;retainallinputs.",
+          "image": "revision-v4/states-contact-1-pairs.png"
+        },
+        {
+          "id": "C04",
+          "name": "Lưu thành công",
+          "content": "SmallgreentoastĐã lưu họ tên và email. Updatedemailmoi@example.com,currentpasswordrowHIDDEN.",
+          "image": "revision-v4/states-contact-1-pairs.png"
+        },
+        {
+          "id": "C05",
+          "name": "Email đã có tài khoản khác",
+          "content": "Keepnewemailinput,paleinlineerror Email này đã có tài khoản khác;Lưuenabledretry.",
+          "image": "revision-v4/states-contact-2-pairs.png"
+        },
+        {
+          "id": "C06",
+          "name": "Mật khẩu sai / bị khoá",
+          "content": "Keepemailandpasswordrow;error Nhập đúng mật khẩu hiện tại để đổi email. Secondaryline Tài khoản tạm khóa đến thời điểm máy chủ trả về. This isoneerrorlayoutwithalternatives,notnewlockscreen.",
+          "image": "revision-v4/states-contact-2-pairs.png"
+        },
+        {
+          "id": "C07",
+          "name": "Mất kết nối",
+          "content": "Keepvalues,error Mất kết nối, hãy thử lại. EnabledLưu.",
+          "image": "revision-v4/states-contact-2-pairs.png"
+        },
+        {
+          "id": "C08",
+          "name": "Tên/email dài và xác minh",
+          "content": "Longfictionalname Nguyễn Hoàng Minh Anh,emailminhanh.hocvien@example.com wrapsnotclip;unverifiedcontacthint Email chưa được Google xác minh. Đăng nhập bằng Google với email này để xác minh. NoextraGooglebuttonincontact.",
+          "image": "revision-v4/states-contact-2-pairs.png"
+        }
+      ]
+    },
+    {
+      "id": "email",
+      "states": [
+        {
+          "id": "E01",
+          "name": "Chưa xác minh, có gửi email",
+          "content": "Email và nhắc học,hocvien@example.com chưa xác minh,inputMã6sốtrongemail,buttonsXác minh/Gửi mã;NOremindertoggle.",
+          "image": "states-email-1-pairs.png"
+        },
+        {
+          "id": "E02",
+          "name": "Đã gửi mã",
+          "content": "Sameform+message Đã gửi mã tới email. Mã dùng được10phút.",
+          "image": "states-email-1-pairs.png"
+        },
+        {
+          "id": "E03",
+          "name": "Gửi lại quá sớm",
+          "content": "Sameform+message Mã vừa được gửi; chờ một phút rồi gửi lại. No fakecountdown.",
+          "image": "states-email-1-pairs.png"
+        },
+        {
+          "id": "E04",
+          "name": "Mã không hợp lệ",
+          "content": "Typedcode123456,inlineerror Mã xác minh không đúng hoặc đã hết hạn. Keepinputandformretry.",
+          "image": "states-email-1-pairs.png"
+        },
+        {
+          "id": "E05",
+          "name": "Chưa bật gửi email",
+          "content": "Emailunverified+Hệ thống chưa bật gửi email. NOcodeformandNOreminder.",
+          "image": "revision-v4/states-email-2-pairs.png"
+        },
+        {
+          "id": "E06",
+          "name": "Đã xác minh, nhắc học tắt",
+          "content": "hocvien@example.com đã xác minh. NOcodeform. checkbox Nhắc tôi qua email lúc tối nếu hôm đó chưa luyện UNCHECKED.",
+          "image": "revision-v4/states-email-2-pairs.png"
+        },
+        {
+          "id": "E07",
+          "name": "Đã xác minh, nhắc học bật",
+          "content": "Sameverified+CHECKEDremindertoggle,toastĐã bật nhắc học qua email.",
+          "image": "revision-v4/states-email-2-pairs.png"
+        },
+        {
+          "id": "E08",
+          "name": "Lỗi thao tác email",
+          "content": "Sameverificationform,error Không kết nối được máy chủ. Hãy thử lại. Formvaluesretained. Ifverifiedbutmaildisabled showverifiedlabelwithoutremindertoggle.",
+          "image": "revision-v4/states-email-2-pairs.png"
+        }
+      ]
+    },
+    {
+      "id": "avatar-display",
+      "states": [
+        {
+          "id": "A01",
+          "name": "Preview avatar",
+          "content": "Leaficonpreviewselectedgreen,15sourceoutlineicons3rows5,10sourcecolors2rows5,user/star/leaf/heart/flame/sparkle/trophy/target/cap/plane/briefcase/bowl/chip/house/news. NOphoto/upload.",
+          "image": "revision-v4/states-avatar-display-pairs.png"
+        },
+        {
+          "id": "A02",
+          "name": "Đang lưu avatar",
+          "content": "SamepickerbutbuttonLưu ảnh đại diện disabled Đang lưu…;selectedleaf/greenretained.",
+          "image": "revision-v4/states-avatar-display-pairs.png"
+        },
+        {
+          "id": "A03",
+          "name": "Avatar lưu xong",
+          "content": "GreentoastĐã lưu ảnh đại diện. Sidebaridentityavatarleafgreen matchespreview.",
+          "image": "revision-v4/states-avatar-display-pairs.png",
+          "contextImage": "revision-v2/profile-avatar-large-push-hidden.png"
+        },
+        {
+          "id": "A04",
+          "name": "Avatar lỗi",
+          "content": "Samepickers+errorKhông lưu được. Choicesretained,saveenabled.",
+          "image": "revision-v4/states-avatar-display-pairs.png"
+        },
+        {
+          "id": "A05",
+          "name": "Hiển thị theo hệ thống",
+          "content": "Giao diệndropdownTheo hệ thống;Cỡ chữVừa;helperLưu trên trình duyệt này, không gửi về máy chủ.NOsavebutton.",
+          "image": "revision-v4/states-avatar-display-pairs.png"
+        },
+        {
+          "id": "A06",
+          "name": "Chữ lớn và theme",
+          "content": "Giao diệndropdownTối orSángmatchingcolumn,Cỡ chữLớn; visiblylargerbody16withroomywrap;nochangeaccountdata.",
+          "image": "revision-v4/states-avatar-display-pairs.png",
+          "contextImage": "revision-v2/profile-avatar-large-push-hidden.png"
+        }
+      ]
+    },
+    {
+      "id": "push",
+      "states": [
+        {
+          "id": "N01",
+          "name": "Đang tắt",
+          "content": "Thông báo trên thiết bị này,Đang tắt trên thiết bị này,enabledBật thông báo.",
+          "image": "revision-v4/states-push-1-pairs.png"
+        },
+        {
+          "id": "N02",
+          "name": "Đang bật",
+          "content": "Đang bật trên thiết bị này,enabledTắt thông báo.",
+          "image": "revision-v4/states-push-1-pairs.png"
+        },
+        {
+          "id": "N03",
+          "name": "Đang xử lý",
+          "content": "SwitchactiondisabledĐang xử lý…;don'tinventOSpermissionmodal.",
+          "image": "revision-v4/states-push-1-pairs.png"
+        },
+        {
+          "id": "N04",
+          "name": "Quyền bị chặn",
+          "content": "Trình duyệt đang chặn thông báo của SpeakUp. Mở cài đặt trang để cho phép rồi tải lại. NObutton.",
+          "image": "revision-v4/states-push-1-pairs.png"
+        },
+        {
+          "id": "N05",
+          "name": "Không hỗ trợ",
+          "content": "Trình duyệt này không hỗ trợ thông báo đẩy. NObutton.",
+          "image": "revision-v3/states-push-2-pairs.png"
+        },
+        {
+          "id": "N06",
+          "name": "iPhone/iPad",
+          "content": "Trên iPhone/iPad: bấm Chia sẻ, chọn Thêm vào Màn hình chính rồi mở SpeakUp từ đó. NObutton.",
+          "image": "revision-v3/states-push-2-pairs.png"
+        },
+        {
+          "id": "N07",
+          "name": "Máy chủ chưa khả dụng",
+          "content": "ShowidentityadjacentDISPLAYcardonly; PushcardABSENT. ExternalcaptionN07 explainscomponenthidden;doNOTrendertechnicalserverkeymessageinsideproduct.",
+          "image": "revision-v2/profile-avatar-large-push-hidden.png"
+        },
+        {
+          "id": "N08",
+          "name": "Bật thất bại",
+          "content": "Smallerror Chưa bật được thông báo. Thử lại sau. KeepbuttonBật thông báoretry. Tinyhelper allnotificationcards: Không kèm điểm. Đăng xuất là tắt trên thiết bị này.",
+          "image": "revision-v3/states-push-2-pairs.png"
+        }
+      ]
+    },
+    {
+      "id": "password",
+      "states": [
+        {
+          "id": "W01",
+          "name": "Thiếu mật khẩu hiện tại",
+          "content": "Đổi mật khẩu3fields,errorHãy nhập mật khẩu hiện tại.,focuscurrentfield.",
+          "image": "revision-v4/states-password-1-pairs.png"
+        },
+        {
+          "id": "W02",
+          "name": "Chưa đạt điều kiện",
+          "content": "3fields,newshortmasked,rulelistlength8unmet/notemailmet/differentmet;errorMật khẩu mới chưa đạt các điều kiện ở trên.",
+          "image": "revision-v4/states-password-1-pairs.png"
+        },
+        {
+          "id": "W03",
+          "name": "Nhập lại không khớp",
+          "content": "3fields,inlineerror Hai lần nhập mật khẩu mới chưa khớp nhau. focusconfirm.",
+          "image": "revision-v4/states-password-1-pairs.png"
+        },
+        {
+          "id": "W04",
+          "name": "Hiện mật khẩu",
+          "content": "CheckboxHiện mật khẩu đang gõCHECKED,threeplaintextfields clearlydemo: oldsample!23/newsample!45/newsample!45. Thesearefakefixtures,notcredentials.",
+          "image": "revision-v4/states-password-1-pairs.png"
+        },
+        {
+          "id": "W05",
+          "name": "Đang đổi",
+          "content": "3maskedfields,buttonLưu mật khẩu mới DISABLEDĐang lưu….",
+          "image": "revision-v4/states-password-2-pairs.png"
+        },
+        {
+          "id": "W06",
+          "name": "Máy chủ từ chối",
+          "content": "InlineKhông đổi được mật khẩu.,valuesretained,saveenabled;noaccountlockoutinvented.",
+          "image": "revision-v4/states-password-2-pairs.png"
+        },
+        {
+          "id": "W07",
+          "name": "Mạng lỗi",
+          "content": "Không kết nối được máy chủ. Mật khẩu chưa được đổi.,retainallfields.",
+          "image": "revision-v4/states-password-2-pairs.png"
+        },
+        {
+          "id": "W08",
+          "name": "Đổi thành công",
+          "content": "Formresetempty,toastĐã đổi mật khẩu và đăng xuất2thiết bị khác. Smallalternatecaptionoutsideproduct for0sessions:Đã đổi mật khẩu. Noextraactions.",
+          "image": "revision-v4/states-password-2-pairs.png"
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "states": [
+        {
+          "id": "G01",
+          "name": "Chưa bật Google",
+          "content": "Đăng nhập bằng Google chưa mở. Bạn vẫn đăng nhập bằng email và mật khẩu. NOlink/unlinkbuttons.",
+          "image": "revision-v4/states-google-1-pairs.png"
+        },
+        {
+          "id": "G02",
+          "name": "Đang kiểm tra",
+          "content": "Đăng nhập bằng Google,Đang kiểm tra… noactions.",
+          "image": "revision-v4/states-google-1-pairs.png"
+        },
+        {
+          "id": "G03",
+          "name": "Chưa liên kết / tên miền",
+          "content": "Chưa liên kết. Liên kết để đăng nhập bằng Google thay cho mật khẩu. Chỉ tài khoản thuộc tên miền example.edu.vn. ButtonwithGoogleGlogoLiên kết tài khoản Google.",
+          "image": "revision-v4/states-google-1-pairs.png"
+        },
+        {
+          "id": "G04",
+          "name": "Đã liên kết",
+          "content": "Đã liên kết từ28/11/2026. Bạn đăng nhập được bằng Google hoặc bằng mật khẩu. NeutralbuttonGỡ liên kết. PrivacyGooglekhôngnhậnaudio/kếtquả.",
+          "image": "revision-v4/states-google-1-pairs.png"
+        },
+        {
+          "id": "G05",
+          "name": "Xác nhận gỡ",
+          "content": "Browsernativeconfirmationstyle simple centeredmessage Gỡ liên kết Google? Sau đó chỉ đăng nhập được bằng email và mật khẩu. Hủy/OK. DoNOTinventpasswordfield. DimcontextG04behind.",
+          "image": "revision-v4/states-google-2-pairs.png"
+        },
+        {
+          "id": "G06",
+          "name": "Đang gỡ",
+          "content": "Linkedcard,Gỡ liên kết disabledĐang gỡ….",
+          "image": "revision-v4/states-google-2-pairs.png"
+        },
+        {
+          "id": "G07",
+          "name": "Lỗi và thành công",
+          "content": "Pairtwosmallsamestylemessages inONEpanel labelledalternativesoutside: errorKhông gỡ được liên kết Google. /successĐã gỡ liên kết Google. Successcardreturnsunlinkedlinkbutton;notbothmessagesatsametime.",
+          "image": "revision-v4/states-google-2-pairs.png"
+        },
+        {
+          "id": "G08",
+          "name": "OAuth trở về",
+          "content": "PagelevelgreennoteĐã liên kết tài khoản Google. ORrednoteKhông liên kết được tài khoản Google. Samecomponentalternativesexternalcaption,notduplicatefeature.",
+          "image": "revision-v4/states-google-2-pairs.png"
+        }
+      ]
+    },
+    {
+      "id": "sessions",
+      "states": [
+        {
+          "id": "S01",
+          "name": "Đang tải phiên",
+          "content": "Phiên đăng nhập,skeleton2rows.",
+          "image": "revision-v3/states-sessions-1-pairs.png"
+        },
+        {
+          "id": "S02",
+          "name": "Danh sách phiên",
+          "content": "Windows·ChromeMáy này,methodmậtkhẩu,created29/11/202608:00 expires06/12/202608:00actionĐăng xuất;secondThiết bị không rõ,methodGoogle,date28/11/202620:00expire05/12/202620:00actionĐăng xuất;footerĐăng xuất khỏi các thiết bị khác.",
+          "image": "revision-v3/states-sessions-1-pairs.png"
+        },
+        {
+          "id": "S03",
+          "name": "Không có phiên",
+          "content": "Không có phiên nào đang mở. Keepfooterrevokeothers.",
+          "image": "revision-v3/states-sessions-1-pairs.png"
+        },
+        {
+          "id": "S04",
+          "name": "Lỗi tải",
+          "content": "Không tải được danh sách phiên. Keepfooterrevokeothers,noinventretrybutton.",
+          "image": "revision-v3/states-sessions-1-pairs.png"
+        },
+        {
+          "id": "S05",
+          "name": "Đăng xuất phiên khác",
+          "content": "OtherrowbuttondisabledĐang đăng xuất…;currentrowretained. SuccesssmalltoastĐã đăng xuất phiên đó.",
+          "image": "revision-v4/states-sessions-2-pairs.png"
+        },
+        {
+          "id": "S06",
+          "name": "Đăng xuất máy này",
+          "content": "CurrentrowactionĐăng xuất;externalcaptionredirect/login,showloginredirectplaceholdercomponent outsideproduct,NOnewappscreenorconfirmdialog.",
+          "image": "revision-v4/states-sessions-2-pairs.png"
+        },
+        {
+          "id": "S07",
+          "name": "Gỡ các phiên khác",
+          "content": "Footerdisabledpending;success Đã đăng xuất2thiết bị khác. alternativeNootherdevicesmessage. Currentrowremains.",
+          "image": "revision-v4/states-sessions-2-pairs.png"
+        },
+        {
+          "id": "S08",
+          "name": "Lỗi và phương thức cũ",
+          "content": "List includesThiết bị không rõ/mã khôi phục historicalmethod,datewrap. SmallerrorKhông đăng xuất được phiên này. Buttonenabledretry.NOcreaterecoverycodeaction.",
+          "image": "revision-v4/states-sessions-2-pairs.png"
+        }
+      ]
+    },
+    {
+      "id": "activity-global",
+      "states": [
+        {
+          "id": "L01",
+          "name": "Hoạt động",
+          "content": "Timeline3rows:Đăng nhập bằng mật khẩu—Bạn29/11/202608:00;Đăng nhập không thành công—Không rõ ai thử28/11/202618:30amber;Đổi vai trò—Quản trị viên27/11/202609:00.",
+          "image": "revision-v4/states-activity-global-pairs.png"
+        },
+        {
+          "id": "L02",
+          "name": "Trống / mã lạ",
+          "content": "EmptytimelineChưa có hoạt động nào được ghi. Separatealternativeunknownactionrow account.custom_action—Bạn29/11/2026;rawcodevisible,noinventtranslation.",
+          "image": "revision-v3/states-activity-empty-detail.png",
+          "detail": "states-activity-empty-detail.png"
+        },
+        {
+          "id": "L03",
+          "name": "Facts thiếu dữ liệu",
+          "content": "Thông tin đăng nhập rowsVai tròSinh viên,Tạo lúc20/11/2026,Đăng nhập gần nhấtChưa có,Đổi mật khẩu gần nhấtChưa có.",
+          "image": "revision-v4/states-activity-global-pairs.png"
+        },
+        {
+          "id": "L04",
+          "name": "Tải tài khoản",
+          "content": "Profilecardskeletonandfactsdashes,nofakecompletedvalues.",
+          "image": "revision-v4/states-activity-global-pairs.png"
+        },
+        {
+          "id": "L05",
+          "name": "Không tải được / mạng",
+          "content": "Formnotpopulated,factsChưa có/dash;smallerrorKhông tải được thông tin tài khoản,thửtảilạitrang. Thisisproposederrorpresentation,notnewAPI/feature.",
+          "image": "revision-v4/states-activity-global-pairs.png"
+        },
+        {
+          "id": "L06",
+          "name": "Hết phiên",
+          "content": "Externalannotationredirect/login?next=/account,productshowsĐăng nhập để tiếp tục,andlinkĐăng nhập lại;noaccountformsbehindaccessible.",
+          "image": "revision-v4/states-activity-global-pairs.png"
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "states": [
+        {
+          "id": "D01",
+          "name": "Export sẵn sàng",
+          "content": "Dữ liệu của tôi copybàiđãnộp,bảnchéplời,phépđo,điểm,lịchsửduyệt,buttonTải toàn bộ dữ liệu (JSON).",
+          "image": "revision-v3/states-data-1-pairs.png"
+        },
+        {
+          "id": "D02",
+          "name": "Export đang tải",
+          "content": "ButtondisabledĐang tải…;nofakeprogresspercentage.",
+          "image": "revision-v3/states-data-1-pairs.png"
+        },
+        {
+          "id": "D03",
+          "name": "Export xong / lỗi",
+          "content": "AlternativegreentoastĐã tải dữ liệu của bạn. /errorKhông tải được dữ liệu. Hãy thử lại sau. Buttonenabled.",
+          "image": "revision-v3/states-data-1-pairs.png"
+        },
+        {
+          "id": "D04",
+          "name": "Xoá chưa khớp / chưa email",
+          "content": "Warningpermanentlossincludingpurchasedruns;emailconfirmationinputwrong@example.com,buttonXoá vĩnh viễnDISABLED. Externalalternativecaption:noemailalso disabled,neveraskpassword.",
+          "image": "revision-v3/states-data-1-pairs.png"
+        },
+        {
+          "id": "D05",
+          "name": "Xoá đã khớp",
+          "content": "Warningsamefullcopy;inputhocvien@example.com,REDOUTLINEenabledXoá vĩnh viễn. NoextraIagreecheckbox/dialog/password.",
+          "image": "revision-v4/states-data-2-pairs.png"
+        },
+        {
+          "id": "D06",
+          "name": "Đang xoá",
+          "content": "Sameinput,buttondisabledĐang xoá…;nootheractions.",
+          "image": "revision-v4/states-data-2-pairs.png"
+        },
+        {
+          "id": "D07",
+          "name": "Xoá thất bại",
+          "content": "Keepmatchinginput,errorKhông xoá được tài khoản. Hãy thử lại sau.,redenabledretry.",
+          "image": "revision-v4/states-data-2-pairs.png"
+        },
+        {
+          "id": "D08",
+          "name": "Xoá thành công",
+          "content": "Externalannotationredirect /?deleted=1. SimplepubliclandingconfirmationTài khoản đã được xoá,notanaccountpagewithformsretained;NOrestorebutton.",
+          "image": "revision-v4/states-data-2-pairs.png"
+        }
+      ]
+    },
+    {
+      "id": "roles-firsttime",
+      "states": [
+        {
+          "id": "R01",
+          "name": "Sinh viên",
+          "content": "IdentityleaficonHọc viên mẫu/Sinh viên,tabsHồ sơ Bảo mật Dữ liệu,studentpushvisiblewhenavailable.",
+          "image": "revision-v2/profile-desktop-light.png"
+        },
+        {
+          "id": "R02",
+          "name": "Giảng viên",
+          "content": "IdentityleaficonGiảng viên mẫu/Giảng viên,tabsONLYHồ sơ Bảo mật;profilecontact/avatar/display/facts;NOpush,NODữliệu,NODELETEexport. Showcontentcomponentnotinventstudentnav.",
+          "image": "revision-v2/roles-staff-context-v3.png"
+        },
+        {
+          "id": "R03",
+          "name": "Quản trị viên",
+          "content": "IdentityleaficonQuản trị viên mẫu/Quản trị viên,tabsONLYHồ sơ Bảo mật;NOstudentdata/push. Samecommoncontentcomponent.",
+          "image": "revision-v2/roles-staff-context-v3.png"
+        },
+        {
+          "id": "R04",
+          "name": "Mật khẩu tạm",
+          "content": "Notice Bạn đang dùng mật khẩu tạm do quản trị viên cấp. Hãy đặt mật khẩu của riêng bạn. ONLYpasswordformcurrentlabelMật khẩu hiện tại (mật khẩu tạm trên phiếu),new,confirm,showcheckbox,3rules,save. NOtabs/contact/avatar/google/sessions/activity/data.",
+          "image": "revision-v2/temporary-password-context-v3.png"
+        },
+        {
+          "id": "R05",
+          "name": "Mật khẩu tạm lỗi / đang gửi",
+          "content": "SameONLYpasswordform;inlineMật khẩu mới chưa đạt các điều kiện ở trên. AlternativedisabledsaveĐang lưu…;captionoutsideproductstatesnotconcurrent.",
+          "image": "revision-v4/temporary-password-states.png"
+        },
+        {
+          "id": "R06",
+          "name": "Mật khẩu tạm xong",
+          "content": "Thông báo Đã đổi mật khẩu. Chú thích chuyển hướng theo vai trò đã đối chiếu ROLE_HOME: student /practice, teacher /review, admin /admin. Không hiện các phần tài khoản khác trước khi tải lại bình thường.",
+          "image": "revision-v4/temporary-password-states.png"
+        }
+      ]
+    }
+  ],
+  "latestReview": "revision-v4/readiness-review.md",
+  "selectionMeaning": "Owner approved final Account HTML mockup on 2026-11-29; not production/API acceptance.",
+  "approvalScope": "account-preview.html",
+  "approvalReference": "../approval.json"
+}

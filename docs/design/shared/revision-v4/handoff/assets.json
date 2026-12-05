@@ -1,0 +1,93 @@
+[
+  {
+    "path": "docs/design/student/results-spacious/forest-banner-day.png",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2371880,
+    "sha256": "8d549d36a7bec2679d624bacefa25aa490fcc776552e37d37dfd56f2699fbab4"
+  },
+  {
+    "path": "docs/design/student/results-spacious/forest-banner-night.png",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2117399,
+    "sha256": "8cfc0b7f13cb5c42f5ab8657132b9ba78d88da7aa1fe6dfa194405215327bdfd"
+  },
+  {
+    "path": "docs/design/shared/banners-v3/desert-day.png",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2785630,
+    "sha256": "0bb14b07157f7344e0bce152be00de1ba9ffd8cbc0d63de1dfa723ec64462feb"
+  },
+  {
+    "path": "docs/design/shared/banners-v3/desert-night.png",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2813527,
+    "sha256": "481b2ad1bf9cdf04680e59c7f3172a7b12ba68dfdeb95cfc6d56787e96f8272f"
+  },
+  {
+    "path": "docs/design/shared/banners-v3/flowers-day.png",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2806370,
+    "sha256": "a48a474321b0a9511c5474d0f590cd92e4ff4e6df1c73d0916907da076d87353"
+  },
+  {
+    "path": "docs/design/shared/banners-v3/flowers-night.png",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2852168,
+    "sha256": "040aa6502bf974b5d0888254e49694941f0f306670439cdd1701ec87fa53d606"
+  },
+  {
+    "path": "docs/design/shared/banners-v3/river-day.png",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2800738,
+    "sha256": "6ebb51f5bae4e55cf218c106c5010b947110cdfd380569c17bc1a8353d0b4728"
+  },
+  {
+    "path": "docs/design/shared/banners-v3/river-night.png",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2710012,
+    "sha256": "f7122e93b83c2174705c72bbf6bcd8c86725f08df3fd876ec827a92f78676a0a"
+  },
+  {
+    "path": "docs/design/shared/banners-v3/snow-day.png",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2940290,
+    "sha256": "13ed153418e295db5f9f30eebe61aff74c4b064c359bddc7bc648d72403e82bd"
+  },
+  {
+    "path": "docs/design/shared/banners-v3/snow-night.png",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2863596,
+    "sha256": "95b655be94b930ce75dfcb463c0f95edd4ba5a92f784bf23786306fb6aa879b1"
+  },
+  {
+    "path": "docs/design/shared/banners-v3/volcano-day.png",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2580048,
+    "sha256": "702ce55a5b28e3adbf1c575a25bce317f088ded797a1dd7bfd45f622a32bd9c5"
+  },
+  {
+    "path": "docs/design/shared/banners-v3/volcano-night.png",
+    "width": 2172,
+    "height": 724,
+    "bytes": 2506475,
+    "sha256": "a80ea9c2f61ead71cd905498674e6762307a50f183372fdb1a61411acbae9ebd"
+  },
+  {
+    "path": "docs/design/student/results-spacious/achievement-garden-v4.png",
+    "width": 1402,
+    "height": 1122,
+    "bytes": 2051361,
+    "sha256": "a491d9c9b14e4c563e5502a3c121af9708c54c3d8f238040dc417c73cc31ac6d"
+  }
+]

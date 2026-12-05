@@ -54,7 +54,7 @@ def test_an_administrator_hands_out_an_account_and_its_first_login_sets_a_passwo
     context, browser, live_server
 ):
     admin = context.new_page()
-    login(admin, live_server, live_server.account("admin"), "/admin")
+    login(admin, live_server, live_server.account("admin"), "/admin/accounts")
     expect(admin.get_by_role("tab", name="Tài khoản")).to_have_attribute("aria-selected", "true")
     # Adding accounts opens in a sheet above the list.
     admin.get_by_role("button", name="Thêm tài khoản").click()
@@ -79,14 +79,14 @@ def test_an_administrator_hands_out_an_account_and_its_first_login_sets_a_passwo
     ctx = fresh_context(browser, live_server)
     try:
         page = ctx.new_page()
-        page.goto("/login?next=/review/stats")
+        page.goto("/login?next=/teach/stats")
         page.get_by_label("Email", exact=True).fill(NEW_TEACHER)
         page.get_by_label("Mật khẩu", exact=True).fill(temporary)
         page.get_by_role("button", name="Đăng nhập", exact=True).click()
         # Wherever it was heading, a temporary password goes to the account page.
         page.wait_for_url(lambda url: urlparse(url).path == "/account")
         expect(page.locator("#first-time")).to_be_visible()
-        page.goto("/review")
+        page.goto("/teach/review")
         page.wait_for_url(lambda url: urlparse(url).path == "/account")
 
         page.get_by_label("Mật khẩu hiện tại").fill(temporary)
@@ -94,7 +94,7 @@ def test_an_administrator_hands_out_an_account_and_its_first_login_sets_a_passwo
         expect(page.locator('#pw-rules [data-rule="length"]')).to_have_class("met")
         page.get_by_label("Nhập lại mật khẩu mới").fill(NEW_PASSWORD)
         page.get_by_role("button", name="Lưu mật khẩu mới").click()
-        page.wait_for_url(lambda url: urlparse(url).path == "/review")
+        page.wait_for_url(lambda url: urlparse(url).path == "/teach/review")
     finally:
         ctx.close()
 

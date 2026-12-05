@@ -125,9 +125,9 @@ def test_the_phrase_book_page_needs_a_sign_in(m):
     from fastapi.testclient import TestClient
 
     anonymous = TestClient(m.app, follow_redirects=False)
-    assert anonymous.get("/phrases").headers["location"] == "/login?next=/phrases"
+    assert anonymous.get("/practice/phrases").headers["location"] == "/login?next=/practice/phrases"
     student = login_as(m, "SV-P04")
-    page = student.get("/phrases").text
+    page = student.get("/practice/phrases").text
     assert 'id="phrase-today"' in page and "shadow.js" in page and "phrases.js" in page
 
 
@@ -164,8 +164,8 @@ def test_a_direction_only_from_three_assessments_and_named_against_better():
 def test_the_report_and_the_retell_page_load_the_voice(m):
     student = login_as(m, "SV-P06")
     rid = submit_assessment(student)
-    assert "shadow.js" in student.get(f"/report/{rid}").text
-    assert "shadow.js" in student.get(f"/retell/{rid}").text
+    assert "shadow.js" in student.get(f"/responses/{rid}").text
+    assert "shadow.js" in student.get(f"/responses/{rid}/retell").text
 
 
 def test_the_report_carries_the_upgrade_and_its_cards_as_the_contract_says(m, coach_on):

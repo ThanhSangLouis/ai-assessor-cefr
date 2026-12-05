@@ -130,13 +130,13 @@ def test_with_email_off_the_page_names_whom_to_ask(tmp_path, monkeypatch):
     anon = TestClient(m.app)
     refused = anon.post("/api/v1/auth/forgot/email", json={"email": EMAIL})
     assert refused.status_code == 503 and "mật khẩu tạm" in refused.json()["detail"]
-    page = anon.get("/forgot").text
+    page = anon.get("/forgot-password").text
     assert 'id="fe"' not in page and "mật khẩu tạm" in page and "khôi phục" not in page
 
 
 @pytest.mark.integration
 def test_the_forgot_page_offers_the_email_code_first(m):
-    page = TestClient(m.app).get("/forgot").text
+    page = TestClient(m.app).get("/forgot-password").text
     assert 'id="fe"' in page and "khôi phục" not in page
 
 

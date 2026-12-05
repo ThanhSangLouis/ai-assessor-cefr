@@ -3,37 +3,38 @@
 {% from "_icons.html" import icon %}
 {% block title %}Bài của tôi · SpeakUp{% endblock %}
 {% block content %}
+{#- SCRUM-156: the approved results design, tab "Bài đã nộp". The ids below are
+    the contract with my_responses.js. -#}
+<link rel="stylesheet" href="{{ asset('results_stage.css') }}">
+<div class="rs-page" id="rs-page" data-world="forest">
+<p class="rs-crumb"><span aria-hidden="true">‹</span>Kết quả</p>
 {{ subnav('Kết quả', [['/my-progress', 'Tiến độ', 'progress'], ['/my-responses', 'Bài đã nộp', 'mine']], 'mine') }}
-<div class="page-head page-head-row">
-  <div>
-    <h1><span class="head-icon">{{ icon("folder") }}</span>Bài của tôi</h1>
-    <p class="lede">
-      Mọi bài đánh giá và bài luyện bạn đã nộp. Band và điểm là <b>ước lượng</b> của hệ
-      thống; bài chưa có giảng viên xác nhận vẫn có thể thay đổi sau khi duyệt.
-    </p>
+<header class="rs-hero">
+  <div class="rs-hero-copy">
+    <h1>Bài của tôi</h1>
+    <p>Điểm chưa được giảng viên xác nhận là ước lượng.</p>
   </div>
-  <a class="button" href="/">Nộp bài mới</a>
+</header>
+<div class="rs-actions">
+  <a class="rs-primary" href="/">Nộp bài mới <span aria-hidden="true">↗</span></a>
 </div>
 
-<section class="card" aria-labelledby="list-h">
-  <div class="card-head">
-    <h2 id="list-h">Lịch sử nộp bài</h2>
-    <span class="muted" id="list-count"></span>
-  </div>
+<section class="rs-card" aria-labelledby="list-h">
+  <h2 id="list-h" class="rs-title">{{ icon("folder") }}<span>Lịch sử nộp bài</span></h2>
+  <p class="rs-muted rs-count" id="list-count"></p>
   <div id="list" aria-busy="true" aria-live="polite">
-    <div class="skeleton skeleton-row"></div>
-    <div class="skeleton skeleton-row"></div>
-    <div class="skeleton skeleton-row"></div>
+    <div class="rs-skeleton-list"><span></span><span></span><span></span></div>
   </div>
 </section>
 
-<section class="card" aria-labelledby="export-h">
-  <h2 id="export-h">Hồ sơ năng lực</h2>
-  <p class="muted">Chỉ gồm các kết quả giảng viên đã xác nhận.</p>
-  <div class="button-row">
-    <button id="export" type="button" class="secondary">Tải hồ sơ năng lực (JSON)</button>
+<section class="rs-card" aria-labelledby="export-h">
+  <h2 id="export-h" class="rs-title">{{ icon("chart") }}<span>Hồ sơ năng lực</span></h2>
+  <div class="rs-export">
+    <p class="rs-muted">Chỉ gồm các kết quả giảng viên đã xác nhận.</p>
+    <button id="export" type="button" class="rs-ghost">{{ icon("download") }}<span>Tải hồ sơ năng lực (JSON)</span></button>
   </div>
   <div id="export-note" aria-live="polite"></div>
 </section>
+</div>
 {% endblock %}
-{% block scripts %}<script src="{{ asset('my_responses.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('student_stage.js') }}"></script><script src="{{ asset('results_stage.js') }}"></script><script src="{{ asset('my_responses.js') }}"></script>{% endblock %}

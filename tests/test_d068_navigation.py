@@ -55,7 +55,7 @@ def test_a_student_has_one_results_entry_for_history_and_progress(m):
 def test_the_teacher_menu_has_no_blind_rating(m):
     # D078: the blind rating is gone.
     teacher = login_as(m, "GV-N03", "teacher")
-    nav = sidebar(teacher.get("/review").text)
+    nav = sidebar(teacher.get("/teach/review").text)
     assert 'href="/rate"' not in nav
     assert "Thống kê" in nav and "Thống kê lớp" not in nav
 
@@ -72,11 +72,11 @@ def test_the_study_measurements_are_for_administrators_only(m):
     teacher = login_as(m, "GV-N05", "teacher")
     admin = login_as(m, "QT-N05", "admin")
     # D078: the teacher-time card is gone for everyone.
-    assert all('id="teacher-time"' not in c.get("/review/stats").text for c in (teacher, admin))
+    assert all('id="teacher-time"' not in c.get("/teach/stats").text for c in (teacher, admin))
     for c in (teacher, admin):
         insights = c.get("/teach/insights").text
         assert 'href="/teach/insights" aria-current="page"' in insights
-        assert 'href="/review/stats" aria-current="page"' in insights  # sidebar: Thống kê
+        assert 'href="/teach/stats" aria-current="page"' in insights  # sidebar: Thống kê
 
 
 def test_the_feedback_study_screen_is_gone(m):

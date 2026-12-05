@@ -64,7 +64,7 @@ def test_progress_page_names_the_pronunciation_patterns(student, live_server):
 
 def test_class_page_shows_class_pronunciation(browser, live_server):
     teacher = _page(browser, live_server, "/teach", "teacher")
-    teacher.goto("/review/stats")
+    teacher.goto("/teach/stats")
     expect(teacher.locator("#class-pronunciation-body")).not_to_contain_text("Không tải được")
     # D078: the teacher-time measurement is gone, for everyone.
     expect(teacher.locator("#teacher-time")).to_have_count(0)

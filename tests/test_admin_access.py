@@ -184,6 +184,19 @@ def test_an_admin_passes_every_admin_route(app) -> None:
     assert not wrong, wrong
 
 
+def test_an_admin_passes_every_staff_route(app) -> None:
+    """The teacher pages an administrator opens from the sidebar (queue, classes,
+    lessons, tasks, statistics) call STAFF_ONLY routes; none may refuse the admin."""
+    admin = _client(app, "QT-AC5", "admin")
+    wrong = []
+    for method, url, path in _calls(app, "staff"):
+        r = admin.request(method, url)
+        detail = _detail(r)
+        if r.status_code == 401 or detail == ROLE_REFUSAL:
+            wrong.append(f"{method} {path}: {r.status_code} {detail}")
+    assert not wrong, wrong
+
+
 def test_an_admin_is_refused_every_student_route(app) -> None:
     admin = _client(app, "QT-AC2", "admin")
     assert not _refused(admin, "student", app, 403, only_role_refusal=True)
@@ -221,13 +234,19 @@ def test_an_admin_cannot_lock_themself_out(app) -> None:
     assert admin.get("/api/v1/admin/accounts").status_code == 200
 
 
-@pytest.mark.parametrize("path", ["/admin"])
+# D115: each tab of the admin screen has its own path, behind the same gate.
+ADMIN_PAGES = ["/admin"] + [
+    f"/admin/{t}" for t in ("accounts", "orders", "ai", "models", "config", "erasure")
+]
+
+
+@pytest.mark.parametrize("path", ADMIN_PAGES)
 def test_admin_pages_open_only_for_an_admin(app, path: str) -> None:
     visitor = TestClient(app, follow_redirects=False)
     r = visitor.get(path)
     assert r.status_code == 303 and r.headers["location"] == f"/login?next={path}"
 
-    others = (("SV-AP1", "student", "/practice"), ("GV-AP1", "teacher", "/review"))
+    others = (("SV-AP1", "student", "/practice"), ("GV-AP1", "teacher", "/teach/review"))
     for name, role, home in others:
         c = _client(app, name, role)
         c.follow_redirects = False
@@ -240,3 +259,21 @@ def test_admin_pages_open_only_for_an_admin(app, path: str) -> None:
 
     admin = _client(app, "QT-AP1", "admin")
     assert admin.get(path).status_code == 200
+
+
+def test_an_unknown_admin_tab_is_a_404_and_the_old_study_page_still_moves(app) -> None:
+    """The tabs are listed one by one, so a made-up name is not served the screen and
+    /admin/study keeps its 301 (D078) instead of being read as a tab."""
+    admin = _client(app, "QT-AP9", "admin")
+    admin.follow_redirects = False
+    assert admin.get("/admin/khong-co").status_code == 404
+    r = admin.get("/admin/study")
+    assert r.status_code == 301 and r.headers["location"] == "/"
+
+
+def test_the_old_operations_tab_moves_to_the_overview(app) -> None:
+    """/admin/ops was a tab until SCRUM-165; the overview at /admin replaced it."""
+    admin = _client(app, "QT-AP8", "admin")
+    admin.follow_redirects = False
+    r = admin.get("/admin/ops")
+    assert r.status_code == 301 and r.headers["location"] == "/admin"
