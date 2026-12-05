@@ -32,6 +32,19 @@ export async function squareJpeg(file: Blob): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
 }
 
+// Both halves of the icon's address come from the page (the sprite's URL from
+// <body data-icons>, the symbol from the saved profile), and here they are written
+// into an href by hand, not through React. So only a path of this site and a
+// plain symbol name get there; anything else falls back to the default.
+const SPRITE = "/static/icons.svg";
+
+function spritePath(): string {
+  const url = spriteUrl();
+  return /^\/(?!\/)[\w./-]*(\?[\w.=&-]*)?$/.test(url) ? url : SPRITE;
+}
+
+const symbolName = (icon: string): string => (/^[a-z0-9-]+$/.test(icon) ? icon : "user");
+
 /**
  * The sidebar's own small avatar (base.html, outside React) shows the same thing
  * as the big one at once, not at the next page load.
@@ -52,7 +65,7 @@ export function paintShellAvatar(icon: string, color: string | null, image: stri
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("focusable", "false");
   const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-  use.setAttribute("href", `${spriteUrl()}#i-${icon || "user"}`);
+  use.setAttribute("href", `${spritePath()}#i-${symbolName(icon)}`);
   svg.append(use);
   small.replaceChildren(svg);
 }
