@@ -8,7 +8,10 @@
   "use strict";
 
   const page = document.getElementById("rs-page");
-  if (page && window.studentStage) {
+  // The band path is a learner's (STUDENT_ONLY): /account also loads this file for
+  // teachers and administrators, who would only get a 403 and keep the A1 world.
+  const learner = document.body.classList.contains("role-student");
+  if (page && learner && window.studentStage) {
     fetch("/api/v1/learn/bands")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {

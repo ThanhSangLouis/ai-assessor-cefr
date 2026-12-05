@@ -1,8 +1,8 @@
 # CI of the project (W7): the submission repository's own guards (Markdown
 # links, forbidden files) plus the four jobs of the service architecture --
 # format, lint and tests; MongoDB and Redis; images and compose (with a
-# Trivy scan, D087); ESLint for the browser JS; secret scan. CodeQL runs in
-# codeql.yml.
+# Trivy scan, D087); ESLint for the browser JS; the React frontend (D115);
+# secret scan. CodeQL runs in codeql.yml.
 # Ported from ThanhSangLouis/ai-assessor-cefr@059fa28 (.github/workflows/ci.yml).
 #
 # Branch flow (docs/plan/QUY_TRINH_NHANH.md): feature branch -> PR into `dev`
@@ -292,6 +292,36 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: ESLint
         run: npx eslint src/aicefr/api/static
+
+  frontend:
+    name: Frontend React (tsc, ESLint, Vitest, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # D115: the React screens in frontend/. The build is committed into
+    # src/aicefr/api/static/app/ so the Python jobs and the Docker image need no
+    # Node; this job rebuilds it and fails when the committed copy differs.
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Cai phu thuoc
+        run: npm ci --no-audit --no-fund
+      - name: Kieu API khop openapi.json
+        run: npm run gen:api && git diff --exit-code -- src/api/schema.d.ts
+      - name: TypeScript
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Vitest
+        run: npm test
+      - name: Build va so voi ban da commit
+        run: npm run build && git diff --exit-code -- ../src/aicefr/api/static/app
 
   quet-bi-mat:
     name: Quet lo khoa bi mat
