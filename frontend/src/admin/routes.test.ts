@@ -9,9 +9,10 @@ describe("tabFromLocation", () => {
     expect(tabFromLocation("/admin", "")).toEqual({ tab: "accounts", legacy: false });
     expect(tabFromLocation("/admin/nope", "")).toEqual({ tab: "accounts", legacy: false });
   });
-  it("still honours the old #hash links, #erase included", () => {
+  it("still honours the old #hash links, #erase and #coach included", () => {
     expect(tabFromLocation("/admin", "#config")).toEqual({ tab: "config", legacy: true });
-    expect(tabFromLocation("/admin", "#erase")).toEqual({ tab: "data", legacy: true });
+    expect(tabFromLocation("/admin", "#erase")).toEqual({ tab: "erasure", legacy: true });
+    expect(tabFromLocation("/admin", "#coach")).toEqual({ tab: "ai", legacy: true });
   });
   it("prefers the path over a stray hash", () => {
     expect(tabFromLocation("/admin/models", "#config").tab).toBe("models");
@@ -19,5 +20,5 @@ describe("tabFromLocation", () => {
 });
 
 it("builds the path of a tab", () => {
-  expect(pathOf("data")).toBe("/admin/data");
+  expect(pathOf("erasure")).toBe("/admin/erasure");
 });

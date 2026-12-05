@@ -2592,7 +2592,7 @@ Chi tiết và cơ sở giá: `docs/plan/TINH_GIA_THEO_TOKEN.md`.
 | Thành phần | Vị trí | Vai trò |
 | --- | --- | --- |
 | Khung trang | `templates/admin.html` | Giữ header, thanh bên, vùng thông báo của `base.html`; chỉ có `<div id="admin-root">` và hai tệp `static/app/admin.js`, `admin.css` |
-| Kiểm quyền | `services/web/pages.py` (`_admin_gate`, `ADMIN_TABS`) | `/admin` và bảy đường dẫn `/admin/accounts`, `/models`, `/config`, `/orders`, `/data`, `/coach`, `/ops` qua cùng cổng: chưa đăng nhập về `/login?next=`, không phải admin về trang của mình; tên tab lạ trả 404 |
+| Kiểm quyền | `services/web/pages.py` (`_admin_gate`, `ADMIN_TABS`) | `/admin` và bảy đường dẫn `/admin/accounts`, `/models`, `/config`, `/orders`, `/erasure`, `/ai`, `/ops` qua cùng cổng: chưa đăng nhập về `/login?next=`, không phải admin về trang của mình; tên tab lạ trả 404 |
 | Điều hướng tab | `frontend/src/admin/routes.ts` | Tab đọc từ đường dẫn; mở tab thì thêm một mục lịch sử (`history.pushState`), nút quay lại đi theo; link cũ `/admin#config` được đổi sang `/admin/config` |
 | Gọi API | `frontend/src/api/client.ts` | Một hàm `api.get/post/put/patch`; đường dẫn và thân yêu cầu có kiểu từ `schema.d.ts` (sinh từ `openapi.json`); 401 chuyển về `/login?next=` |
 | Kiểu phản hồi | `frontend/src/api/types.ts` (`Responses`) | Ánh xạ đường dẫn → kiểu dữ liệu trả về, vì các API quản trị trả dict |

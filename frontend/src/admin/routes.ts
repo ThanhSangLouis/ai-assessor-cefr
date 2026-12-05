@@ -1,13 +1,15 @@
 // Where each admin tab lives (D115): /admin/<tab>, served by pages.py (ADMIN_TABS).
 // /admin itself opens the accounts tab. The old #hash links (/admin#config, and
-// #erase for the Data tab) still land on their tab, then the address is rewritten.
+// #erase and #coach, the names before) still land on their tab, then the address is
+// rewritten.
 import type { TabKey } from "./nav";
 
-export const TAB_KEYS: readonly TabKey[] = ["accounts", "models", "config", "orders", "data", "coach", "ops"];
+export const TAB_KEYS: readonly TabKey[] = ["accounts", "models", "config", "orders", "erasure", "ai", "ops"];
 
 const LEGACY_HASH: Record<string, TabKey> = {
   ...Object.fromEntries(TAB_KEYS.map((k) => [`#${k}`, k])),
-  "#erase": "data",
+  "#erase": "erasure",
+  "#coach": "ai",
 };
 
 export const pathOf = (key: TabKey): string => `/admin/${key}`;

@@ -1,6 +1,6 @@
 import { createContext, use } from "react";
 
-export type TabKey = "accounts" | "models" | "config" | "orders" | "data" | "coach" | "ops";
+export type TabKey = "accounts" | "models" | "config" | "orders" | "erasure" | "ai" | "ops";
 
 export interface AdminNav {
   open: (tab: TabKey) => void;

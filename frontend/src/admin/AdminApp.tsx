@@ -22,8 +22,8 @@ const TABS: Tab[] = [
   { key: "models", label: "Mô hình", icon: "layers", render: () => <ModelsTab /> },
   { key: "config", label: "Cấu hình", icon: "scale", render: () => <ConfigTab /> },
   { key: "orders", label: "Đơn hàng", icon: "clipboard", render: () => <OrdersTab /> },
-  { key: "data", label: "Dữ liệu", icon: "trash", render: () => <EraseTab /> },
-  { key: "coach", label: "AI viết lại", icon: "sparkle", render: () => <CoachTab /> },
+  { key: "erasure", label: "Dữ liệu", icon: "trash", render: () => <EraseTab /> },
+  { key: "ai", label: "AI viết lại", icon: "sparkle", render: () => <CoachTab /> },
   { key: "ops", label: "Vận hành", icon: "chart", render: () => <OpsTab /> },
 ];
 
@@ -77,7 +77,7 @@ export function AdminApp() {
     eraseEmail,
     eraseFor: (email) => {
       setEraseEmail(email);
-      open("data");
+      open("erasure");
     },
   };
 

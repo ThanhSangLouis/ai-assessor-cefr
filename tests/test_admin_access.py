@@ -236,7 +236,7 @@ def test_an_admin_cannot_lock_themself_out(app) -> None:
 
 # D115: each tab of the admin screen has its own path, behind the same gate.
 ADMIN_PAGES = ["/admin"] + [
-    f"/admin/{t}" for t in ("accounts", "models", "config", "orders", "data", "coach", "ops")
+    f"/admin/{t}" for t in ("accounts", "models", "config", "orders", "erasure", "ai", "ops")
 ]
 
 

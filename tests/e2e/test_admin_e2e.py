@@ -248,8 +248,8 @@ def test_every_admin_tab_loads_its_data(page):
         ("Mô hình", "models", ".models-table tbody tr"),
         ("Cấu hình", "config", "#cfg-min_duration_s"),
         ("Đơn hàng", "orders", "#panel-orders .adm-stat"),
-        ("Dữ liệu", "data", "#erase-email"),
-        ("AI viết lại", "coach", "#panel-coach .adm-gauge"),
+        ("Dữ liệu", "erasure", "#erase-email"),
+        ("AI viết lại", "ai", "#panel-ai .adm-gauge"),
         ("Vận hành", "ops", "#panel-ops .audit-table tbody tr"),
         ("Tài khoản", "accounts", "#accounts-body tr"),
     ]
@@ -283,7 +283,7 @@ def test_each_tab_has_its_own_address_and_the_back_button_follows(page):
 
     page.goto("/admin#erase")
     expect(page.get_by_role("tab", name="Dữ liệu")).to_have_attribute("aria-selected", "true")
-    assert page.evaluate("location.pathname + location.hash") == "/admin/data"
+    assert page.evaluate("location.pathname + location.hash") == "/admin/erasure"
 
 
 # ---------------------------------------------------------------- accounts
@@ -446,7 +446,7 @@ def test_an_administrator_is_not_offered_actions_on_their_own_account(page):
     expect(drawer).to_be_hidden()
 
 
-# ---------------------------------------------------------------- data, config, orders, coach, ops
+# ---------------------------------------------------------------- erasure, config, orders, ai, ops
 
 
 def test_the_drawer_hands_over_to_the_two_step_erase(page, admin_server):
@@ -474,7 +474,7 @@ def test_the_drawer_hands_over_to_the_two_step_erase(page, admin_server):
 def test_an_unknown_email_is_refused_before_any_erase(page):
     """TC-AD-E10: a preview for nobody says so and never opens the confirm step."""
     page.problems.allowed.add(("/api/v1/admin/erase", 404))
-    open_tab(page, "Dữ liệu", "data")
+    open_tab(page, "Dữ liệu", "erasure")
     page.locator("#erase-email").fill("khong-ai@x.vn")
     page.get_by_role("button", name="Xem trước").click()
     expect(page.locator("#preview-body .adm-error")).to_be_visible()
@@ -520,8 +520,8 @@ def test_orders_filter_by_status(page):
 
 def test_the_language_model_tab_refreshes(page):
     """TC-AD-E13: today's gauge and the 14-day chart load; Làm mới asks the server again."""
-    open_tab(page, "AI viết lại", "coach")
-    expect(page.locator("#panel-coach .adm-chart")).to_be_visible()
+    open_tab(page, "AI viết lại", "ai")
+    expect(page.locator("#panel-ai .adm-chart")).to_be_visible()
     with page.expect_response(lambda r: urlparse(r.url).path == "/api/v1/admin/coach"):
         page.get_by_role("button", name="Làm mới").click()
 

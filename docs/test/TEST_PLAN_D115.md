@@ -56,7 +56,7 @@
 | TC-AD-E13 | AI viết lại: Làm mới | Gọi lại API |
 | TC-AD-E14 | Vận hành: sức khoẻ, số liệu, lọc nhật ký; nút sức khoẻ ở đầu trang | Lọc đúng; nút mở tab Vận hành |
 | TC-AD-E15 | Màn 375 px | Không cuộn ngang ở 3 tab |
-| TC-AD-E16 | Mở thẳng `/admin/config`, chuyển tab, nút quay lại / tiến tới, link cũ `/admin#erase` | Đúng tab; lịch sử theo tab; link cũ về `/admin/data` |
+| TC-AD-E16 | Mở thẳng `/admin/config`, chuyển tab, nút quay lại / tiến tới, link cũ `/admin#erase` | Đúng tab; lịch sử theo tab; link cũ về `/admin/erasure` |
 | TC-AD-A01 | Admin gọi mọi API `STAFF_ONLY` | Không 401, không câu từ chối vai trò |
 | TC-AD-A02 | `/admin/<tab>` qua cùng cổng admin; tên tab lạ | 7 trang chỉ admin vào; tên lạ 404; `/admin/study` vẫn 301 |
 
