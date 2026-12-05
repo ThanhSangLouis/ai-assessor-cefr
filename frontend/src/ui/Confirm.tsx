@@ -27,7 +27,13 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  const ask: Ask = (opts) => new Promise<boolean>((resolve) => setPending({ ...opts, resolve }));
+  // Opened from a task of its own: called inside a React 19 Action (a form's
+  // `action`), a state update would belong to the Action's transition and not show
+  // until the Action ends -- while the Action waits for this answer.
+  const ask: Ask = (opts) =>
+    new Promise<boolean>((resolve) => {
+      setTimeout(() => setPending({ ...opts, resolve }), 0);
+    });
 
   useEffect(() => {
     if (pending && ref.current && !ref.current.open) {

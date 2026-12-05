@@ -8,6 +8,7 @@ import { ModelsTab } from "./models/ModelsTab";
 import { NavContext, type AdminNav, type TabKey } from "./nav";
 import { healthProblems, OpsTab, useHealth } from "./ops/OpsTab";
 import { OrdersTab } from "./orders/OrdersTab";
+import { pathOf, tabFromLocation } from "./routes";
 
 interface Tab {
   key: TabKey;
@@ -21,13 +22,14 @@ const TABS: Tab[] = [
   { key: "models", label: "Mô hình", icon: "layers", render: () => <ModelsTab /> },
   { key: "config", label: "Cấu hình", icon: "scale", render: () => <ConfigTab /> },
   { key: "orders", label: "Đơn hàng", icon: "clipboard", render: () => <OrdersTab /> },
-  { key: "erase", label: "Dữ liệu", icon: "trash", render: () => <EraseTab /> },
+  { key: "data", label: "Dữ liệu", icon: "trash", render: () => <EraseTab /> },
   { key: "coach", label: "AI viết lại", icon: "sparkle", render: () => <CoachTab /> },
   { key: "ops", label: "Vận hành", icon: "chart", render: () => <OpsTab /> },
 ];
 
-// The open tab lives in the URL (#config), so a reload or a shared link lands on it.
-const fromHash = (): TabKey => TABS.find((t) => `#${t.key}` === window.location.hash)?.key ?? "accounts";
+// The open tab lives in the address (/admin/config), so a reload, a bookmark or a
+// shared link lands on it, and the back button steps through the tabs opened.
+const here = (): TabKey => tabFromLocation(window.location.pathname, window.location.hash).tab;
 
 /**
  * The administration screen (FR-08, FR-32, FR-34..36, NFR-11, D115): seven tabs on
@@ -36,28 +38,38 @@ const fromHash = (): TabKey => TABS.find((t) => `#${t.key}` === window.location.
  * forms survive a trip to another tab.
  */
 export function AdminApp() {
-  const [tab, setTab] = useState<TabKey>(fromHash);
-  const [visited, setVisited] = useState<Set<TabKey>>(() => new Set([fromHash()]));
+  const [tab, setTab] = useState<TabKey>(here);
+  const [visited, setVisited] = useState<Set<TabKey>>(() => new Set([here()]));
   const [eraseEmail, setEraseEmail] = useState("");
   const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
 
   // No useCallback / useMemo here: React Compiler memoises `open` and `nav`.
-  const open = (key: TabKey) => {
-    if (window.location.hash !== `#${key}`) history.replaceState(null, "", `#${key}`);
+  const show = (key: TabKey) => {
     setTab(key);
     setVisited((v) => (v.has(key) ? v : new Set(v).add(key)));
   };
+  // Opening a tab adds an entry to the history, as following a link would.
+  const open = (key: TabKey) => {
+    if (window.location.pathname !== pathOf(key)) history.pushState(null, "", pathOf(key));
+    show(key);
+  };
 
-  // The back button and a typed #hash follow the URL. The listener only reads the
-  // URL and sets state, so it is registered once.
   useEffect(() => {
+    // An old /admin#config link: show that tab under its own address.
+    const { legacy } = tabFromLocation(window.location.pathname, window.location.hash);
+    if (legacy) history.replaceState(null, "", pathOf(here()));
+    // Back, forward and a typed #hash follow the address.
     const follow = () => {
-      const key = fromHash();
+      const key = here();
       setTab(key);
       setVisited((v) => (v.has(key) ? v : new Set(v).add(key)));
     };
+    window.addEventListener("popstate", follow);
     window.addEventListener("hashchange", follow);
-    return () => window.removeEventListener("hashchange", follow);
+    return () => {
+      window.removeEventListener("popstate", follow);
+      window.removeEventListener("hashchange", follow);
+    };
   }, []);
 
   const nav: AdminNav = {
@@ -65,7 +77,7 @@ export function AdminApp() {
     eraseEmail,
     eraseFor: (email) => {
       setEraseEmail(email);
-      open("erase");
+      open("data");
     },
   };
 

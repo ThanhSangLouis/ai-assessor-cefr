@@ -234,7 +234,13 @@ def test_an_admin_cannot_lock_themself_out(app) -> None:
     assert admin.get("/api/v1/admin/accounts").status_code == 200
 
 
-@pytest.mark.parametrize("path", ["/admin"])
+# D115: each tab of the admin screen has its own path, behind the same gate.
+ADMIN_PAGES = ["/admin"] + [
+    f"/admin/{t}" for t in ("accounts", "models", "config", "orders", "data", "coach", "ops")
+]
+
+
+@pytest.mark.parametrize("path", ADMIN_PAGES)
 def test_admin_pages_open_only_for_an_admin(app, path: str) -> None:
     visitor = TestClient(app, follow_redirects=False)
     r = visitor.get(path)
@@ -253,3 +259,13 @@ def test_admin_pages_open_only_for_an_admin(app, path: str) -> None:
 
     admin = _client(app, "QT-AP1", "admin")
     assert admin.get(path).status_code == 200
+
+
+def test_an_unknown_admin_tab_is_a_404_and_the_old_study_page_still_moves(app) -> None:
+    """The tabs are listed one by one, so a made-up name is not served the screen and
+    /admin/study keeps its 301 (D078) instead of being read as a tab."""
+    admin = _client(app, "QT-AP9", "admin")
+    admin.follow_redirects = False
+    assert admin.get("/admin/khong-co").status_code == 404
+    r = admin.get("/admin/study")
+    assert r.status_code == 301 and r.headers["location"] == "/"

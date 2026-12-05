@@ -216,7 +216,7 @@ def menu(page: Page, email: str, item: str) -> None:
 def open_tab(page: Page, name: str, key: str) -> None:
     page.get_by_role("tab", name=name).click()
     expect(page.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
-    assert page.evaluate("location.hash") == f"#{key}"
+    assert page.evaluate("location.pathname") == f"/admin/{key}"
 
 
 # ---------------------------------------------------------------- every page
@@ -243,12 +243,12 @@ def test_every_page_an_administrator_reaches_loads_without_errors(page):
 
 
 def test_every_admin_tab_loads_its_data(page):
-    """TC-AD-E02: the seven tabs open, fill their panel without an error box, keep the hash."""
+    """TC-AD-E02: the seven tabs open at /admin/<tab> and fill their panel without an error."""
     tabs = [
         ("Mô hình", "models", ".models-table tbody tr"),
         ("Cấu hình", "config", "#cfg-min_duration_s"),
         ("Đơn hàng", "orders", "#panel-orders .adm-stat"),
-        ("Dữ liệu", "erase", "#erase-email"),
+        ("Dữ liệu", "data", "#erase-email"),
         ("AI viết lại", "coach", "#panel-coach .adm-gauge"),
         ("Vận hành", "ops", "#panel-ops .audit-table tbody tr"),
         ("Tài khoản", "accounts", "#accounts-body tr"),
@@ -266,6 +266,24 @@ def test_every_admin_tab_loads_its_data(page):
     expect(page.get_by_role("tab", name="Đơn hàng")).to_have_attribute("aria-selected", "true")
     page.reload()
     expect(page.get_by_role("tab", name="Đơn hàng")).to_have_attribute("aria-selected", "true")
+
+
+def test_each_tab_has_its_own_address_and_the_back_button_follows(page):
+    """TC-AD-E16: /admin/<tab> opens that tab; back and forward step through the tabs
+    opened; an old #hash link lands on its tab under the new address."""
+    page.goto("/admin/config")
+    expect(page.get_by_role("tab", name="Cấu hình")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#cfg-min_duration_s")).to_be_visible()
+    open_tab(page, "Vận hành", "ops")
+    page.go_back()
+    expect(page.get_by_role("tab", name="Cấu hình")).to_have_attribute("aria-selected", "true")
+    assert page.evaluate("location.pathname") == "/admin/config"
+    page.go_forward()
+    expect(page.get_by_role("tab", name="Vận hành")).to_have_attribute("aria-selected", "true")
+
+    page.goto("/admin#erase")
+    expect(page.get_by_role("tab", name="Dữ liệu")).to_have_attribute("aria-selected", "true")
+    assert page.evaluate("location.pathname + location.hash") == "/admin/data"
 
 
 # ---------------------------------------------------------------- accounts
@@ -456,7 +474,7 @@ def test_the_drawer_hands_over_to_the_two_step_erase(page, admin_server):
 def test_an_unknown_email_is_refused_before_any_erase(page):
     """TC-AD-E10: a preview for nobody says so and never opens the confirm step."""
     page.problems.allowed.add(("/api/v1/admin/erase", 404))
-    open_tab(page, "Dữ liệu", "erase")
+    open_tab(page, "Dữ liệu", "data")
     page.locator("#erase-email").fill("khong-ai@x.vn")
     page.get_by_role("button", name="Xem trước").click()
     expect(page.locator("#preview-body .adm-error")).to_be_visible()
@@ -530,7 +548,7 @@ def test_the_admin_screen_fits_a_phone(page):
     """TC-AD-E15: at 375 px the page never scrolls sideways; wide tables scroll in their box."""
     page.set_viewport_size({"width": 375, "height": 812})
     for name, key in (("Tài khoản", "accounts"), ("Cấu hình", "config"), ("Vận hành", "ops")):
-        page.goto(f"/admin#{key}")
+        page.goto(f"/admin/{key}")
         expect(page.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
         page.wait_for_load_state("networkidle")
         assert page.evaluate("document.scrollingElement.scrollWidth <= window.innerWidth"), key

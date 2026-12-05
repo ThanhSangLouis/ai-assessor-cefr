@@ -1464,7 +1464,7 @@ flowchart TB
         CA["caddy · cổng 80/443<br/>chứng chỉ HTTPS tự gia hạn"]
         GW["gateway · nginx<br/>hỏi core ai đang gọi, chặn /internal/"]
         CO["core<br/>định danh, đề, bài nộp, duyệt, lớp,<br/>lộ trình band, lượt, thanh toán"]
-        WE["web<br/>trang, tệp tĩnh, số đếm thanh bên"]
+        WE["web<br/>trang, tệp tĩnh, bundle React (D115), số đếm thanh bên"]
         SP["speech<br/>QC, Whisper, chấm điểm<br/>có ffmpeg, không giữ khoá"]
         PG[("MongoDB 7.0<br/>database aicefr")]
         MQ[["Redis · BullMQ và Streams<br/>speech.score, assessment.scoring,<br/>sự kiện thanh toán, lớp học"]]
@@ -2592,7 +2592,8 @@ Chi tiết và cơ sở giá: `docs/plan/TINH_GIA_THEO_TOKEN.md`.
 | Thành phần | Vị trí | Vai trò |
 | --- | --- | --- |
 | Khung trang | `templates/admin.html` | Giữ header, thanh bên, vùng thông báo của `base.html`; chỉ có `<div id="admin-root">` và hai tệp `static/app/admin.js`, `admin.css` |
-| Kiểm quyền | `services/web/pages.py` (`_admin_gate`) | Như cũ: chưa đăng nhập về `/login`, không phải admin bị từ chối |
+| Kiểm quyền | `services/web/pages.py` (`_admin_gate`, `ADMIN_TABS`) | `/admin` và bảy đường dẫn `/admin/accounts`, `/models`, `/config`, `/orders`, `/data`, `/coach`, `/ops` qua cùng cổng: chưa đăng nhập về `/login?next=`, không phải admin về trang của mình; tên tab lạ trả 404 |
+| Điều hướng tab | `frontend/src/admin/routes.ts` | Tab đọc từ đường dẫn; mở tab thì thêm một mục lịch sử (`history.pushState`), nút quay lại đi theo; link cũ `/admin#config` được đổi sang `/admin/config` |
 | Gọi API | `frontend/src/api/client.ts` | Một hàm `api.get/post/put/patch`; đường dẫn và thân yêu cầu có kiểu từ `schema.d.ts` (sinh từ `openapi.json`); 401 chuyển về `/login?next=` |
 | Kiểu phản hồi | `frontend/src/api/types.ts` (`Responses`) | Ánh xạ đường dẫn → kiểu dữ liệu trả về, vì các API quản trị trả dict |
 | Dữ liệu đã tải | `frontend/src/admin/queries.ts` (TanStack Query) | Mỗi loại dữ liệu một khoá; danh sách tài khoản tải một lần, dùng chung cho tab Tài khoản, gợi ý email ở tab Dữ liệu và tên người trong nhật ký |

@@ -47,6 +47,6 @@ src/
   api/        client.ts (gọi API có kiểu), types.ts (kiểu phản hồi), schema.d.ts (sinh tự động)
   lib/        format.ts (số, tiền, giờ, CSV), shell.ts (thông báo qua base.html)
   ui/         Panel, Sheet, Confirm, Menu, Icon, SubmitButton
-  admin/      AdminApp.tsx (7 tab), queries.ts, admin.css
+  admin/      AdminApp.tsx (7 tab), routes.ts (/admin/<tab>), queries.ts, admin.css
     accounts/ models/ config/ orders/ data/ coach/ ops/
 ```
