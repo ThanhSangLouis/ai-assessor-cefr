@@ -82,7 +82,7 @@ def test_a_session_on_another_device_is_ended_from_the_account_page(context, bro
 def test_an_administrator_opens_an_account_and_changes_its_role(context, live_server):
     target = live_server.account()
     admin = context.new_page()
-    login(admin, live_server, live_server.account("admin"), "/admin")
+    login(admin, live_server, live_server.account("admin"), "/admin/accounts")
     admin.get_by_label("Tìm theo tên, email hoặc mã").fill(target)
     admin.get_by_role("button", name=f"Xem chi tiết {target}").click()
     dialog = admin.locator("#account-dialog")

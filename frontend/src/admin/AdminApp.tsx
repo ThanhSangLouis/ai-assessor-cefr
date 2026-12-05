@@ -14,17 +14,19 @@ interface Tab {
   key: TabKey;
   label: string;
   icon: string;
+  /** Tabs are read as three groups: watch, set up, and the one that cannot be undone. */
+  group: "watch" | "setup" | "danger";
   render: () => ReactNode;
 }
 
 const TABS: Tab[] = [
-  { key: "accounts", label: "Tài khoản", icon: "users", render: () => <AccountsTab /> },
-  { key: "models", label: "Mô hình", icon: "layers", render: () => <ModelsTab /> },
-  { key: "config", label: "Cấu hình", icon: "scale", render: () => <ConfigTab /> },
-  { key: "orders", label: "Đơn hàng", icon: "clipboard", render: () => <OrdersTab /> },
-  { key: "erasure", label: "Dữ liệu", icon: "trash", render: () => <EraseTab /> },
-  { key: "ai", label: "AI viết lại", icon: "sparkle", render: () => <CoachTab /> },
-  { key: "ops", label: "Vận hành", icon: "chart", render: () => <OpsTab /> },
+  { key: "overview", label: "Tổng quan", icon: "chart", group: "watch", render: () => <OpsTab /> },
+  { key: "accounts", label: "Tài khoản", icon: "users", group: "watch", render: () => <AccountsTab /> },
+  { key: "orders", label: "Đơn hàng", icon: "clipboard", group: "watch", render: () => <OrdersTab /> },
+  { key: "ai", label: "AI viết lại", icon: "sparkle", group: "watch", render: () => <CoachTab /> },
+  { key: "models", label: "Mô hình", icon: "layers", group: "setup", render: () => <ModelsTab /> },
+  { key: "config", label: "Cấu hình", icon: "scale", group: "setup", render: () => <ConfigTab /> },
+  { key: "erasure", label: "Xoá dữ liệu", icon: "trash", group: "danger", render: () => <EraseTab /> },
 ];
 
 // The open tab lives in the address (/admin/config), so a reload, a bookmark or a
@@ -55,15 +57,16 @@ export function AdminApp() {
   };
 
   useEffect(() => {
-    // An old /admin#config link: show that tab under its own address.
-    const { legacy } = tabFromLocation(window.location.pathname, window.location.hash);
-    if (legacy) history.replaceState(null, "", pathOf(here()));
-    // Back, forward and a typed #hash follow the address.
+    // Back, forward and a typed #hash follow the address. An old /admin#config link
+    // (on load, or typed while already on /admin) is rewritten to the tab's own address.
     const follow = () => {
-      const key = here();
+      const { tab: key, legacy } = tabFromLocation(window.location.pathname, window.location.hash);
+      if (legacy) history.replaceState(null, "", pathOf(key));
       setTab(key);
       setVisited((v) => (v.has(key) ? v : new Set(v).add(key)));
     };
+    const { legacy } = tabFromLocation(window.location.pathname, window.location.hash);
+    if (legacy) history.replaceState(null, "", pathOf(here()));
     window.addEventListener("popstate", follow);
     window.addEventListener("hashchange", follow);
     return () => {
@@ -99,11 +102,13 @@ export function AdminApp() {
           <h1>Quản trị</h1>
           <p className="muted">Tài khoản, giá lượt, mô hình chấm và vận hành của SpeakUp.</p>
         </div>
-        <HealthPill onOpen={() => open("ops")} />
+        <HealthPill onOpen={() => open("overview")} />
       </header>
 
       <div className="adm-tabs" role="tablist" aria-label="Khu vực quản trị">
-        {TABS.map((t, i) => (
+        {TABS.map((t, i) => [
+          // A thin rule between groups; decorative, the tabs stay one row for the keyboard.
+          i > 0 && TABS[i - 1]!.group !== t.group && <span key={`sep-${t.key}`} className="adm-tab-sep" aria-hidden="true" />,
           <button
             key={t.key}
             ref={(el) => {
@@ -115,14 +120,14 @@ export function AdminApp() {
             aria-selected={tab === t.key}
             aria-controls={`panel-${t.key}`}
             tabIndex={tab === t.key ? 0 : -1}
-            className={tab === t.key ? "chosen" : undefined}
+            className={[tab === t.key ? "chosen" : "", t.group === "danger" ? "danger" : ""].join(" ").trim() || undefined}
             onClick={() => open(t.key)}
             onKeyDown={(e) => onKey(e, i)}
           >
             <Icon name={t.icon} />
             <span>{t.label}</span>
-          </button>
-        ))}
+          </button>,
+        ])}
       </div>
 
       {TABS.map((t) => (

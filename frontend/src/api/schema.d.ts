@@ -2918,7 +2918,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/forgot": {
+    "/forgot-password": {
         parameters: {
             query?: never;
             header?: never;
@@ -2929,7 +2929,7 @@ export interface paths {
          * Page Forgot
          * @description A forgotten password: a code by email (D079); with email off, whom to ask.
          */
-        get: operations["page_forgot_forgot_get"];
+        get: operations["page_forgot_forgot_password_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3024,7 +3024,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/progress/{response_id}": {
+    "/responses/{response_id}/progress": {
         parameters: {
             query?: never;
             header?: never;
@@ -3035,7 +3035,7 @@ export interface paths {
          * Page Progress
          * @description Processing progress screen. FR-05.
          */
-        get: operations["page_progress_progress__response_id__get"];
+        get: operations["page_progress_responses__response_id__progress_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3227,7 +3227,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/phrases": {
+    "/practice/phrases": {
         parameters: {
             query?: never;
             header?: never;
@@ -3238,7 +3238,7 @@ export interface paths {
          * Page Phrases
          * @description The phrase book: phrases of the upgraded answers, a few due each day (D070).
          */
-        get: operations["page_phrases_phrases_get"];
+        get: operations["page_phrases_practice_phrases_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3247,7 +3247,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/retell/{response_id}": {
+    "/responses/{response_id}/retell": {
         parameters: {
             query?: never;
             header?: never;
@@ -3258,7 +3258,7 @@ export interface paths {
          * Page Retell
          * @description Say the same task again, three times, shorter each time (D069).
          */
-        get: operations["page_retell_retell__response_id__get"];
+        get: operations["page_retell_responses__response_id__retell_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3267,7 +3267,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/drill/{response_id}": {
+    "/responses/{response_id}/drill": {
         parameters: {
             query?: never;
             header?: never;
@@ -3278,7 +3278,7 @@ export interface paths {
          * Page Drill
          * @description Say again the words the machine heard unclearly in this recording (D089).
          */
-        get: operations["page_drill_drill__response_id__get"];
+        get: operations["page_drill_responses__response_id__drill_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3287,7 +3287,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/passage": {
+    "/practice/passage": {
         parameters: {
             query?: never;
             header?: never;
@@ -3298,7 +3298,7 @@ export interface paths {
          * Page Passage
          * @description Read a passage written around the words still being said again (D090).
          */
-        get: operations["page_passage_passage_get"];
+        get: operations["page_passage_practice_passage_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3307,7 +3307,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/report/{response_id}": {
+    "/responses/{response_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3320,7 +3320,7 @@ export interface paths {
          *     reason quotes the threshold actually applied, not a number copied into the
          *     script.
          */
-        get: operations["page_report_report__response_id__get"];
+        get: operations["page_report_responses__response_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3338,7 +3338,7 @@ export interface paths {
         };
         /**
          * Page Admin
-         * @description Administration screen. FR-08, FR-35, FR-36.
+         * @description Administration screen, one page for its seven tabs. FR-08, FR-35, FR-36.
          */
         get: operations["page_admin_admin_get"];
         put?: never;
@@ -3349,7 +3349,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/review/stats": {
+    "/teach/stats": {
         parameters: {
             query?: never;
             header?: never;
@@ -3359,12 +3359,8 @@ export interface paths {
         /**
          * Page Cohort Stats
          * @description Class-level statistics for teachers. FR-29.
-         *
-         *     Declared BEFORE `/review/{response_id}`: routes match in declaration order,
-         *     and with the parameterised route first this path would be read as the
-         *     review of a response whose id is "stats".
          */
-        get: operations["page_cohort_stats_review_stats_get"];
+        get: operations["page_cohort_stats_teach_stats_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3373,7 +3369,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/review/{response_id}": {
+    "/teach/review/{response_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3384,7 +3380,7 @@ export interface paths {
          * Page Review One
          * @description Single-response review screen, two-column layout. FR-30, FR-31.
          */
-        get: operations["page_review_one_review__response_id__get"];
+        get: operations["page_review_one_teach_review__response_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3393,7 +3389,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/review": {
+    "/teach/review": {
         parameters: {
             query?: never;
             header?: never;
@@ -3401,7 +3397,7 @@ export interface paths {
             cookie?: never;
         };
         /** Page Queue */
-        get: operations["page_queue_review_get"];
+        get: operations["page_queue_teach_review_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9374,7 +9370,7 @@ export interface operations {
             };
         };
     };
-    page_forgot_forgot_get: {
+    page_forgot_forgot_password_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -9474,7 +9470,7 @@ export interface operations {
             };
         };
     };
-    page_progress_progress__response_id__get: {
+    page_progress_responses__response_id__progress_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -9707,7 +9703,7 @@ export interface operations {
             };
         };
     };
-    page_phrases_phrases_get: {
+    page_phrases_practice_phrases_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -9727,7 +9723,7 @@ export interface operations {
             };
         };
     };
-    page_retell_retell__response_id__get: {
+    page_retell_responses__response_id__retell_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -9758,7 +9754,7 @@ export interface operations {
             };
         };
     };
-    page_drill_drill__response_id__get: {
+    page_drill_responses__response_id__drill_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -9789,7 +9785,7 @@ export interface operations {
             };
         };
     };
-    page_passage_passage_get: {
+    page_passage_practice_passage_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -9809,7 +9805,7 @@ export interface operations {
             };
         };
     };
-    page_report_report__response_id__get: {
+    page_report_responses__response_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -9860,7 +9856,7 @@ export interface operations {
             };
         };
     };
-    page_cohort_stats_review_stats_get: {
+    page_cohort_stats_teach_stats_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -9880,7 +9876,7 @@ export interface operations {
             };
         };
     };
-    page_review_one_review__response_id__get: {
+    page_review_one_teach_review__response_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -9911,7 +9907,7 @@ export interface operations {
             };
         };
     };
-    page_queue_review_get: {
+    page_queue_teach_review_get: {
         parameters: {
             query?: never;
             header?: never;

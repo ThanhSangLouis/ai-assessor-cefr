@@ -1476,13 +1476,13 @@
    }
   },
   "/api/v1/billing/notify/{gateway}": {
-   "post": {
+   "get": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
+    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
     "parameters": [
      {
       "name": "gateway",
@@ -1515,13 +1515,13 @@
      }
     }
    },
-   "get": {
+   "post": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
+    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
     "parameters": [
      {
       "name": "gateway",
@@ -7154,7 +7154,7 @@
      "web"
     ],
     "summary": "Page Admin",
-    "description": "Administration screen. FR-08, FR-35, FR-36.",
+    "description": "Administration screen, one page for its seven tabs. FR-08, FR-35, FR-36.",
     "operationId": "page_admin_admin_get",
     "responses": {
      "200": {

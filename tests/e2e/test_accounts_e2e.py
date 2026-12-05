@@ -54,7 +54,7 @@ def test_an_administrator_hands_out_an_account_and_its_first_login_sets_a_passwo
     context, browser, live_server
 ):
     admin = context.new_page()
-    login(admin, live_server, live_server.account("admin"), "/admin")
+    login(admin, live_server, live_server.account("admin"), "/admin/accounts")
     expect(admin.get_by_role("tab", name="Tài khoản")).to_have_attribute("aria-selected", "true")
     # Adding accounts opens in a sheet above the list.
     admin.get_by_role("button", name="Thêm tài khoản").click()
