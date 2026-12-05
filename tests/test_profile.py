@@ -175,13 +175,13 @@ def test_the_sidebar_draws_the_chosen_avatar(m):
 def test_the_account_page_has_three_parts_for_a_student_and_two_for_staff(m):
     """D068: the history sits under security; the daily goal on the practice page."""
     c = login_as(m, "SV-001")
+    # SCRUM-161: the tabs are drawn by React from the role in the page's props; which
+    # tabs each role gets is checked in a browser (test_student_screens_e2e).
     student = c.get("/account").text
-    for tab in ("tab-profile", "tab-security", "tab-data"):
-        assert f'id="{tab}"' in student
-    assert 'id="tab-activity"' not in student and 'id="activity-list"' in student
+    assert '"role": "student"' in student and 'data-screen="account"' in student
     assert 'data-goals="60,120,180,300,600"' in c.get("/practice").text
     teacher = login_as(m, "GV-01", "teacher").get("/account").text
-    assert 'id="tab-data"' not in teacher
+    assert '"role": "teacher"' in teacher
 
 
 # ================================================================= sessions (FR-57)

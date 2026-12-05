@@ -159,7 +159,9 @@ def test_the_account_page_needs_a_login_and_shows_the_email(m):
     assert r.headers["location"] == "/login?next=/account"
     page = login_as(m, "SV-001").get("/account").text
     assert email_of("SV-001") in page
-    assert 'id="pw-form"' in page
+    # SCRUM-161: the page is drawn by the React bundle from the props the server writes.
+    assert 'data-screen="account"' in page and 'id="account-props"' in page
+    assert "/static/app/student.js?v=" in page
 
 
 # ================================================================= admin accounts (FR-52)
