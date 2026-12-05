@@ -62,6 +62,8 @@ body:has(.rs-page) .ground { display: none; }
 /* Paper is white whatever the screen's theme: the printed report is dark ink. */
 @media print {
   :root body:has(.rs-page) { background: #fff; }
+  /* The React root holds the page (SCRUM-171): paper shows the printed report alone. */
+  body:has(#print-report) .rs-page { display: none; }
 }
 
 .rs-page {

@@ -1,6 +1,8 @@
 // D115: Vite builds each React screen into src/aicefr/api/static/app/, where FastAPI
-// already serves /static. File names carry no hash: the Jinja helper asset() adds the
-// file's mtime as ?v=, the same cache-busting every other static file uses.
+// already serves /static. Entry files carry no hash: the Jinja helper asset() adds the
+// file's mtime as ?v=, the same cache-busting every other static file uses. The
+// chunks an entry loads itself (shared code, one student screen each) are named by
+// content hash instead, since no template links them to version them.
 //
 // React Compiler (1.0, through Babel) memoises components and values at build time,
 // so the code carries no hand-written useMemo / useCallback.
@@ -20,11 +22,15 @@ export default defineConfig({
     sourcemap: false,
     cssCodeSplit: false,
     rolldownOptions: {
-      input: { admin: fileURLToPath(new URL("src/admin/main.tsx", import.meta.url)) },
+      input: {
+        admin: fileURLToPath(new URL("src/admin/main.tsx", import.meta.url)),
+        // The seven student screens (SCRUM-156..161); their CSS stays in static/.
+        student: fileURLToPath(new URL("src/student/main.tsx", import.meta.url)),
+      },
       output: {
         entryFileNames: "[name].js",
-        chunkFileNames: "[name].js",
-        // One stylesheet for the one entry, named after it like the script.
+        chunkFileNames: "[name]-[hash].js",
+        // One stylesheet, the admin page's (the student screens import none).
         assetFileNames: (asset) => ((asset.names?.[0] ?? "").endsWith(".css") ? "admin.css" : "[name][extname]"),
       },
     },
