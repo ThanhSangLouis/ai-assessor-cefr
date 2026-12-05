@@ -8,7 +8,7 @@
 import type { paths } from "./schema";
 import type { Responses } from "./types";
 
-type Method = "get" | "post" | "put" | "patch";
+type Method = "get" | "post" | "put" | "patch" | "delete";
 
 /** Every path in the OpenAPI document that answers this method. */
 export type PathFor<M extends Method> = {
@@ -62,11 +62,13 @@ function leaveIfExpired(r: Response): boolean {
 
 async function call<T>(method: Method, url: string, body?: unknown): Promise<T> {
   let r: Response;
+  // A FormData body (a recording) goes as multipart: the browser writes its boundary.
+  const form = body instanceof FormData;
   try {
     r = await fetch(url, {
       method: method.toUpperCase(),
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined || form ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
       credentials: "same-origin",
     });
   } catch {
@@ -77,6 +79,7 @@ async function call<T>(method: Method, url: string, body?: unknown): Promise<T> 
   if (!r.ok) {
     const detail = (data as { detail?: unknown }).detail;
     if (typeof detail === "string") throw new ApiError(r.status, detail, true);
+    if (r.status === 429) throw new ApiError(429, "Thử quá nhiều lần. Hãy đợi một phút rồi thử lại.");
     throw new ApiError(r.status, `Thao tác không thành công (HTTP ${r.status}).`);
   }
   return data as T;
@@ -105,6 +108,13 @@ export const api = {
   },
   patch<P extends PathFor<"patch">>(path: P, body: BodyOf<P, "patch">, opts?: Opts<P>): Promise<ResponseOf<P, "patch">> {
     return call("patch", buildUrl(path, opts?.slots as Record<string, string> | undefined), body);
+  },
+  delete<P extends PathFor<"delete">>(path: P, opts?: Opts<P>): Promise<ResponseOf<P, "delete">> {
+    return call("delete", buildUrl(path, opts?.slots as Record<string, string> | undefined));
+  },
+  /** A multipart upload (a recording): the OpenAPI document types the path, the caller the form. */
+  postForm<P extends PathFor<"post">>(path: P, form: FormData, opts?: Opts<P>): Promise<ResponseOf<P, "post">> {
+    return call("post", buildUrl(path, opts?.slots as Record<string, string> | undefined), form);
   },
 };
 

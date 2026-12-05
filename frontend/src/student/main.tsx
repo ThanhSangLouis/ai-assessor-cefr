@@ -1,0 +1,76 @@
+// The student screens in React (SCRUM-156..161 moved over from the page scripts,
+// after D115 did the admin page). One entry for the seven: each template gives a
+// <div id="student-root" data-screen="…"> and this file mounts that screen, its code
+// loaded on demand so a page downloads only its own.
+//
+// The page shell stays base.html (header, rail, toasts, the login and role check in
+// pages.py); the stylesheets stay those of the approved design (results_stage.css,
+// practice_stage.css, classes_stage.css, account_stage.css), linked by the template.
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { StrictMode, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { ApiError } from "../api/client";
+import type { AccountProps } from "./account/props";
+import { uploadHint } from "./Recorder";
+
+const client = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      // A refusal (401/403/404) is refused again; a network blip is worth one more try.
+      retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+async function screen(root: HTMLElement): Promise<ReactNode> {
+  const d = root.dataset;
+  const hint = uploadHint(d.maxSizeMib ?? "", d.sampleRateHz ?? "16000");
+  switch (d.screen) {
+    case "my-responses": {
+      const { MyResponses } = await import("./results/MyResponses");
+      return <MyResponses />;
+    }
+    case "my-progress": {
+      const { MyProgress } = await import("./results/MyProgress");
+      return <MyProgress name={d.name ?? ""} />;
+    }
+    case "my-classes": {
+      const { MyClasses } = await import("./classes/MyClasses");
+      return <MyClasses />;
+    }
+    case "retell": {
+      const { Retell } = await import("./practice/Retell");
+      return <Retell responseId={d.responseId ?? ""} hint={hint} />;
+    }
+    case "drill": {
+      const { Drill } = await import("./practice/Drill");
+      return <Drill responseId={d.responseId ?? ""} hint={hint} />;
+    }
+    case "passage": {
+      const { Passage } = await import("./practice/Passage");
+      return <Passage hint={hint} />;
+    }
+    case "account": {
+      const { AccountApp } = await import("./account/AccountApp");
+      const json = document.getElementById("account-props")?.textContent ?? "{}";
+      return <AccountApp props={JSON.parse(json) as AccountProps} />;
+    }
+    default:
+      return null;
+  }
+}
+
+const root = document.getElementById("student-root");
+if (root) {
+  void screen(root).then((node) => {
+    // Busy only until the screen is drawn; each card then says when it is loading.
+    root.removeAttribute("aria-busy");
+    createRoot(root).render(
+      <StrictMode>
+        <QueryClientProvider client={client}>{node}</QueryClientProvider>
+      </StrictMode>,
+    );
+  });
+}
