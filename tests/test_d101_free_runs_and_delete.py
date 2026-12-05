@@ -164,9 +164,11 @@ def test_payments_and_the_ledger_stay(m):
 
 
 def test_the_account_page_offers_the_delete_card_to_students_only(m):
+    # The React page draws the data tab (with the delete card) for the role the
+    # server hands it; the tab itself is checked in a browser (test_student_screens_e2e).
     page = login_as(m, "SV-104").get("/account").text
-    assert 'id="delete-form"' in page and "Xoá vĩnh viễn" in page
-    assert 'id="delete-form"' not in login_as(m, "GV-104", "teacher").get("/account").text
+    assert '"role": "student"' in page and 'data-screen="account"' in page
+    assert '"role": "teacher"' in login_as(m, "GV-104", "teacher").get("/account").text
 
 
 # ================================================================= deletion by an administrator

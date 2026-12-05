@@ -180,17 +180,13 @@ def test_the_sidebar_draws_the_chosen_avatar(m):
 def test_the_account_page_is_one_page_and_only_a_student_has_the_data_part(m):
     """SCRUM-172: no tabs, no session list, no history; the daily goal on the practice page."""
     c = login_as(m, "SV-001")
+    # SCRUM-161: the page is drawn by React from the role in the page's props; which
+    # parts each role gets is checked in a browser (test_student_screens_e2e).
     student = c.get("/account").text
-    for part in ("contact", "pw-form", "remind-card", "reminder-hour", "export-all", "delete-form"):
-        assert f'id="{part}"' in student, part
-    for gone in ("tab-profile", "tab-security", "session-list", "activity-list", "me-facts"):
-        assert f'id="{gone}"' not in student, gone
-    assert "rs-hero" not in student and 'id="pw-again"' not in student
+    assert '"role": "student"' in student and 'data-screen="account"' in student
     assert 'data-goals="60,120,180,300,600"' in c.get("/practice").text
     teacher = login_as(m, "GV-01", "teacher").get("/account").text
-    for learner_only in ("remind-card", "export-all", "delete-form"):
-        assert f'id="{learner_only}"' not in teacher, learner_only
-    assert 'id="pw-form"' in teacher and 'id="avatar-upload"' in teacher
+    assert '"role": "teacher"' in teacher
     # The API docs are not a row of the account menu any more.
     assert 'href="/docs"' not in login_as(m, "QT-01", "admin").get("/account").text
 
@@ -227,9 +223,12 @@ def test_a_person_uploads_a_photo_and_only_they_get_it_back(m):
     assert back.headers["content-type"] == "image/jpeg"
     assert back.headers["x-content-type-options"] == "nosniff"
     assert "private" in back.headers["cache-control"]
-    # Every page draws it in the sidebar; the account page in the profile card too.
+    # Every page draws it in the sidebar; the account page is handed the version
+    # too, for the profile card React draws.
     assert f'src="/api/v1/me/avatar?v={version}"' in c.get("/practice").text
-    assert c.get("/account").text.count(f"/api/v1/me/avatar?v={version}") == 2
+    account_page = c.get("/account").text
+    assert f'src="/api/v1/me/avatar?v={version}"' in account_page
+    assert f'"avatarImage": "{version}"' in account_page
     # Somebody else asks the same address and gets their own: nothing.
     other = login_as(m, "SV-002")
     assert other.get(f"/api/v1/me/avatar?v={version}").status_code == 404

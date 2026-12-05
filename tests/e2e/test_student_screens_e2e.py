@@ -153,6 +153,9 @@ def test_the_results_tabs_show_scored_rows_and_never_a_number_for_a_refused_one(
     )
 
     page.goto("/my-responses")
+    expect(page.locator('.subnav a[aria-current="page"]')).to_have_attribute(
+        "href", "/my-responses"
+    )
     rows = page.locator("#list .rs-row")
     expect(rows).to_have_count(2)
     good = rows.filter(has=page.locator(f'a[href="/responses/{rid}"]'))
@@ -166,6 +169,7 @@ def test_the_results_tabs_show_scored_rows_and_never_a_number_for_a_refused_one(
     expect(page.locator(".rs-day")).to_have_count(1)
 
     page.goto("/my-progress")
+    expect(page.locator('.subnav a[aria-current="page"]')).to_have_attribute("href", "/my-progress")
     expect(page.locator(".rs-metric")).to_have_count(3)
     expect(page.locator(".rs-metric").nth(2)).to_contain_text("3,62")
     # The server lists every row that carries a score (progress_series); the
