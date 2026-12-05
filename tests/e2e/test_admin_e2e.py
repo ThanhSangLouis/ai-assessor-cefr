@@ -1,0 +1,536 @@
+"""Layer 3 -- E2E for everything an administrator can do (D115, the React admin screen).
+
+Every page an administrator reaches from the sidebar, and every action of the seven
+admin tabs, walked in a real browser against a real server: the row menu, the bulk
+bar, the account drawer (profile, role, runs, delete), the Data tab's two-step erase,
+prices, orders, the language-model tab and the operations tab. Each test also fails
+on any browser error or any failed API call it caused, so a feature that "looks fine"
+but logs an error is caught too. Test case ids (TC-AD-Exx) are listed in
+`docs/test/TEST_PLAN_D115.md`.
+
+The server here counts runs (AICEFR_METERING=1) and sells run packs in test mode
+(AICEFR_BILLING=on), as production does, so granting runs and the orders tab have
+something to act on. It is a server of its own: the shared one in
+test_practice_e2e.py runs without metering.
+
+Run:  AICEFR_TEST_MONGO=mongodb://localhost:27019 pytest -m e2e tests/e2e/test_admin_e2e.py
+"""
+
+from __future__ import annotations
+
+import itertools
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from pathlib import Path
+from urllib.parse import urlparse
+
+import pytest
+
+pytest.importorskip("playwright.sync_api")
+
+from dbutil import email_of  # noqa: E402
+from playwright.sync_api import Page, expect  # noqa: E402
+from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
+    COH_TEXT,
+    PASSWORD,
+    _free_port,
+    browser,
+    e2e_store,
+)
+
+pytestmark = pytest.mark.e2e
+
+_counter = itertools.count(1)
+
+# The pages an administrator reaches from the sidebar and the account menu.
+# /docs is FastAPI's own Swagger page, not the app's.
+SKIP_PAGES = {"/docs", "/logout"}
+
+
+# ---------------------------------------------------------------- server and browser
+
+
+@dataclass
+class AdminServer:
+    base_url: str
+    db_path: str
+
+    def account(self, role: str = "student", tag: str = "") -> str:
+        """A fresh account for one test; `tag` groups the accounts a test searches for."""
+        from aicefr.storage.auth_repository import AuthRepository, Role
+
+        email = email_of(f"AD{tag}-{role[:2].upper()}-{next(_counter):03d}")
+        AuthRepository(self.db_path).create_account(email, PASSWORD, Role(role))
+        return email
+
+
+@pytest.fixture(scope="module")
+def admin_server(tmp_path_factory) -> Iterator[AdminServer]:
+    root = tmp_path_factory.mktemp("e2e-admin")
+    db = e2e_store("admin")
+    port = _free_port()
+    env = {k: v for k, v in os.environ.items() if not k.startswith("AICEFR_")}
+    env.update(
+        AICEFR_DB=str(db),
+        AICEFR_UPLOADS=str(root / "uploads"),
+        AICEFR_JOB_MODE="inline",
+        AICEFR_MODEL_DIR=os.environ["AICEFR_MODEL_DIR"],
+        AICEFR_MODEL_PINS=os.environ["AICEFR_MODEL_PINS"],
+        AICEFR_FAKE_TRANSCRIPT=COH_TEXT,
+        AICEFR_LOGIN_RATE="1000",
+        AICEFR_METERING="1",
+        AICEFR_BILLING="on",
+    )
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "aicefr.api.main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--log-level",
+            "warning",
+        ],
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+    )
+    base = f"http://127.0.0.1:{port}"
+    deadline = time.time() + 60
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            raise RuntimeError(f"E2E server exited early: {proc.stderr.read().decode()[-2000:]}")
+        try:
+            with urllib.request.urlopen(base + "/healthz", timeout=1) as r:
+                if r.status == 200:
+                    break
+        except OSError:
+            time.sleep(0.3)
+    else:
+        proc.terminate()
+        raise RuntimeError("E2E server not ready after 60 seconds")
+    try:
+        yield AdminServer(base, db)
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+
+
+@dataclass
+class Problems:
+    """Browser errors and failed API calls seen while a test ran."""
+
+    seen: list[str] = field(default_factory=list)
+    # Answers a test provokes on purpose (a refused grant, a 404 preview...).
+    allowed: set[tuple[str, int]] = field(default_factory=set)
+
+    def watch(self, page: Page) -> None:
+        page.on("pageerror", lambda e: self.seen.append(f"pageerror: {e}"))
+        # Chrome also logs every failed request as "Failed to load resource"; the
+        # response check below judges those, with the answers a test allows.
+        page.on(
+            "console",
+            lambda m: (
+                m.type == "error"
+                and not m.text.startswith("Failed to load resource")
+                and self.seen.append(f"console: {m.text}")
+            ),
+        )
+
+        def on_response(r) -> None:
+            path = urlparse(r.url).path
+            if (
+                r.status >= 400
+                and path.startswith("/api/")
+                and (path, r.status) not in self.allowed
+            ):
+                self.seen.append(f"{r.request.method} {path} -> {r.status}")
+
+        page.on("response", on_response)
+
+
+@pytest.fixture
+def page(browser, admin_server) -> Iterator[Page]:  # noqa: F811  (the imported fixture)
+    """An administrator signed in on /admin. The test fails on any error the page logged."""
+    ctx = browser.new_context(
+        base_url=admin_server.base_url,
+        locale="vi-VN",
+        service_workers="block",
+        accept_downloads=True,
+    )
+    ctx.set_default_timeout(15_000)
+    p = ctx.new_page()
+    problems = Problems()
+    problems.watch(p)
+    p.problems = problems  # type: ignore[attr-defined]
+    p.admin_email = admin_server.account("admin")  # type: ignore[attr-defined]
+    p.goto("/login?next=/admin")
+    p.get_by_label("Email", exact=True).fill(p.admin_email)  # type: ignore[attr-defined]
+    p.get_by_label("Mật khẩu", exact=True).fill(PASSWORD)
+    p.get_by_role("button", name="Đăng nhập", exact=True).click()
+    p.wait_for_url(lambda url: urlparse(url).path == "/admin")
+    expect(p.locator("#accounts-body tr").first).to_be_visible()
+    yield p
+    seen = problems.seen
+    ctx.close()
+    assert not seen, "lỗi trên trình duyệt hoặc API thất bại:\n" + "\n".join(seen)
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def confirm(page: Page, ok: str) -> None:
+    page.locator("dialog.confirm-sheet").get_by_role("button", name=ok, exact=True).click()
+    expect(page.locator("dialog.confirm-sheet")).to_be_hidden()
+
+
+def toast(page: Page, text: str) -> None:
+    expect(page.locator("#toast-region .toast").filter(has_text=text).first).to_be_visible()
+
+
+def find(page: Page, query: str) -> None:
+    """Search the accounts list. Reloads first: accounts the test made after the page
+    loaded are on the server, not in the list the page already holds."""
+    page.reload()
+    expect(page.locator("#accounts-body tr").first).to_be_visible()
+    page.get_by_label("Tìm theo tên, email hoặc mã").fill(query)
+
+
+def row(page: Page, email: str):
+    return page.locator("#accounts-body tr").filter(has_text=email)
+
+
+def menu(page: Page, email: str, item: str) -> None:
+    page.get_by_role("button", name=f"Thao tác với {email}").click()
+    page.get_by_role("menuitem", name=item).click()
+
+
+def open_tab(page: Page, name: str, key: str) -> None:
+    page.get_by_role("tab", name=name).click()
+    expect(page.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
+    assert page.evaluate("location.hash") == f"#{key}"
+
+
+# ---------------------------------------------------------------- every page
+
+
+def test_every_page_an_administrator_reaches_loads_without_errors(page):
+    """TC-AD-E01: every sidebar and account-menu link answers 200, renders, logs nothing."""
+    links = page.evaluate(
+        """[...document.querySelectorAll('aside a[href^="/"], .site-header a[href^="/"]')]
+             .map(a => new URL(a.href).pathname)"""
+    )
+    paths = sorted({p for p in links if p not in SKIP_PAGES} | {"/admin", "/account"})
+    assert {"/admin", "/review", "/teach"} <= set(paths), paths
+    print("trang đã quét:", " ".join(paths))
+    for path in paths:
+        response = page.goto(path)
+        assert response is not None and response.status == 200, path
+        page.wait_for_load_state("networkidle")
+        expect(page.locator("main")).to_be_visible()
+        assert page.locator("main").inner_text().strip(), f"{path} hiện trang trống"
+        assert page.evaluate("document.scrollingElement.scrollWidth <= window.innerWidth + 1"), (
+            f"{path} cuộn ngang"
+        )
+
+
+def test_every_admin_tab_loads_its_data(page):
+    """TC-AD-E02: the seven tabs open, fill their panel without an error box, keep the hash."""
+    tabs = [
+        ("Mô hình", "models", ".models-table tbody tr"),
+        ("Cấu hình", "config", "#cfg-min_duration_s"),
+        ("Đơn hàng", "orders", "#panel-orders .adm-stat"),
+        ("Dữ liệu", "erase", "#erase-email"),
+        ("AI viết lại", "coach", "#panel-coach .adm-gauge"),
+        ("Vận hành", "ops", "#panel-ops .audit-table tbody tr"),
+        ("Tài khoản", "accounts", "#accounts-body tr"),
+    ]
+    for name, key, ready in tabs:
+        open_tab(page, name, key)
+        expect(page.locator(ready).first).to_be_visible()
+        expect(page.locator(f"#panel-{key} .adm-error")).to_have_count(0)
+    # The config tab holds three cards; every one of them loaded.
+    open_tab(page, "Cấu hình", "config")
+    for card in ("#config-body", "#prices", "#google-setup"):
+        expect(page.locator(f"{card} .skeleton")).to_have_count(0)
+    # Arrow keys move between tabs (the ARIA tabs pattern), and a reload keeps the tab.
+    page.get_by_role("tab", name="Cấu hình").press("ArrowRight")
+    expect(page.get_by_role("tab", name="Đơn hàng")).to_have_attribute("aria-selected", "true")
+    page.reload()
+    expect(page.get_by_role("tab", name="Đơn hàng")).to_have_attribute("aria-selected", "true")
+
+
+# ---------------------------------------------------------------- accounts
+
+
+def test_creating_accounts_checks_what_was_typed(page):
+    """TC-AD-E03: nothing typed is refused; duplicates count once; Huỷ closes the sheet."""
+    page.get_by_role("button", name="Thêm tài khoản").click()
+    sheet = page.locator("#acc-create-dialog")
+    expect(sheet).to_be_visible()
+    sheet.get_by_role("button", name="Tạo tài khoản").click()
+    toast(page, "Hãy nhập ít nhất một email.")
+    sheet.get_by_label("Email", exact=True).fill("a@x.vn\nB@x.vn, a@x.vn")
+    expect(page.locator("#acc-preview")).to_have_text("Sẽ tạo 2 tài khoản")
+    sheet.get_by_role("button", name="Huỷ").click()
+    expect(sheet).to_be_hidden()
+
+
+def test_the_row_menu_resets_signs_out_disables_and_enables(page, admin_server):
+    """TC-AD-E04: each action of a row's menu asks first, then changes the row."""
+    who = admin_server.account("teacher")
+    find(page, who)
+    expect(row(page, who)).to_have_count(1)
+
+    menu(page, who, "Cấp mật khẩu tạm")
+    confirm(page, "Cấp mật khẩu tạm")
+    expect(page.locator(".slip").filter(has_text=who)).to_be_visible()
+    expect(row(page, who)).to_contain_text("Chờ đổi mật khẩu tạm")
+    page.get_by_role("button", name="Ẩn phiếu").click()
+    confirm(page, "Ẩn phiếu")
+    expect(page.locator("#slips")).to_be_hidden()
+
+    menu(page, who, "Đăng xuất mọi thiết bị")
+    confirm(page, "Đăng xuất")
+    toast(page, "Đã đăng xuất")
+
+    menu(page, who, "Tắt tài khoản")
+    confirm(page, "Tắt tài khoản")
+    expect(row(page, who)).to_contain_text("Đã tắt")
+    menu(page, who, "Bật lại tài khoản")
+    expect(row(page, who)).to_contain_text("Đang dùng")
+
+
+def test_the_bulk_bar_acts_on_every_ticked_account(page, admin_server):
+    """TC-AD-E05: tick two rows, then disable, enable, change role and download them."""
+    tag = f"B{next(_counter)}"
+    a, b = admin_server.account("student", tag), admin_server.account("student", tag)
+    find(page, f"ad{tag.lower()}-")
+    expect(page.locator("#accounts-body tbody tr")).to_have_count(2)
+    bar = page.get_by_role("region", name="Thao tác hàng loạt")
+
+    def tick_both() -> None:
+        page.get_by_label(f"Chọn {a}").check()
+        page.get_by_label(f"Chọn {b}").check()
+        expect(bar).to_contain_text("Đã chọn 2 tài khoản")
+
+    tick_both()
+    with page.expect_download() as got:
+        bar.get_by_role("button", name="Tải CSV").click()
+    assert got.value.suggested_filename == "tai-khoan-da-chon.csv"
+    text = Path(got.value.path()).read_text(encoding="utf-8-sig")
+    assert a in text and b in text and "mat_khau_tam" not in text
+
+    bar.get_by_role("button", name="Tắt", exact=True).click()
+    confirm(page, "Tắt tài khoản")
+    expect(bar).to_be_hidden()
+    for e in (a, b):
+        expect(row(page, e)).to_contain_text("Đã tắt")
+
+    tick_both()
+    bar.get_by_role("button", name="Bật lại").click()
+    confirm(page, "Bật lại")
+    for e in (a, b):
+        expect(row(page, e)).to_contain_text("Đang dùng")
+
+    tick_both()
+    bar.get_by_label("Vai trò mới").select_option("teacher")
+    confirm(page, "Đổi vai trò")
+    for e in (a, b):
+        expect(row(page, e)).to_contain_text("Giảng viên")
+
+
+def test_the_list_filters_sorts_and_downloads(page, admin_server):
+    """TC-AD-E06: role, state and search narrow the list; a header sorts; the CSV is UTF-8."""
+    teacher = admin_server.account("teacher")
+    page.get_by_role("group", name="Lọc theo vai trò").get_by_role(
+        "button", name="Giảng viên"
+    ).click()
+    roles = page.locator("#accounts-body tbody .role-tag").all_inner_texts()
+    assert roles and set(roles) == {"Giảng viên"}
+    find(page, teacher)
+    expect(page.locator("#accounts-body tbody tr")).to_have_count(1)
+    page.get_by_label("Lọc theo trạng thái").select_option("disabled")
+    expect(page.locator("#accounts-body")).to_contain_text("Không có tài khoản nào khớp")
+    page.get_by_role("button", name="Bỏ lọc").click()
+    expect(page.get_by_label("Tìm theo tên, email hoặc mã")).to_have_value("")
+
+    head = page.locator("th").filter(has_text="Người dùng")
+    expect(head).to_have_attribute("aria-sort", "ascending")
+    head.get_by_role("button").click()
+    expect(head).to_have_attribute("aria-sort", "descending")
+
+    with page.expect_download() as got:
+        page.locator("#panel-accounts .adm-card-actions").get_by_role(
+            "button", name="Tải CSV"
+        ).click()
+    raw = Path(got.value.path()).read_bytes()
+    assert raw.startswith(b"\xef\xbb\xbf"), "thiếu BOM: Excel đọc sai tiếng Việt"
+    assert raw.decode("utf-8-sig").splitlines()[0].startswith('"ma_tai_khoan","email"')
+
+
+def test_the_account_drawer_edits_the_profile_grants_runs_and_deletes(page, admin_server):
+    """TC-AD-E07: name saved, runs granted once per reason, deleted after its email is typed."""
+    learner = admin_server.account("student")
+    find(page, learner)
+    page.get_by_role("button", name=f"Xem chi tiết {learner}").click()
+    drawer = page.locator("#account-dialog")
+    expect(drawer.get_by_role("heading", name=learner)).to_be_visible()
+
+    drawer.get_by_label("Họ và tên").fill("Nguyễn Kiểm Thử")
+    drawer.get_by_role("button", name="Lưu họ tên và email").click()
+    toast(page, "Đã lưu họ tên và email.")
+    expect(drawer.get_by_role("heading", name="Nguyễn Kiểm Thử")).to_be_visible()
+
+    reason = f"E2E bù lượt {next(_counter)}"
+    drawer.get_by_label("Số lượt").fill("3")
+    drawer.get_by_label("Lý do hoặc số chứng từ").fill(reason)
+    drawer.get_by_role("button", name="Tặng lượt").click()
+    confirm(page, "Tặng lượt")
+    toast(page, "Đã tặng 3 lượt")
+    drawer.get_by_label("Lý do hoặc số chứng từ").fill(reason)
+    drawer.get_by_role("button", name="Tặng lượt").click()
+    confirm(page, "Tặng lượt")
+    toast(page, "đã được cộng trước đó")
+
+    drawer.locator("summary").filter(has_text="Xoá tài khoản").click()
+    remove = drawer.get_by_role("button", name="Xoá vĩnh viễn")
+    expect(remove).to_be_disabled()
+    drawer.get_by_label("Gõ lại email").fill(learner)
+    expect(remove).to_be_enabled()
+    remove.click()
+    expect(drawer).to_be_hidden()
+    toast(page, "Đã xoá tài khoản")
+    expect(page.locator("#accounts-body")).to_contain_text("Không có tài khoản nào khớp")
+
+
+def test_an_administrator_is_not_offered_actions_on_their_own_account(page):
+    """TC-AD-E08: the own row has no box and no menu; the own drawer only points to /account."""
+    me = page.admin_email
+    find(page, me)
+    mine = row(page, me)
+    expect(mine).to_contain_text("Bạn")
+    expect(mine.locator("input[type=checkbox]")).to_have_count(0)
+    expect(mine.get_by_role("button", name=f"Thao tác với {me}")).to_have_count(0)
+    page.get_by_role("button", name=f"Xem chi tiết {me}").click()
+    drawer = page.locator("#account-dialog")
+    expect(drawer).to_contain_text("Đây là tài khoản của bạn")
+    expect(drawer.get_by_role("button", name="Tắt tài khoản")).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(drawer).to_be_hidden()
+
+
+# ---------------------------------------------------------------- data, config, orders, coach, ops
+
+
+def test_the_drawer_hands_over_to_the_two_step_erase(page, admin_server):
+    """TC-AD-E09: the drawer's link fills the Data tab; erasing needs the email typed again."""
+    learner = admin_server.account("student")
+    find(page, learner)
+    page.get_by_role("button", name=f"Xem chi tiết {learner}").click()
+    page.locator("#account-dialog").get_by_role("button", name="Xoá dữ liệu bài nói…").click()
+    expect(page.get_by_role("tab", name="Dữ liệu")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#erase-email")).to_have_value(learner)
+
+    page.get_by_role("button", name="Xem trước").click()
+    expect(page.locator("#preview-body")).to_contain_text("bài nói")
+    erase = page.locator("#erase-button")
+    expect(erase).to_be_disabled()
+    page.locator("#erase-email-again").fill("nguoi-khac@x.vn")
+    expect(erase).to_be_disabled()
+    page.locator("#erase-email-again").fill(learner)
+    expect(erase).to_be_enabled()
+    erase.click()
+    expect(page.locator("#erase-message")).to_contain_text(f"Đã xoá dữ liệu của {learner}")
+    expect(page.locator("#erase-email")).to_have_value("")
+
+
+def test_an_unknown_email_is_refused_before_any_erase(page):
+    """TC-AD-E10: a preview for nobody says so and never opens the confirm step."""
+    page.problems.allowed.add(("/api/v1/admin/erase", 404))
+    open_tab(page, "Dữ liệu", "erase")
+    page.locator("#erase-email").fill("khong-ai@x.vn")
+    page.get_by_role("button", name="Xem trước").click()
+    expect(page.locator("#preview-body .adm-error")).to_be_visible()
+    expect(page.locator("#erase-email-again")).to_have_count(0)
+
+
+def test_prices_save_as_a_new_version_and_packs_can_be_added(page):
+    """TC-AD-E11: a changed price survives a reload; a pack row adds and drops."""
+    open_tab(page, "Cấu hình", "config")
+    field_ = page.locator("#price-free_runs")
+    before = field_.input_value()
+    packs = page.locator("#prices .adm-pack-row:not(.adm-plan-row)")
+    n = packs.count()
+    page.get_by_role("button", name="Thêm gói").click()
+    expect(packs).to_have_count(n + 1)
+    packs.last.get_by_role("button", name="Bỏ gói này").click()
+    expect(packs).to_have_count(n)
+
+    try:
+        field_.fill(str(int(before) + 1))
+        page.get_by_role("button", name="Lưu giá mới").click()
+        toast(page, "Đã lưu giá mới.")
+        page.reload()
+        expect(page.locator("#price-free_runs")).to_have_value(str(int(before) + 1))
+        expect(page.locator("#prices .card-head")).to_contain_text("Đang áp dụng")
+    finally:
+        page.locator("#price-free_runs").fill(before)
+        page.get_by_role("button", name="Lưu giá mới").click()
+        toast(page, "Đã lưu giá mới.")
+
+
+def test_orders_filter_by_status(page):
+    """TC-AD-E12: the revenue tiles show, and a status chip filters the list."""
+    open_tab(page, "Đơn hàng", "orders")
+    expect(page.locator("#panel-orders .adm-stat")).to_have_count(4)
+    chip = page.get_by_role("group", name="Lọc theo trạng thái").get_by_role(
+        "button", name="Đã trả"
+    )
+    chip.click()
+    expect(chip).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#panel-orders .order-table")).to_be_visible()
+
+
+def test_the_language_model_tab_refreshes(page):
+    """TC-AD-E13: today's gauge and the 14-day chart load; Làm mới asks the server again."""
+    open_tab(page, "AI viết lại", "coach")
+    expect(page.locator("#panel-coach .adm-chart")).to_be_visible()
+    with page.expect_response(lambda r: urlparse(r.url).path == "/api/v1/admin/coach"):
+        page.get_by_role("button", name="Làm mới").click()
+
+
+def test_operations_show_health_figures_and_a_filtered_audit_log(page, admin_server):
+    """TC-AD-E14: the health line, the submission figures, and the audit filter."""
+    open_tab(page, "Vận hành", "ops")
+    expect(page.locator("#health-body")).to_be_visible()
+    expect(page.locator("#stats-body .adm-stat").first).to_be_visible()
+    rows = page.locator("#panel-ops .audit-table tbody tr")
+    expect(rows.first).to_be_visible()
+    page.get_by_label("Lọc nhật ký").fill("Đăng nhập")
+    for text in rows.all_inner_texts():
+        assert "Đăng nhập" in text, text
+    page.get_by_label("Lọc nhật ký").fill("zzz-khong-khop")
+    expect(page.locator("#audit-body")).to_contain_text("Không có dòng nào khớp")
+    # The header's health pill opens this tab from any other.
+    open_tab(page, "Tài khoản", "accounts")
+    page.locator(".adm-health").click()
+    expect(page.get_by_role("tab", name="Vận hành")).to_have_attribute("aria-selected", "true")
+
+
+def test_the_admin_screen_fits_a_phone(page):
+    """TC-AD-E15: at 375 px the page never scrolls sideways; wide tables scroll in their box."""
+    page.set_viewport_size({"width": 375, "height": 812})
+    for name, key in (("Tài khoản", "accounts"), ("Cấu hình", "config"), ("Vận hành", "ops")):
+        page.goto(f"/admin#{key}")
+        expect(page.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
+        page.wait_for_load_state("networkidle")
+        assert page.evaluate("document.scrollingElement.scrollWidth <= window.innerWidth"), key

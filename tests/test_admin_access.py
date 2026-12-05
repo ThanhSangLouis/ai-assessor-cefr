@@ -184,6 +184,19 @@ def test_an_admin_passes_every_admin_route(app) -> None:
     assert not wrong, wrong
 
 
+def test_an_admin_passes_every_staff_route(app) -> None:
+    """The teacher pages an administrator opens from the sidebar (queue, classes,
+    lessons, tasks, statistics) call STAFF_ONLY routes; none may refuse the admin."""
+    admin = _client(app, "QT-AC5", "admin")
+    wrong = []
+    for method, url, path in _calls(app, "staff"):
+        r = admin.request(method, url)
+        detail = _detail(r)
+        if r.status_code == 401 or detail == ROLE_REFUSAL:
+            wrong.append(f"{method} {path}: {r.status_code} {detail}")
+    assert not wrong, wrong
+
+
 def test_an_admin_is_refused_every_student_route(app) -> None:
     admin = _client(app, "QT-AC2", "admin")
     assert not _refused(admin, "student", app, 403, only_role_refusal=True)

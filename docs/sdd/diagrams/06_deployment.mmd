@@ -13,7 +13,7 @@ flowchart TB
         CA["caddy · cổng 80/443<br/>chứng chỉ HTTPS tự gia hạn"]
         GW["gateway · nginx<br/>hỏi core ai đang gọi, chặn /internal/"]
         CO["core<br/>định danh, đề, bài nộp, duyệt, lớp,<br/>lộ trình band, lượt, thanh toán"]
-        WE["web<br/>trang, tệp tĩnh, số đếm thanh bên"]
+        WE["web<br/>trang, tệp tĩnh, bundle React (D115), số đếm thanh bên"]
         SP["speech<br/>QC, Whisper, chấm điểm<br/>có ffmpeg, không giữ khoá"]
         PG[("MongoDB 7.0<br/>database aicefr")]
         MQ[["Redis · BullMQ và Streams<br/>speech.score, assessment.scoring,<br/>sự kiện thanh toán, lớp học"]]
