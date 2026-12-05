@@ -28,7 +28,7 @@
 | 4 | Link Git và lịch sử commit, quyền hội đồng | [TC2.2](tc2-2-product/README.md) / [TC2.4](tc2-4-code-quality/README.md) | Git history có; branch W3 local chưa push, quyền hội đồng chưa xác minh |
 | 5 | AI Usage Log hoặc cam kết không dùng AI | [TC2.3](tc2-3-ai-usage/README.md) | Workbook W01–W12; Sang W06, W08–W11 trích từ bản ghi phiên gốc (28/11); Thắng và Nguyên còn trống W09, W11 |
 | 6 | SRS/SDD và sơ đồ | [TC2.1](tc2-1-requirements-design/README.md) | Báo cáo/sơ đồ W1 có; module verdict riêng; W3 scope có đủ artifact triển khai |
-| 7 | Static analysis, secret scan, convention | [TC2.4](tc2-4-code-quality/README.md) | Ruff + ESLint 0 lỗi; gitleaks 353 commit: 0; CODING_CONVENTION.md |
+| 7 | Static analysis, secret scan, convention | [TC2.4](tc2-4-code-quality/README.md) | Ruff + ESLint 0 lỗi; gitleaks 353 commit: 0; [CODING_CONVENTION.md](../../CODING_CONVENTION.md) |
 | 8 | Test plan/case/code/coverage/defect | [TC2.5](tc2-5-testing/README.md) | [TEST_PLAN.md](../test/TEST_PLAN.md), [DEFECTS.md](../test/DEFECTS.md), CI 1.802 passed, độ phủ 91,07 % |
 | 9 | Config pipeline, run/deploy history, link | [TC2.6](tc2-6-cicd-ops/README.md) | CI + Deploy EC2 xanh 26/11; https://speakup.fit |
 | 10 | User study: task, người tham gia ẩn danh, data, metric, cải tiến | [TC2.7](tc2-7-user-study/README.md) | PENDING — [kịch bản](tc2-7-user-study/KICH_BAN_THUC_NGHIEM.md) sẵn |
