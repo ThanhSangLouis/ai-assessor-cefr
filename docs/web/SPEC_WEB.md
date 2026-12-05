@@ -921,8 +921,11 @@ từng request. Đường dẫn cũ trả 301 sang đường dẫn mới, giữ 
 | `/review`, `/review/{id}`, `/review/stats` | `/teach/review`, `/teach/review/{id}`, `/teach/stats` |
 | `/passage`, `/phrases` | `/practice/passage`, `/practice/phrases` |
 | `/forgot` | `/forgot-password` |
+| `/admin/ops` (tab Vận hành) | `/admin` (tab Tổng quan, trang đầu của khu quản trị) |
 
-Test: `tests/test_resource_paths.py`.
+Thanh bên của nhân viên chia nhóm: admin thấy **Quản trị** trước rồi **Giảng dạy** (Hàng đợi duyệt, Thống kê, Lớp học, Đề đánh giá, Lộ trình luyện); giảng viên thấy nhóm Giảng dạy. "Lượt của tôi" chỉ hiện với học viên vì nhân viên không tiêu lượt (D107).
+
+Test: `tests/test_resource_paths.py`, `tests/e2e/test_ui_e2e.py::test_each_role_sees_only_its_own_navigation_and_lands_on_its_home`.
 
 ---
 

@@ -2592,12 +2592,12 @@ Chi tiết và cơ sở giá: `docs/plan/TINH_GIA_THEO_TOKEN.md`.
 | Thành phần | Vị trí | Vai trò |
 | --- | --- | --- |
 | Khung trang | `templates/admin.html` | Giữ header, thanh bên, vùng thông báo của `base.html`; chỉ có `<div id="admin-root">` và hai tệp `static/app/admin.js`, `admin.css` |
-| Kiểm quyền | `services/web/pages.py` (`_admin_gate`, `ADMIN_TABS`) | `/admin` và bảy đường dẫn `/admin/accounts`, `/models`, `/config`, `/orders`, `/erasure`, `/ai`, `/ops` qua cùng cổng: chưa đăng nhập về `/login?next=`, không phải admin về trang của mình; tên tab lạ trả 404 |
+| Kiểm quyền | `services/web/pages.py` (`_admin_gate`, `ADMIN_TABS`) | `/admin` là tab Tổng quan (sức khoẻ, số liệu, nhật ký); sáu tab còn lại ở `/admin/accounts`, `/orders`, `/ai`, `/models`, `/config`, `/erasure`, cùng một cổng: chưa đăng nhập về `/login?next=`, không phải admin về trang của mình; tên tab lạ trả 404; `/admin/ops` cũ trả 301 về `/admin` (SCRUM-165) |
 | Điều hướng tab | `frontend/src/admin/routes.ts` | Tab đọc từ đường dẫn; mở tab thì thêm một mục lịch sử (`history.pushState`), nút quay lại đi theo; link cũ `/admin#config` được đổi sang `/admin/config` |
 | Gọi API | `frontend/src/api/client.ts` | Một hàm `api.get/post/put/patch`; đường dẫn và thân yêu cầu có kiểu từ `schema.d.ts` (sinh từ `openapi.json`); 401 chuyển về `/login?next=` |
 | Kiểu phản hồi | `frontend/src/api/types.ts` (`Responses`) | Ánh xạ đường dẫn → kiểu dữ liệu trả về, vì các API quản trị trả dict |
 | Dữ liệu đã tải | `frontend/src/admin/queries.ts` (TanStack Query) | Mỗi loại dữ liệu một khoá; danh sách tài khoản tải một lần, dùng chung cho tab Tài khoản, gợi ý email ở tab Dữ liệu và tên người trong nhật ký |
-| Bảy tab | `frontend/src/admin/{accounts,models,config,orders,data,coach,ops}` | Mỗi tab một thư mục; tab chỉ dựng khi mở lần đầu và giữ trạng thái khi chuyển tab |
+| Bảy tab | `frontend/src/admin/{ops,accounts,orders,coach,models,config,data}` (thứ tự trên thanh tab: Tổng quan, Tài khoản, Đơn hàng, AI viết lại, Mô hình, Cấu hình, Xoá dữ liệu) | Mỗi tab một thư mục; thao tác ghi là `useMutation` trong tệp hook `useX.ts`; tab chỉ dựng khi mở lần đầu và giữ trạng thái khi chuyển tab |
 | Thành phần dùng chung | `frontend/src/ui/` (`Panel`, `Sheet`, `Confirm`, `Menu`, `Icon`) | Hộp xác nhận cùng lớp `confirm-sheet` như `common.js`; ngăn chi tiết dùng `<dialog>` gốc |
 
 **Bất biến.** (1) Hành vi giữ như bản JavaScript cũ: hỏi trước thao tác đổi dữ liệu, xoá dữ liệu dùng email lúc xem trước chứ không dùng ô đang gõ, mật khẩu tạm chỉ hiện một lần trên phiếu. (2) Thao tác hàng loạt gọi từng tài khoản một để nhật ký ghi tên từng người. (3) Bản build trong `static/app/` phải khớp mã nguồn: CI build lại và so sánh. (4) Trang chưa chuyển không bị ảnh hưởng: CSS của trang Quản trị gắn dưới `#admin-root`.
