@@ -1464,7 +1464,7 @@ flowchart TB
         CA["caddy · cổng 80/443<br/>chứng chỉ HTTPS tự gia hạn"]
         GW["gateway · nginx<br/>hỏi core ai đang gọi, chặn /internal/"]
         CO["core<br/>định danh, đề, bài nộp, duyệt, lớp,<br/>lộ trình band, lượt, thanh toán"]
-        WE["web<br/>trang, tệp tĩnh, số đếm thanh bên"]
+        WE["web<br/>trang, tệp tĩnh, bundle React (D115), số đếm thanh bên"]
         SP["speech<br/>QC, Whisper, chấm điểm<br/>có ffmpeg, không giữ khoá"]
         PG[("MongoDB 7.0<br/>database aicefr")]
         MQ[["Redis · BullMQ và Streams<br/>speech.score, assessment.scoring,<br/>sự kiện thanh toán, lớp học"]]
@@ -2157,7 +2157,7 @@ Router không import `main`: nó nhận một `Services` (hàm ghi kiểm toán,
 | Cookie có chữ ký | `src/aicefr/auth/google.py` (`encode_flow`, `decode_flow`) | Giá trị cookie là `<nội dung base64url>.<HMAC-SHA256>`, chữ ký trên `google-flow|<nội dung>` theo khoá của bản triển khai. `decode_flow` bỏ giá trị không phải ASCII, kiểm chữ ký bằng `hmac.compare_digest` **trước** khi giải mã, rồi mới xét hạn mười phút |
 | Khoá của bản triển khai | `src/aicefr/storage/auth_repository.py` (`secret`), bảng `server_secret` | 32 byte ngẫu nhiên tạo lần đầu cần tới bằng `INSERT OR IGNORE`, đọc lại và giữ trong bộ nhớ; mọi tiến trình dùng chung một CSDL thì dùng chung một khoá, khởi động lại không làm hỏng luồng đang dở |
 | Tên và đường dẫn cookie | `src/aicefr/api/google_api.py` (`_cookie`) | Sau TLS (`AICEFR_HTTPS_ONLY`): `__Host-aicefr_oauth`, `Secure`, `Path=/`, không `Domain` — trình duyệt không nhận cookie mang tiền tố đó từ tên miền con. Trên localhost tiền tố không dùng được, nên giữ `aicefr_oauth` ở `Path=/auth/google`. Cả hai `HttpOnly`, `SameSite=Lax` |
-| Khung cấu hình | `google_api.google_status` (`GET /api/v1/admin/google`), `static/admin.js` (`loadGoogleSetup`) | Đang bật hay chưa; địa chỉ chuyển hướng tính đúng như luồng tính; Client ID (công khai, vốn nằm trong mọi địa chỉ tới Google); client secret chỉ là "đã đặt" hay "chưa"; phạm vi; tên miền giới hạn; số tài khoản đã liên kết; danh sách việc còn thiếu |
+| Khung cấu hình | `google_api.google_status` (`GET /api/v1/admin/google`), `frontend/src/admin/config/GoogleSetup.tsx` (D115) | Đang bật hay chưa; địa chỉ chuyển hướng tính đúng như luồng tính; Client ID (công khai, vốn nằm trong mọi địa chỉ tới Google); client secret chỉ là "đã đặt" hay "chưa"; phạm vi; tên miền giới hạn; số tài khoản đã liên kết; danh sách việc còn thiếu |
 
 **Bất biến 8 — không luồng nào máy chủ không viết được đi tiếp.** Cookie sai chữ ký, thiếu chữ ký hay bị sửa cho ra `None`, và lần quay về nhận mã `state` **trước** khi điểm cuối token của Google được gọi: hệ thống không đổi mã hộ một luồng lạ, nên cũng không thành cái loa gọi Google theo lệnh người ngoài. Test: `test_the_flow_cookie_is_signed_and_any_change_breaks_it`, `test_a_flow_cookie_this_server_did_not_sign_is_ignored`.
 
@@ -2448,7 +2448,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | core | tài khoản, phiên, Google; đề theo band, bài nộp, duyệt, lớp học, cấu hình QC và mô hình; lộ trình, bài học, lượt luyện, ôn tập, thành tựu, phát âm; ví lượt, đơn nạp lượt, cổng thanh toán Stripe | `core` | `services/core` (bốn phần `identity`, `assessment`, `learning`, `billing`) |
 | speech | QC, VAD, nhận dạng, đặc trưng, chấm điểm, đo bước bài học, thử âm thanh mẫu | không có | `services/speech` |
-| web | mọi trang Jinja2, tệp tĩnh, số đếm thanh bên | không có | `services/web` |
+| web | mọi trang Jinja2, tệp tĩnh (gồm bundle React ở `static/app/`, D115), số đếm thanh bên | không có | `services/web` |
 
 **Giao tiếp.** (1) **Giữa các phần của `core`** vẫn qua *facade* (`facade.py`) của phần sở hữu — trong cùng tiến trình nên là lời gọi hàm thường; ranh giới phần giữ nguyên để có thể tách lại khi cần. (2) **`web` đọc đồng bộ** qua `RemoteFacade`: POST tới `/internal/<phần>/<phương thức>` của `core`, kèm khoá nội bộ `X-Aicefr-Internal`; chỉ phương thức đánh dấu `@exposed` gọi được; không ngoại lệ nào đi qua dây — phương thức có thể từ chối thì trả câu lý do (`plan_refusal`, `seat_refusal`). (3) **RabbitMQ** (`platform/bus.py`): `speech.score` (hàng đợi bền, một worker nhận), `assessment.scoring` (worker báo bắt đầu và kết quả), `speech.step` và `speech.probe` (hỏi–đáp có hạn giờ); sự kiện `consent.changed` vẫn đi qua bus. (4) **Gateway** (`platform/gateway.py`) hỏi `core` ai đang gọi rồi chuyển tiếp với tiêu đề tài khoản và khoá gateway `X-Aicefr-Gateway`; dịch vụ chỉ tin tiêu đề tài khoản khi có khoá đó (`platform/callers.py`), và gateway luôn xoá `X-Aicefr-Internal` do người ngoài gửi.
 
@@ -2584,6 +2584,23 @@ Chi tiết và cơ sở giá: `docs/plan/TINH_GIA_THEO_TOKEN.md`.
 **Sinh viên tự xoá tài khoản (D101, FR-104).** `POST /api/v1/me/delete-account` ở `assessment/admin_api.py`: các bước xoá của FR-35 tách thành `erase_everywhere(pseudonym, who, actor)` dùng chung với quản trị viên (bài nói và audio, `learning.erase_account`, lớp, nghe lại, thông báo thiết bị), rồi `identity.delete_account` xoá document `account` (email, họ tên, mật khẩu, liên kết Google, mã email nằm trên đó) và mọi `session`, ghi `account.delete`. Xoá dữ liệu trước, tài khoản sau, nên lỗi giữa chừng để lại tài khoản để làm lại. `order`, `wallet`, `ledger` giữ lại để đối soát.
 
 **Email thanh toán (D096, FR-101).** `BillingService.settle` phát `billing.order_settled` lên bus một lần khi đơn chốt đã thanh toán hoặc không thành công; dịch vụ định danh nhận, kiểm email đã xác minh, chặn gửi trùng bằng `setting_once`, rồi gửi biên nhận qua bộ gửi D079.
+
+### 4.31. Màn hình React — D115 (đợt 1: trang Quản trị)
+
+**Vì sao có mục này.** Giao diện trước đây là template Jinja cộng JavaScript thuần, mỗi trang tự dựng HTML bằng chuỗi. Chủ dự án chọn chuyển dần sang React + TypeScript (30/11/2026), bắt đầu từ trang Quản trị (05/12/2026). Công nghệ: React 19.3 + React Compiler 1.0, TypeScript 6.0, Vite 8, TanStack Query 5 (`frontend/README.md`).
+
+| Thành phần | Vị trí | Vai trò |
+| --- | --- | --- |
+| Khung trang | `templates/admin.html` | Giữ header, thanh bên, vùng thông báo của `base.html`; chỉ có `<div id="admin-root">` và hai tệp `static/app/admin.js`, `admin.css` |
+| Kiểm quyền | `services/web/pages.py` (`_admin_gate`, `ADMIN_TABS`) | `/admin` và bảy đường dẫn `/admin/accounts`, `/models`, `/config`, `/orders`, `/erasure`, `/ai`, `/ops` qua cùng cổng: chưa đăng nhập về `/login?next=`, không phải admin về trang của mình; tên tab lạ trả 404 |
+| Điều hướng tab | `frontend/src/admin/routes.ts` | Tab đọc từ đường dẫn; mở tab thì thêm một mục lịch sử (`history.pushState`), nút quay lại đi theo; link cũ `/admin#config` được đổi sang `/admin/config` |
+| Gọi API | `frontend/src/api/client.ts` | Một hàm `api.get/post/put/patch`; đường dẫn và thân yêu cầu có kiểu từ `schema.d.ts` (sinh từ `openapi.json`); 401 chuyển về `/login?next=` |
+| Kiểu phản hồi | `frontend/src/api/types.ts` (`Responses`) | Ánh xạ đường dẫn → kiểu dữ liệu trả về, vì các API quản trị trả dict |
+| Dữ liệu đã tải | `frontend/src/admin/queries.ts` (TanStack Query) | Mỗi loại dữ liệu một khoá; danh sách tài khoản tải một lần, dùng chung cho tab Tài khoản, gợi ý email ở tab Dữ liệu và tên người trong nhật ký |
+| Bảy tab | `frontend/src/admin/{accounts,models,config,orders,data,coach,ops}` | Mỗi tab một thư mục; tab chỉ dựng khi mở lần đầu và giữ trạng thái khi chuyển tab |
+| Thành phần dùng chung | `frontend/src/ui/` (`Panel`, `Sheet`, `Confirm`, `Menu`, `Icon`) | Hộp xác nhận cùng lớp `confirm-sheet` như `common.js`; ngăn chi tiết dùng `<dialog>` gốc |
+
+**Bất biến.** (1) Hành vi giữ như bản JavaScript cũ: hỏi trước thao tác đổi dữ liệu, xoá dữ liệu dùng email lúc xem trước chứ không dùng ô đang gõ, mật khẩu tạm chỉ hiện một lần trên phiếu. (2) Thao tác hàng loạt gọi từng tài khoản một để nhật ký ghi tên từng người. (3) Bản build trong `static/app/` phải khớp mã nguồn: CI build lại và so sánh. (4) Trang chưa chuyển không bị ảnh hưởng: CSS của trang Quản trị gắn dưới `#admin-root`.
 
 **Mẫu thiết kế.** Các mẫu đang dùng (Ports and Adapters, Adapter, Strategy, Factory, Template Method, Observer, State, Facade, Remote Proxy, Repository, Idempotent Receiver…) và nơi dùng từng mẫu được tổng hợp ở [DESIGN_PATTERNS.md](DESIGN_PATTERNS.md); ví dụ đầy đủ nhất là các cổng thanh toán ở mục 4.16.
 
@@ -2972,7 +2989,7 @@ Bảng này là công cụ chính để hội đồng đối chiếu ngẫu nhi�
 | 89 | Cột cổng của đơn | — | `live`, `checkout_ref`, `order_by_checkout`, `set_checkout_ref` trong `src/aicefr/storage/billing_repository.py` | FR-71, FR-72 |
 | 90 | Cookie luồng Google có chữ ký | 07 | `encode_flow`, `decode_flow`, `cookie_name` trong `src/aicefr/auth/google.py`; `_cookie`, `_forget` trong `src/aicefr/api/google_api.py` | FR-74; BR-36; ADR-13 |
 | 91 | Khoá ký của máy chủ | — | bảng `server_secret`; `secret` trong `src/aicefr/storage/auth_repository.py` | FR-74 |
-| 92 | Khung cấu hình Google | — | `google_status` trong `src/aicefr/api/google_api.py`; `loadGoogleSetup` trong `static/admin.js`; khối `#google-setup` trong `templates/admin.html` | FR-74 |
+| 92 | Khung cấu hình Google | — | `google_status` trong `src/aicefr/api/google_api.py`; `GoogleSetup` trong `frontend/src/admin/config/GoogleSetup.tsx`, khối `#google-setup` (D115) | FR-74 |
 | 93 | Mẫu cấu hình | — | `.env.example`; `docs/plan/CAU_HINH_KHOA_BEN_NGOAI.md` | FR-71..FR-74 |
 
 ---

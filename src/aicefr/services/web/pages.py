@@ -531,9 +531,23 @@ def page_report(
 # ================================================================= staff
 
 
+# D115: each tab of the React admin screen has a path of its own, so a link, a
+# bookmark and the back button land on that tab. Listed one by one rather than as
+# "/admin/{tab}": a parameter would also catch /admin/study (the 301 below) and any
+# made-up name; an unknown path stays a plain 404.
+ADMIN_TABS = ("accounts", "models", "config", "orders", "erasure", "ai", "ops")
+
+
 @router.get("/admin", response_class=HTMLResponse, tags=["web"])
+@router.get("/admin/accounts", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/admin/models", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/admin/config", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/admin/orders", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/admin/erasure", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/admin/ai", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/admin/ops", response_class=HTMLResponse, include_in_schema=False)
 def page_admin(request: Request, account: Account | None = Depends(optional_account)):
-    """Administration screen. FR-08, FR-35, FR-36."""
+    """Administration screen, one page for its seven tabs. FR-08, FR-35, FR-36."""
     return _admin_gate(request, account) or _page(request, "admin.html", account, "admin")
 
 

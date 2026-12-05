@@ -10,7 +10,7 @@ AI Usage Log, prompt gốc, mục đích dùng AI, file sinh ra, phần người
 
 | Artifact | Vai trò | Tình trạng |
 | --- | --- | --- |
-| [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) | Mười hai workbook; mỗi file có sheet Thắng, Sang, Nguyên và Tổng hợp | Số dòng từng người, từng tuần: bảng [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) (đếm lại 28/11/2026). Còn trống: Thắng W09, W11; Nguyên W10; Sang W12 |
+| [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) | Mười hai workbook; mỗi file có sheet Thắng, Sang, Nguyên và Tổng hợp | Số dòng từng người, từng tuần: bảng [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) (đếm lại 28/11/2026). Còn trống: Thắng W09, W11, W12; Nguyên W10, W12 |
 | [Kiểm tra task và tạo PR W4 của Nguyên](nguyen/pr-W4-20261012.md) | Ba yêu cầu thực tế ngày 12/10; phạm vi commit và ánh xạ workbook | W05 trong PR: 3 dòng Nguyên/Codex; không khép lịch sử W04 còn thiếu |
 | [Chuyển log Nguyên sang W04](nguyen/chuyen-log-sang-W04-20261012.md) | Ánh xạ 7 dòng từ W05 sang W04 và yêu cầu chuyển file | Ngoại lệ nơi lưu theo chỉ dẫn Nguyên; giữ ngày thực tế 12/10/2026 |
 | [Biên tập prompt của Nguyên](nguyen/prompt-log-bien-tap-20261012.md) | Đối chiếu nội dung gốc và phiên bản diễn đạt chuyên nghiệp của W05, hàng 6–12 | Biên tập theo yêu cầu ngày 12/10; bản gốc được giữ để kiểm tra |
@@ -40,7 +40,9 @@ Phân loại theo ngày ghi ở cột A; tên task có W2/W3 không làm thay đ
 | [W09](AI%20Prompt%20Log%20-%20W09%20-%202026-11-09_2026-11-15.xlsx) | 09–15/11/2026 | 0 | 1 | 22 | 23 |
 | [W10](AI%20Prompt%20Log%20-%20W10%20-%202026-11-16_2026-11-22.xlsx) | 16–22/11/2026 | 43 | 0 | 23 | 66 |
 | [W11](AI%20Prompt%20Log%20-%20W11%20-%202026-11-23_2026-11-29.xlsx) | 23–29/11/2026 | 0 | 1 | 21 | 22 |
-| [W12](AI%20Prompt%20Log%20-%20W12%20-%202026-11-30_2026-12-06.xlsx) | 30/11–06/12/2026 | 0 | 0 | 0 | 0 |
+| [W12](AI%20Prompt%20Log%20-%20W12%20-%202026-11-30_2026-12-06.xlsx) | 30/11–06/12/2026 | 0 | 0 | 16 | 16 |
+
+**Cập nhật 05/12/2026 — nhật ký của Sang W12.** 16 dòng gom từ 32 lượt gõ thật của phiên Claude Code `b4b5c989` (30/11–05/12/2026), cùng cách ghi với W06–W11: cột D là đầu việc, model, khung giờ và số lượt gộp; cột E là prompt viết lại cho rõ; cột F là PR hoặc tệp. Minh chứng chính: [PR #180](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/180) (SCRUM-163) và [PR #181](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/181) (SCRUM-164, D115). Hai việc còn trên nhánh chưa mở PR được ghi đúng như vậy: SDD mục 4.4 (`docs/sang/sdd-features-match-code`) và bộ kiểm convention (worktree `wt-conv`). Bản nguyên văn từng lượt: [`sang/ai-usage-log-sang-W12.csv`](sang/ai-usage-log-sang-W12.csv); link Google Docs của rubric được thay bằng nhãn.
 
 **Cập nhật 28/11/2026 — nhật ký của Sang W06, W08–W11.** Bảng trên đếm lại từ chính các workbook bằng đúng quy tắc của sheet `Tổng hợp` (dòng có ngày ở cột A). Nguồn là **bản ghi phiên gốc của Claude Code** trên máy của Sang (328 lượt gõ), không viết lại theo trí nhớ. Để người đọc dễ theo dõi, workbook ghi theo **đầu việc**: các lượt liên tiếp cùng một việc (hỏi, yêu cầu sửa, “merge khi CI xanh”, “check deploy”) được gộp thành một dòng (109 dòng, khoảng 20 dòng mỗi tuần), và prompt được **viết lại cho rõ, bám đúng yêu cầu gốc**:
 - cột D: đầu việc, model (`claude-opus-5-5`), khung giờ (UTC+7) và số lượt gốc đã gộp;
