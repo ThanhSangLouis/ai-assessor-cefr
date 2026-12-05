@@ -1,4 +1,4 @@
-// The writes of the accounts tab (CODING_CONVENTION 3.4): each a useMutation that
+// The writes of the accounts tab (CODING_CONVENTION_RULES 3.4): each a useMutation that
 // the component starts from an event handler; on success the cached list and the
 // account's own sheet are invalidated, so every view repaints from the server.
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
