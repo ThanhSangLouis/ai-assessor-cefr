@@ -1,0 +1,11 @@
+{
+  "threshold": 3,
+  "minLines": 10,
+  "minTokens": 70,
+  "format": ["python", "javascript", "css"],
+  "ignore": ["**/__pycache__/**", "**/static/art/**", "**/node_modules/**"],
+  "reporters": ["consoleFull"],
+  "silent": false,
+  "absolute": false,
+  "gitignore": true
+}

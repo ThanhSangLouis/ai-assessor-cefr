@@ -56,35 +56,24 @@ jobs:
     name: Ma Jira trong PR
     runs-on: ubuntu-latest
     steps:
-      # Every pull request into `dev` names its Jira task (SCRUM-<number>) in
-      # its title or branch, so Jira links the PR and its commits by itself.
+      # Every pull request into `dev` follows the naming rules of
+      # docs/CODING_CONVENTION.md section 4, so Jira links the PR and its
+      # commits by itself: branch `loai/nguoi/SCRUM-<n>-mo-ta` (CV-10), title
+      # `[SCRUM-<n>] ...` (CV-11), commits `SCRUM-<n>: ...` (CV-12).
       # Dependabot is exempt; "[NO-JIRA]" in the title is for repository
-      # upkeep with no task, and the PR description says why. On any
-      # other event the job passes, so it can stay a required check.
-      - name: Kiem tra ma SCRUM
+      # upkeep with no task. On any other event the job passes, so it can stay
+      # a required check. The PR head is checked out, with full history, so the
+      # commits read are the branch's own and not GitHub's synthetic merge.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Kiem tra ten nhanh, tieu de, commit
         env:
           BASE: ${{ github.base_ref }}
           HEAD: ${{ github.head_ref }}
           TITLE: ${{ github.event.pull_request.title }}
-        run: |
-          if [[ "${{ github.event_name }}" != "pull_request" || "$BASE" != "dev" ]]; then
-            echo "Khong phai PR vao dev: bo qua."
-            exit 0
-          fi
-          if [[ "$HEAD" == dependabot/* ]]; then
-            echo "PR cua Dependabot: bo qua."
-            exit 0
-          fi
-          if [[ "$TITLE" =~ SCRUM-[0-9]+ || "$HEAD" =~ SCRUM-[0-9]+ ]]; then
-            echo "Co ma Jira: hop le."
-            exit 0
-          fi
-          if [[ "$TITLE" == *"[NO-JIRA]"* ]]; then
-            echo "::warning::PR khong gan task Jira ([NO-JIRA]); nguoi duyet can dong y."
-            exit 0
-          fi
-          echo "::error::Tieu de PR hoac ten nhanh phai co ma task Jira, vi du [SCRUM-130] ... hoac feat/ten/SCRUM-130-mo-ta (docs/plan/QUY_TRINH_NHANH.md)."
-          exit 1
+        run: python3 scripts/ci/check_conventions.py pr
 
   docs-and-guards:
     name: Tài liệu và file bị cấm
@@ -98,6 +87,8 @@ jobs:
         run: python scripts/ci/check_md_links.py
       - name: Chặn audio, model, DB, bí mật
         run: python scripts/ci/check_forbidden_files.py
+      - name: Quy tắc viết mã (CODING_CONVENTION.md, CV-01..CV-07)
+        run: python scripts/ci/check_conventions.py
 
   kiem-tra:
     name: Dinh dang, lint, kiem thu
@@ -292,6 +283,10 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: ESLint
         run: npx eslint src/aicefr/api/static
+      # Rubric TC2.4: duplicated code at most 3 % (Python, JS, CSS of src/).
+      # Settings in .jscpd.json; the job fails above the threshold.
+      - name: Ma trung lap (jscpd)
+        run: npx jscpd src/aicefr
 
   quet-bi-mat:
     name: Quet lo khoa bi mat
