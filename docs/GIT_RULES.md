@@ -30,12 +30,14 @@ Hai nhánh cố định:
 
 Cả hai nhánh có branch protection: qua PR với các job CI xanh, chặn force push và chặn xóa nhánh.
 
+Merge PR bằng **squash** ở cả `dev` và `production`.
+
 Luồng:
 
 1. **Làm việc:** tách nhánh task từ `origin/production` (quy tắc 3), commit, push, mở PR vào `dev`.
 2. **CI trên PR:** tài liệu và tệp bị cấm, ruff và pytest (độ phủ không dưới 70 %), MongoDB và Redis, dựng ảnh Docker và Trivy, ESLint, quét bí mật, CodeQL. Job đỏ thì không merge được.
 3. **Merge vào `dev`:** CI chạy lại trên `dev`. Không deploy.
-4. **Phát hành:** mở PR `dev` → `production`, tiêu đề `release: <ngày>`, liệt kê các PR trong đợt. Job `Nhanh nguon cua PR vao production` từ chối mọi PR vào `production` không xuất phát từ `dev` hoặc `hotfix/*`.
+4. **Phát hành:** mở PR `dev` → `production` với tiêu đề `[SCRUM-<số>] <tóm tắt>` (mã của task phát hành), liệt kê các PR trong đợt. Job `Nhanh nguon cua PR vao production` từ chối mọi PR vào `production` không xuất phát từ `dev` hoặc `hotfix/*`.
 5. **Deploy:** merge vào `production` → CI chạy trên `production` → nếu xanh thì `Deploy EC2` sao lưu, dựng lại ảnh và kiểm `/healthz`. CI đỏ hoặc bị hủy thì không deploy.
 6. **Sửa gấp `production`:** `git switch -c hotfix/<việc> origin/production`, mở PR vào `production`. Xong thì mở PR `production` → `dev` để `dev` có bản sửa.
 
