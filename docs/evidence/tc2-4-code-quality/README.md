@@ -1,6 +1,6 @@
 # TC2.4 — Chất lượng mã nguồn
 
-**Nguồn tiêu chí:** rubric PDF tại docs/rubric/.
+**Nguồn tiêu chí:** rubric PDF tại `docs/evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf`.
 **Trạng thái:** cập nhật 28/11/2026 trên `main` `2dfa4fc`. Có đủ phân tích tĩnh cho Python và JavaScript, quét secret toàn lịch sử, tài liệu convention. Chờ GVHD xác nhận.
 
 ## Hồ sơ cần có

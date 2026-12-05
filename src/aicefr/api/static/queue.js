@@ -1,4 +1,4 @@
-// Review queue screen. See docs/web/SPEC_WEB.md sections M5 and M6.
+// Review queue screen. See docs/sdd/SPEC_WEB.md sections M5 and M6.
 //
 // Every value below comes from another user: a student chooses their own
 // name, and it lands on a teacher's screen. Without escaping, a name

@@ -1,6 +1,6 @@
 # TC2.1 — Phân tích nghiệp vụ, SRS và thiết kế
 
-**Nguồn tiêu chí:** rubric PDF tại docs/rubric/. Trạng thái của folder: PARTIAL
+**Nguồn tiêu chí:** rubric PDF tại `docs/evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf`. Trạng thái của folder: PARTIAL
 
 ## Hồ sơ cần có
 

@@ -2,7 +2,7 @@
 
 **Owner:** Nguyên. **Ngày chuẩn bị:** 12/10/2026, thuộc W05; xử lý phần chuyển tiếp của W4. **Version:** v1.0. **Trạng thái:** `PREPARED`; thu thập và phân tích thực tế `NOT_RUN`.
 
-Nguyên xác nhận ngày 12/10 chưa có kết quả khảo sát/phỏng vấn. Tài liệu này là bộ câu hỏi để dùng với người thật; chưa có phản hồi hoặc kết luận thực địa. Nguồn tiêu chí: [rubric gốc](../../rubric/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf), trang 13, và [plan W4](../../plan/week-04.md), task W4-N5.
+Nguyên xác nhận ngày 12/10 chưa có kết quả khảo sát/phỏng vấn. Tài liệu này là bộ câu hỏi để dùng với người thật; chưa có phản hồi hoặc kết luận thực địa. Nguồn tiêu chí: [rubric gốc](../Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf), trang 13, và [plan W4](../../plan/week-04.md), task W4-N5.
 
 ## Mục tiêu và mẫu dự kiến
 

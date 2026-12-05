@@ -1,7 +1,7 @@
 # M13 — Research và Adaptation Map
 
 **Version:** v0.1 · **STATUS:** DRAFT.
-Nguồn: Sang `40907cc`, D039–D042 và `docs/research/PROTOCOL_D040.md`.
+Nguồn: Sang `40907cc`, D039–D042 và `docs/evidence/tc2-7-user-study/PROTOCOL_D040.md`.
 
 | REF | Pattern | Decision |
 | --- | --- | --- |

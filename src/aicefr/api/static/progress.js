@@ -1,4 +1,4 @@
-// Processing progress screen. See docs/web/SPEC_WEB.md section M3.
+// Processing progress screen. See docs/sdd/SPEC_WEB.md section M3.
 const rootEl = document.getElementById("td");
 const ID = rootEl.dataset.responseId;
 const messageEl = document.getElementById("tb");

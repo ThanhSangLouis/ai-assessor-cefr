@@ -1,4 +1,4 @@
-// Result report screen. See docs/web/SPEC_WEB.md section M4.
+// Result report screen. See docs/sdd/SPEC_WEB.md section M4.
 //
 // HONESTY NOTE, and the reason this screen is shaped the way it is
 // --------------------------------------------------------------------------

@@ -21,7 +21,7 @@ Thắng đã trực tiếp giao implementation/review/delegation như [Requireme
 | AC-004 | Offline lazy ASR/VAD, bytes/hash provenance, missing prerequisites refuse; actual model smoke | adapter mock boundaries; pinned external Whisper/Ridge; real WAV/Silero log |
 | AC-005 | CI config/README/local guide; exact prompt files + Excel; review/final logs theo revision | Ruff/guards/build/compile PASS; AI log audit; Prompt Log; final manifest |
 
-Evidence cuối và commands: [Final Verification](08-final-verification.md). Review/corrections: [Review](reviews/review-01.md). Hướng dẫn thử sản phẩm: [Local run guide](../../../local-run.md).
+Evidence cuối và commands: [Final Verification](08-final-verification.md). Review/corrections: [Review](reviews/review-01.md). Hướng dẫn thử sản phẩm: [Local run guide](../../../evidence/archive/local-run-w3.md).
 
 Đồng bộ main ngày 05/10 phát hiện và đã xử lý conflict README AI log; ASR source/test mới từ main ghép sạch. Bộ regression/coverage được ghi phía trên đo tại W3 source commit trước lần sync này. Cần đọc CI của PR trên merge head hiện tại trước khi acceptance; chưa có kết quả CI mới.
 
