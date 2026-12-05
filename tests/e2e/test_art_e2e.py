@@ -186,7 +186,7 @@ def test_printing_leaves_the_art_out(browser, live_server):
     try:
         page = ctx.new_page()
         login(page, live_server, live_server.account(), "/my-progress")
-        # Drawn by my_progress.js once the page has asked for the results.
+        # Drawn by the React screen (frontend/src/student) once the page has asked for the results.
         page.locator(".rs-state").first.wait_for()
         # SCRUM-156: the results banner is the page's art; paper shows the report alone.
         hero = "getComputedStyle(document.querySelector('.rs-page')).display"

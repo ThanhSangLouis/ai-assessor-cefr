@@ -43,13 +43,14 @@ def sidebar(page: str) -> str:
 
 def test_a_student_has_one_results_entry_for_history_and_progress(m):
     student = login_as(m, "SV-N01")
-    for url, tab in (("/my-progress", "/my-progress"), ("/my-responses", "/my-responses")):
+    for url, screen in (("/my-progress", "my-progress"), ("/my-responses", "my-responses")):
         page = student.get(url).text
         nav = sidebar(page)
         assert "Kết quả" in nav and "Tiến độ" not in nav and "Bài của tôi" not in nav
         assert nav.count('aria-current="page"') == 1
-        subnav = page.split('class="subnav"')[1].split("</nav>")[0]
-        assert f'href="{tab}" aria-current="page"' in subnav
+        # The two tabs between them are drawn by React (SCRUM-156); the browser test
+        # test_student_screens_e2e checks which one is current.
+        assert f'data-screen="{screen}"' in page
 
 
 def test_the_teacher_menu_has_no_blind_rating(m):
