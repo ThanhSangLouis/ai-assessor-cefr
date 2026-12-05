@@ -32,7 +32,8 @@ export function ModelsTab() {
     if (!sure) return;
     try {
       const d = await activate.mutateAsync(name);
-      notify(["Đã kích hoạt", `${d.active_model}.`, d.note ?? ""].join(" ").trim(), "ok");
+      const from = d.previous_model && d.previous_model !== d.active_model ? ` (thay cho ${d.previous_model})` : "";
+      notify(`Đã chuyển sang mô hình ${d.active_model}${from}. ${d.note ?? ""}`.trim(), "ok");
     } catch (e) {
       notify(e instanceof Error ? e.message : "Không kích hoạt được mô hình.", "error", true);
     }
@@ -91,7 +92,6 @@ export function ModelsTab() {
                           {compatible && !m.active && <Badge tone="QUEUED">Sẵn sàng</Badge>}
                         </span>
                         {!ok && m.error && <span className="cell-sub">{m.error}</span>}
-                        {ok && !compatible && <span className="cell-sub">Không dùng được cho hệ thống này</span>}
                       </td>
                       <td className="action-cell">
                         {m.active ? (
@@ -110,8 +110,7 @@ export function ModelsTab() {
               </tbody>
             </table>
           </div>
-          {usable.length < models.length && <div className="notice notice-danger">Có mô hình thiếu tệp hoặc tệp hỏng: không kích hoạt được.</div>}
-          {mixedUnits && <div className="notice">Có mô hình chấm cả bài thi: đừng so độ khớp của nó với các mô hình chấm từng bài nói.</div>}
+          {mixedUnits && <div className="notice">Mô hình chấm cả bài thi: không so độ khớp với mô hình chấm từng bài nói.</div>}
         </>
       )}
     </Panel>

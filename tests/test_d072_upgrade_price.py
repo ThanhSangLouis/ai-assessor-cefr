@@ -161,24 +161,27 @@ def test_on_a_paid_tier_the_cap_is_a_budget(tmp_path, monkeypatch, fake):
 
 
 def test_the_administrator_sees_today_against_the_cap(tmp_path, monkeypatch, fake):
-    m = boot(tmp_path, monkeypatch, AICEFR_COACH_GLOBAL_DAILY="2", AICEFR_COACH_DAILY="1")
+    m = boot(tmp_path, monkeypatch, AICEFR_COACH_GLOBAL_DAILY="3")
     student, rid = ready(m, "SV-D01")
     other, rid2 = ready(m, "SV-D02")
     student.post(f"/api/v1/responses/{rid}/upgrade")
+    # SCRUM-172: no cap per student; a second recording of the same day upgrades too.
     rid3 = submit_assessment(student)
     scored(m, rid3)
-    assert student.post(f"/api/v1/responses/{rid3}/upgrade").status_code == 429  # own cap
+    assert student.post(f"/api/v1/responses/{rid3}/upgrade").status_code == 200
     fake.fail = True
     other.post(f"/api/v1/responses/{rid2}/upgrade")
     assert other.get("/api/v1/admin/coach").status_code == 403
     d = login_as(m, "QT-D1", "admin").get("/api/v1/admin/coach").json()
-    assert (d["tier"], d["daily_requests"], d["per_student_daily"]) == ("free", 2, 1)
+    assert (d["tier"], d["daily_requests"]) == ("free", 3)
+    assert "per_student_daily" not in d
+    assert (d["overflow_on"], d["overflow_budget_usd"], d["overflow_used_usd"]) == (False, 0, 0)
     t = d["today"]
     assert t["day"] == usage.provider_day() and len(d["days"]) == 14 and d["days"][-1] == t
-    assert (t["requests"], t["upgrades"], t["failed"]) == (2, 1, 1)
-    assert (t["refused_user"], t["refused_global"], t["accounts"]) == (1, 0, 2)
-    assert (t["input_tokens"], t["output_tokens"]) == (812, 233)
-    assert t["cost_usd"] == pytest.approx((812 * 0.30 + 233 * 2.50) / 1e6, abs=1e-6)
+    assert (t["requests"], t["upgrades"], t["failed"]) == (3, 2, 1)
+    assert (t["refused_user"], t["refused_global"], t["accounts"]) == (0, 0, 2)
+    assert (t["input_tokens"], t["output_tokens"]) == (2 * 812, 2 * 233)
+    assert t["cost_usd"] == pytest.approx(2 * (812 * 0.30 + 233 * 2.50) / 1e6, abs=1e-6)
     assert t["errors"] == {"nhà cung cấp mô hình trả lỗi 503": 1}
     # The cap is reached: the next one is refused and counted as such.
     third, rid4 = ready(m, "SV-D03")

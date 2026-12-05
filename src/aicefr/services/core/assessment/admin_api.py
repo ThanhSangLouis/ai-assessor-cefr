@@ -153,7 +153,7 @@ def activate_model(name: str, account: Account = ADMIN_ONLY) -> dict:
         "previous_model": before,
         "model_version": scorer.model_version,
         "calibration_version": scorer.calibration_version,
-        "note": "Báo cáo đã lưu giữ nguyên phiên bản mô hình cũ của chúng.",
+        "note": "Bài nộp mới sẽ chấm bằng mô hình này; bài đã chấm giữ nguyên điểm.",
     }
 
 

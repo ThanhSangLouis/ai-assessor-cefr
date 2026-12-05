@@ -9,7 +9,6 @@ the plan in force from billing. Wired once at start-up through `configure`.
 
 from __future__ import annotations
 
-import json
 import logging
 from collections import defaultdict
 from collections.abc import Callable
@@ -19,7 +18,6 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
 from fastapi import Response as HttpResponse
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from aicefr.api.deps import (
@@ -1297,31 +1295,6 @@ def teach_patch_path(path_id: str, body: PathPatch, account: Account = STAFF_ONL
     return {"status": "ok"}
 
 
-@router.get("/api/v1/teach/paths/{path_id}/export", tags=["teacher"])
-def teach_export(path_id: str, account: Account = STAFF_ONLY) -> JSONResponse:
-    try:
-        data = svc().lessons.export_path(path_id)
-    except NotFound:
-        raise HTTPException(404, "không tìm thấy lộ trình") from None
-    return JSONResponse(
-        data, headers={"Content-Disposition": f'attachment; filename="path-{path_id}.json"'}
-    )
-
-
-@router.post("/api/v1/teach/paths/import", tags=["teacher"], dependencies=[AUTHORING])
-async def teach_import(request: Request, account: Account = STAFF_ONLY) -> dict:
-    raw = await request.body()
-    if len(raw) > 2 * 1024 * 1024:
-        raise HTTPException(413, "tệp lộ trình quá lớn")
-    try:
-        data = json.loads(raw)
-        pid = svc().lessons.import_path(data)
-    except (ValueError, TypeError, KeyError) as e:
-        raise HTTPException(422, f"tệp lộ trình không hợp lệ: {e}") from e
-    _audit(account, "lesson.path.import", pid)
-    return {"path_id": pid}
-
-
 def _lesson_band(unit: dict, band: Band | None) -> Band:
     """A lesson is at its unit's band (D078): a learner's band path picks lessons
     by the unit they sit in, so a lesson of another band would be met out of place."""
@@ -1361,7 +1334,9 @@ def teach_new_unit(path_id: str, body: UnitIn, account: Account = STAFF_ONLY) ->
 def teach_patch_unit(unit_id: str, body: UnitIn, account: Account = STAFF_ONLY) -> dict:
     try:
         _check_unit_band(svc().lessons.path(svc().lessons.unit(unit_id)["path_id"]), body.band)
-        svc().lessons.update_unit(unit_id, **body.model_dump())
+        # Only what the form sent: the unit dialog no longer has the practice
+        # criterion (SCRUM-172), and a unit that carries one keeps it.
+        svc().lessons.update_unit(unit_id, **body.model_dump(exclude_unset=True))
     except NotFound:
         raise HTTPException(404, "không tìm thấy chặng") from None
     return {"status": "ok"}

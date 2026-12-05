@@ -55,7 +55,7 @@ Tiêu chí chấp nhận AC-45.1..AC-50.2 nằm ở `docs/srs/SRS.md`, mục 3.9
 | AC-47.2 | TC-LS-U28 |
 | AC-47.3 | TC-LS-I11, TC-LS-E11 |
 | AC-47.4 | TC-LS-I15 |
-| AC-47.5 | TC-LS-I18, TC-LS-I19, TC-LS-I20 |
+| AC-47.5 | TC-LS-I18 |
 | AC-48.1 | TC-LS-U03, TC-LS-I22, TC-LS-E06 |
 | AC-48.2 | TC-LS-U31, TC-LS-I23 |
 | AC-49.1 | TC-LS-I25, TC-LS-I26, TC-LS-E10 |
@@ -67,7 +67,7 @@ Những test ghi FR-4x thay vì AC kiểm hành vi của yêu cầu đó ngoài 
 
 ## 6. Danh mục test case
 
-Tổng 91 test case: 38 unit, 39 integration, 14 E2E. Theo loại: 45 ca thuận, 24 ca âm, 22 ca biên. Một số hàm có tham số nên chạy thành nhiều ca.
+Tổng 91 test case (đếm lại theo các bảng dưới đây ngày 05/12/2026): 39 unit, 39 integration, 13 E2E. Theo loại: 44 ca thuận, 23 ca âm, 23 ca biên, 1 ca hồi quy. Ngày 05/12/2026 gỡ xuất/nhập tệp JSON nên bớt TC-LS-I19, I20, I21 và TC-LS-I18 đổi thành ca âm. Một số hàm có tham số nên chạy thành nhiều ca.
 
 ### 6.1. Tầng 1 — Unit
 
@@ -136,10 +136,10 @@ Tệp: `tests/test_lessons_unit.py`.
 | TC-LS-I15 | `test_model_audio_that_does_not_match_its_text_is_flagged` | AC-47.4 | Âm | Giọng mẫu lệch văn bản: cảnh báo kèm tỷ lệ từ máy nghe ra |
 | TC-LS-I16 | `test_teacher_cannot_inject_media_keys_through_the_lesson_form` | FR-47 | Âm | Khoá giọng mẫu và ảnh chỉ đến từ tải lên, biểu mẫu không gài được |
 | TC-LS-I17 | `test_teacher_preview_attempt_stores_nothing` | FR-47 | Thuận | Lượt xem thử của giảng viên được đo rồi bỏ, không lưu gì |
-| TC-LS-I18 | `test_path_export_import_roundtrip` | AC-47.5 | Thuận | Xuất rồi nhập lại: cùng chặng, bài, bước, ở trạng thái nháp |
-| TC-LS-I19 | `test_import_rejects_a_file_that_is_not_a_path_object` | AC-47.5 | Âm | Tệp không phải lộ trình trả 422 thay vì 500 (hồi quy D025-B11) |
-| TC-LS-I20 | `test_rejected_import_leaves_no_half_built_path` | AC-47.5 | Âm | Tệp lỗi ở chặng sau không để lại lộ trình nửa chừng (hồi quy D025-B12) |
-| TC-LS-I21 | `test_import_gives_new_ids_and_drops_media_keys` | FR-47 | Biên | Tệp nhập được cấp mã bài mới và bỏ khoá media của nơi khác (hồi quy D025-B17) |
+| TC-LS-I18 | `test_paths_are_not_exported_or_imported_as_files` | AC-47.5 | Âm | Hai địa chỉ xuất và nhập tệp lộ trình đã gỡ (05/12/2026): xuất trả 404, nhập trả 404 hoặc 405 |
+| ~~TC-LS-I19~~ | ~~`test_import_rejects_a_file_that_is_not_a_path_object`~~ | — | — | Gỡ ngày 05/12/2026 cùng tính năng nhập tệp JSON |
+| ~~TC-LS-I20~~ | ~~`test_rejected_import_leaves_no_half_built_path`~~ | — | — | Gỡ ngày 05/12/2026 cùng tính năng nhập tệp JSON |
+| ~~TC-LS-I21~~ | ~~`test_import_gives_new_ids_and_drops_media_keys`~~ | — | — | Gỡ ngày 05/12/2026 cùng tính năng nhập tệp JSON |
 | TC-LS-I22 | `test_missed_words_are_scheduled_for_tomorrow` | AC-48.1 | Thuận | Từ khóa máy chưa nghe ra được hẹn ôn ngày hôm sau theo giờ Việt Nam |
 | TC-LS-I23 | `test_review_session_moves_words_through_the_leitner_boxes` | AC-48.2 | Thuận | Buổi ôn qua API chuyển từ qua các hộp Leitner |
 | TC-LS-I24 | `test_review_items_of_an_archived_lesson_are_closed` | FR-48 | Biên | Mục ôn của bài đã lưu trữ được đóng, không bị đếm mãi (hồi quy D025-B15) |
@@ -156,7 +156,7 @@ Tệp: `tests/test_lessons_unit.py`.
 | TC-LS-I35 | `test_personal_export_and_erasure_cover_lesson_attempts` | FR-45 | Thuận | Bản xuất dữ liệu cá nhân và lệnh xoá theo người học có cả lượt luyện |
 | TC-LS-I36 | `test_daily_goal_counts_seconds_spoken` | AC-50.1 | Thuận | Hai lượt tổng 95 giây: mục tiêu ngày hiện 95 trên 180 giây |
 | TC-LS-I37 | `test_next_lesson_follows_the_weakest_criterion` | AC-50.2 | Thuận | Band B1, tiêu chí yếu nhất Range: bài nên học là bài chưa xong đầu tiên của chặng Range B1 |
-| TC-LS-I38 | `test_units_carry_their_topic_through_the_api_export_and_import` | FR-47 | Thuận | Chủ đề của chặng đi qua API, sửa được, chủ đề lạ bị từ chối, giữ nguyên khi xuất rồi nhập (D027) |
+| TC-LS-I38 | `test_units_carry_their_topic_through_the_api` | FR-47 | Thuận | Chủ đề của chặng đi qua API, sửa được, chủ đề lạ bị từ chối (D027) |
 | TC-LS-I39 | `test_an_older_sample_path_is_laid_out_by_topic_once` | FR-45 | Biên | Cơ sở dữ liệu có lộ trình mẫu kiểu cũ (chưa có chủ đề) được xếp lại theo chủ đề đúng một lần: lượt luyện giữ nguyên, chặng của giảng viên giữ nguyên, lần khởi động sau không đè thay đổi của giảng viên (D027) |
 | TC-LS-I41 | `test_saving_an_unchanged_draft_leaves_nothing_to_publish` | FR-45 | Hồi quy | D105: "có sửa đổi chưa xuất bản" tính bằng cách so bài nháp với phiên bản đang xuất bản dưới dạng `Lesson`; lưu lại bài không đổi (kể cả khi phiên bản cũ thiếu trường mặc định) không bật nhãn, sửa tên thì bật, xuất bản thì tắt |
 | TC-LS-I42 | `test_a_sample_picture_step_shows_the_shipped_art` | FR-46 | Thuận | D113: bước mô tả tranh của bài mẫu có `image_url` là tệp tĩnh `/static/art/lessons/street.svg`, có mô tả thay thế và ngân hàng từ; tệp trả 200, kiểu `image/svg` |

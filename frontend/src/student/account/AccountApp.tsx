@@ -1,30 +1,26 @@
-// The account page (D028, D029): profile, security and, for a student, their data.
-// Tabs switch without reloading and keep their place in the URL (#security), as on
-// the admin page; "#activity", the old address of the history, opens security
-// (D068). An account still on a temporary password gets the password form alone.
-import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+// The account page (D028, D029; one page without tabs since SCRUM-172): profile,
+// the study reminder, the password, Google when the deployment has it, display
+// and, for a student, their data. An account still on a temporary password gets
+// the password form alone: every other call would be refused by the server.
+import { useEffect, useState, type FormEvent } from "react";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
 import { downloadJson } from "../results/download";
-import { CardTitle, Hero, messageOf, StagePage } from "../stage";
+import { CardTitle, messageOf, StagePage } from "../stage";
 import type { MyAccount } from "../types";
-import { ProfilePanel } from "./Profile";
+import { DisplayCard, ProfileCard, RemindCard } from "./Profile";
 import type { AccountProps } from "./props";
-import { keys, useDeleteAccount, useMyAccount } from "./queries";
-import { SecurityPanel } from "./Security";
+import { useDeleteAccount, useMyAccount } from "./queries";
+import { GoogleCard, PasswordCard } from "./Security";
 
-type Tab = "profile" | "security" | "data";
-const TAB_LABEL: Record<Tab, [string, string]> = {
-  profile: ["user", "Hồ sơ"],
-  security: ["shield", "Bảo mật"],
-  data: ["file-check", "Dữ liệu"],
-};
+// "#security" and "#activity" are addresses older pages and emails link to: both
+// now mean the password card.
+const HASH_TARGET: Record<string, string> = { "#security": "security", "#activity": "security", "#data": "data" };
 
-const tabFromHash = (tabs: Tab[]): Tab => {
-  const hash = window.location.hash === "#activity" ? "#security" : window.location.hash;
-  return tabs.find((t) => `#${t}` === hash) ?? tabs[0]!;
-};
+function followHash() {
+  const id = HASH_TARGET[window.location.hash];
+  if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+}
 
 // D101: the learner deletes their own account and data. The button wakes only when
 // the sign-in email is typed again exactly (spaces and capitals aside).
@@ -75,9 +71,9 @@ function DeleteCard({ me }: { me: MyAccount | undefined }) {
   );
 }
 
-function DataPanel({ me, hidden }: { me: MyAccount | undefined; hidden: boolean }) {
+// FR-34: everything the system keeps about the learner, with what each field is for.
+function ExportCard() {
   const [busy, setBusy] = useState(false);
-  // FR-34: everything the system keeps about the learner, with what each field is for.
   async function handleExport() {
     setBusy(true);
     try {
@@ -90,81 +86,37 @@ function DataPanel({ me, hidden }: { me: MyAccount | undefined; hidden: boolean 
     }
   }
   return (
-    <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" tabIndex={0} hidden={hidden}>
-      <div className="ac-grid">
-        <div className="rs-card" aria-labelledby="export-h">
-          <CardTitle icon="download" text="Dữ liệu của tôi" id="export-h" />
-          <p className="ac-lede">
-            Tải về mọi thứ hệ thống giữ về bạn: các bài đã nộp, bản chép lời, phép đo, điểm và lịch sử duyệt, kèm lời giải thích từng
-            trường dùng để làm gì.
-          </p>
-          <button type="button" className="rs-primary ac-wide" id="export-all" disabled={busy} onClick={handleExport}>
-            <Icon name="download" /> Tải toàn bộ dữ liệu (JSON)
-          </button>
-        </div>
-        <DeleteCard me={me} />
-      </div>
-    </section>
+    <div className="rs-card" aria-labelledby="export-h">
+      <CardTitle icon="download" text="Dữ liệu của tôi" id="export-h" />
+      <p className="ac-lede">
+        Tải về mọi thứ hệ thống giữ về bạn: các bài đã nộp, bản chép lời, phép đo, điểm và lịch sử duyệt, kèm lời giải thích từng trường
+        dùng để làm gì.
+      </p>
+      <button type="button" className="rs-primary ac-wide" id="export-all" disabled={busy} onClick={handleExport}>
+        <Icon name="download" /> Tải toàn bộ dữ liệu (JSON)
+      </button>
+    </div>
   );
 }
 
 export function AccountApp({ props }: { props: AccountProps }) {
-  const qc = useQueryClient();
   const { data: me } = useMyAccount();
-  const tabs: Tab[] = props.role === "student" ? ["profile", "security", "data"] : ["profile", "security"];
-  const [tab, setTab] = useState<Tab>(() => (props.firstTime ? "security" : tabFromHash(tabs)));
-  const [icon, setIcon] = useState(props.avatarIcon || "user");
-  const [color, setColor] = useState<string | null>(props.avatarColor);
-  const buttons = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
-
-  function showTab(next: Tab) {
-    setTab(next);
-    // Security is read fresh each time it opens: it shows what just happened
-    // (a session ended, a sign-in), and "#activity" lands on it (D068).
-    if (next === "security") {
-      void qc.invalidateQueries({ queryKey: keys.sessions });
-      void qc.invalidateQueries({ queryKey: keys.activity });
-    }
-  }
-
-  // The address bar is the outside world: follow it when the person goes back or
-  // opens "#activity" from a link.
-  useEffect(() => {
-    if (props.firstTime) return;
-    const follow = () => showTab(tabFromHash(tabs));
-    window.addEventListener("hashchange", follow);
-    return () => window.removeEventListener("hashchange", follow);
-  });
-
-  function handleShow(next: Tab) {
-    window.history.replaceState(null, "", `#${next}`);
-    showTab(next);
-  }
-
-  function handleKey(e: KeyboardEvent, i: number) {
-    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const next = tabs[(i + step + tabs.length) % tabs.length]!;
-    buttons.current[next]?.focus();
-    handleShow(next);
-  }
-
+  const student = props.role === "student";
   const first = me ? !!me.must_change_password : props.firstTime;
+
+  // The address bar is the outside world: go to the card it names when the page
+  // opens, and when the person follows a link to another one.
+  useEffect(() => {
+    followHash();
+    window.addEventListener("hashchange", followHash);
+    return () => window.removeEventListener("hashchange", followHash);
+  }, []);
+
   return (
     <StagePage className="ac-page">
-      <Hero eyebrow="Cùng nhau luyện nói" title="Tài khoản cá nhân" lede="Quản lý hồ sơ và cài đặt của bạn." />
-
-      <section className="rs-card ac-identity" aria-label="Tài khoản">
-        {/* Follows the choice before it is saved, so the person sees what they keep. */}
-        <span className={`avatar-lg avatar-${color || "none"}`} id="avatar-preview" aria-hidden="true">
-          <Icon name={icon} />
-        </span>
-        <div>
-          <p className="ac-name">{props.displayName}</p>
-          <p className="rs-muted">{props.roleName}</p>
-        </div>
-      </section>
+      <header className="ac-head">
+        <h1>Tài khoản</h1>
+      </header>
 
       <div className="ac-notice danger" id="first-time" role="alert" hidden={!first}>
         <Icon name="alert" />
@@ -180,35 +132,35 @@ export function AccountApp({ props }: { props: AccountProps }) {
         </div>
       )}
 
-      {!props.firstTime && (
-        <>
-          <div className="ac-tabs" role="tablist" aria-label="Các mục của tài khoản">
-            {tabs.map((t, i) => (
-              <button
-                key={t}
-                ref={(el) => {
-                  buttons.current[t] = el;
-                }}
-                type="button"
-                id={`tab-${t}`}
-                className={tab === t ? "chosen" : undefined}
-                data-panel={`panel-${t}`}
-                role="tab"
-                aria-selected={tab === t}
-                aria-controls={`panel-${t}`}
-                onClick={() => handleShow(t)}
-                onKeyDown={(e) => handleKey(e, i)}
-              >
-                <Icon name={TAB_LABEL[t][0]} />
-                <span>{TAB_LABEL[t][1]}</span>
-              </button>
-            ))}
+      {props.firstTime ? (
+        <div className="ac-grid ac-single">
+          <div className="ac-col">
+            <PasswordCard props={props} me={me} />
           </div>
-          <ProfilePanel props={props} me={me} hidden={tab !== "profile"} avatar={{ icon, color, setIcon, setColor }} />
+        </div>
+      ) : (
+        <>
+          {/* Two columns of about the same height: a learner has the reminder card
+              on the first, so their display card goes to the second. */}
+          <div className="ac-grid">
+            <div className="ac-col">
+              <ProfileCard props={props} me={me} />
+              {student ? <RemindCard /> : <DisplayCard />}
+            </div>
+            <div className="ac-col">
+              <PasswordCard props={props} me={me} />
+              {props.googleEnabled && <GoogleCard me={me} />}
+              {student && <DisplayCard />}
+            </div>
+          </div>
+          {student && (
+            <div className="ac-grid" id="data">
+              <ExportCard />
+              <DeleteCard me={me} />
+            </div>
+          )}
         </>
       )}
-      <SecurityPanel props={props} me={me} hidden={!props.firstTime && tab !== "security"} />
-      {!props.firstTime && props.role === "student" && <DataPanel me={me} hidden={tab !== "data"} />}
     </StagePage>
   );
 }

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Tài khoản · SpeakUp{% endblock %}
 {% block content %}
-{#- D028, D029. The signed-in person's own account: profile, security (password,
-    Google, sessions, history) and, for a student, their data. An account on a
-    temporary password sees only the password form until it has its own: every
-    other call would be refused (deps.PASSWORD_CHANGE_PATHS).
+{#- D028, D029, SCRUM-172. The signed-in person's own account on one page:
+    profile (photo or icon, name, email), the study reminder, the password,
+    Google when the deployment has it, display and, for a student, their data.
+    An account on a temporary password sees only the password form until it has
+    its own: every other call would be refused (deps.PASSWORD_CHANGE_PATHS).
     SCRUM-161 in React (frontend/src/student/account, after D115): the server hands
     the page what only it knows as one JSON block; the screen is drawn by
     static/app/student.js with the ids and classes of the approved design. -#}
@@ -15,8 +16,10 @@
   "role": account.role.value,
   "roleName": role_names.get(account.role.value, account.role.value),
   "displayName": account.display_name,
+  "fullName": account.full_name,
   "avatarIcon": account.avatar_icon,
   "avatarColor": account.avatar_color,
+  "avatarImage": (account.avatar_image if not account.must_change_password else none),
   "firstTime": account.must_change_password,
   "minLength": min_length,
   "home": home,

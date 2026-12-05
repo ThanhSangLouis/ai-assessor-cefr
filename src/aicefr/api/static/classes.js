@@ -27,7 +27,7 @@ function bandText(b) {
   if (!b) return '<span class="muted">chưa chọn</span>';
   const chip = (x) => `<span class="band-chip" data-band="${escapeHtml(x)}">${escapeHtml(x)}</span>`;
   const range = b.band_from === b.band_to ? chip(b.band_from) : `${chip(b.band_from)} → ${chip(b.band_to)}`;
-  return b.assigned_by ? `${range} <span class="muted small">· giảng viên giao</span>` : range;
+  return b.assigned_by ? `${range} <span class="muted small">giảng viên giao</span>` : range;
 }
 
 function groupsOf(c) {
@@ -99,7 +99,7 @@ async function listView() {
     <section class="card" aria-labelledby="new-h">
       <div class="card-head"><h2 id="new-h">Tạo lớp mới</h2></div>
       <form id="new-class" class="inline-form">
-        <label class="field"><span>Tên lớp</span><input name="name" maxlength="80" required placeholder="Ví dụ: Tiếng Anh 2 · nhóm 03"></label>
+        <label class="field"><span>Tên lớp</span><input name="name" maxlength="80" required placeholder="Ví dụ: Tiếng Anh 2, nhóm 03"></label>
         ${
           isAdmin
             ? '<label class="field"><span>Email giảng viên, cách nhau bằng dấu phẩy</span><input name="teachers" placeholder="gv.an@truong.edu.vn"></label>'
@@ -115,7 +115,7 @@ async function listView() {
           ? `<ul class="plain-list">${classes
               .map(
                 (c) => `<li class="assign-row"><div><a href="/teach/classes/${encodeURIComponent(c.class_id)}"><b>${escapeHtml(c.name)}</b></a>
-                  <div class="muted small">${c.members} sinh viên${c.archived ? " · đã lưu trữ" : ""}</div>
+                  <div class="muted small">${c.members} sinh viên${c.archived ? ' <span class="badge state-off">Đã lưu trữ</span>' : ""}</div>
                   <div class="muted small">Giảng viên: ${teacherNames(c) || "chưa phân công"}</div></div></li>`,
               )
               .join("")}</ul>`
@@ -302,7 +302,7 @@ async function detailView() {
     const notStudents = d.not_students || [];
     if (notStudents.length) parts.push(`không phải tài khoản sinh viên: ${notStudents.join(", ")}`);
     if (d.unknown.length) parts.push(`không tìm thấy: ${d.unknown.join(", ")}`);
-    window.toast(parts.join(" · "), d.unknown.length || notStudents.length ? "warn" : "ok");
+    window.toast(parts.join("; "), d.unknown.length || notStudents.length ? "warn" : "ok");
     detailView();
   });
 }

@@ -63,7 +63,8 @@ export function Slips({ slips, onHide }: SlipsProps) {
           <span className="adm-tile">
             <Icon name="printer" />
           </span>
-          <span>Phiếu tài khoản · {slips.length}</span>
+          <span>Phiếu tài khoản</span>
+          <span className="adm-seg-n">{slips.length}</span>
         </h2>
         <div className="adm-card-actions">
           <button type="button" onClick={handlePrint}>

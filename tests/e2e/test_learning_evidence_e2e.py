@@ -62,9 +62,11 @@ def test_progress_page_names_the_pronunciation_patterns(student, live_server):
     expect(ed.locator(".badge")).to_contain_text("Chưa đủ dữ liệu · 3/8")
 
 
-def test_class_page_shows_class_pronunciation(browser, live_server):
+def test_class_page_has_no_class_pronunciation(browser, live_server):
     teacher = _page(browser, live_server, "/teach", "teacher")
     teacher.goto("/teach/stats")
-    expect(teacher.locator("#class-pronunciation-body")).not_to_contain_text("Không tải được")
+    # SCRUM-172: the class page keeps the class numbers only.
+    expect(teacher.locator("#stats-panel")).not_to_have_attribute("aria-busy", "true")
+    expect(teacher.locator("#class-pronunciation")).to_have_count(0)
     # D078: the teacher-time measurement is gone, for everyone.
     expect(teacher.locator("#teacher-time")).to_have_count(0)

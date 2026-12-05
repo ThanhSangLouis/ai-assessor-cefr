@@ -201,23 +201,16 @@ def test_the_report_offers_targets_and_an_upgrade_made_once(m, coach_on):
     assert student.get(f"/api/v1/responses/{rid}/coach").json()["upgrade"] == made
 
 
-def test_only_the_owner_upgrades_and_a_day_has_a_cap(m, coach_on, monkeypatch):
+def test_only_the_owner_upgrades_and_no_cap_per_student(m, coach_on):
+    """SCRUM-172: each recording upgrades once and its run paid for it, so one
+    learner is not held to a number a day; only the caps for everyone are."""
     owner = login_as(m, "SV-C02")
-    rids = [submit_assessment(owner) for _ in range(2)]
+    rids = [submit_assessment(owner) for _ in range(6)]
     for rid in rids:
         scored(m, rid)
     other = login_as(m, "SV-C03")
     assert other.post(f"/api/v1/responses/{rids[0]}/upgrade").status_code == 404
-
-    monkeypatch.setenv("AICEFR_COACH_DAILY", "1")
-    from aicefr.config import get_settings
-
-    get_settings.cache_clear()
-    from aicefr.services.core.assessment.context import svc
-
-    monkeypatch.setattr(svc(), "settings", get_settings())
-    assert owner.post(f"/api/v1/responses/{rids[0]}/upgrade").status_code == 200
-    assert owner.post(f"/api/v1/responses/{rids[1]}/upgrade").status_code == 429
+    assert [owner.post(f"/api/v1/responses/{r}/upgrade").status_code for r in rids] == [200] * 6
 
 
 def test_with_no_provider_the_upgrade_is_not_offered(m):

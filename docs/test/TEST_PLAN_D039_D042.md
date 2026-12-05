@@ -100,7 +100,7 @@ Tiêu chí chấp nhận AC-75.1..AC-80.6 nằm ở `docs/srs/SRS.md`, mục 3.9
 | Mã | Test | Truy vết | Kiểm điều gì |
 | --- | --- | --- | --- |
 | TC-LE-E01 | `test_progress_page_names_the_pronunciation_patterns` | AC-75.7 | Trang Tiến độ: âm cuối 3/12 · 25 %, ví dụ và cách luyện; đuôi -ed chưa đủ dữ liệu |
-| TC-LE-E03 | `test_class_page_shows_class_pronunciation` | AC-76.2 | Giảng viên thấy phát âm của cả lớp, không thấy thời gian giảng viên; quản trị viên thấy thẻ thời gian (chưa đủ 5 lần) (D068) |
+| TC-LE-E03 | `test_class_page_has_no_class_pronunciation` | AC-76.2 | Trang Thống kê của giảng viên tải xong, không còn thẻ phát âm của cả lớp (gỡ 05/12/2026) và thẻ thời gian giảng viên (D078) |
 
 ## 7. Kết quả chạy
 

@@ -857,3 +857,11 @@ CLASS_INVITED = "classroom.invited"
 # class_name, account_id (the student), via ("code" | "invite"), teacher_ids,
 # members (how many now), at.
 CLASS_JOINED = "classroom.joined"
+
+# SCRUM-172: the language model's daily caps are near or reached. Published once
+# per level and provider day by the assessment service; payload: level
+# ("free-80" | "free-100" | "paid-80" | "paid-100"), day, used, cap, unit
+# ("requests" | "usd"), tier ("free" | "paid"), overflow (whether the paid key
+# carries on once the free quota is gone), budget_usd, resets_at. The identity
+# service emails the administrators.
+COACH_QUOTA = "coach.quota"

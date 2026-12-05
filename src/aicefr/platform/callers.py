@@ -40,6 +40,7 @@ def encode_account(account: Account | None) -> str:
         "must_change_password": account.must_change_password,
         "avatar_icon": account.avatar_icon,
         "avatar_color": account.avatar_color,
+        "avatar_image": account.avatar_image,
         "daily_goal_s": account.daily_goal_s,
         # D071: the pages greet the person by name.
         "email": account.email,
@@ -62,6 +63,7 @@ def decode_account(value: str | None) -> Account | None:
             avatar_color=data.get("avatar_color"),
             daily_goal_s=int(data.get("daily_goal_s") or DEFAULT_DAILY_GOAL),
             full_name=data.get("full_name"),
+            avatar_image=data.get("avatar_image"),
         )
     except (ValueError, KeyError, TypeError):
         return None

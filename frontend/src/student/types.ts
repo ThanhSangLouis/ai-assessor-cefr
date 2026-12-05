@@ -230,25 +230,12 @@ export interface MyAccount {
   google?: { linked?: boolean; linked_at?: string | null; domain?: string | null };
 }
 
-export interface MySession {
-  session_id: string;
-  device?: string | null;
-  method: string;
-  current: boolean;
-  created_at: string;
-  expires_at: string;
-}
-
-export interface MyActivity {
-  action: string;
-  detail?: string | null;
-  by_self?: boolean;
-  created_at: string;
-}
-
 export interface MyEmail {
   email?: string | null;
   verified?: boolean;
   sending?: boolean;
   reminders?: boolean;
+  /** The hour of the day the study reminder goes out, and the hours on offer (SCRUM-172). */
+  reminder_hour?: number;
+  reminder_hours?: number[];
 }

@@ -40,6 +40,8 @@ declare global {
         disable(): Promise<void>;
       };
     };
+    /** common.js draws a native select as the app's own dropdown; safe to call twice. */
+    enhanceSelect?: (select: HTMLSelectElement) => void;
     setUpRecorder?: (opts: RecorderOptions) => RecorderControl;
     setUpShadowing?: (host: HTMLElement, text: string) => Promise<void>;
     speakButton?: (text: string, label: string, rate?: number) => string;
