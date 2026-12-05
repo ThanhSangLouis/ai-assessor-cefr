@@ -70,7 +70,7 @@ Sau đó chuẩn bị W05 và W06 trống theo yêu cầu; log cho lượt chu�
 W04, sheet Thắng, hàng 19 với ngày 08/10/2026. Tổng ở thời điểm chuẩn bị là **48 bản ghi**;
 hai file tuần 5–6 có đủ sheet, định dạng và công thức, chưa có bản ghi. Lượt rà soát
 thư mục ngày 08/10/2026 được ghi tại W04, hàng 20; tổng sau lượt rà soát là **49 bản ghi**.
-Lượt xóa tham chiếu cũ và cache pip theo yêu cầu được ghi tại W04, sheet Thắng, hàng 21; tổng sau lượt dọn là **50 bản ghi**. Minh chứng: [dọn thư mục](../cleanup-2026-10-08.md).
+Lượt xóa tham chiếu cũ và cache pip theo yêu cầu được ghi tại W04, sheet Thắng, hàng 21; tổng sau lượt dọn là **50 bản ghi**. Minh chứng: [dọn thư mục](../archive/cleanup-2026-10-08.md).
 
 Workbook nguồn bắt đầu có log từ 25/09/2026 nên tại thời điểm tách W01 và sheet Sang được giữ trống. Ngày 08/10/2026, theo yêu cầu của Thắng, đã nhập đủ **55 bản ghi** từ [CSV của Sang](sang/ai-usage-log-sang-W1-W3.csv): W01 14, W02 17, W03 24. Phân tuần theo ngày gốc, thứ Hai–Chủ nhật. CSV giữ nguyên; prompt và minh chứng được bảo toàn. Cột F kèm phiên bản/model, nội dung AI tạo và phần Sang sửa/hoàn thiện để giữ đủ thông tin trong mẫu sáu cột. Dòng 28/09 đã được CSV khử trùng, không nhập hai lần.
 
