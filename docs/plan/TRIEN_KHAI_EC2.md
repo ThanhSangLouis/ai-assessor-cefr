@@ -154,7 +154,7 @@ Sau đó làm tiếp [mục 6](TRIEN_KHAI_VPS.md#6-tạo-quản-trị-viên-đ�
 
 ## 8. Triển khai tự động
 
-Từ đây, mỗi pull request được merge vào `production` (từ `dev` hoặc `hotfix/*`, [GIT_RULES.md](../../GIT_RULES.md)) sẽ đi qua các bước sau:
+Từ đây, mỗi pull request được merge vào `production` (từ `dev` hoặc `hotfix/*`, [GIT_RULES.md](../GIT_RULES.md)) sẽ đi qua các bước sau:
 
 1. CI chạy trên commit mới của `production`.
 2. CI xanh thì `Deploy EC2` bắt đầu. CI đỏ thì không có gì xảy ra.

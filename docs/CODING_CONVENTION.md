@@ -62,7 +62,7 @@ Các màn đã chuyển sang React nằm ở `frontend/`: React 19, TypeScript s
 
 ## 4. Nhánh, commit và pull request
 
-Áp dụng từ W12 (30/11/2026). Chi tiết luồng nhánh: [GIT_RULES.md](../GIT_RULES.md).
+Áp dụng từ W12 (30/11/2026). Chi tiết luồng nhánh: [GIT_RULES.md](GIT_RULES.md).
 
 | Quy tắc | Kiểm ở đâu |
 | --- | --- |

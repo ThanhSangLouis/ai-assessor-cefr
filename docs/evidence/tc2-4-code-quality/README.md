@@ -17,7 +17,7 @@ Git history, coding convention, static analysis, lint/typecheck, secret scan và
 | CQ-04 | **gitleaks trong CI:** job `Quet lo khoa bi mat` chạy mỗi PR và mỗi lần đẩy lên `main` (quét các commit mới của lần đó) | Xanh ở mọi lần chạy gần nhất | 26/11, `2dfa4fc` |
 | CQ-05 | **CodeQL** (`.github/workflows/codeql.yml`), **Trivy** quét ảnh Docker (chặn lỗ hổng CRITICAL), **Dependabot** | Xanh | 26/11, `2dfa4fc` |
 | CQ-06 | **Chặn tệp cấm:** `scripts/ci/check_forbidden_files.py` (audio, model, DB, khoá) | 1.617 tệp, không có tệp cấm | 28/11 |
-| CQ-07 | **Quy tắc viết mã:** [CODING_CONVENTION.md](../../../CODING_CONVENTION.md). Mỗi quy tắc dẫn tới công cụ hoặc test đang chặn nó | Áp dụng từ 13/09/2026 | 28/11 |
+| CQ-07 | **Quy tắc viết mã:** [CODING_CONVENTION.md](../../CODING_CONVENTION.md). Mỗi quy tắc dẫn tới công cụ hoặc test đang chặn nó | Áp dụng từ 13/09/2026 | 28/11 |
 | CQ-08 | **Review qua PR:** mọi thay đổi vào `main` đi qua PR có CI xanh (branch protection); 73 PR đã merge | – | đến 26/11 |
 | CQ-09 | **Lịch sử Git gom theo người:** `.mailmap`; `git shortlog -sne` ra 3 thành viên (Sang 163, Nguyên 140, Thắng 123 commit). Ba cặp tên/email lẫn của hai người được để riêng, chờ thành viên xác nhận | – | 28/11 |
 

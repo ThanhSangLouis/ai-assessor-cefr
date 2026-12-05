@@ -174,7 +174,7 @@ docker stop aicefr-test-mongo aicefr-test-redis     # luôn tắt container th�
 
 ## 8. Việc AI agent không được làm
 
-- Không đẩy thẳng lên `dev` hay `production`: tách nhánh từ `dev`, mở PR vào `dev`, chờ CI xanh, người dùng merge ([GIT_RULES.md](../../GIT_RULES.md)).
+- Không đẩy thẳng lên `dev` hay `production`: tách nhánh từ `dev`, mở PR vào `dev`, chờ CI xanh, người dùng merge ([GIT_RULES.md](../GIT_RULES.md)).
 - Không commit artifact mô hình, `.env`, dữ liệu ghi âm, cơ sở dữ liệu.
 - Không đưa lại `src/aicefr/scoring/models/*.json` hay bất kỳ số đo suy từ Speak & Improve vào repo.
 - Không "sửa" bằng cách quay về bản cũ của cây mã (như `ff683cc`); nếu `dev` không chạy, báo người dùng kèm lỗi.

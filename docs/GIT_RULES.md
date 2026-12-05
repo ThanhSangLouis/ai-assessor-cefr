@@ -21,6 +21,6 @@ Trong tài liệu này, `prd` là tên gọi tắt của nhánh `production`. B�
 
 ## Cấu hình CI hiện tại
 
-Job `Nhanh nguon cua PR vao production` hiện chấp nhận `dev` làm nhánh nguồn của PR phát hành, phù hợp với luồng ở quy tắc 7. [Cấu hình CI hiện tại](.github/workflows/ci.yml)
+Job `Nhanh nguon cua PR vao production` hiện chấp nhận `dev` làm nhánh nguồn của PR phát hành, phù hợp với luồng ở quy tắc 7. [Cấu hình CI hiện tại](../.github/workflows/ci.yml)
 
-Job `Ma Jira trong PR` hiện chỉ nhận mẫu `SCRUM-<số>` khi kiểm tra mã, nên mã Jira có tiền tố khác có thể trượt check. [Workflow CI](.github/workflows/ci.yml)
+Job `Ma Jira trong PR` hiện chỉ nhận mẫu `SCRUM-<số>` khi kiểm tra mã, nên mã Jira có tiền tố khác có thể trượt check. [Workflow CI](../.github/workflows/ci.yml)
