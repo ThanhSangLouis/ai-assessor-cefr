@@ -119,7 +119,7 @@ def test_a_passage_needs_three_open_words_and_is_for_learners(tmp_path, monkeypa
     assert model.asked == []
     teacher = login_as(m, "GV-P01", "teacher")
     assert teacher.get(URL).status_code == 403
-    assert 'id="passage"' in student.get("/practice/passage").text
+    assert 'data-screen="passage"' in student.get("/practice/passage").text
 
 
 def test_the_model_writes_a_passage_once_and_it_is_read_again_for_free(
