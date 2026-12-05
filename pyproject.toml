@@ -160,6 +160,7 @@ extend-immutable-calls = [
 "tests/e2e/test_achievements_e2e.py" = ["F811"]
 "tests/e2e/test_billing_e2e.py" = ["F811"]
 "tests/e2e/test_gateways_e2e.py" = ["F811"]
+"tests/e2e/test_student_screens_e2e.py" = ["F811"]
 "tests/e2e/test_google_setup_e2e.py" = ["F811"]
 "tests/e2e/test_art_e2e.py" = ["F811"]
 "tests/e2e/test_learning_evidence_e2e.py" = ["F811"]
