@@ -48,31 +48,31 @@ function ladder(kinds) {
 // A path and a unit open and close; the page remembers which, so a teacher
 // with several paths comes back to the one they were working on.
 const FOLD_KEY = "teach-paths-open";
-let open = { paths: null, units: [] }; // paths: null = never chosen, the first one opens
+let folds = { paths: null, units: [] }; // paths: null = never chosen, the first one opens
 
 try {
   const kept = JSON.parse(localStorage.getItem(FOLD_KEY) || "null");
-  if (kept && Array.isArray(kept.units)) open = { paths: Array.isArray(kept.paths) ? kept.paths : null, units: kept.units };
+  if (kept && Array.isArray(kept.units)) folds = { paths: Array.isArray(kept.paths) ? kept.paths : null, units: kept.units };
 } catch (err) {
   /* nothing kept: the defaults */
 }
 
 function keepFolds() {
   try {
-    localStorage.setItem(FOLD_KEY, JSON.stringify(open));
+    localStorage.setItem(FOLD_KEY, JSON.stringify(folds));
   } catch (err) {
     /* kept for this page only */
   }
 }
 
-const pathOpen = (id) => (open.paths || []).includes(id);
-const unitOpen = (id) => open.units.includes(id);
+const pathOpen = (id) => (folds.paths || []).includes(id);
+const unitOpen = (id) => folds.units.includes(id);
 
 function setOpen(kind, id, on) {
-  const list = (kind === "path" ? open.paths || [] : open.units).filter((x) => x !== id);
+  const list = (kind === "path" ? folds.paths || [] : folds.units).filter((x) => x !== id);
   if (on) list.push(id);
-  if (kind === "path") open.paths = list;
-  else open.units = list;
+  if (kind === "path") folds.paths = list;
+  else folds.units = list;
   keepFolds();
 }
 
@@ -204,7 +204,7 @@ function render() {
     return;
   }
   // First visit: the first path is open, the others are folded.
-  if (open.paths === null) open.paths = [paths[0].path_id];
+  if (folds.paths === null) folds.paths = [paths[0].path_id];
   root.innerHTML = paths.map(pathCard).join("");
   fillUnitChoice();
 }
@@ -345,7 +345,7 @@ function openLesson(unitId) {
       window.toast("Tạo một lộ trình và một chặng trước khi soạn bài.", "error");
       return;
     }
-    const kept = open.units.find((id) => findUnit(id));
+    const kept = folds.units.find((id) => findUnit(id));
     if (kept) $("lesson-unit").value = kept;
   }
   lessonUnit = unitId || $("lesson-unit").value;
@@ -470,7 +470,7 @@ async function act(button) {
   if (action === "fold-units") {
     const units = paths.find((x) => x.path_id === id).units.map((u) => u.unit_id);
     const closing = units.some(unitOpen);
-    open.units = open.units.filter((x) => !units.includes(x)).concat(closing ? [] : units);
+    folds.units = folds.units.filter((x) => !units.includes(x)).concat(closing ? [] : units);
     keepFolds();
     return render();
   }
