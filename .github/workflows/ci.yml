@@ -83,7 +83,7 @@ jobs:
             echo "::warning::PR khong gan task Jira ([NO-JIRA]); nguoi duyet can dong y."
             exit 0
           fi
-          echo "::error::Tieu de PR hoac ten nhanh phai co ma task Jira, vi du [SCRUM-130] ... hoac feat/ten/SCRUM-130-mo-ta (docs/GIT_RULES.md)."
+          echo "::error::Tieu de PR hoac ten nhanh phai co ma task Jira, vi du [SCRUM-130] ... hoac feat/ten/SCRUM-130 (docs/GIT_RULES.md)."
           exit 1
 
   docs-and-guards:

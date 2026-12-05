@@ -19,11 +19,11 @@ Quy tắc bảo vệ:
 
 ## 2. Làm task và merge vào dev
 
-1. **Tạo nhánh.** Mọi nhánh công việc đều tách từ `origin/production` mới nhất, kể cả `hotfix`. Tên nhánh theo mẫu `loai/nguoi/<mã-jira>-mo-ta`, loại gồm `feat`, `fix`, `docs`, `test`, `refactor`, `ci`, `ui`, `hotfix`. Dùng nguyên mã Jira của task:
+1. **Tạo nhánh.** Mọi nhánh công việc đều tách từ `origin/production` mới nhất, kể cả `hotfix`. Tên nhánh theo mẫu `loai/nguoi/<mã-jira>`, loại gồm `feat`, `fix`, `docs`, `test`, `refactor`, `ci`, `ui`, `hotfix`. Dùng nguyên mã Jira của task:
 
    ```bash
    git fetch origin
-   git switch -c fix/thang/SCRUM-162-sua-trang-credits origin/production
+   git switch -c fix/thang/SCRUM-162 origin/production
    ```
 
    Mỗi PR chỉ làm một việc. Không trộn tái cấu trúc với tính năng.
@@ -63,7 +63,7 @@ Dùng khi cần sửa gấp lỗi đang chạy trên `production`.
 
    ```bash
    git fetch origin
-   git switch -c hotfix/thang/SCRUM-<số>-<việc> origin/production
+   git switch -c hotfix/thang/SCRUM-<số> origin/production
    ```
 
 2. Commit và tiêu đề PR theo mục 2. Mở PR vào `production`, CI phải xanh, merge bằng squash.
