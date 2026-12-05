@@ -1,6 +1,6 @@
 # Quy tắc Git
 
-Trong tài liệu này, `prd` là tên gọi tắt của nhánh `production`. Bảy quy tắc dưới đây là quy trình mới cho nhánh, commit và pull request (PR). Khi nội dung quy trình cũ khác với tài liệu này, áp dụng tài liệu này.
+Trong tài liệu này, `prd` là tên gọi tắt của nhánh `production`. Các quy tắc dưới đây là nguồn duy nhất cho nhánh, commit, pull request (PR), CI và deploy. Khi tài liệu khác nói khác đi, áp dụng tài liệu này.
 
 **`origin/production` → checkout nhánh task → tạo PR vào `dev` → merge `dev` → tạo PR từ `dev` vào `production` → merge phát hành**
 
@@ -18,6 +18,37 @@ Trong tài liệu này, `prd` là tên gọi tắt của nhánh `production`. B�
 8. **Kiểm tra trước khi merge.** PR vào `dev` chỉ được merge khi CI xanh. PR phát hành vào `production` cũng phải CI xanh; trước khi merge, kiểm tra **Files changed** để xác nhận phạm vi đúng theo quy tắc 7.
 9. **Dọn nhánh sau khi merge.** Xóa nhánh task sau khi PR vào `dev` đã merge.
 10. **Kiểm tra tự động.** CI kiểm tra mẫu tên nhánh, mã Jira trong tên nhánh và commit, cùng điều kiện assignee khác tác giả PR. Cấu hình required review phải tương thích với quyền tự merge ở quy tắc 6.
+
+## 11. CI/CD và luồng deploy
+
+Hai nhánh cố định:
+
+| Nhánh | Vai trò | Ai được đưa code vào | Deploy |
+| --- | --- | --- | --- |
+| `dev` | Nhánh tích hợp, nhánh mặc định của repo. Mọi PR tính năng mở vào đây | PR từ nhánh task, CI xanh | Không |
+| `production` | Bản đang chạy ở speakup.fit | Chỉ PR từ `dev` (phát hành) hoặc `hotfix/*` (sửa gấp), CI xanh | Có: CI xanh trên `production` → `Deploy EC2` |
+
+Cả hai nhánh có branch protection: qua PR với các job CI xanh, chặn force push và chặn xóa nhánh.
+
+Luồng:
+
+1. **Làm việc:** tách nhánh task từ `origin/production` (quy tắc 3), commit, push, mở PR vào `dev`.
+2. **CI trên PR:** tài liệu và tệp bị cấm, ruff và pytest (độ phủ không dưới 70 %), MongoDB và Redis, dựng ảnh Docker và Trivy, ESLint, quét bí mật, CodeQL. Job đỏ thì không merge được.
+3. **Merge vào `dev`:** CI chạy lại trên `dev`. Không deploy.
+4. **Phát hành:** mở PR `dev` → `production`, tiêu đề `release: <ngày>`, liệt kê các PR trong đợt. Job `Nhanh nguon cua PR vao production` từ chối mọi PR vào `production` không xuất phát từ `dev` hoặc `hotfix/*`.
+5. **Deploy:** merge vào `production` → CI chạy trên `production` → nếu xanh thì `Deploy EC2` sao lưu, dựng lại ảnh và kiểm `/healthz`. CI đỏ hoặc bị hủy thì không deploy.
+6. **Sửa gấp `production`:** `git switch -c hotfix/<việc> origin/production`, mở PR vào `production`. Xong thì mở PR `production` → `dev` để `dev` có bản sửa.
+
+Ghi chú CI:
+
+- Job `Ma Jira trong PR` chặn PR vào `dev` thiếu mã SCRUM ở tiêu đề hoặc tên nhánh. Dependabot được miễn.
+- Việc không ra PR (nghiên cứu, kiểm tra bảo mật, review, lập kế hoạch, viết báo cáo) vẫn là một task Jira để ghi công việc, không cần nhánh.
+
+Deploy:
+
+- Chạy lại deploy không cần commit mới: Actions → `Deploy EC2` → Run workflow, chọn `production`.
+- Môi trường GitHub `production` (secret SSH của EC2) chỉ cho nhánh `production` dùng.
+- Cấu trúc máy chủ, lỗi hay gặp: [TRIEN_KHAI_CHO_AI.md](plan/TRIEN_KHAI_CHO_AI.md), [TRIEN_KHAI_EC2.md](plan/TRIEN_KHAI_EC2.md).
 
 ## Cấu hình CI hiện tại
 
