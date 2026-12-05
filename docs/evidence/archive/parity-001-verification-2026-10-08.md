@@ -48,7 +48,7 @@ hủy hai GET audio cũ bằng `net::ERR_ABORTED` khi seek/chuyển trang; các 
 này được ghi riêng trong `media_cancelled_requests`, không coi là lỗi tải audio.
 
 Prompt và phạm vi ở sheet `Thắng`, dòng 14–15 trong
-[AI Prompt Log W04](tc2-3-ai-usage/AI%20Prompt%20Log%20-%20W04%20-%202026-10-05_2026-10-11.xlsx)
+[AI Prompt Log W04](../tc2-3-ai-usage/AI%20Prompt%20Log%20-%20W04%20-%202026-10-05_2026-10-11.xlsx)
 sau khi tách workbook theo tuần (trước đó là dòng 39–40 trong bản tổng hợp).
 
 ## Bàn giao
@@ -76,5 +76,5 @@ Không push/deploy hoặc tự ghi user acceptance.
   audio, không tạo timestamp chưa xác minh. Report mới lưu refs đã validation.
 - Training notebooks/tools phụ thuộc `sandi-work/features_resp.py` và dataset ngoài
   source tham chiếu; Docker public hosting và các model khác đơn vị suy luận được
-  ghi disposition trong [đối chiếu](../sources/capability-comparison-2026-10-08.md),
+  ghi disposition trong [đối chiếu](../../sources/capability-comparison-2026-10-08.md),
   không sao chép thành runtime giả đã chạy.
