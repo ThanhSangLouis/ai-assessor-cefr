@@ -1,7 +1,6 @@
 // The one-click actions on an account: the question asked first (none for the
 // harmless ones), the endpoint, and what to say once done.
-import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type PathFor } from "../../api/client";
 import type { Account, Slip } from "../../api/types";
 import { notify } from "../../lib/shell";
@@ -65,38 +64,45 @@ export const ACTIONS: Record<ActionKey, ActionSpec> = {
 };
 
 /**
- * Runs an action on one account and refreshes the list (and the account's own
- * sheet). A new one-time password goes to `onSlip`, to be printed.
+ * Runs an action on one account (CODING_CONVENTION 3.4: a write is a useMutation,
+ * started from an event handler). Asks first when the action needs it, then
+ * refreshes the list and the account's own sheet. A new one-time password goes to
+ * `onSlip`, to be printed.
  */
 export function useAccountAction(onSlip: (slips: Slip[], role: Account["role"]) => void) {
   const ask = useConfirm();
   const qc = useQueryClient();
-  const [busy, setBusy] = useState<string | null>(null);
+  const mutation = useMutation({
+    mutationFn: ({ key, account }: { key: ActionKey; account: Account }) =>
+      // Every action path has one {account_id} slot; the union of paths hides that from tsc.
+      api.post(ACTIONS[key].path, undefined, { slots: { account_id: account.account_id } } as never) as Promise<Record<string, unknown>>,
+    onSuccess: (d, { key, account }) => {
+      if (key === "reset") onSlip([d as unknown as Slip], account.role);
+      notify(ACTIONS[key].done(account, d), "ok");
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: keys.accounts }),
+        qc.invalidateQueries({ queryKey: keys.account(account.account_id) }),
+      ]);
+    },
+    onError: (e) => notify(e instanceof Error ? e.message : "Thao tác không thành công.", "error", true),
+  });
 
-  async function run(key: ActionKey, a: Account): Promise<boolean> {
+  /** Asks first if the action needs it; true once the action has gone through. */
+  async function run(key: ActionKey, account: Account): Promise<boolean> {
     const spec = ACTIONS[key];
     if (spec.ask) {
-      const sure = await ask({ title: spec.ask.title, message: spec.ask.message(a), ok: spec.ask.ok, danger: spec.ask.danger });
+      const sure = await ask({ title: spec.ask.title, message: spec.ask.message(account), ok: spec.ask.ok, danger: spec.ask.danger });
       if (!sure) return false;
     }
-    setBusy(`${key}:${a.account_id}`);
     try {
-      // Every action path has one {account_id} slot; the union of paths hides that from tsc.
-      const d = (await api.post(spec.path, undefined, { slots: { account_id: a.account_id } } as never)) as Record<string, unknown>;
-      if (key === "reset") onSlip([d as unknown as Slip], a.role);
-      notify(spec.done(a, d), "ok");
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: keys.accounts }),
-        qc.invalidateQueries({ queryKey: keys.account(a.account_id) }),
-      ]);
+      await mutation.mutateAsync({ key, account });
       return true;
-    } catch (e) {
-      notify(e instanceof Error ? e.message : "Thao tác không thành công.", "error", true);
-      return false;
-    } finally {
-      setBusy(null);
+    } catch {
+      return false; // onError has said why
     }
   }
 
+  const v = mutation.variables;
+  const busy = mutation.isPending && v ? `${v.key}:${v.account.account_id}` : null;
   return { run, busy };
 }

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useActionState, useState } from "react";
 import { api } from "../../api/client";
 import type { QcConfig } from "../../api/types";
@@ -8,6 +8,7 @@ import { useConfirm } from "../../ui/Confirm";
 import { ErrorBox, Loading, Panel } from "../../ui/Panel";
 import { SubmitButton } from "../../ui/SubmitButton";
 import { keys } from "../queries";
+import { useSaveThresholds } from "./useConfigMutations";
 
 // Each editable threshold (FR-08): its key, where its value sits in the GET payload,
 // and how to say it. The server judges ranges and ordering; this only lays them out.
@@ -56,8 +57,8 @@ export function Thresholds() {
 }
 
 function ThresholdForm({ data }: { data: QcConfig }) {
-  const qc = useQueryClient();
   const ask = useConfirm();
+  const saveThresholds = useSaveThresholds();
   const fields = data.editable_fields ?? {};
   const rows = EDITABLE.filter(([key]) => fields[key]);
   const initial = () => Object.fromEntries(rows.map(([key, group, sub]) => [key, current(data, group, sub)]));
@@ -70,7 +71,7 @@ function ThresholdForm({ data }: { data: QcConfig }) {
 
   // React 19 Action: the form's submit runs it; it returns the error to show, if any,
   // and the submit button reads its pending state (SubmitButton, useFormStatus).
-  const [error, save] = useActionState(async (): Promise<string> => {
+  const [error, handleSave] = useActionState(async (): Promise<string> => {
     if (!dirty) return "Chưa có ngưỡng nào thay đổi.";
     const list = Object.entries(changes)
       .map(([k, v]) => `${k} = ${v}`)
@@ -78,10 +79,9 @@ function ThresholdForm({ data }: { data: QcConfig }) {
     const sure = await ask({ title: "Lưu ngưỡng mới?", message: `${list}. Bài nộp từ bây giờ được kiểm tra theo ngưỡng này.`, ok: "Lưu ngưỡng" });
     if (!sure) return "";
     try {
-      const d = await api.post("/api/v1/admin/config", changes);
-      notify(`Đã lưu ngưỡng, phiên bản ${d.qc_config_version}.`, "ok");
+      const d = await saveThresholds.mutateAsync(changes);
       // The new version remounts this form (key in Thresholds) with the values in force.
-      await qc.invalidateQueries({ queryKey: keys.config });
+      notify(`Đã lưu ngưỡng, phiên bản ${d.qc_config_version}.`, "ok");
       return "";
     } catch (err) {
       return err instanceof Error ? err.message : "Không lưu được ngưỡng.";
@@ -91,7 +91,7 @@ function ThresholdForm({ data }: { data: QcConfig }) {
   if (!data.editable_here || !rows.length) return <p className="muted">Ngưỡng được đặt bằng biến môi trường trên máy chủ, không sửa ở đây.</p>;
 
   return (
-    <form className="adm-thresholds" action={save} onReset={() => setValues(initial())}>
+    <form className="adm-thresholds" action={handleSave} onReset={() => setValues(initial())}>
       <div className="adm-threshold-grid">
         {rows.map(([key, , , label]) => {
           const range = fields[key]!;

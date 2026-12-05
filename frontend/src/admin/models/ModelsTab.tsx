@@ -1,10 +1,10 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { notify } from "../../lib/shell";
 import { useConfirm } from "../../ui/Confirm";
 import { Badge, Empty, ErrorBox, Loading, Panel } from "../../ui/Panel";
 import { keys } from "../queries";
+import { useActivateModel } from "./useActivateModel";
 
 /**
  * FR-36: the scoring models on disk, how well each agreed with the examiners, and
@@ -12,9 +12,9 @@ import { keys } from "../queries";
  * cannot be activated (the server refuses it too).
  */
 export function ModelsTab() {
-  const qc = useQueryClient();
   const ask = useConfirm();
-  const [busy, setBusy] = useState<string | null>(null);
+  const activate = useActivateModel();
+  const busy = activate.isPending ? activate.variables : null;
   const q = useQuery({
     queryKey: keys.models,
     queryFn: async () => {
@@ -23,22 +23,18 @@ export function ModelsTab() {
     },
   });
 
-  async function activate(name: string) {
+  async function handleActivate(name: string) {
     const sure = await ask({
       title: `Kích hoạt ${name}?`,
       message: "Mọi bài nộp từ bây giờ sẽ được chấm bằng mô hình này. Bài đã chấm giữ nguyên điểm.",
       ok: "Kích hoạt",
     });
     if (!sure) return;
-    setBusy(name);
     try {
-      const d = await api.post("/api/v1/admin/models/{name}/activate", undefined, { slots: { name } });
+      const d = await activate.mutateAsync(name);
       notify(["Đã kích hoạt", `${d.active_model}.`, d.note ?? ""].join(" ").trim(), "ok");
-      await qc.invalidateQueries({ queryKey: keys.models });
     } catch (e) {
       notify(e instanceof Error ? e.message : "Không kích hoạt được mô hình.", "error", true);
-    } finally {
-      setBusy(null);
     }
   }
 
@@ -101,7 +97,7 @@ export function ModelsTab() {
                         {m.active ? (
                           <span className="muted">Đang dùng</span>
                         ) : compatible ? (
-                          <button type="button" className="small secondary" disabled={busy === m.name} onClick={() => activate(m.name)}>
+                          <button type="button" className="small secondary" disabled={busy === m.name} onClick={() => handleActivate(m.name)}>
                             Kích hoạt
                           </button>
                         ) : (

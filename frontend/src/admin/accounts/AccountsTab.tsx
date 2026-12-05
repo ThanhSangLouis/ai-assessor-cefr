@@ -1,6 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../../api/client";
 import type { Account, Role, Slip } from "../../api/types";
 import { downloadText, localTime, toCsv } from "../../lib/format";
 import { notify } from "../../lib/shell";
@@ -8,9 +6,10 @@ import { useConfirm } from "../../ui/Confirm";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuItem } from "../../ui/Menu";
 import { Badge, ErrorBox, Loading, Panel } from "../../ui/Panel";
-import { keys, nameOf, useAccounts, useMe, useMetering } from "../queries";
+import { nameOf, useAccounts, useMe, useMetering } from "../queries";
 import { AccountDetail } from "./AccountDetail";
-import { useAccountAction } from "./actions";
+import { useAccountAction } from "./useAccountAction";
+import { useBulkAccounts, type BulkKind } from "./useAccountMutations";
 import { Avatar } from "./Avatar";
 import { CreateSheet } from "./CreateSheet";
 import {
@@ -302,13 +301,19 @@ export function AccountsTab() {
  * each account goes through the same single call a row makes, one after another,
  * so the audit log names every one.
  */
-function BulkBar({ rows, myId, onDone }: { rows: Account[]; myId: string; onDone: () => void }) {
+interface BulkBarProps {
+  rows: Account[];
+  myId: string;
+  onDone: () => void;
+}
+
+function BulkBar({ rows, myId, onDone }: BulkBarProps) {
   const ask = useConfirm();
-  const qc = useQueryClient();
-  const [busy, setBusy] = useState(false);
+  const bulk = useBulkAccounts();
+  const busy = bulk.isPending;
   const [newRole, setNewRole] = useState("");
 
-  async function runBulk(kind: "disable" | "enable" | "role", role?: Role) {
+  async function handleBulk(kind: BulkKind, role?: Role) {
     const chosen = rows.filter((a) => a.account_id !== myId);
     const todo =
       kind === "disable" ? chosen.filter((a) => !a.disabled) : kind === "enable" ? chosen.filter((a) => a.disabled) : chosen.filter((a) => a.role !== role);
@@ -328,25 +333,12 @@ function BulkBar({ rows, myId, onDone }: { rows: Account[]; myId: string; onDone
       setNewRole("");
       return;
     }
-    setBusy(true);
-    let ok = 0;
-    for (const a of todo) {
-      const slots = { slots: { account_id: a.account_id } };
-      try {
-        if (kind === "role") await api.post("/api/v1/admin/accounts/{account_id}/role", { role: role! }, slots);
-        else if (kind === "disable") await api.post("/api/v1/admin/accounts/{account_id}/disable", undefined, slots);
-        else await api.post("/api/v1/admin/accounts/{account_id}/enable", undefined, slots);
-        ok += 1;
-      } catch (e) {
-        notify(`${a.email}: ${e instanceof Error ? e.message : "lỗi"}`, "error", true);
-      }
-    }
-    setBusy(false);
+    const { ok, failed } = await bulk.mutateAsync({ kind, ids: todo.map((a) => a.account_id), role });
+    failed.forEach((message) => notify(message, "error", true));
     setNewRole("");
     const done = kind === "disable" ? "Đã tắt" : kind === "enable" ? "Đã bật lại" : "Đã đổi vai trò";
     notify(`${done} ${ok}/${n} tài khoản.`, ok === n ? "ok" : "error");
     onDone();
-    await qc.invalidateQueries({ queryKey: keys.accounts });
   }
 
   return (
@@ -364,7 +356,7 @@ function BulkBar({ rows, myId, onDone }: { rows: Account[]; myId: string; onDone
           disabled={busy}
           onChange={(e) => {
             setNewRole(e.target.value);
-            if (e.target.value) runBulk("role", e.target.value as Role);
+            if (e.target.value) handleBulk("role", e.target.value as Role);
           }}
         >
           <option value="">Đổi vai trò…</option>
@@ -374,7 +366,7 @@ function BulkBar({ rows, myId, onDone }: { rows: Account[]; myId: string; onDone
             </option>
           ))}
         </select>
-        <button type="button" className="secondary small" disabled={busy} onClick={() => runBulk("enable")}>
+        <button type="button" className="secondary small" disabled={busy} onClick={() => handleBulk("enable")}>
           <Icon name="check" /> Bật lại
         </button>
         <button type="button" className="secondary small" disabled={busy} onClick={() => downloadText("tai-khoan-da-chon.csv", toCsv(accountsCsvRows(rows)))}>
@@ -383,7 +375,7 @@ function BulkBar({ rows, myId, onDone }: { rows: Account[]; myId: string; onDone
         <button type="button" className="secondary small" disabled={busy} onClick={onDone}>
           Bỏ chọn
         </button>
-        <button type="button" className="small danger" disabled={busy} onClick={() => runBulk("disable")}>
+        <button type="button" className="small danger" disabled={busy} onClick={() => handleBulk("disable")}>
           <Icon name="power" /> Tắt
         </button>
       </div>

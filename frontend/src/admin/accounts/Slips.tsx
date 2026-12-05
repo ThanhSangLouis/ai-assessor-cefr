@@ -10,7 +10,12 @@ import { ROLE_NAMES } from "./rules";
  * once the slips are hidden, or the page is left, the passwords are gone, so
  * hiding asks first and leaving the page warns.
  */
-export function Slips({ slips, onHide }: { slips: Slip[]; onHide: () => void }) {
+interface SlipsProps {
+  slips: Slip[];
+  onHide: () => void;
+}
+
+export function Slips({ slips, onHide }: SlipsProps) {
   const ask = useConfirm();
   const login = `${window.location.origin}/login`;
 
@@ -32,16 +37,16 @@ export function Slips({ slips, onHide }: { slips: Slip[]; onHide: () => void }) 
 
   if (!slips.length) return <div id="slips" hidden />;
 
-  const print = () => {
+  const handlePrint = () => {
     document.body.classList.add("printing-slips");
     window.print();
   };
-  const csv = () =>
+  const handleDownload = () =>
     downloadText(
       "phieu-tai-khoan.csv",
       toCsv([["email", "vai_tro", "mat_khau_tam", "dia_chi_dang_nhap"], ...slips.map((s) => [s.email, s.role ?? "", s.temporary_password, login])]),
     );
-  const hide = async () => {
+  const handleHide = async () => {
     const sure = await ask({
       title: "Ẩn phiếu?",
       message: "Mật khẩu tạm sẽ không xem lại được nữa. In hoặc tải CSV trước khi ẩn.",
@@ -61,13 +66,13 @@ export function Slips({ slips, onHide }: { slips: Slip[]; onHide: () => void }) 
           <span>Phiếu tài khoản · {slips.length}</span>
         </h2>
         <div className="adm-card-actions">
-          <button type="button" onClick={print}>
+          <button type="button" onClick={handlePrint}>
             <Icon name="printer" /> In phiếu
           </button>
-          <button type="button" className="secondary" onClick={csv}>
+          <button type="button" className="secondary" onClick={handleDownload}>
             <Icon name="download" /> Tải CSV
           </button>
-          <button type="button" className="secondary" onClick={hide}>
+          <button type="button" className="secondary" onClick={handleHide}>
             <Icon name="x" /> Ẩn phiếu
           </button>
         </div>

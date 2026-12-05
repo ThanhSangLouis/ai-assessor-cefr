@@ -1,35 +1,38 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { api } from "../../api/client";
 import type { Created, Role } from "../../api/types";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 import { SubmitButton } from "../../ui/SubmitButton";
-import { keys } from "../queries";
 import { parseEmails, ROLE_NAMES, ROLES } from "./rules";
+import { useCreateAccounts } from "./useAccountMutations";
 
 /** Accounts handed out ready-made (D028, D071): a role and a list of emails. */
-export function CreateSheet({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (c: Created) => void }) {
-  const qc = useQueryClient();
+interface CreateSheetProps {
+  open: boolean;
+  onClose: () => void;
+  onCreated: (c: Created) => void;
+}
+
+export function CreateSheet({ open, onClose, onCreated }: CreateSheetProps) {
+  const create = useCreateAccounts();
   const [role, setRole] = useState<Role>("student");
   const [text, setText] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
   const emails = parseEmails(text);
 
-  // React 19 Action: <form action={submit}>; SubmitButton stays disabled while it runs.
-  async function submit() {
+  // React 19 Action: <form action={handleSubmit}>; SubmitButton stays disabled while it runs.
+  async function handleSubmit() {
     if (!emails.length) {
       notify("Hãy nhập ít nhất một email.", "error");
       area.current?.focus();
       return;
     }
     try {
-      const d = await api.post("/api/v1/admin/accounts", { role, emails });
+      const d = await create.mutateAsync({ role, emails });
       notify(`Đã tạo ${d.created.length} tài khoản. Hãy in hoặc tải phiếu trước khi rời trang.`, "ok");
       setText("");
       onCreated(d);
-      await qc.invalidateQueries({ queryKey: keys.accounts });
     } catch (err) {
       notify(err instanceof Error ? err.message : "Không tạo được tài khoản.", "error", true);
     }
@@ -40,7 +43,7 @@ export function CreateSheet({ open, onClose, onCreated }: { open: boolean; onClo
       <p className="muted">
         Mỗi dòng một email. Mật khẩu tạm <b>chỉ hiện một lần</b>, trên phiếu in ra sau khi tạo.
       </p>
-      <form className="adm-form" action={submit} noValidate>
+      <form className="adm-form" action={handleSubmit} noValidate>
         <div className="field">
           <label htmlFor="acc-role">Vai trò</label>
           <select id="acc-role" value={role} onChange={(e) => setRole(e.target.value as Role)}>

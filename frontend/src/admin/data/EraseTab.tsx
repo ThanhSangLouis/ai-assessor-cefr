@@ -1,12 +1,11 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { api } from "../../api/client";
 import type { EraseCounts } from "../../api/types";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
 import { ErrorBox, Panel, Stat } from "../../ui/Panel";
 import { useNav } from "../nav";
-import { keys, useAccounts } from "../queries";
+import { useAccounts } from "../queries";
+import { useErase, useErasePreview } from "./useErase";
 
 /**
  * FR-34, FR-35: erasing one learner's data, in two steps. The delete call uses the
@@ -21,55 +20,49 @@ export function EraseTab() {
 }
 
 function EraseSteps({ initialEmail }: { initialEmail: string }) {
-  const qc = useQueryClient();
   const accounts = useAccounts();
   const [email, setEmail] = useState(initialEmail);
-  const [preview, setPreview] = useState<{ email: string; counts: EraseCounts } | null>(null);
-  const [previewError, setPreviewError] = useState<unknown>(null);
+  // The email the preview was asked for; "" until "Xem trước" is pressed.
+  const [previewFor, setPreviewFor] = useState("");
+  const [blank, setBlank] = useState(false);
   const [again, setAgain] = useState("");
-  const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ email: string; counts: EraseCounts } | null>(null);
   const againRef = useRef<HTMLInputElement>(null);
+  const previewQuery = useErasePreview(previewFor);
+  const erase = useErase();
+  const busy = erase.isPending;
 
+  const preview = previewFor && previewQuery.data ? { email: previewQuery.data.email ?? previewFor, counts: previewQuery.data } : null;
+  const previewError = blank ? new Error("Hãy nhập email.") : previewFor ? previewQuery.error : null;
+
+  const previewEmail = preview?.email;
   useEffect(() => {
-    if (preview) againRef.current?.focus();
-  }, [preview]);
+    if (previewEmail) againRef.current?.focus();
+  }, [previewEmail]);
 
   const learners = (accounts.data ?? []).filter((a) => a.role === "student" && a.email);
 
-  async function runPreview() {
+  function handlePreview() {
     const e = email.trim().toLowerCase();
-    setPreview(null);
-    setPreviewError(null);
     setAgain("");
     setDone(null);
-    if (!e) {
-      setPreviewError(new Error("Hãy nhập email."));
-      return;
-    }
-    try {
-      const counts = await api.get("/api/v1/admin/erase", { query: { email: e } });
-      setPreview({ email: counts.email ?? e, counts });
-    } catch (err) {
-      setPreviewError(err);
-    }
+    setBlank(!e);
+    if (!e) return setPreviewFor("");
+    if (e === previewFor) void previewQuery.refetch();
+    else setPreviewFor(e);
   }
 
-  async function erase() {
+  async function handleErase() {
     if (!preview) return;
-    setBusy(true);
     try {
-      const counts = await api.post("/api/v1/admin/erase", { email: preview.email, confirm_email: again.trim() });
+      const counts = await erase.mutateAsync({ email: preview.email, confirm_email: again.trim() });
       notify("Đã xoá dữ liệu cá nhân của người học.", "ok", true);
       setDone({ email: preview.email, counts });
-      setPreview(null);
+      setPreviewFor("");
       setEmail("");
       setAgain("");
-      await qc.invalidateQueries({ queryKey: keys.stats });
     } catch (err) {
       notify(err instanceof Error ? `${err.message} Chưa xoá gì cả.` : "Chưa xoá gì cả.", "error", true);
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -98,11 +91,11 @@ function EraseSteps({ initialEmail }: { initialEmail: string }) {
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
-                    setPreview(null);
+                    setPreviewFor("");
                   }}
-                  onKeyDown={(e) => e.key === "Enter" && runPreview()}
+                  onKeyDown={(e) => e.key === "Enter" && handlePreview()}
                 />
-                <button id="preview-button" type="button" className="secondary" onClick={runPreview}>
+                <button id="preview-button" type="button" className="secondary" onClick={handlePreview}>
                   <Icon name="search" /> Xem trước
                 </button>
               </div>
@@ -147,7 +140,7 @@ function EraseSteps({ initialEmail }: { initialEmail: string }) {
                       value={again}
                       onChange={(e) => setAgain(e.target.value)}
                     />
-                    <button id="erase-button" type="button" className="danger" disabled={!ready || busy} onClick={erase}>
+                    <button id="erase-button" type="button" className="danger" disabled={!ready || busy} onClick={handleErase}>
                       {busy ? "Đang xoá…" : "Xác nhận xoá"}
                     </button>
                   </div>
