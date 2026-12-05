@@ -1,4 +1,4 @@
-// Login screen. See docs/web/SPEC_WEB.md section M1.
+// Login screen. See docs/sdd/SPEC_WEB.md section M1.
 const form = document.getElementById("f");
 const submitButton = document.getElementById("b");
 const messageBox = document.getElementById("tb");

@@ -1,4 +1,4 @@
-// Single-response review screen. See docs/web/SPEC_WEB.md section M6.
+// Single-response review screen. See docs/sdd/SPEC_WEB.md section M6.
 //
 // SDD R-10 sets a target of under 3 minutes of average review time per
 // response, so everything has to fit on ONE screen and have keyboard shortcuts,

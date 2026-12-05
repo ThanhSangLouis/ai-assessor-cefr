@@ -1,4 +1,4 @@
-"""Presentation layer tests. Cross-reference docs/web/SPEC_WEB.md section 9.
+"""Presentation layer tests. Cross-reference docs/sdd/SPEC_WEB.md section 9.
 
 The three screens used to live inside Python strings with no test touching them, so all
 three could break completely while the test suite stayed green.

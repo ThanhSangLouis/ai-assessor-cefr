@@ -1,6 +1,6 @@
 # TC2.2 — Mức độ hoàn thiện sản phẩm
 
-**Nguồn tiêu chí:** rubric PDF tại docs/rubric/. Trạng thái của folder: PARTIAL — có source và local evidence, nghiệm thu PENDING.
+**Nguồn tiêu chí:** rubric PDF tại `docs/evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf`. Trạng thái của folder: PARTIAL — có source và local evidence, nghiệm thu PENDING.
 
 ## Hồ sơ cần có
 
@@ -14,7 +14,7 @@ Source, commit/diff, danh sách chức năng đã cam kết, demo/build trên re
 | Kế hoạch W2 | [Kế hoạch W2](../../plan/week-02.md) | Tài liệu đầu vào/đã có; cần kiểm tra nội dung trước nghiệm thu |
 | Kế hoạch W3 | [Kế hoạch W3](../../plan/week-03.md) | Tài liệu đầu vào/đã có; cần kiểm tra nội dung trước nghiệm thu |
 | W3 implementation | [W3 Tasks/Status](../../sdd/features/w3-local-integration/07-status.md) | W3-TASK-001–008; local feature branch, user verdict PENDING |
-| Demo/local entrypoint | [Local run guide](../../local-run.md) | CLI, fixture accounts, consent, upload/report và teacher review; model/data ngoài Git |
+| Demo/local entrypoint | [Hướng dẫn chạy local](../../plan/CHAY_TREN_LOCALHOST.md) | CLI, fixture accounts, consent, upload/report và teacher review; model/data ngoài Git |
 | Inference smoke | [Actual ASR/VAD](../../sdd/features/w3-local-integration/evidence/real-speech-smoke.md) | Codex đo 02/10; Whisper/Silero/Ridge local, không là validation CEFR |
 | Revision/test/review | [W3 Evidence](../../sdd/features/w3-local-integration/evidence/evidence-manifest.md) | Dẫn source commits, raw reports và kiểm tra độc lập |
 | W5 DoD baseline — SCRUM-83 | [Evidence index](../w5-dod-baseline-2026-10-25.md) | Inventory theo 12 điều kiện; W5 vẫn `PENDING`, chưa có owner verdict |

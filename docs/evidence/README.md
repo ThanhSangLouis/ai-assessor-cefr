@@ -1,6 +1,6 @@
 # Hồ sơ minh chứng theo rubric
 
-**Nguồn chuẩn:** [PDF rubric gốc](../rubric/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf), mục 3 và mục 8. Folder này là bộ hồ sơ trình bày cho người chấm; bằng chứng triển khai gốc của từng module tiếp tục nằm ở [Evidence Manifest của module](../sdd/prompt-log.md) và được dẫn về đây. Không nhân đôi file lớn hoặc tách evidence khỏi Prompt ID/revision.
+**Nguồn chuẩn:** [PDF rubric gốc](Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf), mục 3 và mục 8. Folder này là bộ hồ sơ trình bày cho người chấm; bằng chứng triển khai gốc của từng module tiếp tục nằm ở [Evidence Manifest của module](../sdd/prompt-log.md) và được dẫn về đây. Không nhân đôi file lớn hoặc tách evidence khỏi Prompt ID/revision.
 
 | Mục rubric | Hồ sơ | Tình trạng hiện tại |
 | --- | --- | --- |

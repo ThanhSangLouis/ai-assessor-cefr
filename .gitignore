@@ -67,10 +67,6 @@ tools/.tmp/
 sandi-work/
 sandi-corpus-2025*/
 
-# Khong chay CI tu dong o giai doan nay. Cau hinh cat tai docs/ci/ci.yml.tat
-# .github/ tung bi chan o day khi CI duoc gat xuong ngay 13/09/2026.
-# Bat lai ngay 19/09/2026 — cau hinh nam o .github/workflows/ci.yml.
-
 # Bao cao do phu sinh ra khi chay test, khong phai ma nguon.
 .coverage
 htmlcov/

@@ -1,6 +1,7 @@
 # Quy trình nhánh và CI/CD
 
 > Áp dụng từ 28/11/2026. Trước đó repo chỉ có `main`; `main` được đổi tên thành `production`.
+> Đây là nguồn duy nhất về nhánh, commit và PR (05/12/2026 gộp `GIT_RULES.md` của SCRUM-166 vào đây).
 > Máy chủ, secret và lỗi deploy: [TRIEN_KHAI_CHO_AI.md](TRIEN_KHAI_CHO_AI.md).
 
 ## Hai nhánh cố định
@@ -40,8 +41,14 @@ Mỗi việc là một task Jira `SCRUM-<số>`; nhánh, commit và PR đều ma
 | Commit | `SCRUM-<số>: <việc đã làm>` | `SCRUM-130: thêm phiếu SUS 10 câu` |
 | Tiêu đề PR | `[SCRUM-<số>] <tóm tắt>` | `[SCRUM-130] Phiếu SUS cho thực nghiệm` |
 
-- Job CI **Ma Jira trong PR** chặn PR vào `dev` thiếu mã SCRUM ở tiêu đề hoặc tên nhánh. Dependabot được miễn; việc bảo trì repo không có task thì ghi `[NO-JIRA]` trong tiêu đề và nói lý do trong mô tả PR.
+- Job CI **Ma Jira trong PR** chặn PR vào `dev` thiếu mã SCRUM ở tiêu đề hoặc tên nhánh. Dependabot được miễn. Việc chưa có task thì tạo task Jira trước; không bịa mã, không dùng `[NO-JIRA]`.
+- **Kiểm trước mỗi lần push** (cả lần đầu đưa nhánh lên): tên nhánh có đúng mã Jira của task, và mọi commit sắp đẩy đều bắt đầu bằng `SCRUM-<số>:` của cùng task. Sai hay thiếu thì sửa trước khi push.
+- **Mô tả PR** ngắn gọn bằng tiếng Việt: thay đổi chính, lý do nếu cần, cách đã kiểm thử; thay đổi giao diện thì kèm ảnh.
+- **Assignee:** mỗi PR gán ít nhất một bạn khác người mở PR để theo dõi.
 - Không bắt buộc duyệt: **ai mở PR thì người đó merge**, sau khi CI xanh. Muốn người khác xem thì thêm reviewer, nhưng không phải chờ lượt duyệt mới merge được.
+- **Xoá nhánh task** sau khi PR vào `dev` đã merge.
+- **PR phát hành** `dev` → `production`: trước khi merge, soát tab **Files changed** để phạm vi đúng với các PR đã vào `dev`.
+- **Vì sao tách nhánh từ `dev`, không từ `production`** (chốt 05/12/2026): `production` chậm hơn `dev` nhiều commit chưa phát hành, nên nhánh tách từ `production` không có code mới nhất và dễ xung đột hay phải làm lại. Chỉ `hotfix/*` tách từ `production`.
 - Việc không ra PR (research, kiểm tra bảo mật, review, lập kế hoạch, viết báo cáo) cũng là một task Jira để log work, không cần nhánh.
 
 ## Quy tắc

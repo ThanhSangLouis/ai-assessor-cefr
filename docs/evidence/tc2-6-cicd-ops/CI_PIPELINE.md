@@ -1,6 +1,6 @@
 # CI — pipeline kiem tra
 
-**Trang thai: DANG CHAY** tu 19/09/2026. Cau hinh: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml).
+**Trang thai: DANG CHAY** tu 19/09/2026. Cau hinh: [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml).
 
 Truoc do CI bi gat xuong ngay 13/09/2026 de tap trung vao phan chuc nang. Trong
 sau ngay tat, **nam pull request duoc merge ma khong co mot check nao chay** —

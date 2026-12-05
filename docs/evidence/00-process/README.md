@@ -1,6 +1,6 @@
 # Hồ sơ quy trình bắt buộc
 
-**Nguồn tiêu chí:** rubric PDF tại docs/rubric/. Trạng thái của folder: PARTIAL
+**Nguồn tiêu chí:** rubric PDF tại `docs/evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf`. Trạng thái của folder: PARTIAL
 
 ## Hồ sơ cần có
 

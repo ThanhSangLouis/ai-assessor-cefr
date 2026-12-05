@@ -414,6 +414,47 @@ Muốn gỡ lỗi một bài cụ thể, `AICEFR_JOB_MODE=inline` là thứ đá
 bài được chấm ngay trong request, nên lỗi hiện thẳng ra thay vì chìm trong
 luồng nền.
 
+### Sửa sơ đồ rồi render lại
+
+Mã nguồn sơ đồ ở `docs/sdd/diagrams/` (`.mmd` Mermaid, `.puml` PlantUML), ảnh đã render ở
+`docs/sdd/images/`. Sơ đồ Mermaid render từng tệp:
+
+```bash
+npx -y @mermaid-js/mermaid-cli@11 -c tools/mmdc-config.json -p tools/puppeteer-config.json \
+    -i docs/sdd/diagrams/01a_usecase_sinhvien.mmd \
+    -o docs/sdd/images/01a_usecase_sinhvien.png -w 2000 -b white
+```
+
+`tests/test_diagrams.py` đỏ khi một sơ đồ chưa render, ảnh có tỷ lệ không in được A4, hoặc sơ đồ
+vẽ một lớp không có trong mã.
+
+### Fine-tune mô hình: máy nào làm được
+
+Chỉ cần khi làm phần học máy; sửa web hay chạy test thì bỏ qua. Script trả lời cụ thể cho máy đang dùng:
+
+```bash
+.venv/bin/python tools/kiem_tra_may.py
+```
+
+| Máy | Fine-tune văn bản (BERT) | Fine-tune âm thanh (wav2vec2) |
+|---|---|---|
+| NVIDIA từ 10 GB VRAM | Được, chạy local | Được, chạy local |
+| NVIDIA 6–8 GB VRAM | Được | Dùng Kaggle |
+| NVIDIA 4 GB (như RTX 3050 Ti) | Chật, nên dùng Colab | Không được |
+| Mac Apple Silicon từ 16 GB | Được nhưng chậm hơn 2–3 lần | Không nên |
+| Không có GPU | Dùng Colab | Dùng Kaggle |
+
+Chạy qua remote thì dùng `tmux` hoặc `nohup` để mất kết nối tiến trình vẫn sống:
+
+```bash
+nohup python3 train.py > train.log 2>&1 &
+tail -f train.log
+```
+
+Dữ liệu Speak & Improve: **mỗi người tự đăng ký** tài khoản riêng, giấy phép cấm chép cho nhau và cấm
+đẩy audio, transcript hay model huấn luyện từ nó lên GitHub hay Hugging Face. Đặt corpus ngoài thư mục
+git (ví dụ `~/Documents/Project/sandi-corpus-2025`). Fine-tune nặng chạy trên Kaggle hoặc Colab.
+
 ---
 
 ## 4. Lỗi thường gặp
@@ -462,15 +503,18 @@ ngược lại. Test này cố ý bắt lỗi lệch giữa tài liệu và mã.
 |---|---|
 | `docs/srs/SRS.md` | hệ thống *phải* làm gì — khi SRS mâu thuẫn SDD thì SRS thắng |
 | `docs/sdd/SDD.md` | thiết kế, các sơ đồ lớp/tuần tự/hoạt động |
-| `docs/plan/QUYET_DINH.md` | tám quyết định đã chốt và lý do |
-| `docs/web/SCALING.md` | vì sao tầng nghiệp vụ không biết gì về SQLite hay đĩa cứng |
-| `docs/ai-usage-log.md` | nhật ký dùng AI và các lỗi đã mắc — rubric yêu cầu |
+| `docs/sources/research-preparation/21_week1_decision_log.md` | các quyết định đã chốt (D001…) và lý do |
+| `docs/plan/QUY_TRINH_NHANH.md` | nhánh, commit, PR, phát hành |
+| `docs/CODING_CONVENTION.md` | quy ước code Python, Jinja, React |
+| `docs/sdd/SCALING.md` | vì sao tầng nghiệp vụ không biết gì về kho lưu trữ hay đĩa cứng |
+| `docs/evidence/tc2-3-ai-usage/` | nhật ký dùng AI theo tuần (mỗi người một sheet) — rubric yêu cầu |
 
 Hai quy ước của nhóm, vi phạm là phải sửa lại:
 
 1. **Mã nguồn viết bằng tiếng Anh** — tên biến, tên hàm, chú thích, tên tệp,
    lớp CSS, tên test, đường dẫn URL. Tài liệu thì viết tiếng Việt.
 2. **Không bao giờ đẩy lên git**: file ghi âm, bản chép lời, model đã tải,
-   `aicefr.db`, thư mục `uploads/`, hay bất kỳ dữ liệu cá nhân nào. Kho dữ liệu
+   `aicefr.db`, thư mục `uploads/`, hay bất kỳ dữ liệu cá nhân nào. Mỗi người commit bằng
+   tài khoản GitHub riêng: rubric đọc lịch sử commit để biết ai làm gì. Kho dữ liệu
    Speak & Improve có giấy phép phi thương mại, không được phát tán lại — mỗi
    người tự đăng ký tài khoản riêng để tải.

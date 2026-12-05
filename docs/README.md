@@ -13,7 +13,7 @@
 | `evidence/` | Hồ sơ minh chứng theo rubric và checklist 12 mục | Dẫn tới artifact gốc, không nhân đôi số liệu |
 | `design/week-01/` | Hai bản hình sơ đồ lớp do nhóm đưa vào | Dùng bản sáng để review; bản tối là biến thể trình bày |
 | `reports/week-01/` | Tổng kết W1, báo cáo Word gốc và 4 hình được tách từ báo cáo | Giữ Word nguyên bản; hình lưu riêng để dẫn chiếu |
-| `rubric/` | PDF rubric gốc | Giữ một nguồn chuẩn, PDF có thể tìm kiếm văn bản |
+| `evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf` | PDF rubric gốc | Giữ một nguồn chuẩn, PDF có thể tìm kiếm văn bản |
 | `sources/` | Hai đề cương DOCX gốc, model provenance và khảo sát kỹ thuật có checksum | Nguồn học thuật và hồ sơ kỹ thuật nội bộ do nhóm tạo |
 
 ## Nguồn và tình trạng
@@ -21,7 +21,7 @@
 - `reports/week-01/bao-cao-tuan-01.docx` là tài liệu **đã có trước** khi khởi tạo cấu trúc này, chưa được mình sửa nội dung hay xác nhận các claim trong đó.
 - Bốn ảnh trong `reports/week-01/figures/` khớp byte-for-byte với image1–image4 nhúng trong báo cáo Word W1. Bản đang lưu trong báo cáo là nguồn chính thức cho W1. File kỹ thuật nội bộ `../ai-assessor-cefr-thamchie/docs/sdd/images/02_class.png` có SHA-256 hiện tại `c86c4bc0a2c9b310569924e9afe0b9fad7674d0c210534afeae600d0c0534ae8` và khác ảnh nhúng; hai bản được phân biệt rõ để bảo toàn provenance.
 - `design/week-01/class-diagram-light.png` và `class-diagram-dark.png` là hai ảnh do nhóm cung cấp cho W1 và đã được sắp xếp lại vị trí lưu. Chúng **khác** hình `reports/week-01/figures/02_class.png` nhúng trong Word; mỗi bộ được giữ theo đúng nguồn và mục đích sử dụng.
-- `rubric/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf` là PDF rubric gốc của nhóm, được lưu nguyên bản từ `../ai-assessor-cefr-thamchie/docs/rubric/`; PDF có thể tìm kiếm văn bản trực tiếp.
+- `evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf` là PDF rubric gốc của nhóm, được lưu nguyên bản từ `../ai-assessor-cefr-thamchie/docs/rubric/`; PDF có thể tìm kiếm văn bản trực tiếp.
 
 ## Tài liệu lịch sử được chọn lọc
 

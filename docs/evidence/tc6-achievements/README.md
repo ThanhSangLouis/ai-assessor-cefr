@@ -1,6 +1,6 @@
 # TC6 — Kết quả nổi bật
 
-**Nguồn tiêu chí:** rubric PDF tại docs/rubric/. Trạng thái của folder: PENDING
+**Nguồn tiêu chí:** rubric PDF tại `docs/evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf`. Trạng thái của folder: PENDING
 
 ## Hồ sơ cần có
 

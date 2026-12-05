@@ -41,7 +41,7 @@ PY
 
 ## Cấu hình model local
 
-Whisper dùng đúng Systran/faster-whisper-small revision `536b0662742c02347bc0e980a01041f333bce120`, đã ghim tại [M03 model provenance](sdd/modules/m03-asr/evidence/evidence-manifest.md). Chuẩn bị model ngoài Git trước khi chạy; runtime chỉ đọc file local và kiểm checksum. Ridge dùng `ridge_resp_v2.json`, SHA256 `7cdeb2a04aa0db770d52d6ff20b49cc371b9cb690f0ace89e5233b5d65bb521a`; đặt `model_artifact` trong config hoặc `AICEFR_MODEL_DIR` trỏ thư mục chứa artifact. Không giảm pin hoặc thay band mapping để ép có điểm.
+Whisper dùng đúng Systran/faster-whisper-small revision `536b0662742c02347bc0e980a01041f333bce120`, đã ghim tại [M03 model provenance](../../sdd/modules/m03-asr/evidence/evidence-manifest.md). Chuẩn bị model ngoài Git trước khi chạy; runtime chỉ đọc file local và kiểm checksum. Ridge dùng `ridge_resp_v2.json`, SHA256 `7cdeb2a04aa0db770d52d6ff20b49cc371b9cb690f0ace89e5233b5d65bb521a`; đặt `model_artifact` trong config hoặc `AICEFR_MODEL_DIR` trỏ thư mục chứa artifact. Không giảm pin hoặc thay band mapping để ép có điểm.
 
 Cài optional extras cho ASR/VAD. Với máy CPU, cài torch và torchaudio **cùng phiên bản** từ CPU index trước để tránh tải dependencies GPU. Sau đó cài extras của repo:
 
@@ -117,7 +117,7 @@ python scripts/ci/check_md_links.py
 python scripts/ci/check_forbidden_files.py
 ```
 
-Các tests cần Ridge thật chỉ chạy khi `AICEFR_MODEL_DIR` có artifact đúng pin; kết quả skip phải được ghi rõ. Browser QA có [evidence theo scope W3](sdd/features/w3-local-integration/evidence/evidence-manifest.md). Chạy server lại với cùng data-dir sẽ giữ accounts, consent, report và quyết định giảng viên. Logout thu hồi session phía server; rút consent chặn bài nộp mới. `Ctrl+C` dừng server và đóng SQLite. Không dùng nhiều workers/process cùng composition root local hiện tại.
+Các tests cần Ridge thật chỉ chạy khi `AICEFR_MODEL_DIR` có artifact đúng pin; kết quả skip phải được ghi rõ. Browser QA có [evidence theo scope W3](../../sdd/features/w3-local-integration/evidence/evidence-manifest.md). Chạy server lại với cùng data-dir sẽ giữ accounts, consent, report và quyết định giảng viên. Logout thu hồi session phía server; rút consent chặn bài nộp mới. `Ctrl+C` dừng server và đóng SQLite. Không dùng nhiều workers/process cùng composition root local hiện tại.
 
 ## Các chức năng bổ sung PARITY-001
 
@@ -185,7 +185,7 @@ không fallback sang model/transcript giả khi thiếu model.
 Browser QA mở rộng: `scripts/qa/parity_app_browser.py --config <config> --evidence-dir <dir>`.
 Real-model smoke: `scripts/qa/parity_model_smoke.py --help`. Hai runner dùng data-dir
 fixture riêng; các số đo kỹ thuật và giới hạn được ghi ở
-[verification PARITY-001](evidence/parity-001-verification-2026-10-08.md).
+[verification PARITY-001](../parity-001-verification-2026-10-08.md).
 
 ## W5-T01 — Schema v9 và durable worker
 
@@ -236,4 +236,4 @@ python scripts/qa/w5_foundation_smoke.py \
 Script tạo venv sạch, cài wheel offline và kiểm CLI/HTTP thật, login, liveness,
 readiness thiếu model, static assets và backup/restore report từ fixture QC REVIEW.
 Không dùng kết quả này làm evidence ASR/VAD inference hoặc CEFR accuracy.
-Evidence/review task: [SCRUM-65 review](sdd/modules/m16-monolith-runtime/evidence/scrum-65/review.md).
+Evidence/review task: [SCRUM-65 review](../../sdd/modules/m16-monolith-runtime/evidence/scrum-65/review.md).

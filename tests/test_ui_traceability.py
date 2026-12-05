@@ -17,7 +17,7 @@ pytestmark = pytest.mark.unit
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PLAN = ROOT / "docs" / "test" / "TEST_PLAN_UI.md"
-SPEC = ROOT / "docs" / "web" / "SPEC_WEB.md"
+SPEC = ROOT / "docs" / "sdd" / "SPEC_WEB.md"
 E2E = ROOT / "tests" / "e2e" / "test_ui_e2e.py"
 INTEGRATION = ROOT / "tests" / "test_progress_and_stats.py"
 ROW = re.compile(r"^\| (TC-UI-[EI])\d{2} \| `(test_\w+)` \| (UX-\d{2}) \|", re.M)

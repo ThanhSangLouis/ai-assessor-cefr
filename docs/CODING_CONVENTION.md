@@ -2,11 +2,11 @@
 
 Tài liệu gom các quy tắc nhóm đã thống nhất và **đang áp dụng thật**. Mỗi quy tắc có cột "Kiểm ở đâu": một công cụ, một test hoặc một bước CI chặn khi vi phạm. Quy tắc nào chưa có máy kiểm thì ghi "review PR": người mở PR tự rà diff theo quy tắc đó trước khi merge.
 
-Áp dụng cho toàn repo từ 13/09/2026. Cập nhật lần cuối 29/11/2026.
+Áp dụng cho toàn repo từ 13/09/2026. Cập nhật lần cuối 05/12/2026: gộp phần React và quy tắc Git của SCRUM-166 (trước ở `CODING_CONVENTION.md`, `GIT_RULES.md` gốc repo); đây là bản duy nhất.
 
 ## 1. Ngôn ngữ
 
-Nguyên tắc: **ai đọc thì viết bằng ngôn ngữ của người đó.** Máy và lập trình viên đọc thì viết tiếng Anh; người học, giảng viên và hội đồng đọc thì viết tiếng Việt. Nguồn: [SPEC_WEB.md mục 10b](web/SPEC_WEB.md#10b-quy-ước-ngôn-ngữ-trong-mã-nguồn).
+Nguyên tắc: **ai đọc thì viết bằng ngôn ngữ của người đó.** Máy và lập trình viên đọc thì viết tiếng Anh; người học, giảng viên và hội đồng đọc thì viết tiếng Việt. Nguồn: [SPEC_WEB.md mục 10b](sdd/SPEC_WEB.md#10b-quy-ước-ngôn-ngữ-trong-mã-nguồn).
 
 | Thành phần | Ngôn ngữ | Kiểm ở đâu |
 | --- | --- | --- |
@@ -31,9 +31,11 @@ Giao diện cho người học không hiện tên mô hình hay chi tiết kỹ 
 | Kiểu dữ liệu | Có type hint cho hàm công khai; hợp đồng giữa module dùng Pydantic trong `src/aicefr/contracts.py` | review PR |
 | Phụ thuộc giữa lõi và hạ tầng | Lõi gọi qua port (`ports.py`), không nhắc tên adapter | `tests/test_ports.py` |
 
-## 3. JavaScript (giao diện)
+## 3. Giao diện
 
-Mã giao diện là các tệp `<script>` thường trong `src/aicefr/api/static/`, không có bundler.
+### 3.1. JavaScript của trang Jinja
+
+Phần lớn trang là template Jinja cùng các tệp `<script>` thường trong `src/aicefr/api/static/`, không có bundler. Tệp JS/CSS của trang đặt tên `lower_snake_case` (`my_progress.js`).
 
 | Quy tắc | Giá trị | Kiểm ở đâu |
 | --- | --- | --- |
@@ -41,6 +43,22 @@ Mã giao diện là các tệp `<script>` thường trong `src/aicefr/api/static
 | Biến toàn cục | Không đặt tên trùng biến có sẵn của trình duyệt (`open`, `name`, `status`…), vì tệp nào nạp sau cũng thấy | ESLint `no-redeclare`, `no-global-assign` |
 | Hàm dùng chung | Đặt trong `common.js`, nạp trước các tệp trang | review PR |
 | Chèn dữ liệu vào HTML | Luôn qua `escapeHtml(...)` | review PR, CodeQL |
+
+### 3.2. React và TypeScript (D115)
+
+Các màn đã chuyển sang React nằm ở `frontend/`: React 19, TypeScript strict, Vite, TanStack Query. Chi tiết cách chạy: [frontend/README.md](../frontend/README.md).
+
+| Quy tắc | Giá trị | Kiểm ở đâu |
+| --- | --- | --- |
+| Đặt tên | Biến, hàm, props `camelCase` (hàm là động từ, boolean đọc như điều kiện: `isLoading`); component, tệp component, kiểu `PascalCase`, kiểu props hậu tố `Props`; hook tên `use…` trong tệp `useX.ts`; hằng số `UPPER_SNAKE_CASE`; prop sự kiện `on<Action>`, hàm xử lý `handle<Action>`; class CSS, id, `data-*` `kebab-case`, có tiền tố tính năng (`adm-`) | review PR |
+| Kiểu | Khai kiểu props; không `any`, không ép kiểu để che dữ liệu thiếu; thu hẹp `unknown` | `tsc --noEmit` (strict), typescript-eslint |
+| Render và state | Render thuần, state bất biến, key ổn định từ dữ liệu; dữ liệu dẫn xuất tính khi render; reset state bằng `key`, không `setState` trong `useEffect` | ESLint `eslint-plugin-react-hooks` (luật React Compiler) |
+| Hook và Effect | Gọi hook ở cấp cao nhất; khai đủ dependency; Effect chỉ đồng bộ với bên ngoài và dọn listener, timer | ESLint `react-hooks` |
+| Đọc và ghi dữ liệu | `useQuery` để đọc và cache; ghi bằng `useMutation` gọi từ hàm xử lý, xong thì invalidate hoặc cập nhật cache; key là mảng gồm tài nguyên và tham số | review PR |
+| Gọi API | Qua `frontend/src/api/client.ts`: phân biệt hết phiên, lỗi HTTP có mã và lỗi mạng; UI có trạng thái tải, trống, lỗi, đang gửi; chặn gửi trùng | review PR, E2E |
+| Kiểu API | Sinh bằng `openapi-typescript` từ `docs/sdd/api/openapi.json`, không sửa tay; đổi API thì chạy `python tools/export_openapi.py` rồi `npm run gen:api` | CI job `Frontend React`: sinh lại và so với bản đã commit |
+| Truy cập | HTML đúng ngữ nghĩa, label rõ, dùng được bằng bàn phím, có thông báo tải và lỗi | E2E Playwright tìm theo role và label |
+| Bản build | `npm run build` rồi commit `src/aicefr/api/static/app/` | CI job `Frontend React`: build lại và so |
 
 ## 4. Nhánh, commit và pull request
 
@@ -58,6 +76,8 @@ Mã giao diện là các tệp `<script>` thường trong `src/aicefr/api/static
 | PR vào `production` chỉ từ `dev` (phát hành, merge commit) hoặc `hotfix/*` | Job CI `Nhanh nguon cua PR vao production` |
 | Một PR một việc; không trộn tái cấu trúc với tính năng | review PR |
 | Không force push, không merge nhánh của người khác vào nhánh mình | Branch protection, review PR |
+| Trước mỗi lần push: tên nhánh và mọi commit sắp đẩy mang đúng mã Jira của task | review PR |
+| Mỗi PR gán ít nhất một assignee khác người mở PR; xoá nhánh task sau khi merge | review PR |
 | Merge vào `production` là tự deploy lên EC2 | `.github/workflows/deploy.yml` |
 
 ## 5. Tệp không được commit
@@ -74,7 +94,7 @@ Mã giao diện là các tệp `<script>` thường trong `src/aicefr/api/static
 | --- | --- |
 | Đổi cấu trúc kho (collection, index) phải qua một migration có số thứ tự trong `src/aicefr/storage/migrations.py`, không sửa lặng lẽ `INDEXES` | `tests/test_schema.py` so với `docs/db/schema_core.json` |
 | Migration phải chạy lại được nhiều lần (idempotent) | `tests/test_schema.py`, review PR |
-| Số migration không trùng giữa các nhánh: trước khi merge, đánh lại số theo `main` | review PR |
+| Số migration không trùng giữa các nhánh: trước khi merge, đánh lại số theo `dev` | review PR |
 
 ## 7. Kiểm thử
 
