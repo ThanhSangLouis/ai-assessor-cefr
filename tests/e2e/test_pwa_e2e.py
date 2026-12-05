@@ -89,7 +89,7 @@ def test_a_push_message_becomes_a_notification_that_opens_the_report(context, li
     message = {
         "title": "Bài nói đã chấm xong",
         "body": "Mở để xem kết quả và nhận xét.",
-        "url": "/report/r-e2e",
+        "url": "/responses/r-e2e",
         "tag": "response-r-e2e",
     }
     cdp.send(
@@ -110,7 +110,7 @@ def test_a_push_message_becomes_a_notification_that_opens_the_report(context, li
         [
             "Bài nói đã chấm xong",
             "Mở để xem kết quả và nhận xét.",
-            f"{live_server.base_url}/report/r-e2e",
+            f"{live_server.base_url}/responses/r-e2e",
         ]
     ]
 

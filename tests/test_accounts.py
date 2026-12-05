@@ -203,7 +203,7 @@ def test_a_temporary_password_opens_nothing_but_the_password_change(m):
     assert c.get("/api/v1/review/queue").status_code == 403
     assert c.get("/api/v1/me/badges").status_code == 403
     assert c.get("/api/v1/me").status_code == 200
-    assert 'http-equiv="refresh"' in c.get("/review").text
+    assert 'http-equiv="refresh"' in c.get("/teach/review").text
     assert 'http-equiv="refresh"' not in c.get("/account").text
 
     r = c.post(
@@ -211,9 +211,9 @@ def test_a_temporary_password_opens_nothing_but_the_password_change(m):
         json={"current_password": made["temporary_password"], "new_password": NEW_PASSWORD},
     )
     assert r.status_code == 200
-    assert r.json()["home"] == "/review"
+    assert r.json()["home"] == "/teach/review"
     assert c.get("/api/v1/review/queue").status_code == 200
-    assert 'http-equiv="refresh"' not in c.get("/review").text
+    assert 'http-equiv="refresh"' not in c.get("/teach/review").text
 
 
 def test_creating_accounts_is_all_or_nothing_and_checks_emails(m):
@@ -339,7 +339,7 @@ def test_the_sidebar_carries_a_slot_for_each_count(m):
     assert 'data-badge="results"' not in student_page
     assert 'data-badge="reviews_due"' in student_page
     assert 'data-badge="class_invites"' in student_page
-    teacher_page = login_as(m, "GV-01", "teacher").get("/review").text
+    teacher_page = login_as(m, "GV-01", "teacher").get("/teach/review").text
     assert 'data-badge="queue"' in teacher_page
 
 

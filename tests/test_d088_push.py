@@ -127,7 +127,7 @@ def test_a_scored_response_reaches_the_learners_devices_when_no_tab_is_open(m, s
     endpoint, message = sent[0]
     assert endpoint == ENDPOINT
     assert set(message) == {"title", "body", "url", "tag"}  # no score, no name
-    assert message["url"] == f"/report/{rid}" and message["tag"] == f"response-{rid}"
+    assert message["url"] == f"/responses/{rid}" and message["tag"] == f"response-{rid}"
     assert message["title"] in ("Bài nói đã chấm xong", "Bài nói đã có điểm tạm")
 
 
@@ -159,7 +159,7 @@ def test_a_teachers_decision_reaches_the_learners_devices(m, sent):
     r = teacher.post("/api/v1/review/r-flag/close", json={"reason": "nói tiếng Việt, mời nộp lại"})
     assert r.status_code == 200
     assert [msg["title"] for _e, msg in sent] == ["Giảng viên đã duyệt bài nói"]
-    assert sent[0][1]["url"] == "/report/r-flag"
+    assert sent[0][1]["url"] == "/responses/r-flag"
 
 
 def test_erasing_a_participant_forgets_their_browsers(m):

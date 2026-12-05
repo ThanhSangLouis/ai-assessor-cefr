@@ -111,7 +111,7 @@ def test_sign_up_can_be_turned_off(tmp_path, monkeypatch) -> None:
     c = TestClient(m.app, follow_redirects=False)
     assert c.post("/api/v1/auth/signup", json=form()).status_code == 404
     assert c.get("/signup").headers["location"] == "/login"
-    assert c.get("/forgot").headers["location"] == "/login"
+    assert c.get("/forgot-password").headers["location"] == "/login"
     page = c.get("/login").text
     assert 'id="signup-link"' not in page and 'id="forgot-link"' not in page
 
@@ -162,10 +162,10 @@ def test_migration_12_removes_the_stored_codes(tmp_path) -> None:
 
 def test_the_login_page_leads_to_sign_up_and_a_forgotten_password(m) -> None:
     page = TestClient(m.app).get("/login").text
-    assert 'href="/signup"' in page and 'href="/forgot"' in page
+    assert 'href="/signup"' in page and 'href="/forgot-password"' in page
 
 
-@pytest.mark.parametrize("path", ["/signup", "/forgot"])
+@pytest.mark.parametrize("path", ["/signup", "/forgot-password"])
 def test_sign_up_and_forgot_pages_are_for_the_signed_out(m, path: str) -> None:
     visitor = TestClient(m.app)
     page = visitor.get(path)

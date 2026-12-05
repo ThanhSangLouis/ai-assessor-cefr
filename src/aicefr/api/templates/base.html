@@ -42,7 +42,7 @@
 {%- from "_icons.html" import icon, logo -%}
 {%- set role = account.role.value if account else "guest" -%}
 {%- set role_names = {"student": "Sinh viên", "teacher": "Giảng viên", "admin": "Quản trị"} -%}
-{%- set homes = {"student": "/practice", "teacher": "/review", "admin": "/admin"} -%}
+{%- set homes = {"student": "/practice", "teacher": "/teach/review", "admin": "/admin"} -%}
 {%- set here = nav_here | default("") -%}
 <body class="role-{{ role }}{% if account %} has-sidebar{% endif %}{% if role in ("teacher", "admin") %} staff{% endif %}" data-icons="{{ asset('icons.svg') }}">
 <a class="skip-link" href="#main">Bỏ qua điều hướng, tới nội dung chính</a>
@@ -86,11 +86,11 @@
       <a href="/credits"{% if here == "credits" %} aria-current="page"{% endif %}>{{ icon("star") }}<span class="nav-label">Lượt của tôi</span></a>
       {% endif %}
     {% else %}
-      <a href="/review"{% if here == "queue" %} aria-current="page"{% endif %}>{{ icon("inbox") }}<span class="nav-label">Hàng đợi duyệt</span>{{ badge("queue") }}</a>
+      <a href="/teach/review"{% if here == "queue" %} aria-current="page"{% endif %}>{{ icon("inbox") }}<span class="nav-label">Hàng đợi duyệt</span>{{ badge("queue") }}</a>
       <a href="/teach/classes"{% if here == "classes" %} aria-current="page"{% endif %}>{{ icon("users") }}<span class="nav-label">Lớp học</span></a>
       <a href="/teach"{% if here == "teach" %} aria-current="page"{% endif %}>{{ icon("layers") }}<span class="nav-label">Lộ trình luyện</span></a>
       <a href="/teach/tasks"{% if here == "tasks" %} aria-current="page"{% endif %}>{{ icon("mic") }}<span class="nav-label">Đề đánh giá</span></a>
-      <a href="/review/stats"{% if here == "stats" %} aria-current="page"{% endif %}>{{ icon("chart") }}<span class="nav-label">Thống kê</span></a>
+      <a href="/teach/stats"{% if here == "stats" %} aria-current="page"{% endif %}>{{ icon("chart") }}<span class="nav-label">Thống kê</span></a>
       {#- D075: a teacher pays the lesson drafts the language model writes from their own runs. -#}
       {% if metered() %}
       <a href="/credits"{% if here == "credits" %} aria-current="page"{% endif %}>{{ icon("star") }}<span class="nav-label">Lượt của tôi</span></a>

@@ -73,7 +73,7 @@ def submit_assessment(page, live_server) -> str:
     page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
     expect(page.locator("#rec-take")).to_contain_text("full-35s.wav")
     page.get_by_role("button", name="Nộp bài và chấm").click()
-    page.wait_for_url(re.compile(r"/report/[0-9a-f]+$"), timeout=30_000)
+    page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
     return urlparse(page.url).path.rsplit("/", 1)[1]
 
 
@@ -90,7 +90,7 @@ def test_each_role_sees_only_its_own_navigation_and_lands_on_its_home(context, l
 
     teacher = context.browser.new_context(base_url=live_server.base_url).new_page()
     try:
-        login_home(teacher, live_server, live_server.account("teacher"), "/review")
+        login_home(teacher, live_server, live_server.account("teacher"), "/teach/review")
         # D054 added the classes, D076 the prompts by band; D078 took the blind rating away.
         assert nav_texts(teacher) == [
             "Hàng đợi duyệt",
@@ -101,7 +101,7 @@ def test_each_role_sees_only_its_own_navigation_and_lands_on_its_home(context, l
         ]
         expect(teacher.locator(".site-nav a[href='/rate']")).to_have_count(0)
         teacher.get_by_role("link", name=re.compile("SpeakUp")).click()
-        teacher.wait_for_url(lambda url: urlparse(url).path == "/review")
+        teacher.wait_for_url(lambda url: urlparse(url).path == "/teach/review")
     finally:
         teacher.context.close()
 
@@ -166,7 +166,7 @@ def test_uploaded_file_is_heard_back_then_submitted_to_a_report(context, live_se
     expect(page.locator("#rec-take")).to_contain_text("0:35")
     expect(page.get_by_role("button", name="Chọn file khác")).to_be_visible()
     page.get_by_role("button", name="Nộp bài và chấm").click()
-    page.wait_for_url(re.compile(r"/report/[0-9a-f]+$"), timeout=30_000)
+    page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
     # The next step sits in the result card: a practice link for a student.
     practise = page.locator("#report-summary .next-step a").first
     expect(practise).to_have_attribute("href", re.compile(r"^/practice"))
@@ -221,11 +221,11 @@ def test_teacher_opens_the_next_free_response_and_reads_names_not_codes(context,
     try:
         gv = live_server.account("teacher")
         live_server.teach(gv, learner.request.get("/api/v1/me").json()["email"])
-        login(teacher, live_server, gv, "/review")
+        login(teacher, live_server, gv, "/teach/review")
         next_button = teacher.get_by_role("link", name="Duyệt bài tiếp theo")
         expect(next_button).not_to_have_attribute("aria-disabled", "true")
         next_button.click()
-        teacher.wait_for_url(re.compile(r"/review/[0-9a-f]+$"))
+        teacher.wait_for_url(re.compile(r"/teach/review/[0-9a-f]+$"))
         machine = teacher.locator("#machine-score")
         expect(machine).to_contain_text("Chờ giảng viên duyệt")
         assert not re.search(r"\b[A-Z]+(?:_[A-Z]+)+\b", machine.inner_text())

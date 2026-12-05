@@ -60,7 +60,7 @@ function reasonCell(r) {
 }
 
 function actionCell(r) {
-  const href = `/review/${encodeURIComponent(r.response_id)}`;
+  const href = `/teach/review/${encodeURIComponent(r.response_id)}`;
   if (r.locked_by) {
     return (
       `<a class="button small secondary" href="${href}">Xem</a>` +
@@ -91,7 +91,7 @@ function renderRows(visible) {
       `<td><b>${r.student_name ? escapeHtml(r.student_name) : "Học viên"}</b>` +
       `<span class="cell-sub">${title}</span>` +
       `<span class="cell-sub"><span title="${escapeHtml(window.ui.localTime(r.created_at))}">${waited(r.created_at)}</span> · ` +
-      `<a href="/report/${encodeURIComponent(r.response_id)}">Xem báo cáo</a></span></td>` +
+      `<a href="/responses/${encodeURIComponent(r.response_id)}">Xem báo cáo</a></span></td>` +
       `<td>${resultCell(r)}</td>` +
       `<td>${reasonCell(r)}</td>` +
       `<td class="action-cell">${actionCell(r)}</td></tr>`;
@@ -141,7 +141,7 @@ function blockHtml(r, top, height, now) {
   ].join("");
   const label = `${who}, ${titles[r.task_id] || "đề"}, ${waited(r.created_at)}${r.locked_by ? `, ${r.locked_by} đang xem` : ""}`;
   return (
-    `<a class="${cls}" data-band="${escapeHtml(band)}" href="/review/${encodeURIComponent(r.response_id)}"` +
+    `<a class="${cls}" data-band="${escapeHtml(band)}" href="/teach/review/${encodeURIComponent(r.response_id)}"` +
     ` style="top:${top}px;height:${height}px" aria-label="${escapeHtml(label)}">${lines}</a>`
   );
 }
@@ -266,10 +266,10 @@ function apply() {
 function paintNext() {
   const free = rows.find((r) => !r.locked_by);
   if (free) {
-    nextEl.href = `/review/${encodeURIComponent(free.response_id)}`;
+    nextEl.href = `/teach/review/${encodeURIComponent(free.response_id)}`;
     nextEl.removeAttribute("aria-disabled");
   } else {
-    nextEl.href = "/review";
+    nextEl.href = "/teach/review";
     nextEl.setAttribute("aria-disabled", "true");
   }
 }
@@ -384,7 +384,7 @@ function load(quiet = false) {
           "<h2>Hàng đợi trống</h2>" +
           "<p>Không có bài nào chờ duyệt. Bài mới sẽ tự xuất hiện ở đây khi hệ thống " +
           "gắn cờ vì không đủ chắc chắn.</p>" +
-          '<div class="button-row"><a class="button secondary" href="/review/stats">Xem thống kê lớp</a></div></div>';
+          '<div class="button-row"><a class="button secondary" href="/teach/stats">Xem thống kê lớp</a></div></div>';
         return;
       }
       filtersEl.hidden = false;

@@ -600,7 +600,7 @@ document.querySelectorAll("details.account-menu").forEach((menu) => {
   window.ui.live = { connected: false };
   const LIVE_TOASTS = {
     "response.finished": (d) => {
-      const link = { href: `/report/${encodeURIComponent(d.response_id)}`, label: "Xem kết quả" };
+      const link = { href: `/responses/${encodeURIComponent(d.response_id)}`, label: "Xem kết quả" };
       if (d.status === "FAILED" || d.status === "REJECTED") {
         return ["Bài nói của bạn không xử lý được.", "warn", link];
       }
@@ -612,7 +612,7 @@ document.querySelectorAll("details.account-menu").forEach((menu) => {
     "review.done": (d) => [
       "Giảng viên đã duyệt bài nói của bạn.",
       "ok",
-      { href: `/report/${encodeURIComponent(d.response_id)}`, label: "Xem nhận xét" },
+      { href: `/responses/${encodeURIComponent(d.response_id)}`, label: "Xem nhận xét" },
     ],
   };
   const KINDS = ["response.finished", "review.done", "queue.changed"];

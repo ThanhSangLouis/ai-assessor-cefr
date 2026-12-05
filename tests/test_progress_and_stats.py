@@ -236,7 +236,7 @@ def test_signed_in_pages_mark_the_current_nav_item_for_each_role(app) -> None:
 
     Since the 2026-10 redesign each role sees only its own links, so a student
     page is checked as a student and a teacher page as a teacher; and exactly
-    one item is current, which /review/stats used to break by also marking
+    one item is current, which /teach/stats used to break by also marking
     /review.
     """
     student = login_as(app, "SV-001", "student")
@@ -245,7 +245,7 @@ def test_signed_in_pages_mark_the_current_nav_item_for_each_role(app) -> None:
         nav = html.split('class="site-nav"')[1].split("</nav>")[0]
         assert nav.count('aria-current="page"') == 1, url
     teacher = login_as(app, "GV-01", "teacher")
-    for url in ("/review", "/review/stats"):
+    for url in ("/teach/review", "/teach/stats"):
         html = teacher.get(url).text
         nav = html.split('class="site-nav"')[1].split("</nav>")[0]
         assert nav.count('aria-current="page"') == 1, url

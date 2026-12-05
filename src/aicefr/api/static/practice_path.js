@@ -647,7 +647,7 @@ function reviewCard() {
     '<section class="rm-card review-card" aria-labelledby="review-h">' +
     `<div class="rm-card-head"><h2 class="rm-card-title" id="review-h">${icon("refresh", "icon rm-orange")}Ôn tập hôm nay</h2></div>` +
     (reviews ? row("/practice/review", "refresh", "Từ cần nói lại", `<span class="review-count">${reviews}</span>`) : "") +
-    (due ? row("/phrases", "book-open", "Sổ cụm từ", `${due} cụm`) : "") +
+    (due ? row("/practice/phrases", "book-open", "Sổ cụm từ", `${due} cụm`) : "") +
     (ach ? row("/my-progress#achievements", "trophy", "Thành tựu", `${Number(ach.unlocked) || 0}/${Number(ach.total) || 0}`) : "") +
     "</section>"
   );

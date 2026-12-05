@@ -227,7 +227,7 @@ def test_admin_pages_open_only_for_an_admin(app, path: str) -> None:
     r = visitor.get(path)
     assert r.status_code == 303 and r.headers["location"] == f"/login?next={path}"
 
-    others = (("SV-AP1", "student", "/practice"), ("GV-AP1", "teacher", "/review"))
+    others = (("SV-AP1", "student", "/practice"), ("GV-AP1", "teacher", "/teach/review"))
     for name, role, home in others:
         c = _client(app, name, role)
         c.follow_redirects = False
