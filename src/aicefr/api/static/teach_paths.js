@@ -44,74 +44,113 @@ function ladder(kinds) {
   );
 }
 
+// ---------------------------------------------------------------- what is folded
+// A path and a unit open and close; the page remembers which, so a teacher
+// with several paths comes back to the one they were working on.
+const FOLD_KEY = "teach-paths-open";
+let open = { paths: null, units: [] }; // paths: null = never chosen, the first one opens
+
+try {
+  const kept = JSON.parse(localStorage.getItem(FOLD_KEY) || "null");
+  if (kept && Array.isArray(kept.units)) open = { paths: Array.isArray(kept.paths) ? kept.paths : null, units: kept.units };
+} catch (err) {
+  /* nothing kept: the defaults */
+}
+
+function keepFolds() {
+  try {
+    localStorage.setItem(FOLD_KEY, JSON.stringify(open));
+  } catch (err) {
+    /* kept for this page only */
+  }
+}
+
+const pathOpen = (id) => (open.paths || []).includes(id);
+const unitOpen = (id) => open.units.includes(id);
+
+function setOpen(kind, id, on) {
+  const list = (kind === "path" ? open.paths || [] : open.units).filter((x) => x !== id);
+  if (on) list.push(id);
+  if (kind === "path") open.paths = list;
+  else open.units = list;
+  keepFolds();
+}
+
+// A small menu of the rarer actions of a row.
+function menu(label, items) {
+  return (
+    `<details class="row-menu"><summary class="button small secondary icon-only" aria-label="${label}">${icon("more")}</summary>` +
+    `<div class="row-menu-list">${items.filter(Boolean).join("")}</div></details>`
+  );
+}
+
+const menuItem = (action, id, glyph, text, more = "") =>
+  `<button type="button" data-action="${action}" data-id="${id}"${more}>${icon(glyph)}<span>${text}</span></button>`;
+
 function lessonRow(l) {
   const id = encodeURIComponent(l.lesson_id);
-  const state = l.published_version
-    ? `<span class="badge state-on">Đã xuất bản v${Number(l.published_version)}</span>` +
-      (l.draft_changed ? ' <span class="badge state-warn">Có sửa đổi chưa xuất bản</span>' : "")
-    : '<span class="badge state-off">Chưa xuất bản</span>';
+  const lid = escapeHtml(l.lesson_id);
   const name = escapeHtml(l.title);
+  const state = !l.published_version
+    ? '<span class="badge state-off">Nháp</span>'
+    : l.draft_changed
+      ? `<span class="badge state-warn">Có sửa đổi chưa xuất bản (v${Number(l.published_version)})</span>`
+      : `<span class="badge state-on">Đã xuất bản v${Number(l.published_version)}</span>`;
   return (
-    "<tr>" +
-    `<td><a class="t-lesson-link" href="/teach/lessons/${id}">${escapeHtml(l.title)}</a>` +
-    `<div class="muted">${escapeHtml(l.band)}${l.criterion ? ` · ${escapeHtml(criterionName(l.criterion))}` : ""}</div></td>` +
-    `<td class="t-steps">${ladder(l.kinds)} <span class="muted">${Number(l.steps)} bước</span></td>` +
-    `<td>${state}</td>` +
-    // The title opens the editor; one visible action, the rest in a small menu.
-    '<td><div class="t-row-actions">' +
+    '<li class="t-lesson">' +
+    `<a class="t-lesson-link" href="/teach/lessons/${id}">${name}</a>` +
+    `<span class="t-steps">${ladder(l.kinds)}<span>${Number(l.steps)} bước</span></span>` +
+    `<span class="t-state">${state}</span>` +
+    '<span class="t-row-actions">' +
     `<a class="button small secondary" href="/practice/lessons/${id}?preview=1">${icon("eye")}Xem thử</a>` +
-    `<details class="row-menu"><summary class="button small secondary icon-only" aria-label="Thao tác khác với bài ${name}">${icon("more")}</summary>` +
-    '<div class="row-menu-list">' +
-    `<button type="button" class="small secondary" data-action="lesson-up" data-id="${escapeHtml(l.lesson_id)}">${icon("arrow-up")}<span>Đưa lên trên</span></button>` +
-    `<button type="button" class="small secondary" data-action="lesson-down" data-id="${escapeHtml(l.lesson_id)}">${icon("arrow-down")}<span>Đưa xuống dưới</span></button>` +
-    `<button type="button" class="small secondary" data-action="archive-lesson" data-id="${escapeHtml(l.lesson_id)}" data-name="${name}">${icon("archive")}<span>Lưu trữ</span></button>` +
-    "</div></details></div></td></tr>"
+    menu(
+      `Thao tác khác với bài ${name}`,
+      [
+        menuItem("lesson-up", lid, "arrow-up", "Đưa lên trên"),
+        menuItem("lesson-down", lid, "arrow-down", "Đưa xuống dưới"),
+        menuItem("archive-lesson", lid, "archive", "Lưu trữ", ` data-name="${name}"`),
+      ],
+    ) +
+    "</span></li>"
   );
 }
 
 function unitBlock(u) {
   const uid = escapeHtml(u.unit_id);
   const name = escapeHtml(u.title);
-  const table = u.lessons.length
-    ? '<table class="t-lessons"><thead><tr><th scope="col">Bài học</th><th scope="col">Các bước</th>' +
-      '<th scope="col">Trạng thái</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>' +
-      `<tbody>${u.lessons.map(lessonRow).join("")}</tbody></table>`
-    : '<p class="muted t-empty">Chặng này chưa có bài học.</p>';
-  return (
-    `<div class="t-unit topic-${topicOf(u)}" id="unit-${uid}">` +
-    '<div class="t-unit-head">' +
-    `<span class="unit-icon">${icon(TOPICS[u.topic] ? TOPICS[u.topic][1] : "layers")}</span>` +
-    '<div class="t-unit-title"><div class="unit-tags">' +
-    (u.band ? `<span class="badge band-badge" data-band="${escapeHtml(u.band)}">${escapeHtml(u.band)}</span>` : "") +
-    (TOPICS[u.topic] ? `<span class="badge topic-badge">${escapeHtml(TOPICS[u.topic][0])}</span>` : "") +
-    (u.criterion ? `<span class="badge">${escapeHtml(criterionName(u.criterion))}</span>` : "") +
-    `</div><h3>${escapeHtml(u.title)}</h3>` +
-    (u.function ? `<p class="muted">${escapeHtml(u.function)}</p>` : "") +
-    '</div><div class="t-actions">' +
-    `<button type="button" class="small secondary icon-only" data-action="unit-up" data-id="${uid}" aria-label="Đưa chặng ${name} lên trên">${icon("arrow-up")}</button>` +
-    `<button type="button" class="small secondary icon-only" data-action="unit-down" data-id="${uid}" aria-label="Đưa chặng ${name} xuống dưới">${icon("arrow-down")}</button>` +
-    `<button type="button" class="small secondary" data-action="edit-unit" data-id="${uid}">${icon("pencil")}<span>Sửa chặng</span></button>` +
+  const isOpen = unitOpen(u.unit_id);
+  const live = u.lessons.filter((l) => l.published_version).length;
+  const facts = [
+    TOPICS[u.topic] ? escapeHtml(TOPICS[u.topic][0]) : "",
+    u.lessons.length ? `${live}/${u.lessons.length} bài đã xuất bản` : "chưa có bài",
+  ].filter(Boolean);
+  const body =
+    (u.function ? `<p class="muted t-unit-function">${escapeHtml(u.function)}</p>` : "") +
     (u.lessons.length
-      ? ""
-      : `<button type="button" class="small secondary" data-action="delete-unit" data-id="${uid}" data-name="${name}">${icon("trash")}<span>Xoá chặng</span></button>`) +
-    `<button type="button" class="small" data-action="add-lesson" data-id="${uid}" data-band="${escapeHtml(u.band || "")}">${icon("plus")}<span>Thêm bài học</span></button>` +
-    "</div></div>" +
-    table +
-    "</div>"
-  );
-}
-
-// A long path (24 units) needs a way to its middle without scrolling past
-// everything above it.
-function unitJump(p, i) {
-  if (p.units.length < 6) return "";
-  const options = p.units
-    .map((u, k) => `<option value="unit-${escapeHtml(u.unit_id)}">${k + 1}. ${escapeHtml(u.title)}${u.band ? ` (${escapeHtml(u.band)})` : ""}</option>`)
-    .join("");
+      ? `<ul class="t-lessons">${u.lessons.map(lessonRow).join("")}</ul>`
+      : '<p class="muted t-empty">Chặng này chưa có bài học.</p>');
   return (
-    '<div class="unit-jump">' +
-    `<label for="unit-jump-${i}">Đi tới chặng</label>` +
-    `<select id="unit-jump-${i}" data-jump><option value="">Chọn chặng…</option>${options}</select></div>`
+    `<div class="t-unit${isOpen ? " is-open" : ""}" id="unit-${uid}">` +
+    '<div class="t-unit-head">' +
+    `<h3><button type="button" class="t-fold" data-action="fold-unit" data-id="${uid}" aria-expanded="${isOpen}" aria-controls="unit-body-${uid}">` +
+    `${icon("chevron-right", "icon t-fold-mark")}` +
+    (u.band ? `<span class="band-chip" data-band="${escapeHtml(u.band)}">${escapeHtml(u.band)}</span>` : "") +
+    `<span class="t-fold-title">${name}</span></button></h3>` +
+    `<span class="t-unit-meta">${window.ui.facts(facts)}</span>` +
+    '<div class="t-actions">' +
+    `<button type="button" class="small secondary" data-action="add-lesson" data-id="${uid}" data-band="${escapeHtml(u.band || "")}">${icon("plus")}<span>Thêm bài học</span></button>` +
+    menu(
+      `Thao tác khác với chặng ${name}`,
+      [
+        menuItem("edit-unit", uid, "pencil", "Sửa chặng"),
+        menuItem("unit-up", uid, "arrow-up", "Đưa lên trên"),
+        menuItem("unit-down", uid, "arrow-down", "Đưa xuống dưới"),
+        u.lessons.length ? "" : menuItem("delete-unit", uid, "trash", "Xoá chặng", ` data-name="${name}"`),
+      ],
+    ) +
+    "</div></div>" +
+    `<div class="t-unit-body" id="unit-body-${uid}"${isOpen ? "" : " hidden"}>${body}</div>` +
+    "</div>"
   );
 }
 
@@ -120,28 +159,37 @@ function pathCard(p, i) {
   const live = all.filter((l) => l.published_version).length;
   const published = p.status === "published";
   const pid = escapeHtml(p.path_id);
-  const bands = p.band_from && p.band_to ? `${escapeHtml(p.band_from)} → ${escapeHtml(p.band_to)} · ` : "";
+  const isOpen = pathOpen(p.path_id);
+  const facts = [
+    p.band_from && p.band_to ? `${escapeHtml(p.band_from)} → ${escapeHtml(p.band_to)}` : "",
+    `${p.units.length} chặng`,
+    `${live}/${all.length} bài đã xuất bản`,
+  ].filter(Boolean);
+  const someOpen = p.units.some((u) => unitOpen(u.unit_id));
   return (
-    `<section class="card t-path" aria-labelledby="path-h-${i}">` +
-    '<div class="t-path-head"><div class="t-path-title">' +
-    `<h2 id="path-h-${i}">${escapeHtml(p.title)}</h2>` +
-    `<p class="muted t-path-meta">${bands}${p.units.length} chặng · ${live}/${all.length} bài đã xuất bản</p>` +
-    '<div class="unit-tags">' +
+    `<section class="card t-path${isOpen ? " is-open" : ""}" aria-labelledby="path-h-${i}">` +
+    '<div class="t-path-head">' +
+    `<h2 id="path-h-${i}"><button type="button" class="t-fold" data-action="fold-path" data-id="${pid}" aria-expanded="${isOpen}" aria-controls="path-body-${i}">` +
+    `${icon("chevron-right", "icon t-fold-mark")}<span class="t-fold-title">${escapeHtml(p.title)}</span></button></h2>` +
+    '<p class="t-path-meta">' +
     (published
-      ? '<span class="badge state-on">Sinh viên đang thấy lộ trình này</span>'
-      : '<span class="badge state-off">Nháp: sinh viên chưa thấy</span>') +
-    "</div>" +
-    (p.description ? `<p class="muted">${escapeHtml(p.description)}</p>` : "") +
-    '</div><div class="t-actions">' +
-    `<button type="button" class="small${published ? " secondary" : ""}" data-action="toggle-path" data-id="${pid}">` +
-    `${icon(published ? "eye-off" : "upload")}<span>${published ? "Gỡ xuất bản" : "Xuất bản lộ trình"}</span></button>` +
-    `<button type="button" class="small secondary" data-action="edit-path" data-id="${pid}">${icon("pencil")}<span>Sửa thông tin</span></button>` +
-    `<a class="button small secondary" href="/api/v1/teach/paths/${encodeURIComponent(p.path_id)}/export" download>${icon("download")}Xuất JSON</a>` +
-    `<button type="button" class="small" data-action="add-unit" data-id="${pid}">${icon("plus")}<span>Thêm chặng</span></button>` +
+      ? '<span class="badge state-on">Đang xuất bản</span>'
+      : '<span class="badge state-off">Nháp</span>') +
+    `${window.ui.facts(facts)}</p>` +
+    '<div class="t-actions">' +
+    `<button type="button" class="small secondary" data-action="add-unit" data-id="${pid}">${icon("plus")}<span>Thêm chặng</span></button>` +
+    `<button type="button" class="small secondary" data-action="edit-path" data-id="${pid}">${icon("pencil")}<span>Sửa</span></button>` +
+    (published
+      ? `<button type="button" class="small secondary" data-action="toggle-path" data-id="${pid}">${icon("eye-off")}<span>Gỡ xuất bản</span></button>`
+      : `<button type="button" class="small" data-action="toggle-path" data-id="${pid}">${icon("upload")}<span>Xuất bản</span></button>`) +
     "</div></div>" +
-    unitJump(p, i) +
+    `<div class="t-path-body" id="path-body-${i}"${isOpen ? "" : " hidden"}>` +
+    (p.description ? `<p class="muted t-path-about">${escapeHtml(p.description)}</p>` : "") +
+    (p.units.length > 1
+      ? `<div class="t-path-tools"><button type="button" class="link-button" data-action="fold-units" data-id="${pid}">${someOpen ? "Thu gọn mọi chặng" : "Mở mọi chặng"}</button></div>`
+      : "") +
     (p.units.length ? p.units.map(unitBlock).join("") : '<p class="muted t-empty">Lộ trình chưa có chặng nào.</p>') +
-    "</section>"
+    "</div></section>"
   );
 }
 
@@ -149,12 +197,16 @@ function render() {
   window.clearBusy(root);
   if (!paths.length) {
     root.innerHTML =
-      '<div class="card"><div class="empty-state"><div class="empty-mark" aria-hidden="true">◇</div>' +
-      "<h2>Chưa có lộ trình nào</h2><p>Tạo lộ trình đầu tiên, hoặc nhập một lộ trình từ tệp JSON.</p>" +
+      '<div class="card"><div class="empty-state"><div class="empty-mark" aria-hidden="true">' +
+      icon("layers") +
+      "</div><h2>Chưa có lộ trình nào</h2><p>Tạo lộ trình đầu tiên rồi thêm chặng và bài học.</p>" +
       '<div class="button-row"><button type="button" data-action="new-path">Tạo lộ trình</button></div></div></div>';
     return;
   }
+  // First visit: the first path is open, the others are folded.
+  if (open.paths === null) open.paths = [paths[0].path_id];
   root.innerHTML = paths.map(pathCard).join("");
+  fillUnitChoice();
 }
 
 async function load() {
@@ -200,7 +252,10 @@ $("path-form").addEventListener("submit", async (e) => {
   };
   try {
     if (editingPath) await api("PATCH", `/api/v1/teach/paths/${encodeURIComponent(editingPath)}`, body);
-    else await api("POST", "/api/v1/teach/paths", body);
+    else {
+      const made = await api("POST", "/api/v1/teach/paths", body);
+      if (made && made.path_id) setOpen("path", made.path_id, true);
+    }
     $("path-dialog").close();
     window.toast(editingPath ? "Đã lưu lộ trình." : "Đã tạo lộ trình. Thêm chặng đầu tiên cho nó.", "ok");
     load();
@@ -229,7 +284,6 @@ function openUnit(pathId, unitId) {
   $("unit-function").value = u ? u.function || "" : "";
   $("unit-band").value = (u && u.band) || last || BAND_ORDER[lo];
   $("unit-topic").value = (u && u.topic) || "";
-  $("unit-criterion").value = (u && u.criterion) || "";
   $("unit-dialog").showModal();
 }
 
@@ -240,11 +294,14 @@ $("unit-form").addEventListener("submit", async (e) => {
     function: $("unit-function").value.trim(),
     band: $("unit-band").value,
     topic: $("unit-topic").value || null,
-    criterion: $("unit-criterion").value || null,
   };
   try {
     if (unitTarget.unit) await api("PATCH", `/api/v1/teach/units/${encodeURIComponent(unitTarget.unit)}`, body);
-    else await api("POST", `/api/v1/teach/paths/${encodeURIComponent(unitTarget.path)}/units`, body);
+    else {
+      const made = await api("POST", `/api/v1/teach/paths/${encodeURIComponent(unitTarget.path)}/units`, body);
+      setOpen("path", unitTarget.path, true);
+      if (made && made.unit_id) setOpen("unit", made.unit_id, true);
+    }
     $("unit-dialog").close();
     window.toast("Đã lưu chặng.", "ok");
     load();
@@ -253,29 +310,90 @@ $("unit-form").addEventListener("submit", async (e) => {
   }
 });
 
-function openLesson(unitId, band) {
-  lessonUnit = unitId;
-  $("lesson-form").reset();
-  if (band) $("lesson-band").value = band;
-  $("lesson-dialog").showModal();
-  offerDraft();
+// The units a lesson can go to, for the dialog opened from the page head.
+function fillUnitChoice() {
+  $("lesson-unit").innerHTML = paths
+    .filter((p) => p.units.length)
+    .map(
+      (p) =>
+        `<optgroup label="${escapeHtml(p.title)}">` +
+        p.units
+          .map((u) => `<option value="${escapeHtml(u.unit_id)}">${escapeHtml(u.title)}${u.band ? ` (${escapeHtml(u.band)})` : ""}</option>`)
+          .join("") +
+        "</optgroup>",
+    )
+    .join("");
 }
+
+function lessonPlace() {
+  const u = findUnit(lessonUnit);
+  if (u && u.band) $("lesson-band").value = u.band;
+  $("lesson-where").innerHTML = u
+    ? `<span>Chặng ${escapeHtml(u.title)}</span>` +
+      (u.band ? `<span class="band-chip" data-band="${escapeHtml(u.band)}">${escapeHtml(u.band)}</span>` : "")
+    : "";
+}
+
+// From a unit's "Thêm bài học" the unit is known; from "Soạn bài bằng AI" in
+// the page head the teacher picks it, and the caret starts in the AI box.
+function openLesson(unitId) {
+  $("lesson-form").reset();
+  const choose = !unitId;
+  $("lesson-unit-field").hidden = !choose;
+  if (choose) {
+    if (!$("lesson-unit").options.length) {
+      window.toast("Tạo một lộ trình và một chặng trước khi soạn bài.", "error");
+      return;
+    }
+    const kept = open.units.find((id) => findUnit(id));
+    if (kept) $("lesson-unit").value = kept;
+  }
+  lessonUnit = unitId || $("lesson-unit").value;
+  lessonPlace();
+  $("lesson-dialog").showModal();
+  offerDraft().then(() => {
+    if (choose && !$("ai-draft").hidden) $("ai-draft-topic").focus();
+  });
+}
+
+$("lesson-unit").addEventListener("change", () => {
+  lessonUnit = $("lesson-unit").value;
+  lessonPlace();
+});
 
 // ---------------------------------------------------------------- AI draft (D075)
 // The language model writes the form's fields from a few words; the teacher
 // reads and corrects them before creating the lesson. Paid from the teacher's
 // own runs on a metered deployment, like a learner's upgraded answer.
+let draftOffer = null;
+
+async function draftState() {
+  if (!draftOffer) {
+    draftOffer = fetch("/api/v1/teach/lessons/draft")
+      .then((r) => (r.ok ? r.json() : { available: false }))
+      .catch(() => ({ available: false }));
+  }
+  return draftOffer;
+}
+
 async function offerDraft() {
-  const box = $("ai-draft");
-  const r = await fetch("/api/v1/teach/lessons/draft");
-  const d = r.ok ? await r.json() : { available: false };
-  box.hidden = !d.available;
+  draftOffer = null; // the day's count moves: read it again each time
+  const d = await draftState();
+  $("ai-draft").hidden = !d.available;
   // D107: free for the teacher, a few a day.
   if (d.available && d.daily) {
     $("ai-draft-hint").textContent =
       `Miễn phí, hôm nay còn ${d.daily_left}/${d.daily} bản nháp. Bạn đọc lại và sửa trước khi tạo.`;
   }
 }
+
+// The head's button exists only where the model does.
+draftState().then((d) => {
+  $("ai-lesson").hidden = !d.available;
+  // One filled button in the head: the AI draft where there is one.
+  $("new-path").classList.toggle("secondary", Boolean(d.available));
+});
+$("ai-lesson").addEventListener("click", () => openLesson(null));
 
 $("ai-draft-go").addEventListener("click", async () => {
   const topic = $("ai-draft-topic").value.trim();
@@ -290,7 +408,7 @@ $("ai-draft-go").addEventListener("click", async () => {
   try {
     const d = await api("POST", "/api/v1/teach/lessons/draft", {
       band: $("lesson-band").value,
-      criterion: $("lesson-criterion").value || null,
+      criterion: null,
       topic,
     });
     $("lesson-title").value = d.title;
@@ -314,7 +432,7 @@ $("lesson-form").addEventListener("submit", async (e) => {
   const body = {
     title: $("lesson-title").value.trim(),
     band: $("lesson-band").value,
-    criterion: $("lesson-criterion").value || null,
+    criterion: null,
     summary: $("lesson-summary").value.trim(),
     model_text: $("lesson-text").value.trim(),
     keywords: $("lesson-keywords")
@@ -332,6 +450,13 @@ $("lesson-form").addEventListener("submit", async (e) => {
 });
 
 // ---------------------------------------------------------------- actions
+function fold(kind, id) {
+  setOpen(kind, id, !(kind === "path" ? pathOpen(id) : unitOpen(id)));
+  render();
+  const again = root.querySelector(`[data-action="fold-${kind}"][data-id="${CSS.escape(id)}"]`);
+  if (again) again.focus();
+}
+
 async function act(button) {
   const id = button.dataset.id;
   const action = button.dataset.action;
@@ -339,17 +464,41 @@ async function act(button) {
   if (action === "edit-path") return openPath(id);
   if (action === "add-unit") return openUnit(id, null);
   if (action === "edit-unit") return openUnit(null, id);
-  if (action === "add-lesson") return openLesson(id, button.dataset.band);
+  if (action === "add-lesson") return openLesson(id);
+  if (action === "fold-path") return fold("path", id);
+  if (action === "fold-unit") return fold("unit", id);
+  if (action === "fold-units") {
+    const units = paths.find((x) => x.path_id === id).units.map((u) => u.unit_id);
+    const closing = units.some(unitOpen);
+    open.units = open.units.filter((x) => !units.includes(x)).concat(closing ? [] : units);
+    keepFolds();
+    return render();
+  }
 
   button.disabled = true;
   try {
     if (action === "toggle-path") {
       const p = paths.find((x) => x.path_id === id);
       const publish = p.status !== "published";
-      const question = publish
-        ? "Xuất bản lộ trình này? Sinh viên sẽ thấy các bài đã xuất bản trong lộ trình."
-        : "Gỡ xuất bản? Sinh viên sẽ không thấy lộ trình này nữa; các lượt luyện đã có vẫn được giữ.";
-      if (!confirm(question)) return;
+      // ui.confirm writes its title with textContent: the name needs no escaping.
+      const name = p.title;
+      const sure = await window.ui.confirm(
+        publish
+          ? {
+              title: `Xuất bản «${name}»?`,
+              message: "Sinh viên sẽ thấy các bài đã xuất bản trong lộ trình.",
+              ok: "Xuất bản",
+              icon: "upload",
+            }
+          : {
+              title: `Gỡ xuất bản «${name}»?`,
+              message: "Sinh viên sẽ không thấy lộ trình này nữa. Các lượt luyện đã có vẫn được giữ.",
+              ok: "Gỡ xuất bản",
+              danger: true,
+              icon: "eye-off",
+            },
+      );
+      if (!sure) return;
       await api("PATCH", `/api/v1/teach/paths/${encodeURIComponent(id)}`, { status: publish ? "published" : "draft" });
       window.toast(publish ? "Đã xuất bản lộ trình." : "Đã gỡ xuất bản lộ trình.", "ok");
     } else if (action === "unit-up" || action === "unit-down") {
@@ -357,14 +506,25 @@ async function act(button) {
     } else if (action === "lesson-up" || action === "lesson-down") {
       await api("POST", `/api/v1/teach/lessons/${encodeURIComponent(id)}/move`, { direction: action === "lesson-up" ? -1 : 1 });
     } else if (action === "delete-unit") {
-      if (!confirm(`Xoá chặng «${button.dataset.name}»?`)) return;
+      const sure = await window.ui.confirm({
+        title: `Xoá chặng «${button.dataset.name}»?`,
+        message: "Chặng trống sẽ bị xoá khỏi lộ trình.",
+        ok: "Xoá chặng",
+        danger: true,
+        icon: "trash",
+      });
+      if (!sure) return;
       await api("DELETE", `/api/v1/teach/units/${encodeURIComponent(id)}`);
       window.toast("Đã xoá chặng.", "ok");
     } else if (action === "archive-lesson") {
-      const question =
-        `Lưu trữ bài «${button.dataset.name}»? Sinh viên sẽ không thấy bài này nữa; ` +
-        "các lượt luyện đã có vẫn được giữ.";
-      if (!confirm(question)) return;
+      const sure = await window.ui.confirm({
+        title: `Lưu trữ bài «${button.dataset.name}»?`,
+        message: "Sinh viên sẽ không thấy bài này nữa. Các lượt luyện đã có vẫn được giữ.",
+        ok: "Lưu trữ",
+        danger: true,
+        icon: "archive",
+      });
+      if (!sure) return;
       await api("DELETE", `/api/v1/teach/lessons/${encodeURIComponent(id)}`);
       window.toast("Đã lưu trữ bài học.", "ok");
     }
@@ -379,35 +539,23 @@ async function act(button) {
 root.addEventListener("click", (e) => {
   const button = e.target.closest("[data-action]");
   if (!button) return;
-  const menu = button.closest("details.row-menu");
-  if (menu) menu.open = false;
+  const held = button.closest("details.row-menu");
+  if (held) held.open = false;
   act(button);
 });
-root.addEventListener("change", (e) => {
-  if (!e.target.matches("select[data-jump]") || !e.target.value) return;
-  const target = document.getElementById(e.target.value);
-  e.target.value = "";
-  if (target) {
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
-    target.setAttribute("tabindex", "-1");
-    target.focus({ preventScroll: true });
-  }
+// One menu open at a time; a click elsewhere or Esc closes it.
+document.addEventListener("click", (e) => {
+  root.querySelectorAll("details.row-menu[open]").forEach((d) => {
+    if (!d.contains(e.target)) d.open = false;
+  });
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  const shown = root.querySelector("details.row-menu[open]");
+  if (!shown) return;
+  shown.open = false;
+  shown.querySelector("summary").focus();
 });
 $("new-path").addEventListener("click", () => openPath(null));
-
-// Import: a path exported from this or another installation arrives as a draft.
-$("import-path").addEventListener("click", () => $("import-file").click());
-$("import-file").addEventListener("change", async () => {
-  const file = $("import-file").files[0];
-  $("import-file").value = "";
-  if (!file) return;
-  try {
-    await api("POST", "/api/v1/teach/paths/import", await file.text());
-    window.toast("Đã nhập lộ trình. Lộ trình ở trạng thái nháp cho tới khi bạn xuất bản.", "ok");
-    load();
-  } catch (err) {
-    /* shown */
-  }
-});
 
 load();

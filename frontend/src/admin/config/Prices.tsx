@@ -87,9 +87,14 @@ export function Prices() {
   );
 }
 
+/** The draft without its row ids, to tell whether anything differs from what is in force. */
+const shape = (d: Draft) => JSON.stringify({ n: d.numbers, p: d.packs.map(({ runs, price }) => [runs, price]), l: d.plans });
+
 function PriceForm({ data }: { data: PriceData }) {
   const savePrices = useSavePrices();
   const [draft, setDraft] = useState<Draft>(() => draftOf(data));
+  const [saved] = useState(() => shape(draftOf(data)));
+  const dirty = shape(draft) !== saved;
 
   const setNumber = (k: NumberKey, v: string) => setDraft((x) => ({ ...x, numbers: { ...x.numbers, [k]: v } }));
   const setPack = (id: number, patch: Partial<Draft["packs"][number]>) =>
@@ -146,9 +151,16 @@ function PriceForm({ data }: { data: PriceData }) {
           <legend>
             <Icon name="star" /> Gói tháng
           </legend>
+          <div className="adm-pack-head adm-plan-grid" aria-hidden="true">
+            <span>Tên gói</span>
+            <span>Số bài</span>
+            <span>Giá</span>
+            <span>Chu kỳ</span>
+            <span>Đơn giá</span>
+          </div>
           <ul className="adm-pack-list">
             {draft.plans.map((p, i) => (
-              <li key={p.tier} className="adm-pack-row adm-plan-row">
+              <li key={p.tier} className="adm-pack-row adm-plan-row adm-plan-grid">
                 <label className="unit-input">
                   <input type="text" maxLength={30} aria-label="Tên gói" value={p.name} onChange={(e) => setPlan(i, { name: e.target.value })} />
                 </label>
@@ -176,9 +188,15 @@ function PriceForm({ data }: { data: PriceData }) {
         <legend>
           <Icon name="plus" /> Gói lượt đang bán
         </legend>
+        <div className="adm-pack-head adm-pack-grid" aria-hidden="true">
+          <span>Số lượt</span>
+          <span>Giá</span>
+          <span>Đơn giá</span>
+          <span />
+        </div>
         <ul className="adm-pack-list">
           {draft.packs.map((p) => (
-            <li key={p.id} className="adm-pack-row">
+            <li key={p.id} className="adm-pack-row adm-pack-grid">
               <label className="unit-input">
                 <input type="number" min={1} step={1} aria-label="Số lượt" value={p.runs} onChange={(e) => setPack(p.id, { runs: e.target.value })} />
                 <span>lượt</span>
@@ -205,8 +223,11 @@ function PriceForm({ data }: { data: PriceData }) {
       </fieldset>
 
       <div className="adm-form-foot">
-        <span className="muted">Lượt đã trừ giữ giá cũ.</span>
-        <SubmitButton>Lưu giá mới</SubmitButton>
+        <span className="muted">{dirty ? "Có thay đổi chưa lưu. Lượt đã trừ giữ giá cũ." : "Chưa có thay đổi. Lượt đã trừ giữ giá cũ."}</span>
+        <button type="button" className="secondary" disabled={!dirty} onClick={() => setDraft(draftOf(data))}>
+          Hoàn tác
+        </button>
+        <SubmitButton disabled={!dirty}>Lưu giá mới</SubmitButton>
       </div>
       {(data.history ?? []).length > 0 && (
         <details className="adm-history">

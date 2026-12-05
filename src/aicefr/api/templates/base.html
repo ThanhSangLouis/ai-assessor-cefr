@@ -117,22 +117,20 @@
       <div class="account-panel">
         <div class="account-panel-user">
           <span class="account-panel-name">{{ account.display_name }}</span>
-          {% if account.email %}<span class="account-panel-email">{{ account.email }}</span>{% endif %}
+          {#- An account with no name shows its email as the name: once is enough. -#}
+          {% if account.email and account.email != account.display_name %}<span class="account-panel-email">{{ account.email }}</span>{% endif %}
         </div>
         <div class="account-panel-divider"></div>
         <a href="/account"{% if here == "account" %} aria-current="page"{% endif %} class="account-panel-item">
           {{ icon("key") }}<span>Tài khoản và mật khẩu</span>
         </a>
-        {% if role == "admin" and api_docs %}
-          <a href="/docs" class="account-panel-item">{{ icon("book-open") }}<span>Tài liệu API</span></a>
-        {% endif %}
+        {#- Every row is icon, label, and at most one control at the right edge,
+            so the icons share one column and the labels another. -#}
         <button type="button" id="theme-toggle" class="account-panel-item theme-toggle-btn" aria-pressed="false">
-          <span class="theme-toggle-left">
-            {{ icon("moon", "icon theme-moon") }}
-            <span id="theme-toggle-label" data-static-label="Giao diện tối">Giao diện tối</span>
-          </span>
+          {{ icon("moon") }}<span id="theme-toggle-label" data-static-label="Giao diện tối">Giao diện tối</span>
           <span class="toggle-switch" aria-hidden="true"><span class="toggle-thumb"></span></span>
         </button>
+        <div class="account-panel-divider"></div>
         <button type="button" id="logout-link" class="account-panel-item logout-btn">
           {{ icon("logout") }}<span>Đăng xuất</span>
         </button>

@@ -39,7 +39,7 @@ export function OrdersTab() {
   if (q.isPending) return <Panel icon="chart" title="Doanh thu"><Loading rows={4} /></Panel>;
   if (q.isError) return <Panel icon="chart" title="Doanh thu"><ErrorBox error={q.error} retry={() => q.refetch()} /></Panel>;
   if (!d) return null;
-  if (!d.on_sale && !d.orders.length)
+  if (!d.on_sale && !d.orders?.length)
     return (
       <Panel icon="chart" title="Doanh thu">
         <Empty>Chưa bán gói lượt trên bản triển khai này.</Empty>

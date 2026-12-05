@@ -10,19 +10,18 @@ import { SubmitButton } from "../../ui/SubmitButton";
 import { keys } from "../queries";
 import { useSaveThresholds } from "./useConfigMutations";
 
-// Each editable threshold (FR-08): its key, where its value sits in the GET payload,
-// and how to say it. The server judges ranges and ordering; this only lays them out.
-const EDITABLE: [key: string, group: string, sub: string, label: string][] = [
-  ["min_duration_s", "duration_s", "reject_below", "Thời lượng: từ chối nếu ngắn hơn (giây)"],
-  ["review_duration_s", "duration_s", "review_below", "Thời lượng: chuyển duyệt nếu ngắn hơn (giây)"],
-  ["max_duration_s", "duration_s", "reject_above", "Thời lượng: từ chối nếu dài hơn (giây)"],
-  ["review_clipping_ratio", "clipping_ratio", "review_at", "Méo tiếng: chuyển duyệt từ tỷ lệ"],
-  ["max_clipping_ratio", "clipping_ratio", "reject_above", "Méo tiếng: từ chối trên tỷ lệ"],
-  ["review_silence_ratio", "silence_ratio", "review_at", "Im lặng: chuyển duyệt từ tỷ lệ"],
-  ["max_silence_ratio", "silence_ratio", "reject_above", "Im lặng: từ chối trên tỷ lệ"],
-  ["min_snr_db", "snr_db", "reject_below", "Nhiễu nền: từ chối nếu SNR dưới (dB)"],
-  ["review_snr_db", "snr_db", "review_below", "Nhiễu nền: chuyển duyệt nếu SNR dưới (dB)"],
+// FR-08: the editable thresholds as a grid, one row per measure and one column per
+// outcome, so every input lines up with the ones it is compared to. Each cell names
+// the key it edits and the sign the check uses; the server judges ranges and order.
+type Cell = [key: string, group: string, sub: string, sign: string] | null;
+const MATRIX: [measure: string, unit: string, review: Cell, reject: Cell][] = [
+  ["Thời lượng quá ngắn", "giây", ["review_duration_s", "duration_s", "review_below", "<"], ["min_duration_s", "duration_s", "reject_below", "<"]],
+  ["Thời lượng quá dài", "giây", null, ["max_duration_s", "duration_s", "reject_above", ">"]],
+  ["Méo tiếng", "tỷ lệ 0–1", ["review_clipping_ratio", "clipping_ratio", "review_at", "≥"], ["max_clipping_ratio", "clipping_ratio", "reject_above", ">"]],
+  ["Im lặng", "tỷ lệ 0–1", ["review_silence_ratio", "silence_ratio", "review_at", "≥"], ["max_silence_ratio", "silence_ratio", "reject_above", ">"]],
+  ["Nhiễu nền (SNR)", "dB", ["review_snr_db", "snr_db", "review_below", "<"], ["min_snr_db", "snr_db", "reject_below", "<"]],
 ];
+const CELLS = MATRIX.flatMap(([, , a, b]) => [a, b]).filter((c): c is NonNullable<Cell> => c !== null);
 
 const current = (data: QcConfig, group: string, sub: string): string => {
   const v = (data[group] as Record<string, unknown> | undefined)?.[sub];
@@ -60,19 +59,19 @@ function ThresholdForm({ data }: { data: QcConfig }) {
   const ask = useConfirm();
   const saveThresholds = useSaveThresholds();
   const fields = data.editable_fields ?? {};
-  const rows = EDITABLE.filter(([key]) => fields[key]);
-  const initial = () => Object.fromEntries(rows.map(([key, group, sub]) => [key, current(data, group, sub)]));
+  const cells = CELLS.filter(([key]) => fields[key]);
+  const initial = () => Object.fromEntries(cells.map(([key, group, sub]) => [key, current(data, group, sub)]));
   const [values, setValues] = useState<Record<string, string>>(initial);
 
   const changes = Object.fromEntries(
-    rows.filter(([key, group, sub]) => values[key] !== "" && values[key] !== current(data, group, sub)).map(([key]) => [key, Number(values[key])]),
+    cells.filter(([key, group, sub]) => values[key] !== "" && values[key] !== current(data, group, sub)).map(([key]) => [key, Number(values[key])]),
   );
   const dirty = Object.keys(changes).length > 0;
 
   // React 19 Action: the form's submit runs it; it returns the error to show, if any,
   // and the submit button reads its pending state (SubmitButton, useFormStatus).
   const [error, handleSave] = useActionState(async (): Promise<string> => {
-    if (!dirty) return "Chưa có ngưỡng nào thay đổi.";
+    if (!dirty) return "";
     const list = Object.entries(changes)
       .map(([k, v]) => `${k} = ${v}`)
       .join(", ");
@@ -88,41 +87,65 @@ function ThresholdForm({ data }: { data: QcConfig }) {
     }
   }, "");
 
-  if (!data.editable_here || !rows.length) return <p className="muted">Ngưỡng được đặt bằng biến môi trường trên máy chủ, không sửa ở đây.</p>;
+  if (!data.editable_here || !cells.length) return <p className="muted">Ngưỡng được đặt bằng biến môi trường trên máy chủ, không sửa ở đây.</p>;
+
+  const input = (cell: Cell, outcome: string, measure: string) => {
+    if (!cell || !fields[cell[0]]) return <span className="adm-qc-none" aria-hidden="true">—</span>;
+    const [key, , , sign] = cell;
+    const range = fields[key]!;
+    const changed = key in changes;
+    return (
+      <div className={`adm-qc-cell${changed ? " changed" : ""}`}>
+        <label className="unit-input">
+          <span className="adm-qc-sign" aria-hidden="true">
+            {sign}
+          </span>
+          <input
+            id={`cfg-${key}`}
+            name={key}
+            type="number"
+            step={range.max <= 1 ? "0.01" : "0.5"}
+            min={range.min}
+            max={range.max}
+            aria-label={`${measure}: ${outcome} khi ${sign} giá trị này`}
+            value={values[key] ?? ""}
+            onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
+          />
+        </label>
+        <span className="cell-sub">
+          {range.min} – {range.max}
+        </span>
+      </div>
+    );
+  };
 
   return (
     <form className="adm-thresholds" action={handleSave} onReset={() => setValues(initial())}>
-      <div className="adm-threshold-grid">
-        {rows.map(([key, , , label]) => {
-          const range = fields[key]!;
-          return (
-            <div className="field" key={key}>
-              <label htmlFor={`cfg-${key}`}>{label}</label>
-              <input
-                id={`cfg-${key}`}
-                name={key}
-                type="number"
-                step={range.max <= 1 ? "0.01" : "0.5"}
-                min={range.min}
-                max={range.max}
-                value={values[key] ?? ""}
-                onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
-              />
-              <span className="cell-sub">
-                Cho phép {range.min} – {range.max}
-              </span>
-            </div>
-          );
-        })}
+      <div className="adm-qc" role="table" aria-label="Ngưỡng kiểm tra bài nộp">
+        <div className="adm-qc-row adm-qc-head" role="row">
+          <span role="columnheader">Tiêu chí</span>
+          <span role="columnheader">Chuyển giảng viên duyệt khi</span>
+          <span role="columnheader">Từ chối khi</span>
+        </div>
+        {MATRIX.map(([measure, unit, review, reject]) => (
+          <div className="adm-qc-row" role="row" key={measure}>
+            <span role="rowheader" className="adm-qc-measure">
+              <b>{measure}</b>
+              <span className="cell-sub">{unit}</span>
+            </span>
+            <span role="cell">{input(review, "chuyển duyệt", measure)}</span>
+            <span role="cell">{input(reject, "từ chối", measure)}</span>
+          </div>
+        ))}
       </div>
       <div className="adm-form-foot">
         <span className={error ? "error" : "muted"} aria-live="polite">
-          {error || (dirty ? `${Object.keys(changes).length} ngưỡng chưa lưu` : "")}
+          {error || (dirty ? `${Object.keys(changes).length} ngưỡng chưa lưu` : "Chưa có thay đổi")}
         </span>
         <button type="reset" className="secondary" disabled={!dirty}>
-          Hoàn tác thay đổi
+          Hoàn tác
         </button>
-        <SubmitButton>Lưu ngưỡng mới</SubmitButton>
+        <SubmitButton disabled={!dirty}>Lưu ngưỡng mới</SubmitButton>
       </div>
     </form>
   );

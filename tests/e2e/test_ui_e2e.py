@@ -301,7 +301,7 @@ def test_admin_activation_asks_first_and_only_compatible_models_offer_it(context
     offer = admin.get_by_role("button", name="Kích hoạt").first
     if not offer.count():
         pytest.skip("chỉ có một mô hình dùng được")
-    before = active.inner_text()
+    before = active.text_content() or ""
     offer.click()
     admin.locator("dialog.confirm-sheet").get_by_role("button", name="Huỷ").click()
     expect(active).to_have_text(before)

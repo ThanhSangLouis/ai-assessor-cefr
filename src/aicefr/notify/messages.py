@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 from html import escape
+from urllib.parse import urlsplit
 
 from aicefr.notify.email import Email
 
@@ -40,43 +41,67 @@ CARD_HTML = """\
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">{preheader}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
  style="background:{soft};font-family:Helvetica,Arial,sans-serif">
-<tr><td align="center" style="padding:28px 12px">
+<tr><td align="center" style="padding:20px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
- style="max-width:520px;background:#ffffff;border:1px solid {line};
- border-radius:18px;overflow:hidden">
-<tr><td style="height:6px;background:{coral};line-height:6px;font-size:0">&nbsp;</td></tr>
-<tr><td style="padding:20px 28px 0">{logo}<span style="vertical-align:middle;font-size:18px;
- font-weight:800;color:{ink};margin-left:8px">Speak<span style="color:{coral}">Up</span></span>
+ style="max-width:480px;background:#ffffff;border:1px solid {line};
+ border-radius:14px;overflow:hidden">
+<tr><td style="height:4px;background:{coral};line-height:4px;font-size:0">&nbsp;</td></tr>
+<tr><td style="padding:14px 24px;border-bottom:1px solid {line}">{logo}<span
+ style="vertical-align:middle;font-size:16px;font-weight:800;color:{ink};
+ margin-left:8px">Speak<span style="color:{coral}">Up</span></span>
 </td></tr>
-<tr><td align="center" style="padding:26px 28px 6px">
-<div style="width:56px;height:56px;line-height:56px;border-radius:28px;background:{mark_bg};
- color:#ffffff;font-size:26px;font-weight:800;text-align:center;margin:0 auto">{mark}</div>
-<div style="font-size:22px;font-weight:800;color:{ink};margin-top:14px">{title}</div>
+<tr><td align="center" style="padding:20px 24px 4px">
+<div style="width:40px;height:40px;line-height:40px;border-radius:20px;background:{mark_bg};
+ color:#ffffff;font-size:15px;font-weight:800;text-align:center;margin:0 auto">{mark}</div>
+<div style="font-size:19px;font-weight:800;color:{ink};margin-top:10px">{title}</div>
 {greeting}{body}
 </td></tr>
 {rows}
-<tr><td align="center" style="padding:4px 28px 28px">{actions}</td></tr>
-<tr><td style="padding:16px 28px;background:{soft};color:{muted};font-size:12px;
+<tr><td align="center" style="padding:2px 24px 22px">{actions}</td></tr>
+<tr><td style="padding:12px 24px;background:{soft};color:{muted};font-size:12px;
  line-height:1.5;text-align:center">{note}<br>{footer}</td></tr>
 </table>
 </td></tr>
 </table>"""
 
 ROWS_HTML = """\
-<tr><td style="padding:18px 28px 0">
+<tr><td style="padding:14px 24px 0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>
 </td></tr>"""
 
 ROW_HTML = """\
-<tr><td style="padding:9px 0;color:{muted};font-size:13px;border-top:1px solid {line};
- width:38%">{label}</td><td style="padding:9px 0;color:{ink};font-size:14px;
- border-top:1px solid {line};text-align:right">{value}</td></tr>"""
+<tr><td style="padding:7px 0;color:{muted};font-size:13px;border-top:1px solid {line};
+ width:34%;vertical-align:top">{label}</td><td style="padding:7px 0;color:{ink};font-size:14px;
+ line-height:1.45;border-top:1px solid {line};text-align:right">{value}</td></tr>"""
 
 BUTTON_HTML = """\
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px auto 0">
-<tr><td style="border-radius:12px;background:{coral}"><a href="{href}"
- style="display:inline-block;padding:13px 28px;color:#ffffff;font-weight:700;font-size:15px;
- text-decoration:none;border-radius:12px">{label}</a></td></tr></table>"""
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px auto 0">
+<tr><td style="border-radius:10px;background:{coral}"><a href="{href}"
+ style="display:inline-block;padding:11px 24px;color:#ffffff;font-weight:700;font-size:14px;
+ text-decoration:none;border-radius:10px">{label}</a></td></tr></table>"""
+
+# A mail client fetches the logo from the site. It cannot reach a machine's own
+# address, so a local run draws this tile in place of a broken picture.
+TILE_HTML = (
+    '<span style="display:inline-block;width:28px;height:28px;line-height:28px;'
+    "border-radius:8px;background:{coral};color:#ffffff;font-size:16px;font-weight:800;"
+    'text-align:center;vertical-align:middle">S</span>'
+)
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1", "0.0.0.0")
+
+
+def _logo(site: str) -> str:
+    """The picture beside the name. Its alt text is empty: the name is written
+    next to it, so a client that blocks pictures does not show the name twice."""
+    if not site:
+        return ""
+    host = (urlsplit(site).hostname or "").lower()
+    if host in LOCAL_HOSTS or host.endswith(".localhost"):
+        return TILE_HTML.format(coral=CORAL)
+    return (
+        f'<img src="{escape(site)}/static/favicon.png" width="28" height="28" alt="" '
+        'style="vertical-align:middle;border:0;border-radius:6px">'
+    )
 
 
 def _card(
@@ -93,15 +118,10 @@ def _card(
     note: str = "",
 ) -> str:
     """The HTML part of any email. `body`, `rows` values and `actions` are markup."""
-    logo = ""
-    if site:
-        logo = (
-            f'<img src="{escape(site)}/static/favicon.png" width="36" height="36" alt="SpeakUp" '
-            'style="vertical-align:middle;border:0;border-radius:8px">'
-        )
-    greeting = '<div style="height:14px;line-height:14px;font-size:0">&nbsp;</div>'
+    logo = _logo(site)
+    greeting = '<div style="height:10px;line-height:10px;font-size:0">&nbsp;</div>'
     if name:
-        style = f"font-size:14px;color:{MUTED};margin:6px 0 16px"
+        style = f"font-size:14px;color:{MUTED};margin:4px 0 12px"
         greeting = f'<div style="{style}">Chào {escape(name)},</div>'
     table = ""
     if rows:
@@ -440,3 +460,98 @@ def class_joined_email(
         note=escape(lines[3]),
     )
     return Email(to=to, subject=f"{student} vừa vào lớp {class_name}", text=text, html=html)
+
+
+# ---------------------------------------------------------------- AI caps (SCRUM-172)
+
+VN_ZONE = "Asia/Ho_Chi_Minh"
+AMBER = "#b7791f"
+ASK_BUDGET = "Đặt ngân sách trả phí ở trang Quản trị để chạy tiếp."
+RAISE_BUDGET = "Nâng ngân sách ở trang Quản trị nếu cần."
+
+
+def _vn_time(stamp: str | None) -> str:
+    """A UTC stamp as Vietnam reads it: 15:00 ngày 06/12."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    if not stamp:
+        return ""
+    at = datetime.fromisoformat(stamp).astimezone(ZoneInfo(VN_ZONE))
+    return f"{at:%H:%M} ngày {at:%d/%m}"
+
+
+def _amount(value: float, unit: str) -> str:
+    return (
+        f"{value:,.2f} USD".replace(",", " ")
+        if unit == "usd"
+        else f"{int(value):,}".replace(",", ".")
+    )
+
+
+def coach_quota_email(to: str, name: str, notice: dict, site: str) -> Email:
+    """A daily cap of the AI rewrite is near (80%) or reached (100%): what happens next."""
+    level = str(notice.get("level", ""))
+    unit = str(notice.get("unit", "requests"))
+    used, cap = (
+        _amount(float(notice.get("used", 0)), unit),
+        _amount(float(notice.get("cap", 0)), unit),
+    )
+    reset = _vn_time(notice.get("resets_at"))
+    budget = _amount(float(notice.get("budget_usd") or 0), "usd")
+    free, full = level.startswith("free"), level.endswith("100")
+    what = "lượt AI miễn phí" if free else "ngân sách AI trả phí"
+    if free and full:
+        title = "Đã hết lượt AI miễn phí hôm nay"
+        then = (
+            f"Các yêu cầu tiếp theo đang chạy bằng khoá trả phí, tối đa {budget} tới {reset}."
+            if notice.get("overflow")
+            else f"Học viên đang không tạo được bản viết lại tới {reset}. {ASK_BUDGET}"
+        )
+    elif free:
+        title = "Sắp hết lượt AI miễn phí hôm nay"
+        then = (
+            f"Khi hết, hệ thống tự chạy tiếp bằng khoá trả phí, tối đa {budget} trong ngày."
+            if notice.get("overflow")
+            else f"Khi hết, học viên sẽ không tạo được bản viết lại. {ASK_BUDGET}"
+        )
+    elif full:
+        title = "Đã hết ngân sách AI trả phí hôm nay"
+        then = f"Học viên đang không tạo được bản viết lại tới {reset}. {RAISE_BUDGET}"
+    else:
+        title = "Sắp hết ngân sách AI trả phí hôm nay"
+        then = f"Khi hết, học viên sẽ không tạo được bản viết lại tới ngày mai. {RAISE_BUDGET}"
+    link = f"{site}/admin/ai" if site else ""
+    lines = [
+        f"Chào {name},",
+        f"Hôm nay đã dùng {used} / {cap} {what}.",
+        then,
+        f"Hạn mức đặt lại lúc {reset}." if reset else "",
+        "Bạn nhận email này vì là quản trị viên SpeakUp.",
+    ]
+    text = (
+        "\n\n".join(x for x in lines if x)
+        + (f"\n\nMở trang AI viết lại: {link}" if link else "")
+        + f"\n\n{BRAND}"
+    )
+    body = (
+        f'<div style="font-size:26px;font-weight:800;color:{INK};margin-top:4px">{escape(used)}'
+        f'<span style="font-size:16px;color:{MUTED};font-weight:600"> / {escape(cap)}</span></div>'
+        + _muted(what + " đã dùng hôm nay")
+    )
+    rows = [("Tiếp theo", escape(then))]
+    if reset:
+        rows.append(("Đặt lại lúc", f"<b>{escape(reset)}</b>"))
+    html = _card(
+        preheader=f"{title}: {used} / {cap}",
+        site=site,
+        mark="!" if full else "80%",
+        mark_bg=RED if full else AMBER,
+        title=title,
+        name=name,
+        body=body,
+        rows=rows,
+        actions=_button("Mở trang AI viết lại", link) if link else "",
+        note=escape(lines[-1]),
+    )
+    return Email(to=to, subject=f"{title} ({used} / {cap})", text=text, html=html)

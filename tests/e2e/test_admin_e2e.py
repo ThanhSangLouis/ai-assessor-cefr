@@ -2,7 +2,7 @@
 
 Every page an administrator reaches from the sidebar, and every action of the seven
 admin tabs, walked in a real browser against a real server: the row menu, the bulk
-bar, the account drawer (profile, role, runs, delete), the Data tab's two-step erase,
+bar, the account drawer (profile, role, runs, erase, delete),
 prices, orders, the language-model tab and the operations tab. Each test also fails
 on any browser error or any failed API call it caused, so a feature that "looks fine"
 but logs an error is caught too. Test case ids (TC-AD-Exx) are listed in
@@ -244,14 +244,13 @@ def test_every_page_an_administrator_reaches_loads_without_errors(page):
 
 
 def test_every_admin_tab_loads_its_data(page):
-    """TC-AD-E02: the seven tabs open at /admin/<tab> and fill their panel without an error."""
+    """TC-AD-E02: the six tabs open at /admin/<tab> and fill their panel without an error."""
     tabs = [
         ("Mô hình", "models", ".models-table tbody tr"),
         ("Cấu hình", "config", "#cfg-min_duration_s"),
         ("Đơn hàng", "orders", "#panel-orders .adm-stat"),
-        ("Xoá dữ liệu", "erasure", "#erase-email"),
         ("AI viết lại", "ai", "#panel-ai .adm-gauge"),
-        ("Tổng quan", "overview", "#panel-overview .audit-table tbody tr"),
+        ("Tổng quan", "overview", "#stats-body .adm-stat"),
         ("Tài khoản", "accounts", "#accounts-body tr"),
     ]
     for name, key, ready in tabs:
@@ -282,9 +281,13 @@ def test_each_tab_has_its_own_address_and_the_back_button_follows(page):
     page.go_forward()
     expect(page.get_by_role("tab", name="Tổng quan")).to_have_attribute("aria-selected", "true")
 
+    # Erasing moved into the account sheet: the old tab's links land on Tài khoản.
     page.goto("/admin#erase")
-    expect(page.get_by_role("tab", name="Xoá dữ liệu")).to_have_attribute("aria-selected", "true")
-    assert page.evaluate("location.pathname + location.hash") == "/admin/erasure"
+    expect(page.get_by_role("tab", name="Tài khoản")).to_have_attribute("aria-selected", "true")
+    assert page.evaluate("location.pathname + location.hash") == "/admin/accounts"
+    page.goto("/admin/erasure")
+    expect(page.get_by_role("tab", name="Tài khoản")).to_have_attribute("aria-selected", "true")
+    assert page.evaluate("location.pathname") == "/admin/accounts"
 
 
 # ---------------------------------------------------------------- accounts
@@ -361,10 +364,17 @@ def test_the_bulk_bar_acts_on_every_ticked_account(page, admin_server):
         expect(row(page, e)).to_contain_text("Đang dùng")
 
     tick_both()
-    bar.get_by_label("Vai trò mới").select_option("teacher")
+    choose(page, bar.get_by_label("Vai trò mới"), "Giảng viên")
     confirm(page, "Đổi vai trò")
     for e in (a, b):
         expect(row(page, e)).to_contain_text("Giảng viên")
+
+
+def choose(page: Page, trigger, option: str) -> None:
+    """Pick an option of the admin's own dropdown (ui/Select.tsx), as a person does."""
+    trigger.click()
+    page.get_by_role("listbox").get_by_role("option", name=option).click()
+    expect(page.get_by_role("listbox")).to_have_count(0)
 
 
 def test_the_list_filters_sorts_and_downloads(page, admin_server):
@@ -377,7 +387,7 @@ def test_the_list_filters_sorts_and_downloads(page, admin_server):
     assert roles and set(roles) == {"Giảng viên"}
     find(page, teacher)
     expect(page.locator("#accounts-body tbody tr")).to_have_count(1)
-    page.get_by_label("Lọc theo trạng thái").select_option("disabled")
+    choose(page, page.get_by_label("Lọc theo trạng thái"), "Đã tắt")
     expect(page.locator("#accounts-body")).to_contain_text("Không có tài khoản nào khớp")
     page.get_by_role("button", name="Bỏ lọc").click()
     expect(page.get_by_label("Tìm theo tên, email hoặc mã")).to_have_value("")
@@ -397,33 +407,44 @@ def test_the_list_filters_sorts_and_downloads(page, admin_server):
 
 
 def test_the_account_drawer_edits_the_profile_grants_runs_and_deletes(page, admin_server):
-    """TC-AD-E07: name saved, runs granted once per reason, deleted after its email is typed."""
+    """TC-AD-E07: one save button, awake only after a change, saves the name and the
+    granted runs together; runs are granted once per reason; deleted after its email is typed."""
     learner = admin_server.account("student")
     find(page, learner)
     page.get_by_role("button", name=f"Xem chi tiết {learner}").click()
     drawer = page.locator("#account-dialog")
     expect(drawer.get_by_role("heading", name=learner)).to_be_visible()
+    # One-click actions live in the row menu only, not again in the sheet.
+    expect(drawer.get_by_role("button", name="Cấp mật khẩu tạm")).to_have_count(0)
 
+    save = drawer.get_by_role("button", name="Lưu thay đổi")
+    expect(save).to_be_disabled()
     drawer.get_by_label("Họ và tên").fill("Nguyễn Kiểm Thử")
-    drawer.get_by_role("button", name="Lưu họ tên và email").click()
-    toast(page, "Đã lưu họ tên và email.")
-    expect(drawer.get_by_role("heading", name="Nguyễn Kiểm Thử")).to_be_visible()
+    expect(save).to_be_enabled()
+    drawer.get_by_role("button", name="Hoàn tác").click()
+    expect(save).to_be_disabled()
 
     reason = f"E2E bù lượt {next(_counter)}"
+    drawer.get_by_label("Họ và tên").fill("Nguyễn Kiểm Thử")
     drawer.get_by_label("Số lượt").fill("3")
     drawer.get_by_label("Lý do hoặc số chứng từ").fill(reason)
-    drawer.get_by_role("button", name="Tặng lượt").click()
-    confirm(page, "Tặng lượt")
-    toast(page, "Đã tặng 3 lượt")
+    save.click()
+    expect(page.locator("dialog.confirm-sheet")).to_contain_text("Lưu 2 thay đổi")
+    confirm(page, "Lưu thay đổi")
+    toast(page, "Đã lưu hồ sơ, 3 lượt")
+    expect(drawer.get_by_role("heading", name="Nguyễn Kiểm Thử")).to_be_visible()
+    expect(save).to_be_disabled()
+
+    drawer.get_by_label("Số lượt").fill("3")
     drawer.get_by_label("Lý do hoặc số chứng từ").fill(reason)
-    drawer.get_by_role("button", name="Tặng lượt").click()
-    confirm(page, "Tặng lượt")
-    toast(page, "đã được cộng trước đó")
+    save.click()
+    confirm(page, "Lưu thay đổi")
+    toast(page, "đã cộng trước đó")
 
     drawer.locator("summary").filter(has_text="Xoá tài khoản").click()
     remove = drawer.get_by_role("button", name="Xoá vĩnh viễn")
     expect(remove).to_be_disabled()
-    drawer.get_by_label("Gõ lại email").fill(learner)
+    drawer.locator("#delete-confirm").fill(learner)
     expect(remove).to_be_enabled()
     remove.click()
     expect(drawer).to_be_hidden()
@@ -450,36 +471,40 @@ def test_an_administrator_is_not_offered_actions_on_their_own_account(page):
 # ---------------------------------------------------------------- erasure, config, orders, ai, ops
 
 
-def test_the_drawer_hands_over_to_the_two_step_erase(page, admin_server):
-    """TC-AD-E09: the drawer's link fills the Data tab; erasing needs the email typed again."""
+def test_the_row_menu_opens_the_erase_step_in_the_account_sheet(page, admin_server):
+    """TC-AD-E09: "Xoá dữ liệu bài nói…" opens the sheet at its erase step, which shows
+    what would go; erasing needs this learner's email typed again, not anyone else's."""
     learner = admin_server.account("student")
     find(page, learner)
-    page.get_by_role("button", name=f"Xem chi tiết {learner}").click()
-    page.locator("#account-dialog").get_by_role("button", name="Xoá dữ liệu bài nói…").click()
-    expect(page.get_by_role("tab", name="Xoá dữ liệu")).to_have_attribute("aria-selected", "true")
-    expect(page.locator("#erase-email")).to_have_value(learner)
-
-    page.get_by_role("button", name="Xem trước").click()
-    expect(page.locator("#preview-body")).to_contain_text("bài nói")
-    erase = page.locator("#erase-button")
+    row(page, learner).get_by_role("button", name=f"Thao tác với {learner}").click()
+    page.get_by_role("menuitem", name="Xoá dữ liệu bài nói…").click()
+    zone = page.locator("#account-dialog #erase-zone")
+    expect(zone).to_have_attribute("open", "")
+    expect(zone.locator("#preview-body")).to_contain_text("bài nói")
+    erase = zone.locator("#erase-button")
     expect(erase).to_be_disabled()
-    page.locator("#erase-email-again").fill("nguoi-khac@x.vn")
+    zone.locator("#erase-email-again").fill("nguoi-khac@x.vn")
     expect(erase).to_be_disabled()
-    page.locator("#erase-email-again").fill(learner)
+    zone.locator("#erase-email-again").fill(learner)
     expect(erase).to_be_enabled()
     erase.click()
-    expect(page.locator("#erase-message")).to_contain_text(f"Đã xoá dữ liệu của {learner}")
-    expect(page.locator("#erase-email")).to_have_value("")
+    expect(zone.locator("#erase-message")).to_contain_text("Đã xoá")
+    toast(page, "Đã xoá dữ liệu bài nói")
+    expect(zone.locator("#erase-email-again")).to_have_value("")
 
 
-def test_an_unknown_email_is_refused_before_any_erase(page):
-    """TC-AD-E10: a preview for nobody says so and never opens the confirm step."""
-    page.problems.allowed.add(("/api/v1/admin/erase", 404))
-    open_tab(page, "Xoá dữ liệu", "erasure")
-    page.locator("#erase-email").fill("khong-ai@x.vn")
-    page.get_by_role("button", name="Xem trước").click()
-    expect(page.locator("#preview-body .adm-error")).to_be_visible()
-    expect(page.locator("#erase-email-again")).to_have_count(0)
+def test_the_row_menu_opens_the_delete_step_and_staff_have_no_erase_step(page, admin_server):
+    """TC-AD-E10: "Xoá tài khoản…" opens the sheet at its delete step; a teacher's sheet
+    has no speaking data to erase, so it has no erase step."""
+    teacher = admin_server.account("teacher")
+    find(page, teacher)
+    row(page, teacher).get_by_role("button", name=f"Thao tác với {teacher}").click()
+    expect(page.get_by_role("menuitem", name="Xoá dữ liệu bài nói…")).to_have_count(0)
+    page.get_by_role("menuitem", name="Xoá tài khoản…").click()
+    drawer = page.locator("#account-dialog")
+    expect(drawer.locator("#delete-zone")).to_have_attribute("open", "")
+    expect(drawer.locator("#erase-zone")).to_have_count(0)
+    expect(drawer.get_by_role("button", name="Xoá vĩnh viễn")).to_be_disabled()
 
 
 def test_prices_save_as_a_new_version_and_packs_can_be_added(page):
@@ -527,22 +552,19 @@ def test_the_language_model_tab_refreshes(page):
         page.get_by_role("button", name="Làm mới").click()
 
 
-def test_operations_show_health_figures_and_a_filtered_audit_log(page, admin_server):
-    """TC-AD-E14: the health line, the submission figures, and the audit filter."""
+def test_overview_shows_figures_and_area_cards(page, admin_server):
+    """TC-AD-E14: the overview holds the submission figures and one card each for
+    accounts, the AI rewrite and sales; system status and audit log are gone (SCRUM-172)."""
     open_tab(page, "Tổng quan", "overview")
-    expect(page.locator("#health-body")).to_be_visible()
-    expect(page.locator("#stats-body .adm-stat").first).to_be_visible()
-    rows = page.locator("#panel-overview .audit-table tbody tr")
-    expect(rows.first).to_be_visible()
-    page.get_by_label("Lọc nhật ký").fill("Đăng nhập")
-    for text in rows.all_inner_texts():
-        assert "Đăng nhập" in text, text
-    page.get_by_label("Lọc nhật ký").fill("zzz-khong-khop")
-    expect(page.locator("#audit-body")).to_contain_text("Không có dòng nào khớp")
-    # The header's health pill opens this tab from any other.
-    open_tab(page, "Tài khoản", "accounts")
-    page.locator(".adm-health").click()
-    expect(page.get_by_role("tab", name="Tổng quan")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#stats-body .adm-stat")).to_have_count(4)
+    # One card per watched area under the figures; the tab bar, not the cards, opens each area.
+    for card in ("#overview-accounts", "#overview-coach", "#overview-orders"):
+        expect(page.locator(f"{card} .adm-error")).to_have_count(0)
+    expect(page.locator("#overview-accounts .adm-stat").first).to_be_visible()
+    for card in ("#overview-accounts", "#overview-coach", "#overview-orders"):
+        expect(page.locator(f"{card} button")).to_have_count(0)
+    expect(page.locator("#health-body")).to_have_count(0)
+    expect(page.locator("#audit-body")).to_have_count(0)
 
 
 def test_the_admin_screen_fits_a_phone(page):

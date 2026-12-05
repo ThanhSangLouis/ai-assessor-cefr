@@ -42,24 +42,28 @@
 | TC-RX-E04 | Khung Google | Hiện địa chỉ chuyển hướng, Client ID; không lộ client secret |
 | TC-RX-E05 | Kích hoạt mô hình rồi huỷ | Mô hình đang chấm không đổi |
 | TC-AD-E01 | Admin mở mọi trang trên thanh bên và menu tài khoản | 200, có nội dung, không cuộn ngang, không lỗi |
-| TC-AD-E02 | Mở 7 tab, phím mũi tên, tải lại trang | Mỗi tab có dữ liệu, không hộp lỗi, giữ tab theo `#` |
+| TC-AD-E02 | Mở 6 tab, phím mũi tên, tải lại trang | Mỗi tab có dữ liệu, không hộp lỗi, giữ tab theo địa chỉ |
 | TC-AD-E03 | Tạo tài khoản: để trống, email trùng, Huỷ | Báo thiếu email; trùng đếm một lần; đóng được |
 | TC-AD-E04 | Menu dòng: cấp mật khẩu tạm, đăng xuất mọi thiết bị, tắt, bật | Hỏi trước; dòng đổi trạng thái; có phiếu |
 | TC-AD-E05 | Chọn 2 dòng: tải CSV, tắt, bật, đổi vai trò | Cả hai dòng đổi; CSV không có mật khẩu |
 | TC-AD-E06 | Lọc vai trò, trạng thái, tìm, sắp xếp, tải CSV | Đúng dòng; `aria-sort` đổi; CSV có BOM |
-| TC-AD-E07 | Ngăn chi tiết: sửa tên, tặng lượt hai lần cùng lý do, xoá tài khoản | Lần hai không cộng; xoá cần gõ lại email |
+| TC-AD-E07 | Ngăn chi tiết (không lặp thao tác của menu hàng): một nút "Lưu thay đổi" cho tên, email, vai trò, tặng lượt; tặng hai lần cùng lý do; xoá tài khoản | Nút lưu chỉ bật khi có thay đổi, "Hoàn tác" tắt lại; một lần xác nhận lưu cả tên và lượt; lần hai không cộng; xoá cần gõ lại email |
 | TC-AD-E08 | Tài khoản của chính mình | Không ô chọn, không menu, không nút tắt |
-| TC-AD-E09 | Từ ngăn chi tiết sang tab Dữ liệu, xoá hai bước | Email điền sẵn; nút chỉ bật khi gõ đúng email |
-| TC-AD-E10 | Xem trước với email không có | Báo lỗi, không mở bước xác nhận |
+| TC-AD-E09 | Menu hàng "Xoá dữ liệu bài nói…" mở ngăn chi tiết ở bước xoá dữ liệu | Hiện số bài nói sẽ xoá; nút chỉ bật khi gõ đúng email của người học này |
+| TC-AD-E10 | Menu hàng "Xoá tài khoản…" của giảng viên | Ngăn mở ở bước xoá tài khoản; không có mục xoá dữ liệu bài nói |
 | TC-AD-E11 | Sửa giá, thêm và bỏ gói | Giá giữ sau khi tải lại; số dòng gói đúng |
 | TC-AD-E12 | Đơn hàng: lọc theo trạng thái | Nút lọc bật, bảng hiện |
 | TC-AD-E13 | AI viết lại: Làm mới | Gọi lại API |
-| TC-AD-E14 | Vận hành: sức khoẻ, số liệu, lọc nhật ký; nút sức khoẻ ở đầu trang | Lọc đúng; nút mở tab Vận hành |
+| TC-AD-E14 | Tổng quan: số liệu bài nộp và ba thẻ Tài khoản, AI viết lại, Doanh thu; đã bỏ tình trạng hệ thống và nhật ký thao tác (SCRUM-172) | Bốn ô số, ba thẻ không lỗi, thẻ không có nút riêng (thanh tab đã mở từng khu vực); không còn hai mục đã bỏ |
 | TC-AD-E15 | Màn 375 px | Không cuộn ngang ở 3 tab |
-| TC-AD-E16 | Mở thẳng `/admin/config`, chuyển tab, nút quay lại / tiến tới, link cũ `/admin#erase` | Đúng tab; lịch sử theo tab; link cũ về `/admin/erasure` |
+| TC-AD-E16 | Mở thẳng `/admin/config`, chuyển tab, nút quay lại / tiến tới, link cũ `/admin#erase`, `/admin/erasure` | Đúng tab; lịch sử theo tab; link cũ về tab Tài khoản `/admin/accounts` |
 | TC-AD-A01 | Admin gọi mọi API `STAFF_ONLY` | Không 401, không câu từ chối vai trò |
 | TC-AD-A02 | `/admin/<tab>` qua cùng cổng admin; tên tab lạ | 7 trang chỉ admin vào; tên lạ 404; `/admin/study` vẫn 301 |
 | TC-AD-A03 | `/admin/ops` cũ (SCRUM-165) | 301 về `/admin`, mở tab Tổng quan |
+| TC-AD-C01 | Bỏ giới hạn mỗi người (SCRUM-172): một học viên nâng cấp 6 bài trong ngày | Cả 6 bài được viết; người khác mở bài không phải của mình vẫn 404 (`test_d069_coach.py`) |
+| TC-AD-C02 | Tràn sang trả phí: gói miễn phí, hạn mức 1, mức tràn bằng nửa giá một bản | Bản 1 miễn phí, bản 2 bằng khoá trả phí, bản 3 bị từ chối "thử lại vào ngày mai"; gói vẫn Miễn phí (`test_scrum172_coach_overflow.py`) |
+| TC-AD-C03 | Không tràn khi mức tràn bằng 0 hoặc thiếu khoá trả phí | Bị từ chối; đặt mức tràn khi thiếu khoá trả lời 409 |
+| TC-AD-C04 | Email cho quản trị viên ở 80% và 100% số yêu cầu miễn phí và ngân sách trả phí | Chỉ quản trị viên đang bật và có hộp thư nhận; mỗi mức mỗi ngày một email; giao lại sự kiện không gửi lần hai |
 
 ## 4. Kết quả (05/12/2026, máy của người lập)
 
@@ -70,6 +74,17 @@
 | Build | Đạt: `admin.js` 253 kB (gzip 79 kB), `admin.css` 24 kB |
 | Python | `test_security`, `test_web`, `test_art`, `test_admin_access`, `test_frontend_contracts`, `test_d068_navigation`, `test_d078_band_only`, `test_contracts`: 249 đạt |
 | E2E | TC-RX-E01 đến E04 đạt. TC-RX-E05 (`test_admin_activation_asks_first_and_only_compatible_models_offer_it`) không đạt, **lỗi có sẵn trên `dev`** trước thay đổi này: test so `inner_text` (có xuống dòng) với `to_have_text` (không xuống dòng) |
+
+**Lần chạy SCRUM-172 (05/12/2026, máy của người lập, MongoDB thật ở cổng 27019):**
+
+| Tầng | Kết quả |
+| --- | --- |
+| Kiểu, lint | `tsc`, `eslint`, `ruff check`, `ruff format --check`: đạt |
+| Unit (Vitest) | 23/23 đạt |
+| Build | Đạt: `admin.js` 377 kB (gzip 116 kB), `admin.css` 34 kB |
+| Python | Các test chạm AI viết lại, tính lượt, email, quản trị (`test_d069`…`test_d114`, `test_scrum172_coach_overflow`, `test_d079/d096/d109` email, `test_admin_access`, `test_openapi_export`): đạt hết |
+| E2E | `test_admin_e2e`, `test_ui_e2e`, `test_profile_e2e`: 34/34 đạt. TC-RX-E05 đã sửa ở test (đọc `text_content`) |
+| Chưa chạy | Gửi email thật qua Resend; gọi khoá trả phí thật của Google (test dùng nhà cung cấp giả) |
 
 ## 5. Lỗi tìm thấy khi dò và đã sửa
 

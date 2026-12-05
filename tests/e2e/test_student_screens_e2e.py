@@ -23,6 +23,7 @@ pytest.importorskip("playwright.sync_api")
 
 from dbutil import email_of  # noqa: E402
 from playwright.sync_api import expect  # noqa: E402
+from test_lessons_e2e import live_server as speech_server  # noqa: E402, F401  (a fixture)
 from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
     browser,
     context,
@@ -217,23 +218,33 @@ def test_retell_draws_the_rounds_the_server_gives(context, live_server):
     expect(page.locator(".pr-back a")).to_have_attribute("href", f"/responses/{rid}")
 
 
-def test_a_retell_round_sent_from_a_file_moves_the_stepper(context, live_server):
-    page = context.new_page()
-    login(page, live_server, live_server.account(), "/practice")
-    rid = scored_response(page, live_server)
-    page.goto(f"/responses/{rid}/retell")
-    expect(page.locator("#retell-rounds li")).to_have_count(3)
+def test_a_retell_round_sent_from_a_file_moves_the_stepper(browser, speech_server):
+    # The recording is a sine wave. Silero, where it is installed, hears no
+    # speech in it and the round is not counted; `speech_server` is the lesson
+    # tests' server, which listens with the energy detector on every machine.
+    ctx = browser.new_context(base_url=speech_server.base_url, locale="vi-VN")
+    ctx.set_default_timeout(20_000)
+    try:
+        page = ctx.new_page()
+        login(page, speech_server, speech_server.account(), "/practice")
+        rid = scored_response(page, speech_server)
+        page.goto(f"/responses/{rid}/retell")
+        expect(page.locator("#retell-rounds li")).to_have_count(3)
 
-    page.locator(".rec-upload summary").click()
-    page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
-    page.locator("#rec-submit").click()
-    # The fake recogniser hears the fixture transcript, so the round is measured
-    # and counted: the stepper moves on and the comparison card appears.
-    expect(page.locator("#retell-rounds li.is-done")).to_have_count(1, timeout=30_000)
-    expect(page.locator("#retell-rounds li").nth(1)).to_have_class(re.compile(r"\bis-current\b"))
-    expect(page.locator("#retell-results")).to_be_visible()
-    expect(page.locator("#retell-results .retell-round")).to_have_count(1)
-    expect(page.locator("#retell-round-no")).to_have_text("2")
+        page.locator(".rec-upload summary").click()
+        page.set_input_files("#audio", str(speech_server.files / "full-35s.wav"))
+        page.locator("#rec-submit").click()
+        # The fake recogniser hears the fixture transcript, so the round is measured
+        # and counted: the stepper moves on and the comparison card appears.
+        expect(page.locator("#retell-rounds li.is-done")).to_have_count(1, timeout=30_000)
+        expect(page.locator("#retell-rounds li").nth(1)).to_have_class(
+            re.compile(r"\bis-current\b")
+        )
+        expect(page.locator("#retell-results")).to_be_visible()
+        expect(page.locator("#retell-results .retell-round")).to_have_count(1)
+        expect(page.locator("#retell-round-no")).to_have_text("2")
+    finally:
+        ctx.close()
 
 
 # ---------------------------------------------------------------- drill, passage (159, 160)
@@ -354,7 +365,12 @@ def test_the_seven_routes_fit_a_narrow_screen(context, live_server, width):
     ):
         page.goto(url)
         page.wait_for_load_state("networkidle")
-        expect(page.locator(".rs-hero")).to_be_visible()
+        # The account page is a settings page: a plain heading, no banner art.
+        if url == "/account":
+            expect(page.locator(".rs-hero")).to_have_count(0)
+            expect(page.locator("#main h1")).to_be_visible()
+        else:
+            expect(page.locator(".rs-hero")).to_be_visible()
         assert page.evaluate("document.scrollingElement.scrollWidth <= window.innerWidth"), (
             url,
             width,

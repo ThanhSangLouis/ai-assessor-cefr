@@ -1,6 +1,6 @@
 // The admin page's server data, one query key each. TanStack Query keeps one copy
 // per key: the accounts list loads once and serves the Accounts tab, the Data
-// tab's email suggestions and the audit log's names alike.
+// tab's email suggestions alike.
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { Account } from "../api/types";
@@ -16,9 +16,7 @@ export const keys = {
   orders: (status: string) => ["admin", "orders", status] as const,
   orderEvents: (id: string) => ["admin", "order-events", id] as const,
   coach: ["admin", "coach"] as const,
-  health: ["health"] as const,
   stats: ["stats"] as const,
-  audit: ["audit"] as const,
 };
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => api.get("/api/v1/me") });

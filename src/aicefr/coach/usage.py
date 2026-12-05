@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 # Where Google's daily quota resets (Gemini API rate limits: "reset at
@@ -49,6 +49,11 @@ def last_days(n: int, now: datetime | None = None) -> list[str]:
     """The provider's last `n` days, oldest first, today last."""
     today = datetime.fromisoformat(provider_day(now)).date()
     return [(today - timedelta(days=i)).isoformat() for i in range(n - 1, -1, -1)]
+
+
+def days_between(start: date, end: date) -> list[str]:
+    """Every day from `start` to `end`, both included, oldest first."""
+    return [(start + timedelta(days=i)).isoformat() for i in range((end - start).days + 1)]
 
 
 def cost_usd(settings, input_tokens: int | None, output_tokens: int | None) -> float:
@@ -118,10 +123,66 @@ def cap_of(settings, tier: Tier) -> float:
     return tier.budget_usd if tier.paid else settings.coach_global_daily
 
 
-def global_refusal(settings, tier: Tier, day: dict) -> str | None:
-    """Why no one may ask the model again today, or None."""
-    if used_today(tier, day) < cap_of(settings, tier):
-        return None
+def overflow_budget(settings, tier: Tier) -> float:
+    """What a free day may spend on the paid key once the free quota is used up (SCRUM-172).
+
+    The budget the administrator set on the dashboard, else the deployment's;
+    0 keeps the free tier free: when its quota is gone, requests are refused.
+    """
+    return tier.budget_usd or settings.coach_budget_usd
+
+
+def serving_tier(settings, tier: Tier, day: dict, paid_ready: bool) -> Tier | None:
+    """The tier the next request goes on, or None when today's caps are spent.
+
+    The paid tier spends its budget. The free tier spends the free quota first;
+    SCRUM-172: once it is used up, the paid key carries on up to the overflow
+    budget, so a learner whose run already paid for the upgrade is not turned
+    away. That spill lasts the provider's day: tomorrow starts free again, and
+    the tier the administrator chose is not changed.
+    """
+    if tier.paid:
+        return tier if day.get("paid_cost_usd", 0) < tier.budget_usd else None
+    if day.get("free_requests", 0) < settings.coach_global_daily:
+        return tier
+    budget = overflow_budget(settings, tier)
+    if paid_ready and budget > 0 and day.get("paid_cost_usd", 0) < budget:
+        return Tier(paid=True, budget_usd=budget)
+    return None
+
+
+def refusal(tier: Tier) -> str:
+    """What a learner reads when today's caps are spent (`serving_tier` gave None)."""
     if tier.paid:
         return "hôm nay hệ thống đã dùng hết ngân sách tạo bản nâng cấp, hãy thử lại vào ngày mai"
     return "hôm nay hệ thống đã dùng hết lượt tạo bản nâng cấp, hãy thử lại vào ngày mai"
+
+
+# SCRUM-172: the share of a cap at which the administrators hear of it, then the
+# cap itself. Each notice goes once a provider day (`coach_api._warn_admins`).
+ALERT_SHARE = 0.8
+
+
+def alerts_due(settings, tier: Tier, day: dict, paid_ready: bool) -> list[dict]:
+    """The notices today's counts have reached, each {"level", "used", "cap", "unit"}.
+
+    Levels: free-80 and free-100 (the free quota, in requests, on the free
+    tier), paid-80 and paid-100 (the paid budget, in USD: the paid tier's, or
+    the free tier's overflow budget when the paid key is there to spend it).
+    """
+    due: list[dict] = []
+
+    def reach(kind: str, used: float, cap: float, unit: str) -> None:
+        if cap <= 0:
+            return
+        for share, name in ((ALERT_SHARE, "80"), (1.0, "100")):
+            if used >= cap * share:
+                due.append({"level": f"{kind}-{name}", "used": used, "cap": cap, "unit": unit})
+
+    if not tier.paid:
+        reach("free", day.get("free_requests", 0), settings.coach_global_daily, "requests")
+    budget = (
+        tier.budget_usd if tier.paid else (overflow_budget(settings, tier) if paid_ready else 0)
+    )
+    reach("paid", day.get("paid_cost_usd", 0), budget, "usd")
+    return due

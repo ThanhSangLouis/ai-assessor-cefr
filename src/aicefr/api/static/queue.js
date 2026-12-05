@@ -13,7 +13,12 @@ const escapeHtml = window.escapeHtml;
 const listEl = document.getElementById("ds");
 const filtersEl = document.getElementById("filters");
 const reasonFilterEl = document.getElementById("filter-reason");
-const lockFilterEl = document.getElementById("filter-lock");
+const periodEl = document.getElementById("period");
+const rangeEl = document.getElementById("range-label");
+const customEl = document.getElementById("custom-range");
+const fromEl = document.getElementById("range-from");
+const toEl = document.getElementById("range-to");
+const outsideEl = document.getElementById("outside-note");
 const filterCountEl = document.getElementById("filter-count");
 const queueCountEl = document.getElementById("queue-count");
 const nextEl = document.getElementById("next-review");
@@ -21,12 +26,19 @@ const nextEl = document.getElementById("next-review");
 let rows = [];
 let titles = {};
 let bands = {};
-// The week sheet is the default; the choice is kept per browser.
-let view = "week";
+// The calendar is the default; the choice is kept per browser. "week" is the
+// name an earlier version stored for it.
+let view = "calendar";
+// SCRUM-172: which days are on screen. `anchor` is the last day of a day or a
+// week, and any day of the month shown.
+let period = "week";
+let anchor = startOfDay(Date.now());
 try {
-  view = localStorage.getItem("su-queue-view") || "week";
+  view = localStorage.getItem("su-queue-view") === "table" ? "table" : "calendar";
+  const kept = localStorage.getItem("su-queue-period");
+  if (["day", "week", "month", "custom"].includes(kept)) period = kept;
 } catch (err) {
-  /* no storage: the default view */
+  /* no storage: the defaults */
 }
 
 // AC-09.2 again: a rejected or failed response shows no score and no band.
@@ -75,7 +87,7 @@ function renderRows(visible) {
     return (
       '<div class="empty-state"><div class="empty-mark" aria-hidden="true">⌕</div>' +
       "<h2>Không có bài nào khớp bộ lọc</h2>" +
-      "<p>Hãy nới bộ lọc lý do gắn cờ hoặc người đang xem để thấy thêm bài.</p>" +
+      "<p>Chọn khoảng ngày khác hoặc bỏ bộ lọc lý do gắn cờ để thấy thêm bài.</p>" +
       '<div class="button-row">' +
       '<button type="button" class="secondary" id="reset-filters">Bỏ mọi bộ lọc</button>' +
       "</div></div>"
@@ -90,8 +102,10 @@ function renderRows(visible) {
       `<tr${r.locked_by ? ' class="is-locked"' : ""}>` +
       `<td><b>${r.student_name ? escapeHtml(r.student_name) : "Học viên"}</b>` +
       `<span class="cell-sub">${title}</span>` +
-      `<span class="cell-sub"><span title="${escapeHtml(window.ui.localTime(r.created_at))}">${waited(r.created_at)}</span> · ` +
-      `<a href="/responses/${encodeURIComponent(r.response_id)}">Xem báo cáo</a></span></td>` +
+      `<span class="cell-sub">${window.ui.facts([
+        `<span title="${escapeHtml(window.ui.localTime(r.created_at))}">${waited(r.created_at)}</span>`,
+        `<a href="/responses/${encodeURIComponent(r.response_id)}">Xem báo cáo</a>`,
+      ])}</span></td>` +
       `<td>${resultCell(r)}</td>` +
       `<td>${reasonCell(r)}</td>` +
       `<td class="action-cell">${actionCell(r)}</td></tr>`;
@@ -99,22 +113,67 @@ function renderRows(visible) {
   return h + "</tbody></table>";
 }
 
-// ---------------------------------------------------------------- the week sheet
-// Staff work laid out like the faculty timetable: the last seven days as
-// columns, the hours of the day ruled down the side, every waiting response a
-// block in its prompt's band colour, placed when it arrived and as tall as the
-// recording is long. Being reviewed is an outline, waiting over three days is
-// hatched: the state is in the form, not only the colour.
+// ---------------------------------------------------------------- the calendar
+// Staff work laid out like the faculty timetable: days as columns, the hours
+// of the day ruled down the side, every waiting response a block in its
+// prompt's band colour, placed when it arrived and as tall as the recording is
+// long. Being reviewed by someone is a dashed outline, waiting over three days
+// is hatched: the state is in the form, not only the colour. A month, or a
+// custom range over a week, is a grid of days with a count each.
 const DAY_MS = 86400000;
 const FIRST_HOUR = 6;
 const HOURS = 18; // 06:00 to 24:00
 const HOUR_PX = () => (window.matchMedia("(max-width: 720px)").matches ? 22 : 26);
 const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const PERIOD_UNIT = { day: "ngày", week: "tuần", month: "tháng" };
 
 function startOfDay(d) {
   const x = new Date(d);
   x.setHours(0, 0, 0, 0);
   return x;
+}
+
+// A date input's value, in local time (toISOString would shift the day).
+function isoDay(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function dayMonth(d) {
+  return `${d.getDate()}/${d.getMonth() + 1}`;
+}
+
+// The days on screen, first and last, both at midnight.
+function range() {
+  if (period === "day") return [anchor, anchor];
+  if (period === "month") {
+    return [new Date(anchor.getFullYear(), anchor.getMonth(), 1), new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0)];
+  }
+  if (period === "custom") {
+    const a = fromEl.value ? startOfDay(new Date(`${fromEl.value}T00:00`)) : anchor;
+    const b = toEl.value ? startOfDay(new Date(`${toEl.value}T00:00`)) : anchor;
+    return a <= b ? [a, b] : [b, a];
+  }
+  return [new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - 6), anchor];
+}
+
+function daysOf([first, last]) {
+  const out = [];
+  for (let d = new Date(first); d <= last; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) out.push(d);
+  return out;
+}
+
+function inRange(r, [first, last]) {
+  const at = startOfDay(new Date(r.created_at)).getTime();
+  return at >= first.getTime() && at <= last.getTime();
+}
+
+function rangeLabel([first, last]) {
+  const today = startOfDay(Date.now()).getTime();
+  if (period === "day") {
+    return `${first.getTime() === today ? "Hôm nay, " : ""}${WEEKDAYS[first.getDay()]} ${dayMonth(first)}/${first.getFullYear()}`;
+  }
+  if (period === "month") return `Tháng ${first.getMonth() + 1}/${first.getFullYear()}`;
+  return `${dayMonth(first)} – ${dayMonth(last)}/${last.getFullYear()}`;
 }
 
 function bandOf(r) {
@@ -132,59 +191,63 @@ function blockHtml(r, top, height, now) {
   const first = (r.reasons || [])[0];
   const lines = [
     `<b>${who}</b>`,
-    `<span>${escapeHtml(titles[r.task_id] || (band ? `Đề ${band}` : "Đề"))}${len ? ` · ${len}` : ""}</span>`,
+    `<span>${escapeHtml(titles[r.task_id] || (band ? `Đề ${band}` : "Đề"))}${len ? `<small class="tt-len">${len}</small>` : ""}</span>`,
     r.locked_by
-      ? `<span>${escapeHtml(r.locked_by)} đang xem</span>`
+      ? `<span>${escapeHtml(r.locked_by)} đang duyệt</span>`
       : first
         ? `<span>${escapeHtml(window.ui.reasonName(first))}</span>`
         : "",
   ].join("");
-  const label = `${who}, ${titles[r.task_id] || "đề"}, ${waited(r.created_at)}${r.locked_by ? `, ${r.locked_by} đang xem` : ""}`;
+  const label = `${who}, ${titles[r.task_id] || "đề"}, ${waited(r.created_at)}${r.locked_by ? `, ${r.locked_by} đang duyệt` : ""}`;
   return (
     `<a class="${cls}" data-band="${escapeHtml(band)}" href="/teach/review/${encodeURIComponent(r.response_id)}"` +
     ` style="top:${top}px;height:${height}px" aria-label="${escapeHtml(label)}">${lines}</a>`
   );
 }
 
-function renderWeek(visible) {
-  if (!visible.length) return renderRows(visible);
+function legend(visible) {
+  const used = Array.from(new Set(visible.map(bandOf).filter(Boolean))).sort();
+  const held = visible.some((r) => r.locked_by);
+  return (
+    '<div class="tt-legend">' +
+    used.map((b) => `<span class="band-chip" data-band="${escapeHtml(b)}">${escapeHtml(b)}</span>`).join("") +
+    '<span class="tt-forms"><span><i class="tt-key is-late"></i>chờ quá 3 ngày</span>' +
+    (held ? '<span><i class="tt-key is-held"></i>đang có giảng viên duyệt</span>' : "") +
+    "</span></div>"
+  );
+}
+
+// Up to a week: one column a day, a block at the hour the response arrived.
+function renderColumns(visible, days) {
   const now = Date.now();
   const today = startOfDay(now);
   const hour = HOUR_PX();
-  const days = Array.from({ length: 7 }, (_, i) => new Date(today.getTime() - (6 - i) * DAY_MS));
-  const older = visible.filter((r) => new Date(r.created_at) < days[0]);
-  const cols = (older.length ? [{ older: true, items: older }] : []).concat(
-    days.map((d) => ({
-      day: d,
-      items: visible.filter((r) => startOfDay(new Date(r.created_at)).getTime() === d.getTime()),
-    }))
-  );
   const sheetH = HOURS * hour;
   let tallest = sheetH;
   // Blocks are placed by arrival time and pushed down when they would overlap.
-  const bodies = cols.map((c) => {
-    const items = c.items.slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const bodies = days.map((d) => {
+    const items = visible
+      .filter((r) => startOfDay(new Date(r.created_at)).getTime() === d.getTime())
+      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
     let floor = 4;
-    const html = items
+    return items
       .map((r) => {
         const at = new Date(r.created_at);
         const h = Math.min(Math.max(40, 16 + (r.duration_s || 30) * 1.1), 150);
-        const want = c.older ? floor : ((at.getHours() + at.getMinutes() / 60 - FIRST_HOUR) / HOURS) * sheetH;
+        const want = ((at.getHours() + at.getMinutes() / 60 - FIRST_HOUR) / HOURS) * sheetH;
         const top = Math.max(Math.round(want), floor);
         floor = top + h + 4;
         tallest = Math.max(tallest, floor + 4);
         return blockHtml(r, top, h, now);
       })
       .join("");
-    return html;
   });
-  const heads = cols
-    .map((c) => {
-      if (c.older) return `<div class="tt-dayhead is-older">Cũ hơn <small>${c.items.length}</small></div>`;
-      const isToday = c.day.getTime() === today.getTime();
+  const heads = days
+    .map((d) => {
+      const isToday = d.getTime() === today.getTime();
       return (
-        `<div class="tt-dayhead${isToday ? " is-today" : ""}">${WEEKDAYS[c.day.getDay()]}` +
-        ` <small>${c.day.getDate()}/${c.day.getMonth() + 1}${isToday ? " · hôm nay" : ""}</small></div>`
+        `<div class="tt-dayhead${isToday ? " is-today" : ""}">${WEEKDAYS[d.getDay()]}` +
+        ` <small>${dayMonth(d)}</small>${isToday ? '<em class="today-tag">hôm nay</em>' : ""}</div>`
       );
     })
     .join("");
@@ -194,70 +257,168 @@ function renderWeek(visible) {
     .join("");
   const nowD = new Date(now);
   const nowTop = ((nowD.getHours() + nowD.getMinutes() / 60 - FIRST_HOUR) / HOURS) * sheetH;
-  const nowLine =
-    nowTop > 0 && nowTop < sheetH
-      ? `<div class="tt-now" style="top:${Math.round(nowTop)}px"></div>`
-      : "";
-  const columns = cols
-    .map((c, i) => {
-      const isToday = !c.older && c.day.getTime() === today.getTime();
-      return `<div class="tt-day${c.older ? " is-older" : ""}${isToday ? " is-today" : ""}">${bodies[i]}${isToday ? nowLine.replace(/<span>.*<\/span>/, "") : ""}</div>`;
+  const showNow = nowTop > 0 && nowTop < sheetH && days.some((d) => d.getTime() === today.getTime());
+  const columns = days
+    .map((d, i) => {
+      const isToday = d.getTime() === today.getTime();
+      return (
+        `<div class="tt-day${isToday ? " is-today" : ""}">${bodies[i]}` +
+        `${isToday && showNow ? `<div class="tt-now" style="top:${Math.round(nowTop)}px"></div>` : ""}</div>`
+      );
     })
     .join("");
-  const used = Array.from(new Set(visible.map(bandOf).filter(Boolean))).sort();
-  const legend =
-    '<div class="tt-legend">' +
-    used.map((b) => `<span><span class="band-chip" data-band="${escapeHtml(b)}">${escapeHtml(b)}</span></span>`).join("") +
-    '<span class="tt-forms"><span><i class="tt-key"></i>chờ</span>' +
-    '<span><i class="tt-key is-held"></i>có người đang xem</span>' +
-    '<span><i class="tt-key is-late"></i>chờ quá 3 ngày</span>' +
-    "<span>cao theo độ dài bản ghi</span></span></div>";
+  const nowLabel = showNow
+    ? `<b class="tt-now-label" style="top:${Math.round(nowTop)}px">${String(nowD.getHours()).padStart(2, "0")}:${String(nowD.getMinutes()).padStart(2, "0")}</b>`
+    : "";
   return (
-    legend +
+    legend(visible) +
     '<div class="tt-scroll" tabindex="0" role="region" aria-label="Bài chờ theo ngày nộp">' +
-    `<div class="tt" style="--days:${cols.length};--hour:${hour}px;grid-template-rows:auto ${tallest}px">` +
-    `<div class="tt-corner"></div>${heads}<div class="tt-hours">${hourMarks}${nowTop > 0 && nowTop < sheetH ? `<b class="tt-now-label" style="top:${Math.round(nowTop)}px">${String(nowD.getHours()).padStart(2, "0")}:${String(nowD.getMinutes()).padStart(2, "0")}</b>` : ""}</div>${columns}</div></div>` +
-    (older.length ? `<p class="tt-foot">${older.length} bài nộp trước ${days[0].getDate()}/${days[0].getMonth() + 1} xếp ở cột "Cũ hơn", cũ nhất ở trên.</p>` : "")
+    `<div class="tt" style="--days:${days.length};--hour:${hour}px;grid-template-rows:auto ${tallest}px">` +
+    `<div class="tt-corner"></div>${heads}<div class="tt-hours">${hourMarks}${nowLabel}</div>${columns}</div></div>`
   );
+}
+
+// More than a week: a grid of days, Monday first; a day opens as one column.
+function renderGrid(visible, days) {
+  const today = startOfDay(Date.now()).getTime();
+  const lead = (days[0].getDay() + 6) % 7;
+  const cells = days
+    .map((d) => {
+      const items = visible.filter((r) => startOfDay(new Date(r.created_at)).getTime() === d.getTime());
+      const chips = Array.from(new Set(items.map(bandOf).filter(Boolean)))
+        .sort()
+        .map((b) => `<i class="band-dot" data-band="${escapeHtml(b)}" title="${escapeHtml(b)}"></i>`)
+        .join("");
+      const isToday = d.getTime() === today;
+      const label = `${WEEKDAYS[d.getDay()]} ${dayMonth(d)}: ${items.length} bài chờ`;
+      return (
+        `<button type="button" class="tt-cell${items.length ? " has-items" : ""}${isToday ? " is-today" : ""}"` +
+        ` data-day="${isoDay(d)}" aria-label="${label}"${items.length ? "" : " disabled"}>` +
+        `<span class="tt-cell-day">${d.getDate()}${isToday ? '<em class="today-tag">hôm nay</em>' : ""}</span>` +
+        (items.length ? `<b>${items.length}</b><span class="tt-cell-sub">bài chờ</span><span class="tt-cell-bands">${chips}</span>` : "") +
+        "</button>"
+      );
+    })
+    .join("");
+  return (
+    legend(visible) +
+    '<div class="tt-month" role="group" aria-label="Bài chờ theo ngày nộp">' +
+    ["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((w) => `<div class="tt-month-head">${w}</div>`).join("") +
+    '<div class="tt-cell-pad"></div>'.repeat(lead) +
+    cells +
+    "</div>"
+  );
+}
+
+function renderCalendar(visible, days) {
+  if (!visible.length) return renderRows(visible);
+  return days.length <= 7 ? renderColumns(visible, days) : renderGrid(visible, days);
+}
+
+function keep(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (err) {
+    /* kept for this page only */
+  }
+}
+
+function paintControls() {
+  document.querySelectorAll(".view-switch [data-view]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.view === view));
+  });
+  periodEl.querySelectorAll("[data-period]").forEach((b) => {
+    b.setAttribute("aria-checked", String(b.dataset.period === period));
+  });
+  const custom = period === "custom";
+  customEl.hidden = !custom;
+  document.getElementById("range-step").hidden = custom;
+  const unit = PERIOD_UNIT[period] || "khoảng";
+  document.getElementById("range-prev").setAttribute("aria-label", `Lùi một ${unit}`);
+  document.getElementById("range-next").setAttribute("aria-label", `Tới một ${unit}`);
 }
 
 function setView(next) {
   view = next;
-  try {
-    localStorage.setItem("su-queue-view", view);
-  } catch (err) {
-    /* kept for this page only */
-  }
-  document.querySelectorAll(".view-switch [data-view]").forEach((b) => {
-    b.setAttribute("aria-pressed", String(b.dataset.view === view));
-  });
+  keep("su-queue-view", view);
+  paintControls();
   if (rows.length) apply();
 }
-document.querySelectorAll(".view-switch [data-view]").forEach((b) => {
-  b.setAttribute("aria-pressed", String(b.dataset.view === view));
-  b.addEventListener("click", () => setView(b.dataset.view));
+
+function setPeriod(next, day) {
+  // A custom range starts as the range that was on screen.
+  if (next === "custom" && period !== "custom") {
+    const [a, b] = range();
+    fromEl.value = isoDay(a);
+    toEl.value = isoDay(b);
+  }
+  period = next;
+  if (day) anchor = startOfDay(day);
+  keep("su-queue-period", period);
+  paintControls();
+  if (rows.length) apply();
+}
+
+function step(direction) {
+  if (period === "month") anchor = new Date(anchor.getFullYear(), anchor.getMonth() + direction, 1);
+  else anchor = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + direction * (period === "week" ? 7 : 1));
+  apply();
+}
+
+document.querySelectorAll(".view-switch [data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+periodEl.querySelectorAll("[data-period]").forEach((b) => b.addEventListener("click", () => setPeriod(b.dataset.period)));
+document.getElementById("range-prev").addEventListener("click", () => step(-1));
+document.getElementById("range-next").addEventListener("click", () => step(1));
+document.getElementById("range-today").addEventListener("click", () => {
+  anchor = startOfDay(Date.now());
+  apply();
 });
+[fromEl, toEl].forEach((el) => el.addEventListener("change", () => rows.length && apply()));
+listEl.addEventListener("click", (e) => {
+  const cell = e.target.closest("[data-day]");
+  if (cell) setPeriod("day", new Date(`${cell.dataset.day}T00:00`));
+});
+outsideEl.addEventListener("click", (e) => {
+  const jump = e.target.closest("[data-day]");
+  if (jump) setPeriod("day", new Date(`${jump.dataset.day}T00:00`));
+});
+if (period === "custom") {
+  // A reload on "Tùy chọn" starts from the last seven days.
+  period = "week";
+  setPeriod("custom");
+}
+paintControls();
 
 function apply() {
   const reason = reasonFilterEl.value;
-  const lock = lockFilterEl.value;
-  const visible = rows.filter((r) => {
-    if (reason && !(r.reasons || []).includes(reason)) return false;
-    if (lock === "free" && r.locked_by) return false;
-    return true;
-  });
-  listEl.innerHTML = view === "week" ? renderWeek(visible) : renderRows(visible);
+  const span = range();
+  const days = daysOf(span);
+  const byReason = rows.filter((r) => !reason || (r.reasons || []).includes(reason));
+  const visible = byReason.filter((r) => inRange(r, span));
+  rangeEl.textContent = rangeLabel(span);
+  listEl.innerHTML = view === "calendar" ? renderCalendar(visible, days) : renderRows(visible);
   // Today is the last column: when the sheet has to scroll, start at today.
   const sheet = listEl.querySelector(".tt-scroll");
   if (sheet) sheet.scrollLeft = sheet.scrollWidth;
-  // The total is in the heading; this line only speaks when a filter hides rows.
-  filterCountEl.textContent = visible.length < rows.length ? `Hiện ${visible.length} / ${rows.length} bài` : "";
+  filterCountEl.textContent = `${visible.length} / ${rows.length} bài`;
+  // What the range hides is said, with the way to the oldest: nothing waits unseen.
+  const hidden = byReason.filter((r) => !inRange(r, span));
+  if (hidden.length) {
+    const oldest = hidden.reduce((a, b) => (new Date(a.created_at) < new Date(b.created_at) ? a : b));
+    const day = startOfDay(new Date(oldest.created_at));
+    outsideEl.innerHTML =
+      `<span><b>${hidden.length}</b> bài chờ nằm ngoài khoảng này, cũ nhất nộp ${dayMonth(day)}/${day.getFullYear()}.</span>` +
+      `<button type="button" class="link-button" data-day="${isoDay(day)}">Xem ngày đó</button>`;
+    outsideEl.hidden = false;
+  } else {
+    outsideEl.hidden = true;
+  }
   const reset = document.getElementById("reset-filters");
   if (reset) {
     reset.addEventListener("click", () => {
       reasonFilterEl.value = "";
-      lockFilterEl.value = "";
-      apply();
+      anchor = startOfDay(Date.now());
+      setPeriod("week");
     });
   }
 }
@@ -374,7 +535,7 @@ function load(quiet = false) {
       queueCountEl.textContent = String(rows.length);
       const lede = document.getElementById("queue-lede");
       if (lede && rows.length) {
-        lede.textContent = `${rows.length} bài chờ · lâu nhất ${waited(rows[0].created_at).replace("chờ ", "")}. Mọi lần sửa được ghi lại kèm lý do.`;
+        lede.textContent = `${rows.length} bài chờ, lâu nhất ${waited(rows[0].created_at).replace("chờ ", "")}. Mọi lần sửa được ghi lại kèm lý do.`;
       }
       paintNext();
       if (!rows.length) {
@@ -398,7 +559,7 @@ function load(quiet = false) {
     });
 }
 
-[reasonFilterEl, lockFilterEl].forEach((el) => el.addEventListener("change", apply));
+reasonFilterEl.addEventListener("change", apply);
 document.getElementById("queue-refresh").addEventListener("click", () => load());
 
 // D086: a response flagged, locked, decided or closed by anyone changes this

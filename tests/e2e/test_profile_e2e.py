@@ -88,8 +88,10 @@ def test_an_administrator_opens_an_account_and_changes_its_role(context, live_se
     dialog = admin.locator("#account-dialog")
     expect(dialog).to_be_visible()
     expect(dialog.get_by_role("heading", name=target)).to_be_visible()
-    dialog.get_by_label("Vai trò").select_option("teacher")
-    dialog.get_by_role("button", name="Đổi vai trò").click()
-    admin.locator("dialog.confirm-sheet").get_by_role("button", name="Đổi vai trò").click()
+    # The role is one field of the sheet's form: pick it, then the single save.
+    dialog.get_by_role("button", name="Vai trò: Sinh viên").click()
+    admin.get_by_role("listbox").get_by_role("option", name="Giảng viên").click()
+    dialog.get_by_role("button", name="Lưu thay đổi").click()
+    admin.locator("dialog.confirm-sheet").get_by_role("button", name="Lưu thay đổi").click()
     expect(dialog).to_contain_text("Giảng viên")
     expect(dialog.locator(".activity-list")).to_contain_text("Đổi vai trò")

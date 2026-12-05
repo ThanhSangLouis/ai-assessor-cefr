@@ -936,7 +936,7 @@ Thay lộ trình 15 nhiệm vụ của M9 bằng các bài học có thứ tự.
 
 ### FR-47 — Giáo viên soạn bài học
 
-**Mô tả:** Giáo viên tạo và sắp xếp lộ trình, chặng, bài học. Từ một đoạn văn mẫu, các từ khóa và một đề tự do, hệ thống dựng bài học bảy bước theo luật cố định (không dùng mô hình sinh nội dung); giáo viên sửa mọi bước. Bộ soát lỗi khi soạn cảnh báo: chữ số, cách viết Anh/Mỹ, câu quá dài so với band, văn bản quá dài so với thời gian, từ khóa không có trong văn bản, chỗ trống mà đáp án và từ gây nhiễu chỉ khác đuôi từ. Giáo viên tự ghi giọng mẫu; hệ thống chép lại giọng mẫu và cảnh báo khi nó lệch văn bản. Lộ trình xuất và nhập được dạng JSON. Chỉ giảng viên và quản trị viên được soạn.
+**Mô tả:** Giáo viên tạo và sắp xếp lộ trình, chặng, bài học. Từ một đoạn văn mẫu, các từ khóa và một đề tự do, hệ thống dựng bài học bảy bước theo luật cố định (không dùng mô hình sinh nội dung); giáo viên sửa mọi bước. Bộ soát lỗi khi soạn cảnh báo: chữ số, cách viết Anh/Mỹ, câu quá dài so với band, văn bản quá dài so với thời gian, từ khóa không có trong văn bản, chỗ trống mà đáp án và từ gây nhiễu chỉ khác đuôi từ. Giáo viên tự ghi giọng mẫu; hệ thống chép lại giọng mẫu và cảnh báo khi nó lệch văn bản. Lộ trình không xuất hay nhập dưới dạng tệp (chủ dự án gỡ tính năng này ngày 05/12/2026). Chỉ giảng viên và quản trị viên được soạn.
 **Ưu tiên:** S
 
 | Acceptance Criteria |
@@ -945,7 +945,7 @@ Thay lộ trình 15 nhiệm vụ của M9 bằng các bài học có thứ tự.
 | **AC-47.2** — *Given* văn bản có chữ số và từ "colour", *When* soát lỗi, *Then* có một mục soát lỗi cho từng chỗ: chữ số ở mức cảnh báo vì máy chép lúc ra số lúc ra chữ, cách viết Anh ở mức lưu ý vì bộ đo đã coi hai cách viết là một (`test_linter_warns_about_asr_traps`). |
 | **AC-47.3** — *Given* tài khoản sinh viên, *When* gọi API soạn bài, *Then* nhận HTTP 403 (`test_students_cannot_edit_paths`). |
 | **AC-47.4** — *Given* giọng mẫu mà máy chép ra lệch văn bản, *When* tải lên, *Then* có cảnh báo kèm tỷ lệ từ nghe ra (`test_model_audio_that_does_not_match_its_text_is_flagged`). |
-| **AC-47.5** — *Given* một lộ trình, *When* xuất rồi nhập lại, *Then* lộ trình mới có cùng chặng, bài và bước, ở trạng thái nháp (`test_path_export_import_roundtrip`). |
+| **AC-47.5** — *Given* một lộ trình, *When* gọi địa chỉ xuất hoặc nhập tệp của bản trước, *Then* máy chủ trả 404 hoặc 405: lộ trình chỉ được soạn trên trang, tính năng xuất/nhập JSON đã gỡ ngày 05/12/2026 (`test_paths_are_not_exported_or_imported_as_files`). |
 
 ### FR-48 — Ôn tập giãn cách
 
@@ -1356,13 +1356,13 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 
 ### FR-76 — Phát âm của cả lớp, không chỉ ra ai
 
-**Mô tả:** Giảng viên và quản trị viên xem bản gộp FR-75 trên mọi sinh viên ở trang Thống kê lớp, kèm số người học có dữ liệu, để chọn nội dung luyện chung. Ví dụ chỉ còn từ và chữ máy nghe; không có bút danh, mã tài khoản hay đường dẫn tới bài của ai (BR-39). `GET /api/v1/teach/pronunciation`, 4000 lượt gần nhất.
+**Mô tả:** Giảng viên và quản trị viên xem bản gộp FR-75 trên mọi sinh viên ở trang Thống kê lớp, kèm số người học có dữ liệu, để chọn nội dung luyện chung. Ví dụ chỉ còn từ và chữ máy nghe; không có bút danh, mã tài khoản hay đường dẫn tới bài của ai (BR-39). `GET /api/v1/teach/pronunciation`, 4000 lượt gần nhất. *Ngày 05/12/2026 chủ dự án gỡ thẻ này khỏi trang Thống kê lớp; API còn nguyên, chưa trang nào gọi.*
 **Ưu tiên:** C
 
 | Acceptance Criteria |
 | --- |
 | **AC-76.1** — *Given* hai sinh viên cùng mắc lỗi âm cuối, *When* giảng viên mở bản của lớp, *Then* thấy 2 người học, 2 lỗi, ví dụ chỉ có `word` và `said`, không có bút danh hay mã tài khoản; sinh viên nhận 403 (`test_class_profile_is_for_staff_and_names_nobody`). |
-| **AC-76.2** — *Given* giảng viên và quản trị viên, *When* mở trang Thống kê, *Then* thẻ "Phát âm của cả lớp" tải được; thẻ "Hiệu quả cho giảng viên" chỉ quản trị viên thấy (D068) (`test_class_page_shows_class_pronunciation`). |
+| **AC-76.2** — *Given* giảng viên, *When* mở trang Thống kê, *Then* trang tải xong số liệu của lớp và không có thẻ "Phát âm của cả lớp" (chủ dự án gỡ thẻ này ngày 05/12/2026) hay thẻ "Hiệu quả cho giảng viên" (gỡ bởi D078) (`test_class_page_has_no_class_pronunciation`). |
 
 ### FR-77 — Thực nghiệm phản hồi: chia nhóm và giữ phản hồi lại
 

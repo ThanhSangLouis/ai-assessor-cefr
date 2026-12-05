@@ -5542,7 +5542,8 @@ body.has-sidebar {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 10px 10px 8px;
+  /* Same 8px inset as the rows below, so the name starts on the icon column. */
+  padding: 8px 8px 6px;
   min-width: 0;
   line-height: 1.25;
 }
@@ -5563,8 +5564,9 @@ body.has-sidebar {
 }
 .account-panel-divider {
   height: 1px;
+  flex: none;
   background: var(--sb-popover-divider);
-  margin: 2px 6px 5px;
+  margin: 3px 8px;
 }
 .app-sidebar .account-panel a,
 .app-sidebar .account-panel button,
@@ -5620,13 +5622,15 @@ body.has-sidebar {
 .app-sidebar .account-panel .account-panel-item.logout-btn:hover .icon {
   color: #EF4444 !important;
 }
-.theme-toggle-btn {
-  justify-content: space-between !important;
+.app-sidebar .account-panel .account-panel-item > span:not(.toggle-switch) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.theme-toggle-left {
-  display: flex;
-  align-items: center;
-  gap: 9px;
+.app-sidebar .account-panel .account-panel-item:focus-visible {
+  outline: 2px solid var(--sb-popover-accent, var(--sb-primary));
+  outline-offset: -2px;
 }
 .toggle-switch {
   display: inline-flex;
@@ -5652,7 +5656,7 @@ body.has-sidebar {
 }
 :root[data-theme="dark"] #theme-toggle .toggle-switch,
 :root:not([data-theme="light"]) #theme-toggle[aria-pressed="true"] .toggle-switch {
-  background-color: var(--sb-primary) !important;
+  background-color: var(--sb-popover-accent, var(--sb-primary)) !important;
 }
 :root[data-theme="dark"] #theme-toggle .toggle-thumb,
 :root:not([data-theme="light"]) #theme-toggle[aria-pressed="true"] .toggle-thumb {
@@ -7474,6 +7478,17 @@ button.c-dropdown-trigger:hover,
   color: #10b981;
   font-weight: 750;
 }
+.c-dropdown-item[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+.c-dropdown-group {
+  padding: 8px 12px 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.c-dropdown-trigger:disabled { opacity: 0.55; cursor: not-allowed; }
 .c-dropdown-item-text {
   white-space: nowrap;
   overflow: hidden;

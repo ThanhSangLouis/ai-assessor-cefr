@@ -147,14 +147,13 @@ class Settings:
     # Off: accounts come from an administrator (or Google, above) only.
     self_signup: bool = field(default_factory=lambda: _flag("AICEFR_SELF_SIGNUP", True))
     # D069: who writes the learner's answer one band higher -- off, groq,
-    # gemini, openrouter or anthropic (aicefr.coach.providers) -- an optional
-    # model name over the provider's default, and how many new upgrades one
-    # student may ask for a day, which keeps a free tier within its limits.
+    # gemini, openrouter or anthropic (aicefr.coach.providers) and an optional
+    # model name over the provider's default. SCRUM-172: no cap per student; the
+    # caps for everyone together below keep the provider within its limits.
     coach_provider: str = field(
         default_factory=lambda: os.getenv("AICEFR_COACH_PROVIDER", "off").strip().lower()
     )
     coach_model: str = field(default_factory=lambda: os.getenv("AICEFR_COACH_MODEL", "").strip())
-    coach_daily: int = field(default_factory=lambda: _int("AICEFR_COACH_DAILY", 5))
     # D072: requests to the provider for everyone together in the provider's
     # day (aicefr.coach.usage), failures and retries included, under its free
     # daily quota (Gemini 3.5 Flash-Lite: 500).
@@ -168,9 +167,11 @@ class Settings:
     passage_daily: int = field(default_factory=lambda: _int("AICEFR_PASSAGE_DAILY", 3))
     # D107: lesson drafts one teacher may have the model write in 24 hours, free.
     coach_draft_daily: int = field(default_factory=lambda: _int("AICEFR_COACH_DRAFT_DAILY", 5))
-    # On a paid tier: a daily budget in USD replaces the request cap when set,
-    # spent at these prices per million tokens (Gemini 3.5 Flash-Lite's list
-    # prices by default; output includes thinking tokens).
+    # On a paid tier: a daily budget in USD replaces the request cap when set;
+    # on the free tier, what the paid key may spend once the free quota is gone
+    # (SCRUM-172, 0: nothing). Either way it is spent at these prices per
+    # million tokens (Gemini 3.5 Flash-Lite's list prices by default; output
+    # includes thinking tokens).
     coach_budget_usd: float = field(
         default_factory=lambda: _float("AICEFR_COACH_DAILY_BUDGET_USD", 0.0)
     )

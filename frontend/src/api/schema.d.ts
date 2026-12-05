@@ -1864,7 +1864,10 @@ export interface paths {
         };
         /**
          * Coach Dashboard
-         * @description The language model's use: today against the cap, and the last 14 days.
+         * @description The language model's use: today against the cap, and the days asked for.
+         *
+         *     `start` and `end` (provider days, both included) pick the history; without
+         *     them it is the last 14 days. Today's figures never depend on the range.
          */
         get: operations["coach_dashboard_api_v1_admin_coach_get"];
         put?: never;
@@ -1888,7 +1891,9 @@ export interface paths {
          * @description Switch the language model between the free quota and a paid daily budget (D073).
          *
          *     The administrator's call, made on the dashboard: who and when are kept
-         *     with the setting and in the audit log.
+         *     with the setting and in the audit log. On the free tier `budget_usd` is
+         *     the overflow budget (SCRUM-172): what the paid key may spend a day once
+         *     the free quota is gone; left out, the one already set is kept.
          */
         put: operations["set_coach_tier_api_v1_admin_coach_tier_put"];
         post?: never;
@@ -2236,40 +2241,6 @@ export interface paths {
         head?: never;
         /** Teach Patch Path */
         patch: operations["teach_patch_path_api_v1_teach_paths__path_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/teach/paths/{path_id}/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Teach Export */
-        get: operations["teach_export_api_v1_teach_paths__path_id__export_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/teach/paths/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Teach Import */
-        post: operations["teach_import_api_v1_teach_paths_import_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/teach/paths/{path_id}/units": {
@@ -7397,7 +7368,10 @@ export interface operations {
     };
     coach_dashboard_api_v1_admin_coach_get: {
         parameters: {
-            query?: never;
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7413,6 +7387,15 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -8052,59 +8035,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    teach_export_api_v1_teach_paths__path_id__export_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                path_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    teach_import_api_v1_teach_paths_import_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
         };

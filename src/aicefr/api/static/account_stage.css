@@ -1,7 +1,8 @@
 /* Account (SCRUM-161), after docs/design/shared/account. Scoped to its page; the tokens, hero and cards are in results_stage.css. */
 
 /* ========================================================== account (SCRUM-161) */
-.ac-page .rs-hero { margin-bottom: 30px; }
+.ac-head { margin: 0 0 20px; }
+.ac-page .ac-head h1 { font-size: 1.75rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.4px; }
 .ac-identity { display: flex; align-items: center; gap: 18px; padding: 18px 22px; }
 .ac-identity .avatar-lg { width: 64px; height: 64px; }
 .ac-identity > div { min-width: 0; }

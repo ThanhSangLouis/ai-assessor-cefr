@@ -2,12 +2,12 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **193 thao tác**, trong đó **158** dưới `/api/` và 35 trang HTML hoặc đường dẫn khác.
+Tổng: **191 thao tác**, trong đó **156** dưới `/api/` và 35 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
 | `student` | 52 |
-| `teacher` | 48 |
+| `teacher` | 46 |
 | `admin` | 32 |
 | `auth` | 20 |
 | `me` | 4 |
@@ -15,7 +15,7 @@ Tổng: **193 thao tác**, trong đó **158** dưới `/api/` và 35 trang HTML 
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 160 |
+| `core` | 158 |
 | `web` | 33 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
@@ -167,10 +167,8 @@ Tổng: **193 thao tác**, trong đó **158** dưới `/api/` và 35 trang HTML 
 | POST | `/api/v1/teach/paths` | teacher | core | Teach New Path |
 | POST | `/api/v1/teach/paths/compose` | teacher | core | Compose Path |
 | POST | `/api/v1/teach/paths/compose/{plan_id}/save` | teacher | core | Save Composed Path |
-| POST | `/api/v1/teach/paths/import` | teacher | core | Teach Import |
 | PATCH | `/api/v1/teach/paths/{path_id}` | teacher | core | Teach Patch Path |
 | POST | `/api/v1/teach/paths/{path_id}/assign` | teacher | core | Assign Path |
-| GET | `/api/v1/teach/paths/{path_id}/export` | teacher | core | Teach Export |
 | POST | `/api/v1/teach/paths/{path_id}/units` | teacher | core | Teach New Unit |
 | POST | `/api/v1/teach/preview` | teacher | core | Teach Preview Attempt |
 | GET | `/api/v1/teach/pronunciation` | teacher | core | Class Pronunciation |

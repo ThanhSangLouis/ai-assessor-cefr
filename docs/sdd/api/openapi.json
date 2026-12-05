@@ -3988,17 +3988,63 @@
      "admin"
     ],
     "summary": "Coach Dashboard",
-    "description": "The language model's use: today against the cap, and the last 14 days.",
+    "description": "The language model's use: today against the cap, and the days asked for.\n\n`start` and `end` (provider days, both included) pick the history; without\nthem it is the last 14 days. Today's figures never depend on the range.",
     "operationId": "coach_dashboard_api_v1_admin_coach_get",
+    "parameters": [
+     {
+      "name": "start",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Start"
+      }
+     },
+     {
+      "name": "end",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "End"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
          "type": "object",
+         "additionalProperties": true,
          "title": "Response Coach Dashboard Api V1 Admin Coach Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -4012,7 +4058,7 @@
      "admin"
     ],
     "summary": "Set Coach Tier",
-    "description": "Switch the language model between the free quota and a paid daily budget (D073).\n\nThe administrator's call, made on the dashboard: who and when are kept\nwith the setting and in the audit log.",
+    "description": "Switch the language model between the free quota and a paid daily budget (D073).\n\nThe administrator's call, made on the dashboard: who and when are kept\nwith the setting and in the audit log. On the free tier `budget_usd` is\nthe overflow budget (SCRUM-172): what the paid key may spend a day once\nthe free quota is gone; left out, the one already set is kept.",
     "operationId": "set_coach_tier_api_v1_admin_coach_tier_put",
     "requestBody": {
      "content": {
@@ -4829,69 +4875,6 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/teach/paths/{path_id}/export": {
-   "get": {
-    "tags": [
-     "teacher"
-    ],
-    "summary": "Teach Export",
-    "operationId": "teach_export_api_v1_teach_paths__path_id__export_get",
-    "parameters": [
-     {
-      "name": "path_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Path Id"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {}
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/teach/paths/import": {
-   "post": {
-    "tags": [
-     "teacher"
-    ],
-    "summary": "Teach Import",
-    "operationId": "teach_import_api_v1_teach_paths_import_post",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "type": "object",
-         "title": "Response Teach Import Api V1 Teach Paths Import Post"
         }
        }
       }
@@ -9464,7 +9447,7 @@
        {
         "type": "number",
         "maximum": 500.0,
-        "exclusiveMinimum": 0.0
+        "minimum": 0.0
        },
        {
         "type": "null"

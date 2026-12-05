@@ -178,14 +178,17 @@ async function flush() {
 
 // ---------------------------------------------------------------- head + rail
 function renderHead() {
-  const state = meta.published_version
-    ? `<span class="badge state-on">Đã xuất bản v${Number(meta.published_version)}</span>` +
-      (meta.draft_changed ? ' <span class="badge state-warn">Có sửa đổi chưa xuất bản</span>' : "")
-    : '<span class="badge state-off">Chưa xuất bản: sinh viên chưa thấy bài này</span>';
+  const state = !meta.published_version
+    ? '<span class="badge state-off">Nháp</span>'
+    : meta.draft_changed
+      ? `<span class="badge state-on">Đã xuất bản v${Number(meta.published_version)}</span>` +
+        '<span class="badge state-warn">Có sửa đổi chưa xuất bản</span>'
+      : `<span class="badge state-on">Đã xuất bản v${Number(meta.published_version)}</span>`;
   $("builder-head").innerHTML =
-    `<h1>${escapeHtml(lesson.title || "Bài học chưa đặt tên")}</h1>` +
-    `<p class="muted builder-where">${escapeHtml(path.title)} · ${escapeHtml(unit.title)}</p>` +
-    `<div class="unit-tags">${state}</div>`;
+    `<p class="crumb"><a href="/teach">Lộ trình luyện</a><span aria-hidden="true">/</span>` +
+    `<span>${escapeHtml(path.title)}</span><span aria-hidden="true">/</span><span>${escapeHtml(unit.title)}</span></p>` +
+    `<div class="builder-name"><h1>${escapeHtml(lesson.title || "Bài học chưa đặt tên")}</h1>` +
+    `<span class="band-chip" data-band="${escapeHtml(lesson.band)}">${escapeHtml(lesson.band)}</span>${state}</div>`;
   document.title = lesson.title + " · Soạn bài";
 }
 
@@ -201,8 +204,8 @@ function renderRail() {
         `<li class="${i === selected ? "now" : ""}${s.kind === "free" ? " free" : ""}"${i === selected ? ' aria-current="step"' : ""}>` +
         `<button type="button" class="rail-step" data-index="${i}">` +
         `<span class="rail-mark" aria-hidden="true">${icon(KIND_ICON[s.kind], "icon rail-icon")}</span>` +
-        `<span class="rail-text"><span class="rail-stage">${i + 1} · ${STAGE_NAMES[STAGE_OF[s.kind]]}</span>` +
-        `<span class="rail-title">${escapeHtml(s.title || KIND_NAMES[s.kind])}</span></span>` +
+        `<span class="rail-text"><span class="rail-title">${i + 1}. ${escapeHtml(s.title || KIND_NAMES[s.kind])}</span>` +
+        `<span class="rail-stage">${STAGE_NAMES[STAGE_OF[s.kind]]}</span></span>` +
         (n ? `<span class="lint-dot" title="${n} cảnh báo">${n}</span>` : "") +
         "</button></li>"
       );
@@ -223,6 +226,7 @@ function renderLint() {
   $("lint-list").innerHTML = items.length
     ? items.join("")
     : '<li class="lint-clear">Không có cảnh báo nào.</li>';
+  $("lint-h").textContent = items.length ? `Soát lỗi (${items.length})` : "Soát lỗi";
 }
 
 // ---------------------------------------------------------------- editor
@@ -284,7 +288,7 @@ function renderEditor() {
   $("editor-top").innerHTML =
     '<div class="editor-title">' +
     `<h2 id="editor-h"><span class="editor-kind">${icon(KIND_ICON[s.kind])}</span>${escapeHtml(KIND_NAMES[s.kind])}</h2>` +
-    `<p class="muted editor-where">Bước ${selected + 1}/${lesson.steps.length} · ${STAGE_NAMES[STAGE_OF[s.kind]]}</p></div>` +
+    `<p class="muted editor-where">${window.ui.facts([`Bước ${selected + 1}/${lesson.steps.length}`, STAGE_NAMES[STAGE_OF[s.kind]]])}</p></div>` +
     '<div class="t-actions">' +
     `<button type="button" class="small secondary icon-only" data-move="-1"${selected === 0 ? " disabled" : ""} aria-label="Đưa bước lên trên">${icon("arrow-up")}</button>` +
     `<button type="button" class="small secondary icon-only" data-move="1"${selected === last ? " disabled" : ""} aria-label="Đưa bước xuống dưới">${icon("arrow-down")}</button>` +
@@ -295,24 +299,13 @@ function renderEditor() {
   $("editor-fields").innerHTML =
     others.map((f) => control(s, f)).join("") +
     (numbers.length ? `<div class="field-row numbers">${numbers.map((f) => control(s, f)).join("")}</div>` : "") +
-    // The fields every kind shares, folded away: most steps keep the defaults.
-    '<details class="editor-more"><summary>Tên bước, hướng dẫn, mẹo và mức chấm</summary>' +
+    // The two fields every kind shares, folded away: most steps keep the defaults.
+    '<details class="editor-more"><summary>Tên bước và hướng dẫn</summary>' +
     `<div class="editor-field"><label for="e-title">Tên bước (để trống thì dùng «${escapeHtml(KIND_NAMES[s.kind])}»)</label>` +
     `<input id="e-title" data-field="title" maxlength="120" autocomplete="off" value="${escapeHtml(s.title)}"></div>` +
     '<div class="editor-field"><label for="e-instruction">Hướng dẫn cho sinh viên</label>' +
     `<textarea id="e-instruction" data-field="instruction" rows="2" maxlength="600" placeholder="${escapeHtml(DEFAULT_INSTRUCTION[s.kind])}">${escapeHtml(s.instruction)}</textarea></div>` +
-    '<div class="editor-field"><label for="e-tip">Mẹo (không bắt buộc)</label>' +
-    `<input id="e-tip" data-field="tip" maxlength="400" autocomplete="off" value="${escapeHtml(s.tip)}"></div>` +
-    '<div class="editor-field"><label for="e-strictness">Mức chấm</label>' +
-    `<select id="e-strictness" data-field="strictness">` +
-    ["easy", "normal", "strict"]
-      .map(
-        (v) =>
-          `<option value="${v}"${s.strictness === v ? " selected" : ""}>` +
-          `${{ easy: "Dễ: hợp với lớp mới bắt đầu", normal: "Vừa: mặc định", strict: "Chặt: cho lớp đã quen" }[v]}</option>`
-      )
-      .join("") +
-    "</select></div></details>";
+    "</details>";
 
   renderAudio();
   renderImage();
@@ -379,7 +372,7 @@ $("editor-fields").addEventListener("input", (e) => {
   markDirty();
 });
 
-$("editor-top").addEventListener("click", (e) => {
+$("editor-top").addEventListener("click", async (e) => {
   const b = e.target.closest("button");
   if (!b || !lesson.steps.length) return;
   if (b.dataset.move) {
@@ -392,7 +385,14 @@ $("editor-top").addEventListener("click", (e) => {
   } else if (b.dataset.remove) {
     const s = step();
     const name = s.title || KIND_NAMES[s.kind];
-    if (!confirm("Xoá bước " + (selected + 1) + " (" + name + ")? Lượt luyện đã có của bước này vẫn được giữ.")) return;
+    const sure = await window.ui.confirm({
+      title: `Xoá bước ${selected + 1} (${name})?`,
+      message: "Lượt luyện đã có của bước này vẫn được giữ.",
+      ok: "Xoá bước",
+      danger: true,
+      icon: "trash",
+    });
+    if (!sure || step() !== s) return;
     lesson.steps.splice(selected, 1);
     markDirty();
     select(Math.min(selected, lesson.steps.length - 1));
@@ -461,14 +461,12 @@ $("add-step").addEventListener("click", () => {
   if (first) first.focus();
 });
 
+// The lesson's own two fields. Its practice criterion, pass mark, passage and
+// key words are not edited here (SCRUM-172): the draft keeps the values it has.
 document.querySelectorAll("[data-lesson-field]").forEach((el) => {
-  el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
-    const f = el.dataset.lessonField;
-    if (f === "keywords") lesson.keywords = el.value.split(",").map((w) => w.trim()).filter(Boolean);
-    else if (f === "pass_ratio") lesson.pass_ratio = Number(el.value);
-    else if (f === "criterion") lesson.criterion = el.value || null;
-    else lesson[f] = el.value;
-    if (f === "title") renderHead();
+  el.addEventListener("input", () => {
+    lesson[el.dataset.lessonField] = el.value;
+    if (el.dataset.lessonField === "title") renderHead();
     markDirty();
   });
 });
@@ -548,11 +546,6 @@ $("image-upload").addEventListener("click", async () => {
 });
 
 // ---------------------------------------------------------------- bar
-$("save-draft").addEventListener("click", () => {
-  dirty = true;
-  save().catch(() => {});
-});
-
 $("preview").addEventListener("click", async () => {
   try {
     await flush();
@@ -569,10 +562,15 @@ $("publish").addEventListener("click", async () => {
     return;
   }
   const warnings = lint.filter((i) => i.level === "warn").length;
-  const question = warnings
-    ? `Còn ${warnings} cảnh báo soát lỗi. Vẫn xuất bản? Sinh viên sẽ thấy bản này ngay.`
-    : "Xuất bản bài học? Sinh viên sẽ thấy bản này ngay; các lượt luyện cũ vẫn giữ nguyên.";
-  if (!confirm(question)) return;
+  const sure = await window.ui.confirm({
+    title: "Xuất bản bài học?",
+    message:
+      (warnings ? `Còn ${warnings} cảnh báo soát lỗi. ` : "") +
+      "Sinh viên sẽ thấy bản này ngay; các lượt luyện cũ vẫn giữ nguyên.",
+    ok: "Xuất bản",
+    icon: "upload",
+  });
+  if (!sure) return;
   const r = await fetch(`/api/v1/teach/lessons/${encodeURIComponent(LESSON_ID)}/publish`, { method: "POST" });
   if (window.redirectToLoginIfExpired(r)) return;
   const d = await r.json().catch(() => ({}));
@@ -610,14 +608,14 @@ async function load() {
   if (r.status === 403) {
     $("builder-head").innerHTML =
       '<p class="error">Tài khoản này không có quyền soạn bài. <a href="/">Về trang của bạn</a>.</p>';
-    $("builder-bar").hidden = true;
+    $("builder-tools").hidden = true;
     return;
   }
   if (!r.ok) {
     $("builder-head").innerHTML =
       '<div class="empty-state"><div class="empty-mark" aria-hidden="true">◇</div>' +
       '<h2>Không mở được bài học này</h2><p><a href="/teach">Quay lại danh sách lộ trình</a>.</p></div>';
-    $("builder-bar").hidden = true;
+    $("builder-tools").hidden = true;
     return;
   }
   const d = await r.json();
@@ -628,11 +626,6 @@ async function load() {
   lint = d.lint || [];
   $("f-title").value = lesson.title;
   $("f-summary").value = lesson.summary || "";
-  $("f-band").value = lesson.band;
-  $("f-criterion").value = lesson.criterion || "";
-  $("f-pass").value = String(lesson.pass_ratio);
-  $("f-model-text").value = lesson.model_text || "";
-  $("f-keywords").value = (lesson.keywords || []).join(", ");
   $("builder-layout").hidden = false;
   setState(meta.updated_at ? `Lưu lần cuối: ${window.ui.localTime(meta.updated_at)}` : "");
   renderHead();

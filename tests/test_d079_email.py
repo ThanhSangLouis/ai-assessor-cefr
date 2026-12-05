@@ -73,6 +73,12 @@ def test_every_email_is_the_same_branded_card():
         assert "<table" in email.html and "Speak" in email.html
     assert "Mã của bạn: 482913" in verify.html  # readable from the inbox list
     assert f'src="{site}/static/favicon.png"' in verify.html
+    # The name stands beside the logo: a client that blocks pictures must not
+    # print it twice. A mail client cannot fetch a picture from the sender's own
+    # machine, so a local site gets a drawn tile and no broken picture.
+    assert 'alt=""' in verify.html and 'alt="SpeakUp"' not in verify.html
+    for local in ("http://localhost:8031", "http://127.0.0.1:8000", "http://[::1]:8000"):
+        assert "<img" not in code_email(EMAIL, "verify", "482913", 10, local).html
     assert "&lt;i&gt;An&lt;/i&gt;" in verify.html and "<i>An</i>" not in verify.html
     assert "Đặt lại mật khẩu" in reset.html and "<img" not in reset.html  # no site, no logo
     assert f'href="{site}/practice"' in note.html and f'href="{stop}"' in note.html

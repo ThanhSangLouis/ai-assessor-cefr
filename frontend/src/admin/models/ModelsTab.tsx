@@ -32,7 +32,8 @@ export function ModelsTab() {
     if (!sure) return;
     try {
       const d = await activate.mutateAsync(name);
-      notify(["Đã kích hoạt", `${d.active_model}.`, d.note ?? ""].join(" ").trim(), "ok");
+      const from = d.previous_model && d.previous_model !== d.active_model ? ` (thay cho ${d.previous_model})` : "";
+      notify(`Đã chuyển sang mô hình ${d.active_model}${from}. ${d.note ?? ""}`.trim(), "ok");
     } catch (e) {
       notify(e instanceof Error ? e.message : "Không kích hoạt được mô hình.", "error", true);
     }
