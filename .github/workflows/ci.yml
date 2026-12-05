@@ -5,7 +5,7 @@
 # secret scan. CodeQL runs in codeql.yml.
 # Ported from ThanhSangLouis/ai-assessor-cefr@059fa28 (.github/workflows/ci.yml).
 #
-# Branch flow (docs/plan/QUY_TRINH_NHANH.md): feature branch -> PR into `dev`
+# Branch flow (GIT_RULES.md): feature branch -> PR into `dev`
 # -> PR from `dev` into `production` -> deploy. CI runs on every pull request
 # and on every push to `dev` and `production`; Deploy EC2 follows CI only on
 # `production`.
@@ -83,7 +83,7 @@ jobs:
             echo "::warning::PR khong gan task Jira ([NO-JIRA]); nguoi duyet can dong y."
             exit 0
           fi
-          echo "::error::Tieu de PR hoac ten nhanh phai co ma task Jira, vi du [SCRUM-130] ... hoac feat/ten/SCRUM-130-mo-ta (docs/plan/QUY_TRINH_NHANH.md)."
+          echo "::error::Tieu de PR hoac ten nhanh phai co ma task Jira, vi du [SCRUM-130] ... hoac feat/ten/SCRUM-130-mo-ta (GIT_RULES.md)."
           exit 1
 
   docs-and-guards:

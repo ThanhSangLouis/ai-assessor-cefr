@@ -2,7 +2,7 @@
 
 Tài liệu gom các quy tắc nhóm đã thống nhất và **đang áp dụng thật**. Mỗi quy tắc có cột "Kiểm ở đâu": một công cụ, một test hoặc một bước CI chặn khi vi phạm. Quy tắc nào chưa có máy kiểm thì ghi "review PR": người mở PR tự rà diff theo quy tắc đó trước khi merge.
 
-Áp dụng cho toàn repo từ 13/09/2026. Cập nhật lần cuối 05/12/2026: gộp phần React và quy tắc Git của SCRUM-166 (trước ở `CODING_CONVENTION.md`, `GIT_RULES.md` gốc repo); đây là bản duy nhất.
+Áp dụng cho toàn repo từ 13/09/2026. Cập nhật lần cuối 05/12/2026: phần React nằm ở đây; quy tắc nhánh, commit và PR nằm ở `GIT_RULES.md`.
 
 ## 1. Ngôn ngữ
 
@@ -62,13 +62,13 @@ Các màn đã chuyển sang React nằm ở `frontend/`: React 19, TypeScript s
 
 ## 4. Nhánh, commit và pull request
 
-Áp dụng từ W12 (30/11/2026). Chi tiết luồng nhánh: [QUY_TRINH_NHANH.md](plan/QUY_TRINH_NHANH.md).
+Áp dụng từ W12 (30/11/2026). Chi tiết luồng nhánh: [GIT_RULES.md](../GIT_RULES.md).
 
 | Quy tắc | Kiểm ở đâu |
 | --- | --- |
 | Không đẩy thẳng lên `dev` hay `production`; mọi thay đổi qua pull request | Branch protection của `dev`, `production` |
 | Tên nhánh `loai/nguoi/SCRUM-<số>-mo-ta`, ví dụ `feat/nguyen/SCRUM-130-sus-survey`; `loai` ∈ `feat`, `fix`, `docs`, `test`, `refactor`, `ci`, `ui`, `hotfix` | Job CI `Ma Jira trong PR`, review PR |
-| Nhánh mới tạo từ `origin/dev` mới nhất; cập nhật bằng cách merge `origin/dev` vào, trước khi code và trước khi push | review PR |
+| Nhánh mới tạo từ `origin/production` mới nhất | review PR |
 | Commit: `SCRUM-<số>: <việc đã làm>`; việc theo quyết định thêm mã quyết định (`SCRUM-130: D113 …`) | review PR |
 | Tiêu đề PR `[SCRUM-<số>] <tóm tắt>` | Job CI `Ma Jira trong PR` |
 | Ai mở PR thì người đó merge khi CI xanh; không bắt buộc lượt duyệt | Branch protection của `dev` và `production` (bắt buộc PR và 5 check CI, 0 lượt duyệt) |

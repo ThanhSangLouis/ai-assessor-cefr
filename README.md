@@ -223,7 +223,7 @@ flowchart LR
 ```
 
 `dev` (nhánh tích hợp, mặc định) và `production` (bản đang chạy) đều có branch protection: mọi thay đổi đi qua pull request, CI xanh mới được merge. Chỉ merge vào `production` mới tự triển khai.
-Quy trình nhánh: [QUY_TRINH_NHANH.md](docs/plan/QUY_TRINH_NHANH.md).
+Quy trình nhánh: [GIT_RULES.md](GIT_RULES.md).
 Cấu trúc máy chủ, luồng deploy và lỗi hay gặp: [TRIEN_KHAI_CHO_AI.md](docs/plan/TRIEN_KHAI_CHO_AI.md).
 Dựng lại máy chủ từ đầu: [TRIEN_KHAI_EC2.md](docs/plan/TRIEN_KHAI_EC2.md).
 

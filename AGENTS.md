@@ -11,7 +11,7 @@ Tóm tắt: `./demo.sh` (cần Docker cho MongoDB); artifact mô hình nằm ngo
 `../aicefr-models`, thiếu thì `demo.sh` dùng artifact giả lập và điểm vô nghĩa; không
 commit artifact, `.env`, dữ liệu ghi âm; không đẩy thẳng lên `dev` hay `production`.
 - Quy trình nhánh: tách nhánh từ `dev`, PR vào `dev`; chỉ PR `dev` → `production` (hoặc `hotfix/*`)
-mới lên production. Chi tiết: [docs/plan/QUY_TRINH_NHANH.md](docs/plan/QUY_TRINH_NHANH.md).
+mới lên production. Chi tiết: [GIT_RULES.md](GIT_RULES.md).
 
 Hỏi về production, EC2/AWS, GitHub Actions, CI, deploy, `.env` máy chủ hay sao lưu: đọc
 [docs/plan/TRIEN_KHAI_CHO_AI.md](docs/plan/TRIEN_KHAI_CHO_AI.md) trước. Tóm tắt: merge vào
