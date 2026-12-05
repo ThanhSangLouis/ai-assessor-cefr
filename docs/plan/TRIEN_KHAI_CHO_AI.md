@@ -7,7 +7,7 @@
 > (phần riêng của AWS) và [TRIEN_KHAI_VPS.md](TRIEN_KHAI_VPS.md) (phần chung của mọi máy chủ).
 >
 > Cập nhật 30/10/2026, ứng với `main` sau #85. Từ 28/11/2026 `main` đổi tên thành `production` và có thêm
-> nhánh tích hợp `dev`: [QUY_TRINH_NHANH.md](QUY_TRINH_NHANH.md). Thấy tài liệu khác thực tế (tệp, tên job,
+> nhánh tích hợp `dev`: [GIT_RULES.md](../../GIT_RULES.md). Thấy tài liệu khác thực tế (tệp, tên job,
 > tên biến) thì tin code, rồi báo người dùng để sửa tài liệu.
 
 ## 0. Sự thật phải biết
