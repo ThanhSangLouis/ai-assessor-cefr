@@ -1739,56 +1739,87 @@ trong cùng một Pull Request; người review Pull Request có trách nhiệm 
 
 ### 4.4. Module `FeatureExtractor` — hiện thực FR-14…FR-17
 
-**Trách nhiệm.** Tính các đặc trưng định lượng có version. Trong mã, `FeatureExtractor.extract(words, segments, total_dur_s)` (`src/aicefr/features/extract.py`, `feature_version = "v3"`) nhận danh sách `Word` từ `Transcript` **và các đoạn nói từ `VoiceActivityDetector`** — không nhận `QcResult` — rồi trả 19 đặc trưng: 9 đặc trưng văn bản và 10 đặc trưng dựa trên VAD. Danh sách 10 đặc trưng dưới đây là bản thiết kế ban đầu; tên và công thức thực tế xem `TEXT_FEATURES` và `VAD_FEATURES` trong mã.
+**Trách nhiệm.** Tính các đặc trưng định lượng có version cho một bài nói. `FeatureExtractor.extract(words, segments, total_dur_s)` (`src/aicefr/features/extract.py`, `feature_version = "v3"`) nhận danh sách `Word` của `Transcript` (đã dời mốc thời gian về đồng hồ của bản ghi gốc), **các đoạn nói do `VoiceActivityDetector` tách** và tổng thời lượng bản ghi — không nhận `QcResult` — rồi trả 19 đặc trưng: 9 đặc trưng từ bản chép (`TEXT_FEATURES`) và 10 đặc trưng từ VAD (`VAD_FEATURES`). Mô hình đang chạy (`fusion_resp_v4`, nhánh `ridge_resp_v4`) đọc 18 trong số đó, theo `feature_order` của artifact; `filler_ratio` vẫn được trích nhưng không mô hình nào dùng, vì Whisper thường bỏ "um", "uh" nên nó gần như luôn bằng 0.
 
-> **Vì sao phải có VAD.** Mốc thời gian của Whisper **không** dùng để đo khoảng ngừng được: đo trên tập dev cho thấy 92.7% khoảng cách giữa hai từ đúng bằng 0.00 giây. Mọi đặc trưng về pause vì vậy phải lấy từ VAD chạy trên sóng âm, và phải là **cùng** một detector với lúc huấn luyện mô hình.
+> **Vì sao phải có VAD.** Mốc thời gian của Whisper **không** dùng để đo khoảng ngừng được: đo trên tập dev cho thấy 92.7% khoảng cách giữa hai từ đúng bằng 0.00 giây. Mọi đặc trưng về ngừng vì vậy lấy từ VAD chạy trên sóng âm, và phải là **cùng** một detector với lúc huấn luyện mô hình (`SileroVad`, `threshold = 0.5`, `min_silence_duration_ms = 150`; mục 4.3).
 
-**Output.** `FeatureSet`.
+**Hằng số** (đầu `src/aicefr/features/extract.py`):
+
+| Hằng số | Giá trị | Dùng để |
+| --- | --- | --- |
+| `PAUSE_MIN_S` | 0.30 giây | Khoảng lặng giữa hai đoạn nói dài **hơn** mức này mới tính là một lần ngừng |
+| `LONG_PAUSE_S` | 1.00 giây | Ngừng dài hơn mức này là ngừng dài |
+| `MIN_WORDS` | 10 từ | Dưới mức này các đặc trưng từ vựng không tính |
+| `FILLERS` | `um, uh, hmm, mm, erm, ah, eh, er` | Từ đệm, đếm trong `filler_ratio` |
+
+**Output.** `FeatureSet` (`src/aicefr/contracts.py`): `feature_version` và danh sách `items`, mỗi phần tử là một `Feature(name, value, reason)`. Validator của `Feature` buộc **đúng một** trong hai: có `value` thì không có `reason`, không có `value` thì phải có `reason`. Danh sách (không phải 19 thuộc tính đặt tên) vì nguồn chuẩn về việc có những đặc trưng nào là `feature_order` trong artifact mô hình.
 
 ```json
 {
   "title": "FeatureSet",
   "type": "object",
-  "required": ["feature_version", "validity_status", "values"],
+  "required": ["feature_version", "items"],
   "properties": {
     "feature_version": { "type": "string" },
-    "validity_status": { "type": "string", "enum": ["VALID", "PARTIAL", "INVALID"] },
-    "reason_codes":    { "type": "array", "items": { "type": "string" } },
-    "values": {
-      "type": "object",
-      "properties": {
-        "speech_rate_wpm":    { "type": ["number", "null"], "minimum": 0 },
-        "pause_ratio":        { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
-        "fillers_per_min":    { "type": ["number", "null"], "minimum": 0 },
-        "mean_run_length_s":  { "type": ["number", "null"], "minimum": 0 },
-        "word_count":         { "type": ["integer", "null"], "minimum": 0 },
-        "mean_word_length":   { "type": ["number", "null"], "minimum": 0 },
-        "ttr":                { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
-        "mtld":               { "type": ["number", "null"], "minimum": 0 },
-        "asr_mean_confidence":{ "type": ["number", "null"], "minimum": 0, "maximum": 1 },
-        "articulation_rate_wps": { "type": ["number", "null"], "minimum": 0 }
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name":   { "type": "string" },
+          "value":  { "type": ["number", "null"] },
+          "reason": { "type": ["string", "null"], "enum": ["TOO_FEW_WORDS", "FEATURE_NOT_COMPUTABLE", null] }
+        }
       }
     }
   }
 }
 ```
 
-**Thuật toán.**
+**Thuật toán — 9 đặc trưng từ bản chép** (`text_features`). Mỗi từ được chuẩn hoá (bỏ dấu câu hai đầu, chữ thường); `n` là số token còn lại, `dur` là tổng thời lượng bản ghi (kể cả khoảng lặng), `p` là xác suất từng từ Whisper trả về.
 
-| Đặc trưng | Công thức | Ghi chú |
+| Đặc trưng | Công thức | Tiêu chí (`CRITERION_FEATURES`) |
 | --- | --- | --- |
-| `speech_rate_wpm` | `word_count / (duration_ms/60000)` | Tính trên tổng thời lượng kể cả khoảng lặng |
-| `articulation_rate_wps` | `word_count / tổng thời gian nói` | Loại khoảng lặng ≥ 250 ms |
-| `pause_ratio` | tổng thời gian pause ≥ 250 ms / `duration_ms` | Ngưỡng pause 250 ms theo chuẩn nghiên cứu fluency |
-| `fillers_per_min` | số filler / phút | Danh sách filler: `uh, um, er, ah, eh, hmm, like, you know, I mean` |
-| `mean_run_length_s` | trung bình độ dài các đoạn nói liên tục giữa hai pause | Đơn vị giây |
-| `word_count` | số token chữ cái sau khi bỏ filler | |
-| `mean_word_length` | trung bình số ký tự / token | Đại diện thô cho độ phức tạp từ vựng |
-| `ttr` | `số type / số token` | Nhạy với độ dài; luôn báo kèm `word_count` |
-| `mtld` | MTLD chuẩn với ngưỡng TTR 0.72, trung bình hai chiều | Ổn định hơn TTR |
-| `asr_mean_confidence` | trung bình `conf` cấp từ | Cầu nối sang `ReviewRouter` |
+| `n_words` | `n` | — |
+| `words_per_sec` | `n / dur` | Fluency |
+| `total_dur` | `dur` | — |
+| `mean_word_len` | tổng số ký tự / `n` | Range |
+| `ttr` | số từ khác nhau / `n` | Range |
+| `log_uniq` | `log(số từ khác nhau + 1)` | Range |
+| `asr_conf_mean` | trung bình cộng của `p` | Accuracy |
+| `asr_conf_geo` | `exp(mean(log(max(p, 1e-4))))`, trung bình nhân | Accuracy |
+| `filler_ratio` | số từ thuộc `FILLERS` / `n` | — (không mô hình nào dùng) |
 
-**Xử lý lỗi.** Nếu `word_count < 30` → `validity_status = INVALID`, reason `RESPONSE_TOO_SHORT`, mọi giá trị từ vựng đặt `null`. Nếu thiếu word timestamps → `pause_ratio`, `mean_run_length_s`, `articulation_rate_wps` đặt `null`, `validity_status = PARTIAL`, reason `ALIGNMENT_FAILED`. **Nguyên tắc bất di dịch: đặc trưng không tính được là `null` kèm reason code, không bao giờ là 0.**
+**Thuật toán — 10 đặc trưng từ VAD** (`vad_features`). `speech` là tổng độ dài các đoạn nói; các khoảng ngừng gồm khoảng trống giữa hai đoạn liền nhau, cộng phần im sau đoạn cuối, chỉ giữ khoảng dài hơn `PAUSE_MIN_S`.
+
+| Đặc trưng | Công thức |
+| --- | --- |
+| `vad_silence_ratio` | `1 − speech / dur` |
+| `vad_mean_pause` | trung bình độ dài các lần ngừng (0 khi không có lần nào) |
+| `vad_pause_per_min` | số lần ngừng / (`dur` / 60) |
+| `vad_long_pause_ratio` | số lần ngừng dài hơn `LONG_PAUSE_S` / số lần ngừng |
+| `vad_pause_sd` | độ lệch chuẩn độ dài các lần ngừng (0 khi dưới 2 lần) |
+| `vad_mean_seg_len` | trung bình độ dài một đoạn nói liền |
+| `vad_n_seg_per_min` | số đoạn nói / (`dur` / 60) |
+| `vad_articulation_rate` | `n / speech`, số từ mỗi giây thật sự nói |
+| `vad_onset_delay` | thời điểm bắt đầu đoạn nói đầu tiên |
+| `vad_speech_sec` | `speech` |
+
+Tiêu chí Fluency trong `CRITERION_FEATURES` gồm `words_per_sec`, `vad_articulation_rate` và các đặc trưng ngừng. Bảng này chỉ dùng để tính độ phủ (`coverage`) của từng tiêu chí; mô hình có một đầu ra (mục 4.5).
+
+**Xử lý lỗi.** Nguyên tắc bất di dịch: đặc trưng không tính được là `null` kèm reason code, **không bao giờ là 0**.
+
+| Trường hợp | Kết quả |
+| --- | --- |
+| `n_words < MIN_WORDS` (10) | `ttr`, `log_uniq`, `mean_word_len`, `filler_ratio` = `null`, reason `TOO_FEW_WORDS` |
+| VAD không trả đoạn nói nào | cả 10 đặc trưng VAD = `null`, reason `FEATURE_NOT_COMPUTABLE` |
+| Không từ nào có xác suất | `asr_conf_mean`, `asr_conf_geo` = `null`, reason `FEATURE_NOT_COMPUTABLE` (bước cuối của `extract` gắn lý do cho mọi giá trị `null` chưa có lý do) |
+
+Thiếu bất kỳ đặc trưng nào trong `feature_order` thì bộ chấm không cho điểm mà trả `FEATURE_NOT_COMPUTABLE` (mục 4.5). Trước đây `asr_conf_mean` trả `0.0` khi không có xác suất; `ReviewRouter` đọc thành "tin cậy dưới 0,65" và báo giảng viên rằng bộ nhận dạng không chắc, trong khi thực ra nó không báo gì. Validator của `Feature` chặn lỗi này tái xuất hiện.
+
+> **Khác thiết kế ban đầu (cập nhật 30/11/2026, sửa theo mã).** Bản đầu của mục này dự kiến 10 đặc trưng (`speech_rate_wpm`, `pause_ratio`, `fillers_per_min`, `mean_run_length_s`, `mtld`, …), ngưỡng ngừng 250 ms, tối thiểu 30 từ với `RESPONSE_TOO_SHORT`, và `PARTIAL`/`ALIGNMENT_FAILED` khi thiếu mốc thời gian. Mã đang chạy khác ở bốn điểm: (1) danh sách đặc trưng theo bộ đã dùng để huấn luyện mô hình (`TEXT_FEATURES`, `VAD_FEATURES`), không có MTLD; (2) ngưỡng ngừng 0,30 giây, giữ nguyên từ bản trích đặc trưng đã dùng lúc huấn luyện (`features_v3`, mã port sang ở W7-S02); (3) tối thiểu 10 từ với `TOO_FEW_WORDS`, và chỉ bốn đặc trưng từ vựng bị bỏ chứ không cả bài; (4) đặc trưng ngừng lấy từ VAD nên không phụ thuộc mốc thời gian từng từ, và trạng thái hợp lệ nằm trên từng `Feature` thay cho một `validity_status` chung.
 
 ### 4.5. Module `Scorer` / `RidgeScorer` — hiện thực FR-18…FR-23
 
