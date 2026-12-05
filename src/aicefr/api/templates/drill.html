@@ -1,75 +1,16 @@
 {% extends "base.html" %}
-{% from "_icons.html" import icon %}
 {% block title %}Luyện lại từ · SpeakUp{% endblock %}
 {% block content %}
-{#- D089: the words the machine heard unclearly in one recording, four steps
-    each: listen to yourself, listen to a model, a tip, say the phrase again.
-    Clear twice in a row closes a word; a take that is not sends it to review.
-    SCRUM-159: the approved design (docs/design/student/practice-mockup,
-    screen=drill); the ids below are the contract with drill.js and recorder.js. -#}
+{#- SCRUM-156..161 in React (frontend/src/student, after D115): the page keeps the
+    shell (header, rail, toasts, the login check in pages.py) and the approved
+    stylesheets; the screen itself is drawn by static/app/student.js into the root
+    below, with the same ids and classes the design and the E2E tests use. -#}
 <link rel="stylesheet" href="{{ asset('results_stage.css') }}">
 <link rel="stylesheet" href="{{ asset('practice_stage.css') }}">
-<div class="rs-page pr-page" id="rs-page" data-world="forest">
-<p class="pr-back"><a href="/responses/{{ response_id }}"><span aria-hidden="true">←</span>Báo cáo bài nói</a></p>
-<header class="rs-hero">
-  <div class="rs-hero-copy">
-    <span class="pr-eyebrow">Cùng nhau luyện nói</span>
-    <h1>Luyện lại từ</h1>
-    <p>Nghe lại, nghe mẫu rồi nói lại cả cụm.</p>
-  </div>
-</header>
-<div id="drill" data-response-id="{{ response_id }}" aria-busy="true">
-  <section class="rs-card pr-strip" aria-labelledby="drill-words-h">
-    <h2 id="drill-words-h" class="rs-title">{{ icon("layers") }}<span>Các từ trong bài này</span></h2>
-    <ul class="pr-words" id="drill-words" aria-label="Từ cần luyện"></ul>
-    <p class="rs-muted pr-strip-note" id="drill-note"></p>
-    <audio id="drill-audio" preload="metadata" src="/api/v1/responses/{{ response_id }}/audio" hidden></audio>
-  </section>
-
-  <section class="rs-card drill-step" id="drill-step" aria-labelledby="drill-word-h" hidden>
-    <div class="pr-step-head">
-      <span class="pr-step-icon" aria-hidden="true">{{ icon("headphones") }}</span>
-      <div>
-        <h2 id="drill-word-h">Từ <span lang="en" id="drill-word"></span></h2>
-        <p class="rs-muted">Máy nghe rõ hai lần liền là xong từ.</p>
-      </div>
-    </div>
-    <ol class="pr-stages">
-      <li>
-        <h3><span class="pr-no">1</span>Nghe lại bạn nói</h3>
-        <div class="pr-actions">
-          <button type="button" class="rs-ghost" data-play="word">{{ icon("play") }} Từ này</button>
-          <button type="button" class="rs-ghost" data-play="phrase">{{ icon("play") }} Cả cụm</button>
-        </div>
-      </li>
-      <li>
-        <h3><span class="pr-no">2</span>Nghe giọng mẫu</h3>
-        <div class="pr-actions" id="drill-model"></div>
-      </li>
-      <li class="pr-tip">
-        <h3><span class="pr-no">3</span>Mẹo cần nhớ</h3>
-        <p id="drill-tip"></p>
-      </li>
-      <li class="pr-speak">
-        <h3><span class="pr-no">4</span>Nói lại cả cụm</h3>
-        <p class="pr-phrase" lang="en" id="drill-phrase"></p>
-        <form class="recorder-card pr-recorder" id="drill-form">
-          {% with submit_label="Gửi lượt này",
-                   floor_seconds=0,
-                   upload_hint="Định dạng wav, flac, mp3, m4a hoặc webm, tối đa " ~ max_size_mib ~ " MiB. Máy chủ chuyển về " ~ (sample_rate_hz // 1000) ~ " kHz một kênh." %}
-            {% include "_recorder.html" %}
-          {% endwith %}
-          <div id="drill-wait" class="pr-wait" aria-live="polite"></div>
-        </form>
-        <div class="drill-result pr-result" id="drill-result" aria-live="polite"></div>
-      </li>
-    </ol>
-  </section>
-</div>
+<div id="student-root" data-screen="drill" data-response-id="{{ response_id }}" data-max-size-mib="{{ max_size_mib }}" data-sample-rate-hz="{{ sample_rate_hz }}" aria-busy="true">
+  <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{{ asset('recorder.js') }}"></script>
 <script src="{{ asset('shadow.js') }}"></script>
-<script src="{{ asset('student_stage.js') }}"></script>
-<script src="{{ asset('results_stage.js') }}"></script>
-<script src="{{ asset('drill.js') }}"></script>{% endblock %}
+<script type="module" src="{{ asset('app/student.js') }}"></script>{% endblock %}
