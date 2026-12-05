@@ -4,7 +4,8 @@
 
 ## 0. Chạy dự án & Quy định Git quan trọng
 
-- **Quy ước bắt buộc đọc trước khi làm:** viết mã theo [CODING_CONVENTION.md](docs/CODING_CONVENTION.md); tạo nhánh, commit và PR theo [GIT_RULES.md](docs/GIT_RULES.md).- **QUY ĐỊNH BẮT BUỘC VỀ GIT COMMIT:** Tuyệt đối **KHÔNG ĐƯỢC TỰ Ý COMMIT** (`git commit`) khi người dùng chưa yêu cầu hoặc chưa giao việc commit. Bất kể là hoàn thành tính năng, fix bug, chạy test thành công hay bất kỳ lý do nào khác, agent chỉ sửa đổi code/tài liệu, chạy kiểm thử, rà soát diff và báo cáo kết quả. **CHỈ commit khi có lệnh trực tiếp từ người dùng** (ví dụ: "commit đi", "hãy commit", "commit cho tôi").
+- **Quy ước bắt buộc đọc trước khi làm:** viết mã theo [CODING_CONVENTION_RULES.md](docs/CODING_CONVENTION_RULES.md); tạo nhánh, commit và PR theo [GIT_RULES.md](docs/GIT_RULES.md).
+- **QUY ĐỊNH BẮT BUỘC VỀ GIT COMMIT:** Tuyệt đối **KHÔNG ĐƯỢC TỰ Ý COMMIT** (`git commit`) khi người dùng chưa yêu cầu hoặc chưa giao việc commit. Bất kể là hoàn thành tính năng, fix bug, chạy test thành công hay bất kỳ lý do nào khác, agent chỉ sửa đổi code/tài liệu, chạy kiểm thử, rà soát diff và báo cáo kết quả. **CHỈ commit khi có lệnh trực tiếp từ người dùng** (ví dụ: "commit đi", "hãy commit", "commit cho tôi").
 - Được nhờ chạy project, cài môi trường hay chạy test: làm theo
 [docs/plan/CHAY_DU_AN_CHO_AI.md](docs/plan/CHAY_DU_AN_CHO_AI.md) trước khi thử cách khác.
 Tóm tắt: `./demo.sh` (cần Docker cho MongoDB); artifact mô hình nằm ngoài repo ở

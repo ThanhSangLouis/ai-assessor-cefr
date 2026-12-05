@@ -505,7 +505,7 @@ ngược lại. Test này cố ý bắt lỗi lệch giữa tài liệu và mã.
 | `docs/sdd/SDD.md` | thiết kế, các sơ đồ lớp/tuần tự/hoạt động |
 | `docs/sources/research-preparation/21_week1_decision_log.md` | các quyết định đã chốt (D001…) và lý do |
 | `docs/GIT_RULES.md` | nhánh, commit, PR, phát hành |
-| `docs/CODING_CONVENTION.md` | quy ước code Python, Jinja, React |
+| `docs/CODING_CONVENTION_RULES.md` | quy ước code Python, Jinja, React |
 | `docs/sdd/SCALING.md` | vì sao tầng nghiệp vụ không biết gì về kho lưu trữ hay đĩa cứng |
 | `docs/plan/TAI_LIEU_NOI_BO.md` | các tệp SRS, SDD có nhắc nhưng giữ ngoài repo (số đo Speak & Improve) |
 | `docs/evidence/tc2-3-ai-usage/` | nhật ký dùng AI theo tuần (mỗi người một sheet) — rubric yêu cầu |
