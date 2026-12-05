@@ -154,10 +154,10 @@ def test_the_results_tabs_show_scored_rows_and_never_a_number_for_a_refused_one(
     page.goto("/my-responses")
     rows = page.locator("#list .rs-row")
     expect(rows).to_have_count(2)
-    good = rows.filter(has=page.locator(f'a[href="/report/{rid}"]'))
+    good = rows.filter(has=page.locator(f'a[href="/responses/{rid}"]'))
     expect(good).to_contain_text("3,62")
     expect(good).to_contain_text("Máy ước lượng")
-    refused = rows.filter(has=page.locator(f'a[href="/report/{refused_id}"]'))
+    refused = rows.filter(has=page.locator(f'a[href="/responses/{refused_id}"]'))
     expect(refused).to_contain_text("Xem lý do")
     expect(refused).to_contain_text("Bản ghi bị từ chối")
     expect(refused).to_have_class(re.compile(r"\bno-score\b"))
@@ -171,7 +171,7 @@ def test_the_results_tabs_show_scored_rows_and_never_a_number_for_a_refused_one(
     # screen still writes no number on the refused one.
     progress_rows = page.locator("#progress-rows .rs-row")
     expect(progress_rows).to_have_count(2)
-    refused_row = progress_rows.filter(has=page.locator(f'a[href="/report/{refused_id}"]'))
+    refused_row = progress_rows.filter(has=page.locator(f'a[href="/responses/{refused_id}"]'))
     expect(refused_row).to_contain_text("Xem lý do")
     assert "/ 6" not in refused_row.inner_text()
     expect(page.locator("#progress-panel .trend-chart")).to_be_visible()
@@ -208,20 +208,20 @@ def test_retell_draws_the_rounds_the_server_gives(context, live_server):
     rid = scored_response(page, live_server)
     rounds = page.request.get(f"/api/v1/learn/retell/{rid}").json()["rounds"]
 
-    page.goto(f"/retell/{rid}")
+    page.goto(f"/responses/{rid}/retell")
     steps = page.locator("#retell-rounds li")
     expect(steps).to_have_count(len(rounds))
     expect(steps.locator("small")).to_have_text([f"{s} giây" for s in rounds])
     expect(steps.first).to_have_class(re.compile(r"\bis-current\b"))
     expect(page.locator("#retell-round-max")).to_have_text(str(rounds[0]))
-    expect(page.locator(".pr-back a")).to_have_attribute("href", f"/report/{rid}")
+    expect(page.locator(".pr-back a")).to_have_attribute("href", f"/responses/{rid}")
 
 
 def test_a_retell_round_sent_from_a_file_moves_the_stepper(context, live_server):
     page = context.new_page()
     login(page, live_server, live_server.account(), "/practice")
     rid = scored_response(page, live_server)
-    page.goto(f"/retell/{rid}")
+    page.goto(f"/responses/{rid}/retell")
     expect(page.locator("#retell-rounds li")).to_have_count(3)
 
     page.locator(".rec-upload summary").click()
@@ -245,19 +245,19 @@ def test_drill_shows_the_words_or_says_there_are_none(context, live_server):
     rid = scored_response(page, live_server)
     words = page.request.get(f"/api/v1/learn/drill/{rid}").json()["words"]
 
-    page.goto(f"/drill/{rid}")
+    page.goto(f"/responses/{rid}/drill")
     if words:
         expect(page.locator("#drill-words .drill-word")).to_have_count(len(words))
         expect(page.locator("#drill-step")).to_be_visible()
         expect(page.locator(".pr-stages > li")).to_have_count(4)
     else:
         expect(page.locator(".pr-strip-state")).to_contain_text("không có từ nào")
-        expect(page.locator(".pr-strip-state a")).to_have_attribute("href", f"/report/{rid}")
+        expect(page.locator(".pr-strip-state a")).to_have_attribute("href", f"/responses/{rid}")
 
 
 def test_passage_asks_for_three_open_words_before_writing(context, live_server):
     page = context.new_page()
-    login(page, live_server, live_server.account(), "/passage")
+    login(page, live_server, live_server.account(), "/practice/passage")
     empty = page.locator("#passage-empty")
     expect(empty).to_be_visible()
     expect(empty).to_contain_text("Cần ít nhất")
@@ -281,7 +281,7 @@ def test_a_student_has_three_tabs_and_a_teacher_two_without_push_or_data(browser
                 page,
                 live_server,
                 live_server.account(role),
-                "/account" if role == "student" else "/review",
+                "/account" if role == "student" else "/teach/review",
             )
             page.goto("/account")
             expect(page.get_by_role("tab")).to_have_text(tabs)
@@ -347,9 +347,9 @@ def test_the_seven_routes_fit_a_narrow_screen(context, live_server, width):
         "/my-progress",
         "/my-responses",
         "/my-classes",
-        f"/retell/{rid}",
-        f"/drill/{rid}",
-        "/passage",
+        f"/responses/{rid}/retell",
+        f"/responses/{rid}/drill",
+        "/practice/passage",
         "/account",
     ):
         page.goto(url)

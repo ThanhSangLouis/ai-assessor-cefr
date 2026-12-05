@@ -236,7 +236,7 @@ def test_an_admin_cannot_lock_themself_out(app) -> None:
 
 # D115: each tab of the admin screen has its own path, behind the same gate.
 ADMIN_PAGES = ["/admin"] + [
-    f"/admin/{t}" for t in ("accounts", "models", "config", "orders", "erasure", "ai", "ops")
+    f"/admin/{t}" for t in ("accounts", "orders", "ai", "models", "config", "erasure")
 ]
 
 
@@ -246,7 +246,7 @@ def test_admin_pages_open_only_for_an_admin(app, path: str) -> None:
     r = visitor.get(path)
     assert r.status_code == 303 and r.headers["location"] == f"/login?next={path}"
 
-    others = (("SV-AP1", "student", "/practice"), ("GV-AP1", "teacher", "/review"))
+    others = (("SV-AP1", "student", "/practice"), ("GV-AP1", "teacher", "/teach/review"))
     for name, role, home in others:
         c = _client(app, name, role)
         c.follow_redirects = False
@@ -269,3 +269,11 @@ def test_an_unknown_admin_tab_is_a_404_and_the_old_study_page_still_moves(app) -
     assert admin.get("/admin/khong-co").status_code == 404
     r = admin.get("/admin/study")
     assert r.status_code == 301 and r.headers["location"] == "/"
+
+
+def test_the_old_operations_tab_moves_to_the_overview(app) -> None:
+    """/admin/ops was a tab until SCRUM-165; the overview at /admin replaced it."""
+    admin = _client(app, "QT-AP8", "admin")
+    admin.follow_redirects = False
+    r = admin.get("/admin/ops")
+    assert r.status_code == 301 and r.headers["location"] == "/admin"

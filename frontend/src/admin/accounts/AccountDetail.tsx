@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { AccountDetail as Detail, Role, Slip } from "../../api/types";
@@ -10,7 +10,8 @@ import { Badge, ErrorBox, Loading } from "../../ui/Panel";
 import { Sheet } from "../../ui/Sheet";
 import { useNav } from "../nav";
 import { keys, nameOf, useMetering } from "../queries";
-import { useAccountAction, type ActionKey } from "./actions";
+import { useAccountAction, type ActionKey } from "./useAccountAction";
+import { useChangeRole, useDeleteAccount, useGrantRuns, useSaveContact } from "./useAccountMutations";
 import { Avatar } from "./Avatar";
 import { ACTIVITY_NAMES, ROLE_NAMES, ROLES, stateChips } from "./rules";
 
@@ -83,13 +84,13 @@ function DetailBody({
   const nav = useNav();
   const metering = useMetering();
   const { run, busy } = useAccountAction(onSlip);
-  const act = async (key: ActionKey) => {
+  const handleAction = async (key: ActionKey) => {
     const ok = await run(key, d);
     // A new one-time password lands on a slip under the sheet: close it so the slip is in view.
     if (ok && key === "reset") onClose();
   };
   const action = (key: ActionKey, icon: string, label: string, extra = "") => (
-    <button type="button" className={`secondary ${extra}`.trim()} disabled={busy === `${key}:${d.account_id}`} onClick={() => act(key)}>
+    <button type="button" className={`secondary ${extra}`.trim()} disabled={busy === `${key}:${d.account_id}`} onClick={() => handleAction(key)}>
       <Icon name={icon} /> {label}
     </button>
   );
@@ -205,30 +206,27 @@ function DetailBody({
 }
 
 function ProfileBlock({ d }: { d: Detail }) {
-  const qc = useQueryClient();
   const ask = useConfirm();
+  const saveContact = useSaveContact(d.account_id);
+  const changeRole = useChangeRole(d.account_id);
   const [name, setName] = useState(d.full_name ?? "");
   const [email, setEmail] = useState(d.email ?? "");
   const [role, setRole] = useState<Role>(d.role);
 
-  const refresh = () =>
-    Promise.all([qc.invalidateQueries({ queryKey: keys.accounts }), qc.invalidateQueries({ queryKey: keys.account(d.account_id) })]);
-
-  async function saveContact() {
+  async function handleSaveContact() {
     const body: { full_name?: string; email?: string } = {};
     if (name.trim()) body.full_name = name.trim();
     if (email.trim()) body.email = email.trim();
     if (!Object.keys(body).length) return;
     try {
-      await api.patch("/api/v1/admin/accounts/{account_id}/contact", body, { slots: { account_id: d.account_id } });
+      await saveContact.mutateAsync(body);
       notify("Đã lưu họ tên và email.", "ok");
-      await refresh();
     } catch (e) {
       notify(e instanceof Error ? e.message : "Chưa lưu được.", "error");
     }
   }
 
-  async function saveRole() {
+  async function handleChangeRole() {
     if (role === d.role) return;
     const sure = await ask({
       title: "Đổi vai trò?",
@@ -237,9 +235,8 @@ function ProfileBlock({ d }: { d: Detail }) {
     });
     if (!sure) return;
     try {
-      await api.post("/api/v1/admin/accounts/{account_id}/role", { role }, { slots: { account_id: d.account_id } });
+      await changeRole.mutateAsync(role);
       notify(`Đã đổi vai trò của ${nameOf(d)}.`, "ok");
-      await refresh();
     } catch (e) {
       notify(e instanceof Error ? e.message : "Không đổi được vai trò.", "error", true);
     }
@@ -259,7 +256,7 @@ function ProfileBlock({ d }: { d: Detail }) {
         </div>
       </div>
       <div className="adm-row-end">
-        <button type="button" className="secondary" onClick={saveContact}>
+        <button type="button" className="secondary" onClick={handleSaveContact} disabled={saveContact.isPending}>
           Lưu họ tên và email
         </button>
       </div>
@@ -274,7 +271,7 @@ function ProfileBlock({ d }: { d: Detail }) {
             ))}
           </select>
         </div>
-        <button type="button" className="secondary" onClick={saveRole} disabled={role === d.role}>
+        <button type="button" className="secondary" onClick={handleChangeRole} disabled={role === d.role || changeRole.isPending}>
           Đổi vai trò
         </button>
       </div>
@@ -287,7 +284,7 @@ function GrantBlock({ d, focus }: { d: Detail; focus: boolean }) {
   const ask = useConfirm();
   const [runs, setRuns] = useState("5");
   const [reference, setReference] = useState("");
-  const [busy, setBusy] = useState(false);
+  const grant = useGrantRuns();
   const refInput = useRef<HTMLInputElement>(null);
   const block = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -296,7 +293,7 @@ function GrantBlock({ d, focus }: { d: Detail; focus: boolean }) {
     refInput.current?.focus();
   }, [focus]);
 
-  async function grant() {
+  async function handleGrant() {
     const n = Number(runs);
     if (!Number.isInteger(n) || n < 1 || n > 10000) {
       notify("Số lượt phải là số nguyên từ 1 đến 10.000.", "error");
@@ -310,9 +307,8 @@ function GrantBlock({ d, focus }: { d: Detail; focus: boolean }) {
     }
     const sure = await ask({ title: `Tặng ${n} lượt?`, message: `Cộng ${n} lượt vào ví của ${nameOf(d)}. Lý do: ${why}.`, ok: "Tặng lượt", icon: "gift" });
     if (!sure) return;
-    setBusy(true);
     try {
-      const r = await api.post("/api/v1/admin/credits/grant", { email: d.email, runs: n, reference: why });
+      const r = await grant.mutateAsync({ email: d.email, runs: n, reference: why });
       notify(
         r.credited
           ? `Đã tặng ${n} lượt. Ví của ${nameOf(d)} còn ${r.wallet_runs} lượt.`
@@ -322,8 +318,6 @@ function GrantBlock({ d, focus }: { d: Detail; focus: boolean }) {
       setReference("");
     } catch (e) {
       notify(e instanceof Error ? e.message : "Không tặng được lượt.", "error", true);
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -347,7 +341,7 @@ function GrantBlock({ d, focus }: { d: Detail; focus: boolean }) {
             onChange={(e) => setReference(e.target.value)}
           />
         </div>
-        <button type="button" onClick={grant} disabled={busy}>
+        <button type="button" onClick={handleGrant} disabled={grant.isPending}>
           <Icon name="gift" /> Tặng lượt
         </button>
       </div>
@@ -358,23 +352,19 @@ function GrantBlock({ d, focus }: { d: Detail; focus: boolean }) {
 
 /** Deleting an account for good: the email typed again before the button wakes up. */
 function DeleteZone({ d, onDeleted }: { d: Detail; onDeleted: () => void }) {
-  const qc = useQueryClient();
+  const remove = useDeleteAccount(d.account_id);
   const [typed, setTyped] = useState("");
-  const [busy, setBusy] = useState(false);
   const expected = (d.email || d.account_id).toLowerCase();
   const ready = typed.trim().toLowerCase() === expected;
 
-  async function remove() {
+  async function handleDelete() {
     if (!ready) return;
-    setBusy(true);
     try {
-      await api.post("/api/v1/admin/accounts/{account_id}/delete", { confirm: typed }, { slots: { account_id: d.account_id } });
+      await remove.mutateAsync(typed);
       notify(`Đã xoá tài khoản ${nameOf(d)}.`, "ok");
       onDeleted();
-      await qc.invalidateQueries({ queryKey: keys.accounts });
     } catch (e) {
       notify(e instanceof Error ? e.message : "Không xoá được tài khoản.", "error", true);
-      setBusy(false);
     }
   }
 
@@ -404,7 +394,7 @@ function DeleteZone({ d, onDeleted }: { d: Detail; onDeleted: () => void }) {
             onChange={(e) => setTyped(e.target.value)}
           />
         </div>
-        <button type="button" className="danger" disabled={!ready || busy} onClick={remove}>
+        <button type="button" className="danger" disabled={!ready || remove.isPending} onClick={handleDelete}>
           Xoá vĩnh viễn
         </button>
       </div>

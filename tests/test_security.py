@@ -117,7 +117,9 @@ def test_readyz_names_a_failed_check_without_the_exception_text(app, monkeypatch
     assert "secret" not in r.text and "db.internal" not in r.text
 
 
-@pytest.mark.parametrize("path", ["/retell/x&next=evil.example", "/billing/orders/x&a=b/receipt"])
+@pytest.mark.parametrize(
+    "path", ["/responses/x&next=evil.example/retell", "/billing/orders/x&a=b/receipt"]
+)
 def test_the_sign_in_detour_keeps_the_whole_path_in_next(app, path) -> None:
     """A path parameter is encoded into `next`, so it cannot add query parameters."""
     from urllib.parse import parse_qs, quote, urlsplit

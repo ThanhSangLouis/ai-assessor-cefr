@@ -59,6 +59,7 @@
 | TC-AD-E16 | Mở thẳng `/admin/config`, chuyển tab, nút quay lại / tiến tới, link cũ `/admin#erase` | Đúng tab; lịch sử theo tab; link cũ về `/admin/erasure` |
 | TC-AD-A01 | Admin gọi mọi API `STAFF_ONLY` | Không 401, không câu từ chối vai trò |
 | TC-AD-A02 | `/admin/<tab>` qua cùng cổng admin; tên tab lạ | 7 trang chỉ admin vào; tên lạ 404; `/admin/study` vẫn 301 |
+| TC-AD-A03 | `/admin/ops` cũ (SCRUM-165) | 301 về `/admin`, mở tab Tổng quan |
 
 ## 4. Kết quả (05/12/2026, máy của người lập)
 

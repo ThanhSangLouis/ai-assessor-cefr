@@ -416,7 +416,7 @@ fetch("/api/v1/learn/drill")
       .map(
         (w) =>
           '<div class="rs-word"><div class="rs-word-context">' +
-          `<a href="/drill/${encodeURIComponent(w.response_id)}" lang="en">${esc(w.word)}</a>` +
+          `<a href="/responses/${encodeURIComponent(w.response_id)}/drill" lang="en">${esc(w.word)}</a>` +
           `<small lang="en">${esc(w.phrase)}</small></div>` +
           `<span>${window.ui.icon(w.streak ? "clock" : "refresh")}${w.streak}/${d.pass_streak} lượt rõ liên tiếp</span></div>`,
       )
@@ -424,7 +424,7 @@ fetch("/api/v1/learn/drill")
     // D090: three words or more still open can be read in a passage around them.
     const distinct = new Set(d.open.map((w) => w.word)).size;
     const read =
-      distinct >= 3 ? '<a class="rs-detail-action" href="/passage">Đọc đoạn văn có các từ này</a>' : "";
+      distinct >= 3 ? '<a class="rs-detail-action" href="/practice/passage">Đọc đoạn văn có các từ này</a>' : "";
     document.getElementById("drill-words-body").innerHTML = rows
       ? `<p class="rs-muted">Đã luyện lại ${d.practised} từ · ${d.passed} từ máy đã nghe rõ</p>` +
         `<div class="rs-words">${rows}</div>${read}`
@@ -454,7 +454,7 @@ Promise.allSettled([progressDone, achievementsDone]).then(() => {
   document.getElementById("replay-notes-body").innerHTML = `<ul class="rs-notes">${notes
     .map(
       (n) =>
-        `<li class="rs-note"><a href="/report/${encodeURIComponent(n.response_id)}">${window.ui.icon("headphones")}` +
+        `<li class="rs-note"><a href="/responses/${encodeURIComponent(n.response_id)}">${window.ui.icon("headphones")}` +
         `${new Date(n.created_at).toLocaleDateString("vi-VN")} · đoạn ${mmss(n.start_s)}–${mmss(n.end_s)}</a>` +
         `<p>${window.escapeHtml(n.answer)}</p>` +
         (n.intended

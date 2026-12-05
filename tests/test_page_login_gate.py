@@ -17,14 +17,14 @@ SIGNED_IN = [
     "/my-responses",
     "/my-progress",
     "/credits",
-    "/review",
-    "/review/stats",
+    "/teach/review",
+    "/teach/stats",
     "/teach",
     "/teach/insights",
     "/teach/classes",
-    "/report/r-1",
+    "/responses/r-1",
 ]
-PUBLIC = ["/", "/login", "/signup", "/forgot", "/bands"]
+PUBLIC = ["/", "/login", "/signup", "/forgot-password", "/bands"]
 
 
 @pytest.mark.parametrize("path", SIGNED_IN)

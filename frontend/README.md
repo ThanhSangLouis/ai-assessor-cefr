@@ -38,6 +38,9 @@ Từng bước: `npm run gen:api`, `npm run typecheck`, `npm run lint`, `npm tes
 - **Id và class mà test E2E dùng** (`#acc-create-dialog`, `#account-dialog`, `.slip`, `dialog.confirm-sheet`, `#cfg-…`, `.models-table`…) giữ nguyên.
 - **React 19:** form gửi bằng `<form action={fn}>` và nút `SubmitButton` (`useFormStatus`); reset state bằng `key`,
   không `setState` trong `useEffect` (ESLint báo lỗi).
+- **Đọc và ghi** (quy tắc của nhóm, SCRUM-166): đọc bằng `useQuery`; ghi bằng `useMutation` đặt trong tệp hook `useX.ts`
+  (`accounts/useAccountMutations.ts`, `config/useConfigMutations.ts`…), gọi từ hàm xử lý `handle<Action>`; sau khi ghi
+  thì invalidate hoặc cập nhật cache. Prop sự kiện đặt tên `on<Action>`, kiểu props có hậu tố `Props`.
 - Code, tên tệp, comment bằng tiếng Anh; chữ trên giao diện bằng tiếng Việt.
 
 ## Cấu trúc

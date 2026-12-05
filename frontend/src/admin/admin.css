@@ -189,6 +189,10 @@ body.staff #admin-root .adm-tabs button.chosen {
   color: var(--adm-on-orange);
 }
 .adm-tabs .icon { width: 17px; height: 17px; }
+/* SCRUM-165: groups of the tab bar, and the erasure tab kept apart in red. */
+.adm-tab-sep { flex: 0 0 auto; align-self: center; width: 1px; height: 22px; margin: 0 4px; background: var(--border-strong); }
+body.staff #admin-root .adm-tabs button.danger:not(.chosen) { color: var(--danger); }
+body.staff #admin-root .adm-tabs button.danger.chosen { background: var(--danger); color: var(--on-danger); }
 .adm-panel { outline: none; }
 
 /* ------------------------------------------------------------------ cards */

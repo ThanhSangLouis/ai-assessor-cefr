@@ -99,7 +99,7 @@ def test_every_page_stands_on_the_ground(m):
         (student, "/my-responses", "student"),
         (student, "/my-progress", "student"),
         (student, "/account", "student"),
-        (signed_in(m, "GV-ART", "teacher"), "/review", "teacher"),
+        (signed_in(m, "GV-ART", "teacher"), "/teach/review", "teacher"),
         (signed_in(m, "QT-ART", "admin"), "/admin", "admin"),
     ]
     for client, url, role in pages:

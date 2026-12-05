@@ -184,8 +184,8 @@ def test_stats_and_audit_endpoints_work(app):
 
 def test_queue_and_report_pages_render(client_teacher):
     client = client_teacher
-    assert "Bài chờ duyệt" in client.get("/review").text
-    assert "abc123" in client.get("/report/abc123").text
+    assert "Bài chờ duyệt" in client.get("/teach/review").text
+    assert "abc123" in client.get("/responses/abc123").text
 
 
 def test_the_database_and_upload_paths_come_from_the_environment(tmp_path, monkeypatch) -> None:

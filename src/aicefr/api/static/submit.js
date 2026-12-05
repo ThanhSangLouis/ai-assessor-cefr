@@ -388,7 +388,7 @@ async function submit(audio, name) {
     }
     recorder.done();
     window.toast("Đã nhận bài, đang chuyển sang màn hình theo dõi…", "ok");
-    location.href = `/progress/${d.response_id}`;
+    location.href = `/responses/${d.response_id}/progress`;
   } catch (err) {
     window.toast("Không kết nối được máy chủ. Bài chưa được gửi đi.", "error", { sticky: true });
   }

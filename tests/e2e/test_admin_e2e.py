@@ -172,11 +172,11 @@ def page(browser, admin_server) -> Iterator[Page]:  # noqa: F811  (the imported 
     problems.watch(p)
     p.problems = problems  # type: ignore[attr-defined]
     p.admin_email = admin_server.account("admin")  # type: ignore[attr-defined]
-    p.goto("/login?next=/admin")
+    p.goto("/login?next=/admin/accounts")
     p.get_by_label("Email", exact=True).fill(p.admin_email)  # type: ignore[attr-defined]
     p.get_by_label("Mật khẩu", exact=True).fill(PASSWORD)
     p.get_by_role("button", name="Đăng nhập", exact=True).click()
-    p.wait_for_url(lambda url: urlparse(url).path == "/admin")
+    p.wait_for_url(lambda url: urlparse(url).path == "/admin/accounts")
     expect(p.locator("#accounts-body tr").first).to_be_visible()
     yield p
     seen = problems.seen
@@ -216,7 +216,8 @@ def menu(page: Page, email: str, item: str) -> None:
 def open_tab(page: Page, name: str, key: str) -> None:
     page.get_by_role("tab", name=name).click()
     expect(page.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
-    assert page.evaluate("location.pathname") == f"/admin/{key}"
+    expected = "/admin" if key == "overview" else f"/admin/{key}"
+    assert page.evaluate("location.pathname") == expected
 
 
 # ---------------------------------------------------------------- every page
@@ -229,7 +230,7 @@ def test_every_page_an_administrator_reaches_loads_without_errors(page):
              .map(a => new URL(a.href).pathname)"""
     )
     paths = sorted({p for p in links if p not in SKIP_PAGES} | {"/admin", "/account"})
-    assert {"/admin", "/review", "/teach"} <= set(paths), paths
+    assert {"/admin", "/teach/review", "/teach"} <= set(paths), paths
     print("trang đã quét:", " ".join(paths))
     for path in paths:
         response = page.goto(path)
@@ -248,9 +249,9 @@ def test_every_admin_tab_loads_its_data(page):
         ("Mô hình", "models", ".models-table tbody tr"),
         ("Cấu hình", "config", "#cfg-min_duration_s"),
         ("Đơn hàng", "orders", "#panel-orders .adm-stat"),
-        ("Dữ liệu", "erasure", "#erase-email"),
+        ("Xoá dữ liệu", "erasure", "#erase-email"),
         ("AI viết lại", "ai", "#panel-ai .adm-gauge"),
-        ("Vận hành", "ops", "#panel-ops .audit-table tbody tr"),
+        ("Tổng quan", "overview", "#panel-overview .audit-table tbody tr"),
         ("Tài khoản", "accounts", "#accounts-body tr"),
     ]
     for name, key, ready in tabs:
@@ -262,7 +263,7 @@ def test_every_admin_tab_loads_its_data(page):
     for card in ("#config-body", "#prices", "#google-setup"):
         expect(page.locator(f"{card} .skeleton")).to_have_count(0)
     # Arrow keys move between tabs (the ARIA tabs pattern), and a reload keeps the tab.
-    page.get_by_role("tab", name="Cấu hình").press("ArrowRight")
+    page.get_by_role("tab", name="Tài khoản").press("ArrowRight")
     expect(page.get_by_role("tab", name="Đơn hàng")).to_have_attribute("aria-selected", "true")
     page.reload()
     expect(page.get_by_role("tab", name="Đơn hàng")).to_have_attribute("aria-selected", "true")
@@ -274,15 +275,15 @@ def test_each_tab_has_its_own_address_and_the_back_button_follows(page):
     page.goto("/admin/config")
     expect(page.get_by_role("tab", name="Cấu hình")).to_have_attribute("aria-selected", "true")
     expect(page.locator("#cfg-min_duration_s")).to_be_visible()
-    open_tab(page, "Vận hành", "ops")
+    open_tab(page, "Tổng quan", "overview")
     page.go_back()
     expect(page.get_by_role("tab", name="Cấu hình")).to_have_attribute("aria-selected", "true")
     assert page.evaluate("location.pathname") == "/admin/config"
     page.go_forward()
-    expect(page.get_by_role("tab", name="Vận hành")).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("tab", name="Tổng quan")).to_have_attribute("aria-selected", "true")
 
     page.goto("/admin#erase")
-    expect(page.get_by_role("tab", name="Dữ liệu")).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("tab", name="Xoá dữ liệu")).to_have_attribute("aria-selected", "true")
     assert page.evaluate("location.pathname + location.hash") == "/admin/erasure"
 
 
@@ -455,7 +456,7 @@ def test_the_drawer_hands_over_to_the_two_step_erase(page, admin_server):
     find(page, learner)
     page.get_by_role("button", name=f"Xem chi tiết {learner}").click()
     page.locator("#account-dialog").get_by_role("button", name="Xoá dữ liệu bài nói…").click()
-    expect(page.get_by_role("tab", name="Dữ liệu")).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("tab", name="Xoá dữ liệu")).to_have_attribute("aria-selected", "true")
     expect(page.locator("#erase-email")).to_have_value(learner)
 
     page.get_by_role("button", name="Xem trước").click()
@@ -474,7 +475,7 @@ def test_the_drawer_hands_over_to_the_two_step_erase(page, admin_server):
 def test_an_unknown_email_is_refused_before_any_erase(page):
     """TC-AD-E10: a preview for nobody says so and never opens the confirm step."""
     page.problems.allowed.add(("/api/v1/admin/erase", 404))
-    open_tab(page, "Dữ liệu", "erasure")
+    open_tab(page, "Xoá dữ liệu", "erasure")
     page.locator("#erase-email").fill("khong-ai@x.vn")
     page.get_by_role("button", name="Xem trước").click()
     expect(page.locator("#preview-body .adm-error")).to_be_visible()
@@ -528,10 +529,10 @@ def test_the_language_model_tab_refreshes(page):
 
 def test_operations_show_health_figures_and_a_filtered_audit_log(page, admin_server):
     """TC-AD-E14: the health line, the submission figures, and the audit filter."""
-    open_tab(page, "Vận hành", "ops")
+    open_tab(page, "Tổng quan", "overview")
     expect(page.locator("#health-body")).to_be_visible()
     expect(page.locator("#stats-body .adm-stat").first).to_be_visible()
-    rows = page.locator("#panel-ops .audit-table tbody tr")
+    rows = page.locator("#panel-overview .audit-table tbody tr")
     expect(rows.first).to_be_visible()
     page.get_by_label("Lọc nhật ký").fill("Đăng nhập")
     for text in rows.all_inner_texts():
@@ -541,14 +542,14 @@ def test_operations_show_health_figures_and_a_filtered_audit_log(page, admin_ser
     # The header's health pill opens this tab from any other.
     open_tab(page, "Tài khoản", "accounts")
     page.locator(".adm-health").click()
-    expect(page.get_by_role("tab", name="Vận hành")).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("tab", name="Tổng quan")).to_have_attribute("aria-selected", "true")
 
 
 def test_the_admin_screen_fits_a_phone(page):
     """TC-AD-E15: at 375 px the page never scrolls sideways; wide tables scroll in their box."""
     page.set_viewport_size({"width": 375, "height": 812})
-    for name, key in (("Tài khoản", "accounts"), ("Cấu hình", "config"), ("Vận hành", "ops")):
-        page.goto(f"/admin/{key}")
+    for name, key in (("Tài khoản", "accounts"), ("Cấu hình", "config"), ("Tổng quan", "overview")):
+        page.goto("/admin" if key == "overview" else f"/admin/{key}")
         expect(page.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
         page.wait_for_load_state("networkidle")
         assert page.evaluate("document.scrollingElement.scrollWidth <= window.innerWidth"), key

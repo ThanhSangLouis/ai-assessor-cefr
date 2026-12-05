@@ -100,6 +100,7 @@ Tiêu chí chấp nhận AC-51.1..AC-55.2 nằm ở `docs/srs/SRS.md`, mục 3.9
 | TC-PC-A11 | `test_admin_pages_open_only_for_an_admin` | AC-52.6 | `/admin` và bảy trang `/admin/<tab>` (D115): khách về trang đăng nhập, vai trò khác về trang của mình, mật khẩu tạm về `/account` |
 | TC-PC-A12 | `test_an_admin_passes_every_staff_route` | AC-52.6 | Quản trị viên không bị 401 hay lời từ chối vai trò ở route giảng viên (`STAFF_ONLY`) nào: các trang giảng viên trên thanh bên của admin dùng được (D115) |
 | TC-PC-A13 | `test_an_unknown_admin_tab_is_a_404_and_the_old_study_page_still_moves` | FR-52 | Đường dẫn `/admin/<tên lạ>` trả 404; `/admin/study` vẫn chuyển hướng 301 về `/` (D078) |
+| TC-PC-A14 | `test_the_old_operations_tab_moves_to_the_overview` | FR-52 | `/admin/ops` (tab Vận hành cũ) trả 301 về `/admin`, nay là tab Tổng quan (SCRUM-165) |
 
 ### Tầng 3 — E2E (`tests/e2e/test_accounts_e2e.py`)
 

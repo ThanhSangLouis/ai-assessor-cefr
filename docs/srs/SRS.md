@@ -2150,7 +2150,7 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 - **6. Liên kết Google:** ở mục Bảo mật, bấm "Liên kết tài khoản Google", xác nhận ở Google; hệ thống lưu mã băm định danh (BR-15, BR-16). Gỡ liên kết ở cùng chỗ.
 - **7. Thấy phiên lạ:** ở mục Bảo mật, đăng xuất phiên đó hoặc mọi thiết bị khác, rồi đổi mật khẩu; mục Hoạt động cho biết lần đăng nhập và lần sai gần đây.
 - **0a. Tự đăng ký (sinh viên, D065, D071):** ở `/signup` nhập email, họ tên và mật khẩu hai lần; hệ thống chọn bút danh nội bộ ngẫu nhiên `SV-` + 6 ký tự hex, mở phiên và gửi mã xác minh email (D079). Không có ô vai trò. Không còn mã khôi phục (D081).
-- **8. Quên mật khẩu (D079, D081):** ở `/forgot` nhập email, nhận mã 6 số qua email rồi đặt mật khẩu mới (UC-35); mọi phiên khác kết thúc. Hệ thống chưa bật gửi email thì nhờ quản trị viên cấp mật khẩu tạm (UC-10). Tài khoản tạo bằng Google cũng đặt mật khẩu riêng theo cách này, bằng chính email Google.
+- **8. Quên mật khẩu (D079, D081):** ở `/forgot-password` nhập email, nhận mã 6 số qua email rồi đặt mật khẩu mới (UC-35); mọi phiên khác kết thúc. Hệ thống chưa bật gửi email thì nhờ quản trị viên cấp mật khẩu tạm (UC-10). Tài khoản tạo bằng Google cũng đặt mật khẩu riêng theo cách này, bằng chính email Google.
 
 **Hậu điều kiện:** Có đúng một phiên mới cho lần đăng nhập thành công, mang cách đăng nhập và tên thiết bị; nhật ký có dòng đăng nhập hoặc lần sai (chỉ với bút danh có thật).
 

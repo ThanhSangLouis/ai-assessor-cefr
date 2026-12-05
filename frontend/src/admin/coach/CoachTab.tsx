@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { Coach, CoachDay } from "../../api/types";
@@ -8,6 +8,7 @@ import { useConfirm } from "../../ui/Confirm";
 import { Icon } from "../../ui/Icon";
 import { Badge, ErrorBox, Loading, Panel, Stat } from "../../ui/Panel";
 import { keys } from "../queries";
+import { useSaveTier } from "./useSaveTier";
 
 const PROVIDER: Record<string, string> = { gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter", anthropic: "Claude", off: "Tắt" };
 // Days the global cap refused someone, out of 14, from which a paid tier is worth weighing.
@@ -133,13 +134,13 @@ function Gauge({ d }: { d: Coach }) {
 
 /** D073: the administrator's switch; nothing switches by itself. */
 function TierBox({ d }: { d: Coach }) {
-  const qc = useQueryClient();
   const ask = useConfirm();
+  const saveTier = useSaveTier();
   const [tier, setTier] = useState(d.tier);
   const [budget, setBudget] = useState(String(d.budget_usd > 0 ? d.budget_usd : 2));
   const each = perAnswer(d.days);
 
-  async function save() {
+  async function handleSave() {
     const b = Number(budget);
     if (tier === "paid" && !(b > 0)) {
       notify("Hãy nhập ngân sách mỗi ngày lớn hơn 0.", "error");
@@ -156,9 +157,8 @@ function TierBox({ d }: { d: Coach }) {
     });
     if (!sure) return;
     try {
-      await api.put("/api/v1/admin/coach/tier", tier === "paid" ? { tier, budget_usd: b } : { tier });
+      await saveTier.mutateAsync(tier === "paid" ? { tier, budget_usd: b } : { tier });
       notify(tier === "paid" ? `Đã chuyển sang gói trả phí, ${usd(b)}/ngày.` : "Đã quay về gói miễn phí.", "ok");
-      await qc.invalidateQueries({ queryKey: keys.coach });
     } catch (e) {
       notify(e instanceof Error ? e.message : "Không đổi được gói.", "error", true);
     }
@@ -196,7 +196,7 @@ function TierBox({ d }: { d: Coach }) {
             {each > 0 && <span className="cell-sub">≈ {int((Number(budget) || 0) / each)} bản nâng cấp/ngày theo mức dùng 14 ngày qua</span>}
           </div>
         )}
-        <button type="button" onClick={save}>
+        <button type="button" onClick={handleSave} disabled={saveTier.isPending}>
           <Icon name="check" /> Lưu
         </button>
       </div>

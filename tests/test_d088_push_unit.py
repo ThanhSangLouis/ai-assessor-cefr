@@ -92,7 +92,9 @@ def test_a_real_message_is_signed_and_only_the_browser_can_read_it(monkeypatch):
 
     monkeypatch.setattr("pywebpush.requests.post", post)
     public, private = generate_vapid_keys()
-    payload = json.dumps({"title": "Bài nói đã chấm xong", "url": "/report/r1"}, ensure_ascii=False)
+    payload = json.dumps(
+        {"title": "Bài nói đã chấm xong", "url": "/responses/r1"}, ensure_ascii=False
+    )
     status = _webpush_sender(private, "mailto:no-reply@speakup.fit")(info, payload)
 
     assert status == 201 and sent["url"] == info["endpoint"]
@@ -133,14 +135,14 @@ def test_the_sender_reaches_every_browser_and_forgets_the_gone_ones():
         return answers[info["endpoint"].rsplit("/", 1)[1]]
 
     push = PushSender(store, "pub", "priv", "mailto:x", send=send, run=lambda job: job())
-    push.notify("a1", "Bài nói đã chấm xong", "Mở để xem.", "/report/r1", "response-r1")
+    push.notify("a1", "Bài nói đã chấm xong", "Mở để xem.", "/responses/r1", "response-r1")
 
     assert [n for n, _ in sent] == ["1", "2", "3", "4"]  # one failing browser stops none
     assert sorted(store.dropped) == [_sub(2).endpoint, _sub(3).endpoint]  # 410 and 404 only
     assert sent[0][1] == {
         "title": "Bài nói đã chấm xong",
         "body": "Mở để xem.",
-        "url": "/report/r1",
+        "url": "/responses/r1",
         "tag": "response-r1",
     }
 

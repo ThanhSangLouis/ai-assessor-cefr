@@ -239,7 +239,7 @@ xác định ≥ 98%.
 Bút danh + mật khẩu. Thông báo lỗi **không phân biệt** sai tài khoản với sai mật
 khẩu. Sau 5 lần sai: khóa 15 phút; lần thứ 6 trả HTTP 429 kèm thông báo bị khóa.
 Điều hướng sau đăng nhập theo vai trò: sinh viên về `/practice`, giảng viên về
-`/review`, quản trị về `/admin`; có `?next=` cùng trang thì về đó (D024). Phiên hết
+`/teach/review`, quản trị về `/admin`; có `?next=` cùng trang thì về đó (D024). Phiên hết
 hạn sau 8 giờ.
 
 ### M2 — Nộp bài  ·  `/`  · FR-01, FR-02
@@ -257,7 +257,7 @@ D024: bút danh lấy từ phiên đăng nhập, nên ô nhập bút danh trên 
 
 Không lưu tên file gốc vào CSDL và không ghi vào log (AC-02.4).
 
-### M3 — Theo dõi xử lý  ·  `/progress/{id}`  · FR-05
+### M3 — Theo dõi xử lý  ·  `/responses/{id}/progress`  · FR-05
 
 Nhãn tiến trình: `Đang tải` → `Đang kiểm tra chất lượng` → `Đang nhận dạng` →
 `Đang chấm` → `Xong`, kèm thanh tiến trình. Trang tự làm mới. Bám theo NFR-01:
@@ -267,7 +267,7 @@ Bị từ chối thì hiện câu tiếng Việt nêu **chỉ số đo được 
 kèm nút "Nộp lại". **Tuyệt đối không hiển thị band hay điểm khi trạng thái là
 REJECT hoặc FAILED** (AC-09.2).
 
-### M4 — Báo cáo kết quả  ·  `/report/{id}`  · FR-21..FR-28
+### M4 — Báo cáo kết quả  ·  `/responses/{id}`  · FR-21..FR-28
 
 | Khối | Ràng buộc bắt buộc |
 | --- | --- |
@@ -296,7 +296,7 @@ D100 (07/11/2026): ít chữ hơn, cùng các ràng buộc trên. Thẻ Kết qu
 
 D101 (08/11/2026): trang Tài khoản của sinh viên, tab Dữ liệu, có thẻ **Xoá tài khoản** (viền đỏ): một câu cảnh báo, ô gõ lại email đăng nhập (không có email thì mã tài khoản), nút "Xoá vĩnh viễn" chỉ bật khi gõ khớp; xoá xong về trang chủ với thông báo "Đã xoá tài khoản và dữ liệu của bạn." Câu "báo quản trị viên để xoá" đã bỏ. Tài khoản chưa xác minh email thấy lời nhắc "Xác minh email để nhận N lượt miễn phí mỗi tháng" ở Lượt của tôi, Nộp bài, bài học và thông báo đầu trang, dẫn tới `/account#email-card`.
 
-### M5 — Hàng đợi duyệt  ·  `/review`  · FR-29
+### M5 — Hàng đợi duyệt  ·  `/teach/review`  · FR-29
 
 Sắp theo **độ tin cậy tăng dần** — bài máy ít chắc chắn nhất lên đầu. Lọc theo mã
 lý do và band. Ở màn hình này **được phép hiện mã lý do kỹ thuật** vì người đọc là
@@ -308,7 +308,7 @@ trên điện thoại; nút **"Duyệt bài tiếp theo"** mở bài cũ nhất 
 gắn cờ hiện bằng tên tiếng Việt dùng chung với M6, mã kỹ thuật nằm trong chú
 thích khi rê chuột. Thực tế hàng đợi hiện sắp theo thời gian nộp, cũ nhất trước.
 
-### M6 — Duyệt một bài  ·  `/review/{id}`  · FR-30, FR-31
+### M6 — Duyệt một bài  ·  `/teach/review/{id}`  · FR-30, FR-31
 
 Bố cục hai cột trong **một màn hình**, không cuộn qua lại: trái là trình phát +
 bản chép đồng bộ; phải là điểm máy, bằng chứng, ô sửa.
@@ -355,7 +355,7 @@ về **một người theo thời gian**.
 - *Bản 1.4 (D032):* bên dưới có mục **Thành tựu** — 17 ô trong năm nhóm, ô đã đạt có huy hiệu đặc và ngày đạt,
   ô chưa đạt có thanh tiến độ, ô mới đạt mang nhãn "Mới" một lần. Vào thẳng bằng `/my-progress#achievements`.
 
-### M9 — Thống kê lớp  ·  `/review/stats`  · FR-29
+### M9 — Thống kê lớp  ·  `/teach/stats`  · FR-29
 
 Thêm 14/09/2026. Dành cho giảng viên.
 
@@ -888,7 +888,7 @@ Chốt ngày 13/09/2026, áp cho toàn bộ repo.
 | Tên hàm kiểm thử | **Tiếng Anh** | Cũng là định danh |
 | Thực thể trong sơ đồ lớp, ERD, deployment | **Tiếng Anh** | Ánh xạ một–một sang tên trong mã |
 | **Chuỗi hiển thị cho người dùng** | **Tiếng Việt có dấu** | SRS bắt buộc; có test `test_reject_message_in_vietnamese` chặn |
-| Đường dẫn URL (`/report/{id}`, `/login`, `/progress/{id}`) | **Tiếng Anh** | URL là bề mặt kỹ thuật; lập trình viên và công cụ đọc nó, không phải sinh viên |
+| Đường dẫn URL (`/responses/{id}`, `/login`, `/responses/{id}/progress`) | **Tiếng Anh** | URL là bề mặt kỹ thuật; lập trình viên và công cụ đọc nó, không phải sinh viên |
 | Nhãn nhóm trong tài liệu API (`student`, `teacher`, `admin`) | **Tiếng Anh** | Tài liệu cho lập trình viên |
 | Sơ đồ use case và activity | **Tiếng Việt** | Mô tả yêu cầu cho hội đồng đọc, không phải thực thể kỹ thuật |
 | Tài liệu trong `docs/` | **Tiếng Việt** | Sản phẩm nộp cho giảng viên hướng dẫn |
@@ -909,6 +909,23 @@ Việt, trái quy ước trên: `/tien-do` → `/my-progress`, `/review/thong-ke
 `/practice/results/{id}`. Comment, docstring và tên test của D023 viết bằng tiếng
 Anh theo đúng bảng trên; phần mã cũ còn comment và tên test tiếng Việt không dấu
 sẽ được dọn trong một thay đổi riêng.
+
+**Đổi ngày 05/12/2026 (SCRUM-165): đặt tên theo tài nguyên.** Đường dẫn gọi theo thứ
+trang nói về, không theo vai trò, như Moodle và Canvas; quyền vẫn kiểm ở máy chủ cho
+từng request. Đường dẫn cũ trả 301 sang đường dẫn mới, giữ query string:
+
+| Cũ | Mới |
+| --- | --- |
+| `/report/{id}` | `/responses/{id}` |
+| `/progress/{id}`, `/drill/{id}`, `/retell/{id}` | `/responses/{id}/progress`, `/responses/{id}/drill`, `/responses/{id}/retell` |
+| `/review`, `/review/{id}`, `/review/stats` | `/teach/review`, `/teach/review/{id}`, `/teach/stats` |
+| `/passage`, `/phrases` | `/practice/passage`, `/practice/phrases` |
+| `/forgot` | `/forgot-password` |
+| `/admin/ops` (tab Vận hành) | `/admin` (tab Tổng quan, trang đầu của khu quản trị) |
+
+Thanh bên của nhân viên chia nhóm: admin thấy **Quản trị** trước rồi **Giảng dạy** (Hàng đợi duyệt, Thống kê, Lớp học, Đề đánh giá, Lộ trình luyện); giảng viên thấy nhóm Giảng dạy. "Lượt của tôi" chỉ hiện với học viên vì nhân viên không tiêu lượt (D107).
+
+Test: `tests/test_resource_paths.py`, `tests/e2e/test_ui_e2e.py::test_each_role_sees_only_its_own_navigation_and_lands_on_its_home`.
 
 ---
 

@@ -427,7 +427,7 @@ async function save(agree, close = false) {
   window.toast("Đã lưu quyết định. Đang mở bài kế tiếp…", "ok");
   const queue = await (await fetch("/api/v1/review/queue")).json();
   const next = queue.find((x) => x.response_id !== ID && !x.locked_by);
-  location.href = next ? `/review/${next.response_id}` : "/review";
+  location.href = next ? `/teach/review/${next.response_id}` : "/teach/review";
 }
 
 function seekTo(seconds) {

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type BodyOf } from "../../api/client";
 import type { Pack, Plan, Prices as PriceData } from "../../api/types";
@@ -8,6 +8,7 @@ import { Icon } from "../../ui/Icon";
 import { Badge, ErrorBox, Loading, Panel } from "../../ui/Panel";
 import { SubmitButton } from "../../ui/SubmitButton";
 import { keys } from "../queries";
+import { useSavePrices } from "./useConfigMutations";
 
 type NumberKey = Exclude<keyof BodyOf<"/api/v1/admin/prices", "put">, "packs" | "plans">;
 
@@ -87,7 +88,7 @@ export function Prices() {
 }
 
 function PriceForm({ data }: { data: PriceData }) {
-  const qc = useQueryClient();
+  const savePrices = useSavePrices();
   const [draft, setDraft] = useState<Draft>(() => draftOf(data));
 
   const setNumber = (k: NumberKey, v: string) => setDraft((x) => ({ ...x, numbers: { ...x.numbers, [k]: v } }));
@@ -96,8 +97,8 @@ function PriceForm({ data }: { data: PriceData }) {
   const setPlan = (i: number, patch: Partial<Draft["plans"][number]>) =>
     setDraft((x) => ({ ...x, plans: x.plans.map((p, j) => (j === i ? { ...p, ...patch } : p)) }));
 
-  // React 19 Action: <form action={save}>; SubmitButton stays disabled while it runs.
-  async function save() {
+  // React 19 Action: <form action={handleSave}>; SubmitButton stays disabled while it runs.
+  async function handleSave() {
     const plans = draft.plans.map((p) => ({ tier: p.tier, name: p.name.trim(), runs: Number(p.runs), price_vnd: Number(p.price), days: Number(p.days) }));
     if (plans.some((p) => !p.name || !p.runs || !p.price_vnd || !p.days)) {
       notify("Mỗi gói tháng cần tên, số bài, giá và số ngày.", "error");
@@ -110,9 +111,8 @@ function PriceForm({ data }: { data: PriceData }) {
     }
     const numbers = Object.fromEntries(KEYS.map((k) => [k, Number(draft.numbers[k])])) as Record<NumberKey, number>;
     try {
-      const fresh = await api.put("/api/v1/admin/prices", { ...numbers, packs, plans });
       // The new version remounts this form (key in Prices) from what is now in force.
-      qc.setQueryData(keys.prices, fresh);
+      await savePrices.mutateAsync({ ...numbers, packs, plans });
       notify("Đã lưu giá mới.", "ok");
     } catch (err) {
       notify(err instanceof Error ? err.message : "Không lưu được giá.", "error", true);
@@ -120,7 +120,7 @@ function PriceForm({ data }: { data: PriceData }) {
   }
 
   return (
-    <form className="adm-prices" action={save} noValidate>
+    <form className="adm-prices" action={handleSave} noValidate>
       {!data.metering && <p className="notice">Chưa bật tính lượt: giá chỉ áp dụng khi bật.</p>}
       <div className="adm-price-groups">
         {GROUPS.map(([title, icon, fields]) => (

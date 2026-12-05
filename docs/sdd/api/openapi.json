@@ -6583,14 +6583,14 @@
     }
    }
   },
-  "/forgot": {
+  "/forgot-password": {
    "get": {
     "tags": [
      "web"
     ],
     "summary": "Page Forgot",
     "description": "A forgotten password: a code by email (D079); with email off, whom to ask.",
-    "operationId": "page_forgot_forgot_get",
+    "operationId": "page_forgot_forgot_password_get",
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -6693,14 +6693,14 @@
     }
    }
   },
-  "/progress/{response_id}": {
+  "/responses/{response_id}/progress": {
    "get": {
     "tags": [
      "web"
     ],
     "summary": "Page Progress",
     "description": "Processing progress screen. FR-05.",
-    "operationId": "page_progress_progress__response_id__get",
+    "operationId": "page_progress_responses__response_id__progress_get",
     "parameters": [
      {
       "name": "response_id",
@@ -6975,14 +6975,14 @@
     }
    }
   },
-  "/phrases": {
+  "/practice/phrases": {
    "get": {
     "tags": [
      "web"
     ],
     "summary": "Page Phrases",
     "description": "The phrase book: phrases of the upgraded answers, a few due each day (D070).",
-    "operationId": "page_phrases_phrases_get",
+    "operationId": "page_phrases_practice_phrases_get",
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -6997,14 +6997,14 @@
     }
    }
   },
-  "/retell/{response_id}": {
+  "/responses/{response_id}/retell": {
    "get": {
     "tags": [
      "web"
     ],
     "summary": "Page Retell",
     "description": "Say the same task again, three times, shorter each time (D069).",
-    "operationId": "page_retell_retell__response_id__get",
+    "operationId": "page_retell_responses__response_id__retell_get",
     "parameters": [
      {
       "name": "response_id",
@@ -7040,14 +7040,14 @@
     }
    }
   },
-  "/drill/{response_id}": {
+  "/responses/{response_id}/drill": {
    "get": {
     "tags": [
      "web"
     ],
     "summary": "Page Drill",
     "description": "Say again the words the machine heard unclearly in this recording (D089).",
-    "operationId": "page_drill_drill__response_id__get",
+    "operationId": "page_drill_responses__response_id__drill_get",
     "parameters": [
      {
       "name": "response_id",
@@ -7083,14 +7083,14 @@
     }
    }
   },
-  "/passage": {
+  "/practice/passage": {
    "get": {
     "tags": [
      "web"
     ],
     "summary": "Page Passage",
     "description": "Read a passage written around the words still being said again (D090).",
-    "operationId": "page_passage_passage_get",
+    "operationId": "page_passage_practice_passage_get",
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -7105,14 +7105,14 @@
     }
    }
   },
-  "/report/{response_id}": {
+  "/responses/{response_id}": {
    "get": {
     "tags": [
      "web"
     ],
     "summary": "Page Report",
     "description": "Result report. The QC limits in force go to the page so that a rejection\nreason quotes the threshold actually applied, not a number copied into the\nscript.",
-    "operationId": "page_report_report__response_id__get",
+    "operationId": "page_report_responses__response_id__get",
     "parameters": [
      {
       "name": "response_id",
@@ -7154,7 +7154,7 @@
      "web"
     ],
     "summary": "Page Admin",
-    "description": "Administration screen. FR-08, FR-35, FR-36.",
+    "description": "Administration screen, one page for its seven tabs. FR-08, FR-35, FR-36.",
     "operationId": "page_admin_admin_get",
     "responses": {
      "200": {
@@ -7170,14 +7170,14 @@
     }
    }
   },
-  "/review/stats": {
+  "/teach/stats": {
    "get": {
     "tags": [
      "web"
     ],
     "summary": "Page Cohort Stats",
-    "description": "Class-level statistics for teachers. FR-29.\n\nDeclared BEFORE `/review/{response_id}`: routes match in declaration order,\nand with the parameterised route first this path would be read as the\nreview of a response whose id is \"stats\".",
-    "operationId": "page_cohort_stats_review_stats_get",
+    "description": "Class-level statistics for teachers. FR-29.",
+    "operationId": "page_cohort_stats_teach_stats_get",
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -7192,14 +7192,14 @@
     }
    }
   },
-  "/review/{response_id}": {
+  "/teach/review/{response_id}": {
    "get": {
     "tags": [
      "web"
     ],
     "summary": "Page Review One",
     "description": "Single-response review screen, two-column layout. FR-30, FR-31.",
-    "operationId": "page_review_one_review__response_id__get",
+    "operationId": "page_review_one_teach_review__response_id__get",
     "parameters": [
      {
       "name": "response_id",
@@ -7235,13 +7235,13 @@
     }
    }
   },
-  "/review": {
+  "/teach/review": {
    "get": {
     "tags": [
      "web"
     ],
     "summary": "Page Queue",
-    "operationId": "page_queue_review_get",
+    "operationId": "page_queue_teach_review_get",
     "responses": {
      "200": {
       "description": "Successful Response",

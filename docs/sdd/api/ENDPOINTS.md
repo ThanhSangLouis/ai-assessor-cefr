@@ -187,29 +187,29 @@ Tổng: **193 thao tác**, trong đó **158** dưới `/api/` và 35 trang HTML 
 | GET | `/billing/sandbox/{order_id}` | web | core | Sandbox Page |
 | POST | `/billing/sandbox/{order_id}/pay` | web | core | Sandbox Pay |
 | GET | `/credits` | web | web | Page Credits |
-| GET | `/drill/{response_id}` | web | web | Page Drill |
-| GET | `/forgot` | web | web | Page Forgot |
+| GET | `/forgot-password` | web | web | Page Forgot |
 | GET | `/login` | web | web | Page Login |
 | GET | `/my-assignments` | web | web | Page My Assignments Gone |
 | GET | `/my-classes` | web | web | Page My Classes |
 | GET | `/my-progress` | web | web | Page My Progress |
 | GET | `/my-responses` | web | web | Page My Responses |
-| GET | `/passage` | web | web | Page Passage |
 | GET | `/payment-terms` | web | web | Page Payment Terms |
-| GET | `/phrases` | web | web | Page Phrases |
 | GET | `/practice` | web | web | Page Practice |
 | GET | `/practice/lessons/{lesson_id}` | web | web | Page Lesson |
+| GET | `/practice/passage` | web | web | Page Passage |
+| GET | `/practice/phrases` | web | web | Page Phrases |
 | GET | `/practice/review` | web | web | Page Practice Review |
-| GET | `/progress/{response_id}` | web | web | Page Progress |
-| GET | `/report/{response_id}` | web | web | Page Report |
-| GET | `/retell/{response_id}` | web | web | Page Retell |
-| GET | `/review` | web | web | Page Queue |
-| GET | `/review/stats` | web | web | Page Cohort Stats |
-| GET | `/review/{response_id}` | web | web | Page Review One |
+| GET | `/responses/{response_id}` | web | web | Page Report |
+| GET | `/responses/{response_id}/drill` | web | web | Page Drill |
+| GET | `/responses/{response_id}/progress` | web | web | Page Progress |
+| GET | `/responses/{response_id}/retell` | web | web | Page Retell |
 | GET | `/signup` | web | web | Page Signup |
 | GET | `/teach` | web | web | Page Teach |
 | GET | `/teach/classes` | web | web | Page Classes |
 | GET | `/teach/classes/{class_id}` | web | web | Page Class |
 | GET | `/teach/insights` | web | web | Page Teach Insights |
 | GET | `/teach/lessons/{lesson_id}` | web | web | Page Teach Lesson |
+| GET | `/teach/review` | web | web | Page Queue |
+| GET | `/teach/review/{response_id}` | web | web | Page Review One |
+| GET | `/teach/stats` | web | web | Page Cohort Stats |
 | GET | `/teach/tasks` | web | web | Page Teach Tasks |

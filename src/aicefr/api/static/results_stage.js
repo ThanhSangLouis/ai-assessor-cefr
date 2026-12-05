@@ -70,7 +70,7 @@
     } else if (hasResult) {
       result = `<strong>${esc(r.overall_band)}</strong>${label}`;
     }
-    const href = pending ? `/progress/${id}` : `/report/${id}`;
+    const href = pending ? `/responses/${id}/progress` : `/responses/${id}`;
     const action = pending ? "Tiến trình" : failed ? "Xem lý do" : "Báo cáo";
     return (
       `<article class="rs-row${hasResult ? "" : " no-score"}">` +

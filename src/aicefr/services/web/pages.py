@@ -237,7 +237,7 @@ def page_signup(request: Request, account: Account | None = Depends(optional_acc
     return _signed_out_page(request, account, "signup.html")
 
 
-@router.get("/forgot", response_class=HTMLResponse, tags=["web"])
+@router.get("/forgot-password", response_class=HTMLResponse, tags=["web"])
 def page_forgot(request: Request, account: Account | None = Depends(optional_account)):
     """A forgotten password: a code by email (D079); with email off, whom to ask."""
     return _signed_out_page(request, account, "forgot.html")
@@ -330,7 +330,7 @@ def page_my_responses(request: Request, account: Account | None = Depends(option
     return _page(request, "my_responses.html", account, "mine")
 
 
-@router.get("/progress/{response_id}", response_class=HTMLResponse, tags=["web"])
+@router.get("/responses/{response_id}/progress", response_class=HTMLResponse, tags=["web"])
 def page_progress(
     request: Request, response_id: str, account: Account | None = Depends(optional_account)
 ):
@@ -437,21 +437,15 @@ def page_lesson(
     )
 
 
-@router.get("/practice/{task_id}", include_in_schema=False)
-def page_practice_task_gone(task_id: str) -> RedirectResponse:
-    """Practice tasks (D023) are folded into the lesson path (D068); old links go there."""
-    return RedirectResponse("/practice", status_code=301)
-
-
-@router.get("/phrases", response_class=HTMLResponse, tags=["web"])
+@router.get("/practice/phrases", response_class=HTMLResponse, tags=["web"])
 def page_phrases(request: Request, account: Account | None = Depends(optional_account)):
     """The phrase book: phrases of the upgraded answers, a few due each day (D070)."""
     if account is None:
-        return RedirectResponse("/login?next=/phrases", status_code=303)
+        return RedirectResponse("/login?next=/practice/phrases", status_code=303)
     return _page(request, "phrases.html", account, "practice")
 
 
-@router.get("/retell/{response_id}", response_class=HTMLResponse, tags=["web"])
+@router.get("/responses/{response_id}/retell", response_class=HTMLResponse, tags=["web"])
 def page_retell(
     request: Request, response_id: str, account: Account | None = Depends(optional_account)
 ):
@@ -471,7 +465,7 @@ def page_retell(
     )
 
 
-@router.get("/drill/{response_id}", response_class=HTMLResponse, tags=["web"])
+@router.get("/responses/{response_id}/drill", response_class=HTMLResponse, tags=["web"])
 def page_drill(
     request: Request, response_id: str, account: Account | None = Depends(optional_account)
 ):
@@ -490,7 +484,7 @@ def page_drill(
     )
 
 
-@router.get("/passage", response_class=HTMLResponse, tags=["web"])
+@router.get("/practice/passage", response_class=HTMLResponse, tags=["web"])
 def page_passage(request: Request, account: Account | None = Depends(optional_account)):
     """Read a passage written around the words still being said again (D090)."""
     if (gate := _login_gate(request, account)) is not None:
@@ -506,7 +500,15 @@ def page_passage(request: Request, account: Account | None = Depends(optional_ac
     )
 
 
-@router.get("/report/{response_id}", response_class=HTMLResponse, tags=["web"])
+# Declared after /practice/phrases and /practice/passage: the catch-all would
+# otherwise send them to /practice.
+@router.get("/practice/{task_id}", include_in_schema=False)
+def page_practice_task_gone(task_id: str) -> RedirectResponse:
+    """Practice tasks (D023) are folded into the lesson path (D068); old links go there."""
+    return RedirectResponse("/practice", status_code=301)
+
+
+@router.get("/responses/{response_id}", response_class=HTMLResponse, tags=["web"])
 def page_report(
     request: Request, response_id: str, account: Account | None = Depends(optional_account)
 ):
@@ -528,6 +530,70 @@ def page_report(
     )
 
 
+# ================================================================= old addresses (SCRUM-165)
+# Pages are named by what they are about (a response, the teaching area, practice),
+# as Moodle and Canvas name theirs; who may open them is checked on every request,
+# not read off the path. The addresses before the change still work: each answers
+# 301 to its new place, keeping the query string, so links in emails sent, push
+# notifications and bookmarks land where they used to.
+
+
+def _moved(path: str, request: Request) -> RedirectResponse:
+    query = request.url.query
+    return RedirectResponse(f"{path}?{query}" if query else path, status_code=301)
+
+
+@router.get("/report/{response_id}", include_in_schema=False)
+def moved_report(response_id: str, request: Request) -> RedirectResponse:
+    return _moved(f"/responses/{quote(response_id, safe='')}", request)
+
+
+@router.get("/progress/{response_id}", include_in_schema=False)
+def moved_progress(response_id: str, request: Request) -> RedirectResponse:
+    return _moved(f"/responses/{quote(response_id, safe='')}/progress", request)
+
+
+@router.get("/drill/{response_id}", include_in_schema=False)
+def moved_drill(response_id: str, request: Request) -> RedirectResponse:
+    return _moved(f"/responses/{quote(response_id, safe='')}/drill", request)
+
+
+@router.get("/retell/{response_id}", include_in_schema=False)
+def moved_retell(response_id: str, request: Request) -> RedirectResponse:
+    return _moved(f"/responses/{quote(response_id, safe='')}/retell", request)
+
+
+@router.get("/review", include_in_schema=False)
+def moved_queue(request: Request) -> RedirectResponse:
+    return _moved("/teach/review", request)
+
+
+# Before /review/{response_id}, which would read "stats" as a response id.
+@router.get("/review/stats", include_in_schema=False)
+def moved_stats(request: Request) -> RedirectResponse:
+    return _moved("/teach/stats", request)
+
+
+@router.get("/review/{response_id}", include_in_schema=False)
+def moved_review_one(response_id: str, request: Request) -> RedirectResponse:
+    return _moved(f"/teach/review/{quote(response_id, safe='')}", request)
+
+
+@router.get("/passage", include_in_schema=False)
+def moved_passage(request: Request) -> RedirectResponse:
+    return _moved("/practice/passage", request)
+
+
+@router.get("/phrases", include_in_schema=False)
+def moved_phrases(request: Request) -> RedirectResponse:
+    return _moved("/practice/phrases", request)
+
+
+@router.get("/forgot", include_in_schema=False)
+def moved_forgot(request: Request) -> RedirectResponse:
+    return _moved("/forgot-password", request)
+
+
 # ================================================================= staff
 
 
@@ -535,36 +601,38 @@ def page_report(
 # bookmark and the back button land on that tab. Listed one by one rather than as
 # "/admin/{tab}": a parameter would also catch /admin/study (the 301 below) and any
 # made-up name; an unknown path stays a plain 404.
-ADMIN_TABS = ("accounts", "models", "config", "orders", "erasure", "ai", "ops")
+# SCRUM-165: /admin itself is the overview (health, figures, audit log), the way an
+# admin console opens; the other six tabs follow in the order they are used.
+ADMIN_TABS = ("accounts", "orders", "ai", "models", "config", "erasure")
 
 
 @router.get("/admin", response_class=HTMLResponse, tags=["web"])
 @router.get("/admin/accounts", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/admin/orders", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/admin/ai", response_class=HTMLResponse, include_in_schema=False)
 @router.get("/admin/models", response_class=HTMLResponse, include_in_schema=False)
 @router.get("/admin/config", response_class=HTMLResponse, include_in_schema=False)
-@router.get("/admin/orders", response_class=HTMLResponse, include_in_schema=False)
 @router.get("/admin/erasure", response_class=HTMLResponse, include_in_schema=False)
-@router.get("/admin/ai", response_class=HTMLResponse, include_in_schema=False)
-@router.get("/admin/ops", response_class=HTMLResponse, include_in_schema=False)
 def page_admin(request: Request, account: Account | None = Depends(optional_account)):
     """Administration screen, one page for its seven tabs. FR-08, FR-35, FR-36."""
     return _admin_gate(request, account) or _page(request, "admin.html", account, "admin")
 
 
-@router.get("/review/stats", response_class=HTMLResponse, tags=["web"])
-def page_cohort_stats(request: Request, account: Account | None = Depends(optional_account)):
-    """Class-level statistics for teachers. FR-29.
+@router.get("/admin/ops", include_in_schema=False)
+def moved_admin_ops(request: Request) -> RedirectResponse:
+    """The operations tab became the overview at /admin (SCRUM-165)."""
+    return _moved("/admin", request)
 
-    Declared BEFORE `/review/{response_id}`: routes match in declaration order,
-    and with the parameterised route first this path would be read as the
-    review of a response whose id is "stats".
-    """
+
+@router.get("/teach/stats", response_class=HTMLResponse, tags=["web"])
+def page_cohort_stats(request: Request, account: Account | None = Depends(optional_account)):
+    """Class-level statistics for teachers. FR-29."""
     if (gate := _login_gate(request, account)) is not None:
         return gate
     return _page(request, "cohort_stats.html", account, "stats")
 
 
-@router.get("/review/{response_id}", response_class=HTMLResponse, tags=["web"])
+@router.get("/teach/review/{response_id}", response_class=HTMLResponse, tags=["web"])
 def page_review_one(
     request: Request, response_id: str, account: Account | None = Depends(optional_account)
 ):
@@ -574,7 +642,7 @@ def page_review_one(
     return _page(request, "review_one.html", account, "queue", response_id=response_id)
 
 
-@router.get("/review", response_class=HTMLResponse, tags=["web"])
+@router.get("/teach/review", response_class=HTMLResponse, tags=["web"])
 def page_queue(request: Request, account: Account | None = Depends(optional_account)):
     if (gate := _login_gate(request, account)) is not None:
         return gate
