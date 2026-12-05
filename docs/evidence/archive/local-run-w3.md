@@ -185,7 +185,7 @@ không fallback sang model/transcript giả khi thiếu model.
 Browser QA mở rộng: `scripts/qa/parity_app_browser.py --config <config> --evidence-dir <dir>`.
 Real-model smoke: `scripts/qa/parity_model_smoke.py --help`. Hai runner dùng data-dir
 fixture riêng; các số đo kỹ thuật và giới hạn được ghi ở
-[verification PARITY-001](../parity-001-verification-2026-10-08.md).
+[verification PARITY-001](parity-001-verification-2026-10-08.md).
 
 ## W5-T01 — Schema v9 và durable worker
 

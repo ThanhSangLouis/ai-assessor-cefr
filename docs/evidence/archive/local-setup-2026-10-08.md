@@ -20,7 +20,7 @@ và khớp pin SHA-256; Silero dùng JIT bundled trong package.
 Config/start script chạy offline, không đọc model từ thư mục tham chiếu.
 
 Hướng dẫn chạy, tài khoản fixture, manifest, raw logs và ảnh:
-[Môi trường local](../../../ai-assessor-cefr-runtime/README.md).
+[Môi trường local](../../../../ai-assessor-cefr-runtime/README.md).
 Mật khẩu chỉ lưu trong file local quyền `0600`, ngoài repo; không đưa vào báo cáo/Git.
 
 ## Kết quả trên revision hiện hành

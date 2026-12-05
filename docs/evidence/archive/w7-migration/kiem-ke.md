@@ -59,7 +59,7 @@
 | `tests/local/test_*.py` (10 tệp kiểm thử runtime cũ) | bỏ | Viết cho kiến trúc đơn tiến trình SQLite cũ; thay bằng 9 tệp test nền mới (`test_contracts.py`, `test_ports.py`, `test_schema.py`, `test_services_split.py`, `test_bus_redis.py`, `test_blobs.py`, `test_observability_unit.py`, `test_platform_unit.py`, `test_deploy_config.py`) |
 | `tests/storage/{test_jobs,test_sqlite_blob_store,test_sqlite_memory_migration,test_w5_storage_foundation}.py` | bỏ | Viết cho SQLite migration/blob cũ; thay bằng `test_blobs.py`, `test_schema.py`, `test_bus_redis.py` |
 
-Không có mục "chưa rõ" trong phần của Thắng. Xem thêm nhật ký chuyển nền tại [M16 06-tasks](../../sdd/modules/m16-monolith-runtime/06-tasks.md#w7--nền-kiến-trúc-ba-dịch-vụ-w7-t01-scrum-98).
+Không có mục "chưa rõ" trong phần của Thắng. Xem thêm nhật ký chuyển nền tại [M16 06-tasks](../../../sdd/modules/m16-monolith-runtime/06-tasks.md#w7--nền-kiến-trúc-ba-dịch-vụ-w7-t01-scrum-98).
 
 ## Sang — M03, M04, M05, M09 (W7-S02)
 
