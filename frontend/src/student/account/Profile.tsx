@@ -4,8 +4,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { localTime } from "../../lib/format";
-import { notify } from "../../lib/shell";
-import { Icon } from "../../ui/Icon";
+import { notify, spriteUrl } from "../../lib/shell";
+import { Icon, iconName } from "../../ui/Icon";
 import { prefs, push } from "../legacy";
 import { CardTitle, messageOf } from "../stage";
 import type { MyAccount } from "../types";
@@ -247,7 +247,7 @@ function AvatarCard({ props, icon, color, onIcon, onColor }: { props: AccountPro
       if (small) {
         small.className = `avatar avatar-${d.avatar_color || "none"}`;
         const use = small.querySelector("use");
-        if (use) use.setAttribute("href", (use.getAttribute("href") ?? "").replace(/#i-.*$/, `#i-${d.avatar_icon || "user"}`));
+        if (use) use.setAttribute("href", `${spriteUrl()}#i-${iconName(d.avatar_icon || "user")}`);
       }
       notify("Đã lưu ảnh đại diện.", "ok");
     } catch (err) {
