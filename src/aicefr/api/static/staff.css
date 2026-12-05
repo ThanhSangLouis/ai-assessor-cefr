@@ -127,6 +127,16 @@ body.staff::before { background: none; }
 /* ------------------------------------------------------------------ rail */
 body.staff .app-sidebar { background: var(--rail); border-right: 0; }
 body.staff .app-sidebar .site-nav a { color: var(--rail-ink); }
+/* SCRUM-165: the administrator's rail in two groups, each under a small heading. */
+body.staff .app-sidebar .site-nav .nav-group {
+  margin: 14px 12px 4px;
+  color: var(--rail-quiet);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+body.staff .app-sidebar .site-nav .nav-group:first-child { margin-top: 2px; }
 body.staff .app-sidebar .site-nav a .icon { color: var(--rail-quiet); }
 body.staff .app-sidebar .site-nav a:hover { color: #fff; background: var(--sb-hover); }
 body.staff .app-sidebar .site-nav a[aria-current="page"] {

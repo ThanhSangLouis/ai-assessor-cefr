@@ -86,18 +86,19 @@
       <a href="/credits"{% if here == "credits" %} aria-current="page"{% endif %}>{{ icon("star") }}<span class="nav-label">Lượt của tôi</span></a>
       {% endif %}
     {% else %}
-      <a href="/teach/review"{% if here == "queue" %} aria-current="page"{% endif %}>{{ icon("inbox") }}<span class="nav-label">Hàng đợi duyệt</span>{{ badge("queue") }}</a>
-      <a href="/teach/classes"{% if here == "classes" %} aria-current="page"{% endif %}>{{ icon("users") }}<span class="nav-label">Lớp học</span></a>
-      <a href="/teach"{% if here == "teach" %} aria-current="page"{% endif %}>{{ icon("layers") }}<span class="nav-label">Lộ trình luyện</span></a>
-      <a href="/teach/tasks"{% if here == "tasks" %} aria-current="page"{% endif %}>{{ icon("mic") }}<span class="nav-label">Đề đánh giá</span></a>
-      <a href="/teach/stats"{% if here == "stats" %} aria-current="page"{% endif %}>{{ icon("chart") }}<span class="nav-label">Thống kê</span></a>
-      {#- D075: a teacher pays the lesson drafts the language model writes from their own runs. -#}
-      {% if metered() %}
-      <a href="/credits"{% if here == "credits" %} aria-current="page"{% endif %}>{{ icon("star") }}<span class="nav-label">Lượt của tôi</span></a>
-      {% endif %}
+      {#- SCRUM-165: the staff rail in two groups, the administrator's own work first.
+          Staff spend no runs (D107: lesson drafts are free), so the wallet page is
+          the learner's only. -#}
       {% if role == "admin" %}
+        <p class="nav-group" aria-hidden="true">Quản trị</p>
         <a href="/admin"{% if here == "admin" %} aria-current="page"{% endif %}>{{ icon("shield") }}<span class="nav-label">Quản trị</span></a>
+        <p class="nav-group" aria-hidden="true">Giảng dạy</p>
       {% endif %}
+      <a href="/teach/review"{% if here == "queue" %} aria-current="page"{% endif %}>{{ icon("inbox") }}<span class="nav-label">Hàng đợi duyệt</span>{{ badge("queue") }}</a>
+      <a href="/teach/stats"{% if here == "stats" %} aria-current="page"{% endif %}>{{ icon("chart") }}<span class="nav-label">Thống kê</span></a>
+      <a href="/teach/classes"{% if here == "classes" %} aria-current="page"{% endif %}>{{ icon("users") }}<span class="nav-label">Lớp học</span></a>
+      <a href="/teach/tasks"{% if here == "tasks" %} aria-current="page"{% endif %}>{{ icon("mic") }}<span class="nav-label">Đề đánh giá</span></a>
+      <a href="/teach"{% if here == "teach" %} aria-current="page"{% endif %}>{{ icon("layers") }}<span class="nav-label">Lộ trình luyện</span></a>
     {% endif %}
   </nav>
 
