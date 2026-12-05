@@ -49,7 +49,12 @@ function paint() {
   roundsEl.innerHTML = limits
     .map((s, i) => {
       const state = i < done.length ? "is-done" : i === done.length ? "is-current" : "";
-      return `<li class="${state}">Lượt ${i + 1}: ${s} giây</li>`;
+      // SCRUM-158: a stepper; the seconds come from the server, never fixed here.
+      return (
+        `<li class="${state}"${i === done.length ? ' aria-current="step"' : ""}>` +
+        `<span class="pr-round-no" aria-hidden="true">${i + 1}</span>` +
+        `<span>Lượt ${i + 1}</span><small>${s} giây</small></li>`
+      );
     })
     .join("");
   if (finished()) {

@@ -1,0 +1,98 @@
+/* My classes (SCRUM-157), after docs/design/student/my-classes. Scoped to its page; the tokens, hero and cards are in results_stage.css. */
+
+/* ======================================================= my classes (SCRUM-157) */
+.cl-consent { display: none; }
+.cl-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 6px; }
+.cl-head .rs-title { flex: 1; }
+.cl-count:not(:empty) { min-width: 29px; padding: 4px 10px; border-radius: 20px; background: var(--rs-inset); color: var(--rs-muted); font-size: 0.75rem; text-align: center; }
+.cl-row {
+  display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 18px; align-items: center;
+  padding: 23px 0; border-bottom: 1px solid var(--rs-line);
+}
+.cl-row:last-child { border-bottom: 0; padding-bottom: 5px; }
+.cl-mark {
+  display: grid; place-items: center; width: 50px; height: 50px; border-radius: 15px;
+  border: 1px solid var(--rs-line); background: linear-gradient(135deg, var(--rs-inset), var(--rs-surface)); color: var(--rs-text);
+}
+.cl-mark .icon { width: 27px; height: 27px; }
+.cl-copy { min-width: 0; }
+.rs-page .cl-copy h3 { font-size: 1.1875rem; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; }
+.cl-meta { max-width: 540px; margin-top: 5px !important; font-size: 0.875rem; line-height: 1.8; color: var(--rs-muted); overflow-wrap: anywhere; }
+.cl-ended { display: inline-flex; align-items: center; gap: 5px; margin-top: 9px; padding: 3px 8px; border: 1px solid var(--rs-line); border-radius: 8px; background: var(--rs-inset); color: var(--rs-muted); font-size: 0.6875rem; }
+.cl-ended .icon { width: 13px; height: 13px; }
+.cl-buttons { display: flex; gap: 12px; align-items: center; }
+.rs-page .cl-buttons button { min-width: 92px; min-height: 46px; font-size: 0.875rem; }
+.rs-page .cl-leave { color: var(--rs-accent); border-color: color-mix(in srgb, var(--rs-accent) 65%, var(--rs-line)); }
+.cl-row-error {
+  grid-column: 2 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 9px;
+  padding: 12px 16px; border-radius: 10px; background: var(--rs-red-soft); color: var(--rs-red); font-size: 0.8125rem; line-height: 1.8;
+}
+.rs-page .cl-row-error .rs-ghost { min-height: 40px; color: inherit; border-color: currentColor; background: transparent; }
+.cl-join-intro { display: flex; align-items: center; gap: 14px; margin-bottom: 23px; }
+.rs-page .cl-join-intro h2 { font-size: 1.375rem; font-weight: 600; }
+.cl-key { display: inline-flex; color: var(--rs-accent); }
+.cl-key .icon { width: 27px; height: 27px; }
+.cl-join label { display: block; margin-bottom: 9px; font-size: 0.75rem; color: var(--rs-muted); }
+.cl-input-row { display: flex; gap: 16px; }
+.cl-input-row input {
+  flex: 1; min-width: 0; min-height: 50px; box-sizing: border-box; padding: 12px 14px; margin: 0;
+  border: 1px solid var(--rs-line); border-radius: 9px; background: var(--rs-surface); color: var(--rs-text);
+  font: 0.9375rem var(--rs-font); letter-spacing: 0.15em; text-transform: uppercase;
+}
+.cl-input-row input::placeholder { letter-spacing: normal; text-transform: none; color: var(--rs-muted); }
+.cl-input-row input[aria-invalid="true"] { border-color: var(--rs-red); }
+.rs-page .cl-input-row .rs-primary { min-width: 138px; min-height: 50px; }
+.cl-feedback:empty { display: none; }
+.cl-feedback { margin-top: 16px !important; padding: 12px 15px; border-radius: 10px; background: var(--rs-inset); font-size: 0.8125rem; line-height: 1.8; }
+.cl-feedback.error { background: var(--rs-red-soft); color: var(--rs-red); }
+.cl-feedback.success { background: var(--rs-green-soft); color: var(--rs-green); }
+.cl-dialog {
+  width: min(450px, calc(100% - 36px)); max-height: calc(100dvh - 48px); overflow: auto; box-sizing: border-box;
+  padding: 30px; border: 1px solid var(--rs-line); border-radius: 22px;
+  background: var(--rs-surface); color: var(--rs-text); font-family: var(--rs-font); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+}
+.cl-dialog::backdrop { background: rgba(4, 11, 22, 0.69); backdrop-filter: blur(3px); }
+.cl-dialog h2 { margin: 0; font-size: 1.4375rem; line-height: 1.5; color: var(--rs-text); overflow-wrap: anywhere; }
+.cl-dialog > p { margin: 18px 0 0; font-size: 0.875rem; line-height: 1.9; color: var(--rs-muted); }
+.cl-dialog-mark { display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 16px; border-radius: 18px; background: var(--rs-red-soft); color: var(--rs-red); }
+.cl-dialog-mark .icon { width: 27px; height: 27px; }
+.cl-dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 25px; }
+.cl-dialog .rs-ghost, .cl-danger {
+  min-height: 46px; margin: 0; padding: 10px 16px; border-radius: 12px; font: 600 0.875rem var(--rs-font); cursor: pointer;
+}
+.cl-dialog .rs-ghost { border: 1px solid var(--rs-line); background: var(--rs-surface); color: var(--rs-text); }
+.cl-danger { border: 1px solid transparent; background: #c43248; color: #fff; }
+.cl-danger:hover:not(:disabled) { background: #a92b3e; }
+.cl-dialog button:disabled { opacity: 0.62; cursor: wait; }
+.cl-dialog :focus-visible { outline: 3px solid var(--rs-accent); outline-offset: 3px; }
+@media (max-width: 1200px) and (min-width: 901px) {
+  .cl-row { grid-template-columns: 50px minmax(0, 1fr); }
+  .cl-buttons { grid-column: 2; }
+}
+@media (max-width: 900px) {
+  .cl-page .rs-hero p { display: none; }
+  .cl-consent {
+    display: flex; gap: 12px; align-items: flex-start; margin: 0 0 28px !important; padding: 14px 16px;
+    border-radius: 14px; background: var(--rs-inset); font-size: 0.75rem; line-height: 1.85;
+  }
+  .cl-consent .icon { width: 20px; height: 20px; margin-top: 3px; color: var(--rs-accent); }
+  .cl-page .rs-card:not(.cl-join) { padding: 0; border: 0; box-shadow: none; background: none; }
+  .cl-page .rs-card:not(.cl-join):has(.rs-state) { padding: 22px 19px; border: 1px solid var(--rs-line); background: var(--rs-surface); }
+  .cl-row {
+    grid-template-columns: 46px minmax(0, 1fr); gap: 13px; padding: 22px 20px; margin-top: 17px;
+    border: 1px solid var(--rs-line); border-radius: 17px; background: var(--rs-surface); box-shadow: var(--rs-shadow);
+  }
+  .cl-row:last-child { border-bottom: 1px solid var(--rs-line); padding-bottom: 22px; }
+  .cl-mark { width: 46px; height: 46px; border-radius: 12px; border-color: transparent; background: var(--rs-inset); align-self: start; }
+  .rs-page .cl-copy h3 { font-size: 1.0625rem; }
+  .cl-meta { font-size: 0.8125rem; }
+  .cl-buttons { grid-column: 1 / -1; margin-top: 7px; }
+  .rs-page .cl-buttons button { flex: 1; min-width: 0; }
+  .cl-row-error { grid-column: 1 / -1; font-size: 0.75rem; }
+  .cl-join { padding: 23px 21px; }
+  .rs-page .cl-join-intro h2 { font-size: 1.3125rem; }
+  .cl-input-row { flex-direction: column; gap: 13px; }
+  .cl-input-row input { min-height: 51px; font-size: 1rem; }
+  .cl-dialog { padding: 25px; }
+  .cl-dialog h2 { font-size: 1.3125rem; }
+}
