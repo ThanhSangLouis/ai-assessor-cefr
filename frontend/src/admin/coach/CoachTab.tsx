@@ -2,25 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { Coach } from "../../api/types";
-import { dayMonth, int, localTime, usd, vnClock } from "../../lib/format";
+import { dayMonth, int, usd, vnClock } from "../../lib/format";
 import { notify } from "../../lib/shell";
 import { useConfirm } from "../../ui/Confirm";
 import { Icon } from "../../ui/Icon";
-import { Badge, ErrorBox, Loading, Panel, Stat } from "../../ui/Panel";
+import { Badge, ErrorBox, Facts, Loading, Panel, Stat } from "../../ui/Panel";
 import { keys } from "../queries";
-import { axisTicks, bucketize, customProblem, PERIOD_NAMES, rangeFor, total, written, type Period, type Range, type Row } from "./history";
+import { axisTicks, bucketize, customProblem, PERIOD_NAMES, rangeFor, total, type Period, type Range, type Row } from "./history";
 import { useSaveTier } from "./useSaveTier";
 
 const PROVIDER: Record<string, string> = { gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter", anthropic: "Claude", off: "Tắt" };
 // Days the global cap refused someone, out of the range, from which a paid tier is worth weighing.
 const CAP_SHARE_SIGNAL = 0.2;
 const BUCKET_NAMES = { day: "ngày", week: "tuần", month: "tháng" } as const;
-
-/** What one written answer cost over some days, at the configured prices. */
-const perAnswer = (days: Coach["days"]) => {
-  const n = days.reduce((a, x) => a + written(x), 0);
-  return n ? days.reduce((a, x) => a + (x.cost_usd ?? 0), 0) / n : 0;
-};
 
 /**
  * D072, D073: the language model behind the upgraded answer. Today's use against
@@ -34,25 +28,27 @@ export function CoachTab() {
   if (q.isPending) return <Panel icon="sparkle" title="Viết lại bằng AI"><Loading rows={4} /></Panel>;
   if (q.isError || !d) return <Panel icon="sparkle" title="Viết lại bằng AI"><ErrorBox error={q.error} retry={() => q.refetch()} /></Panel>;
 
-  const name = d.provider === "off" ? "Viết lại bằng AI" : `Viết lại bằng AI · ${PROVIDER[d.provider] ?? d.provider}`;
+  // Why it is off stays one hover away: the key to set in .env.
+  const why = d.enabled ? undefined : d.missing_key ? `Thiếu khoá ${d.missing_key}` : "Chưa đặt AICEFR_COACH_PROVIDER";
   return (
     <>
-      <Panel icon="sparkle" title={name} titleId="coach-h" actions={d.enabled ? <Badge tone="COMPLETED">Đang bật</Badge> : <Badge tone="REJECTED">Chưa bật</Badge>}>
-        <p className="muted">
-          <AfterCap d={d} />
-          {!d.enabled &&
-            (d.missing_key ? (
-              <>
-                {" "}
-                Thiếu khoá <code>{d.missing_key}</code> trong <code>.env</code>.
-              </>
+      <Panel
+        icon="sparkle"
+        title="Viết lại bằng AI"
+        titleId="coach-h"
+        actions={
+          <>
+            {d.provider !== "off" && <Badge>{PROVIDER[d.provider] ?? d.provider}</Badge>}
+            {d.enabled ? (
+              <Badge tone="COMPLETED">Đang bật</Badge>
             ) : (
-              <>
-                {" "}
-                Chưa đặt <code>AICEFR_COACH_PROVIDER</code> trong <code>.env</code>.
-              </>
-            ))}
-        </p>
+              <Badge tone="REJECTED" title={why}>
+                Chưa bật
+              </Badge>
+            )}
+          </>
+        }
+      >
         <Gauge d={d} />
         <TierBox key={`${d.tier}-${d.budget_usd}`} d={d} />
       </Panel>
@@ -62,55 +58,36 @@ export function CoachTab() {
 }
 
 /**
- * SCRUM-172: what happens once today's cap is spent. There is no cap per learner (a
- * learner already paid for the run); the administrators are emailed at 80% and 100%.
+ * Today's use against the day's limit: the free quota, the paid budget, or
+ * (SCRUM-172) the paid key's spend once the free quota is gone and it carries on,
+ * so a running service never shows a full red bar.
  */
-export function AfterCap({ d }: { d: Coach }) {
-  const reset = vnClock(d.resets_at);
-  return (
-    <>
-      {d.tier === "paid" ? (
-        <>Hết ngân sách: tạm dừng tới {reset}.</>
-      ) : d.overflow_on ? (
-        <>
-          Hết lượt miễn phí: tự chạy tiếp bằng khoá trả phí, tối đa <b>{usd(d.overflow_budget_usd)}</b>/ngày.
-        </>
-      ) : (
-        <>Hết lượt miễn phí: tạm dừng tới {reset}.</>
-      )}{" "}
-      Email báo quản trị viên ở 80% và 100%.
-    </>
-  );
-}
-
 export function Gauge({ d }: { d: Coach }) {
-  // SCRUM-172: once the free quota is gone and the paid key carries on, the gauge
-  // measures that spend instead, so a running service never shows a full red bar.
   const overflowing = d.tier === "free" && !!d.free_used_up && d.overflow_on;
   const budget = d.tier === "paid" || overflowing;
   const used = overflowing ? d.overflow_used_usd : d.used_today;
   const cap = overflowing ? d.overflow_budget_usd : d.cap_today;
   const share = cap > 0 ? used / cap : 0;
   const fmt = budget ? usd : int;
-  const what = overflowing
-    ? `tràn sang khoá trả phí hôm nay (đã hết ${int(d.daily_requests)} yêu cầu miễn phí)`
-    : budget
-      ? "ngân sách gói trả phí hôm nay"
-      : "yêu cầu miễn phí gửi nhà cung cấp hôm nay";
+  const what = overflowing ? "Khoá trả phí hôm nay" : budget ? "Ngân sách hôm nay" : "Yêu cầu miễn phí hôm nay";
   return (
     <div className={`adm-gauge${share >= 1 ? " full" : share >= 0.8 ? " high" : ""}`}>
       <p className="adm-gauge-num">
         <b>{fmt(used)}</b> <span>/ {fmt(cap)}</span>
       </p>
-      <p className="muted">
-        {what} · còn <b>{fmt(Math.max(0, cap - used))}</b> · {Math.round(share * 100)}%
-      </p>
       <div className="adm-meter" role="meter" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={used} aria-label={what}>
         <span style={{ width: `${Math.min(100, share * 100).toFixed(1)}%` }} />
       </div>
-      <p className="muted">
-        Đặt lại lúc <b>{vnClock(d.resets_at)}</b> (giờ Việt Nam).
-      </p>
+      <Facts className="muted">
+        <span>{what}</span>
+        <span>
+          Còn <b>{fmt(Math.max(0, cap - used))}</b>
+        </span>
+        <span>{Math.round(share * 100)}%</span>
+        <span>
+          Đặt lại <b>{vnClock(d.resets_at)}</b>
+        </span>
+      </Facts>
     </div>
   );
 }
@@ -126,9 +103,10 @@ function TierBox({ d }: { d: Coach }) {
   const [tier, setTier] = useState(d.tier);
   const [budget, setBudget] = useState(String(d.budget_usd > 0 ? d.budget_usd : 2));
   const [overflow, setOverflow] = useState(String(d.tier === "free" ? d.overflow_budget_usd : 0));
-  const each = perAnswer(d.days);
   const changed =
     tier !== d.tier || (tier === "paid" ? Number(budget) !== d.budget_usd : Number(overflow) !== d.overflow_budget_usd);
+  // A control that waits for the paid key says so on hover, not in a paragraph.
+  const needsKey = d.paid_ready ? undefined : `Chưa có khoá trả phí ${d.paid_key_env}`;
 
   async function handleSave() {
     const b = Number(tier === "paid" ? budget : overflow);
@@ -163,10 +141,7 @@ function TierBox({ d }: { d: Coach }) {
       <h3>Gói đang dùng</h3>
       {/* While the paid key carries on, the gauge above already says so. */}
       {d.tier === "free" && d.free_used_up && !(d.overflow_on && d.overflow_used_usd < d.overflow_budget_usd) && (
-        <div className="notice notice-danger">
-          Hôm nay đã hết lượt AI: học viên đang bị từ chối tới {vnClock(d.resets_at)}.{" "}
-          {d.paid_ready ? "Đặt hoặc tăng mức tràn sang trả phí để mở lại ngay." : "Thêm khoá trả phí để mở lại ngay."}
-        </div>
+        <div className="notice notice-danger">Hết lượt AI hôm nay, mở lại lúc {vnClock(d.resets_at)}.</div>
       )}
       {/* Both columns always hold a label and a 40px control, so switching the tier moves nothing. */}
       <div className="adm-tier-row">
@@ -178,7 +153,7 @@ function TierBox({ d }: { d: Coach }) {
             <button type="button" role="radio" aria-checked={tier === "free"} aria-pressed={tier === "free"} onClick={() => setTier("free")}>
               Miễn phí
             </button>
-            <button type="button" role="radio" aria-checked={tier === "paid"} aria-pressed={tier === "paid"} disabled={!d.paid_ready} onClick={() => setTier("paid")}>
+            <button type="button" role="radio" aria-checked={tier === "paid"} aria-pressed={tier === "paid"} disabled={!d.paid_ready} title={needsKey} onClick={() => setTier("paid")}>
               Trả phí
             </button>
           </div>
@@ -205,7 +180,7 @@ function TierBox({ d }: { d: Coach }) {
                 inputMode="decimal"
                 value={overflow}
                 disabled={!d.paid_ready}
-                aria-describedby="coach-tier-hint"
+                title={needsKey}
                 onChange={(e) => setOverflow(e.target.value)}
               />
             </>
@@ -215,27 +190,6 @@ function TierBox({ d }: { d: Coach }) {
           <Icon name="check" /> Lưu
         </button>
       </div>
-      <p className="cell-sub adm-tier-hint" id="coach-tier-hint">
-        {tier === "paid"
-          ? each > 0
-            ? `≈ ${int((Number(budget) || 0) / each)} bản viết mỗi ngày theo mức dùng 14 ngày qua.`
-            : "Google tính tiền theo token; ngân sách là mức trần mỗi ngày."
-          : `${int(d.daily_requests)} yêu cầu miễn phí mỗi ngày, đặt lại lúc ${vnClock(d.resets_at)}. Hết thì chạy tiếp bằng khoá trả phí tới mức trên${
-              each > 0 && Number(overflow) > 0 ? ` (≈ ${int(Number(overflow) / each)} bản)` : ""
-            }; 0 là tắt.`}
-        {!d.paid_ready && (
-          <>
-            {" "}
-            Chưa có khoá trả phí <code>{d.paid_key_env}</code> trong <code>.env</code>.
-          </>
-        )}
-        {d.tier_changed_by && (
-          <>
-            {" "}
-            Đổi lần cuối bởi <b>{d.tier_changed_by}</b> lúc {localTime(d.tier_changed_at)}.
-          </>
-        )}
-      </p>
     </div>
   );
 }
@@ -293,6 +247,9 @@ function History({ d }: { d: Coach }) {
             <input id="coach-to" type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} />
           </div>
         )}
+        <span className="muted adm-range-note">
+          {dayMonth(range.start)}/{range.start.slice(0, 4)} – {dayMonth(range.end)}/{range.end.slice(0, 4)}
+        </span>
         <div className="adm-seg adm-chart-kind" role="radiogroup" aria-label="Kiểu biểu đồ">
           <button type="button" role="radio" aria-checked={kind === "bar"} aria-pressed={kind === "bar"} onClick={() => setKind("bar")}>
             <Icon name="chart" /> Cột
@@ -302,61 +259,59 @@ function History({ d }: { d: Coach }) {
           </button>
         </div>
       </div>
-      <p className="muted adm-range-note">
-        {dayMonth(range.start)}/{range.start.slice(0, 4)} – {dayMonth(range.end)}/{range.end.slice(0, 4)} · theo {unit}
-      </p>
-
       {problem && <div className="notice notice-warn">{problem}</div>}
       {!problem && q.isPending && <Loading rows={4} />}
       {!problem && q.isError && <ErrorBox error={q.error} retry={() => q.refetch()} />}
       {!problem && q.data && (
         <>
           <div className="adm-stats">
-            <Stat value={int(sum.requests)} label="yêu cầu gửi nhà cung cấp" />
-            <Stat value={int(sum.written)} label="bản viết xong" />
-            <Stat value={int(sum.failed)} label="lỗi" attention={sum.failed > 0} />
-            <Stat value={int(sum.refused)} label="lượt bị từ chối" attention={sum.capDays > 0} />
-            {paid && <Stat value={usd(sum.cost)} label="chi phí ước tính" />}
+            <Stat value={int(sum.requests)} label="Yêu cầu" />
+            <Stat value={int(sum.written)} label="Viết xong" />
+            <Stat value={int(sum.failed)} label="Lỗi" attention={sum.failed > 0} />
+            <Stat value={int(sum.refused)} label="Bị từ chối" attention={sum.capDays > 0} />
+            {paid && <Stat value={usd(sum.cost)} label="Chi phí ước tính" />}
           </div>
           <TrendChart rows={rows} kind={kind} range={range} today={today} cap={d.tier === "free" && range.bucket === "day" ? d.daily_requests : 0} />
           {sum.capDays >= Math.max(2, Math.ceil(sum.days * CAP_SHARE_SIGNAL)) && d.tier === "free" && (
             <div className="notice">
-              Giới hạn chung đã từ chối người dùng trong{" "}
+              Hạn mức chung đã chặn người dùng{" "}
               <b>
                 {sum.capDays}/{sum.days} ngày
               </b>
-              : nhu cầu thường xuyên vượt gói miễn phí. Cân nhắc chuyển sang gói trả phí ở trên.
+              .
             </div>
           )}
-          <h3 className="adm-table-title">Số liệu theo {unit}</h3>
-          <div className="table-scroll adm-table-wrap">
-            <table className="adm-table adm-history-table">
-              <thead>
-                <tr>
-                  <th scope="col">{unit[0]!.toUpperCase() + unit.slice(1)}</th>
-                  <th scope="col" className="num">Yêu cầu</th>
-                  <th scope="col" className="num">Viết xong</th>
-                  <th scope="col" className="num">Lỗi</th>
-                  <th scope="col" className="num">Bị từ chối</th>
-                  {paid && <th scope="col" className="num">Chi phí</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {[...rows].reverse().map((r) => (
-                  <HistoryRow key={r.key} r={r} paid={paid} today={today} />
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">Tổng</th>
-                  <td className="num">{int(sum.requests)}</td>
-                  <td className="num">{int(sum.written)}</td>
-                  <td className="num">{int(sum.failed)}</td>
-                  <td className="num">{int(sum.refused)}</td>
-                  {paid && <td className="num">{usd(sum.cost)}</td>}
-                </tr>
-              </tfoot>
-            </table>
+          <div className="adm-block">
+            <h3>Số liệu theo {unit}</h3>
+            <div className="table-scroll adm-table-wrap">
+              <table className="adm-table adm-history-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{unit[0]!.toUpperCase() + unit.slice(1)}</th>
+                    <th scope="col" className="num">Yêu cầu</th>
+                    <th scope="col" className="num">Viết xong</th>
+                    <th scope="col" className="num">Lỗi</th>
+                    <th scope="col" className="num">Bị từ chối</th>
+                    {paid && <th scope="col" className="num">Chi phí</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...rows].reverse().map((r) => (
+                    <HistoryRow key={r.key} r={r} paid={paid} today={today} />
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Tổng</th>
+                    <td className="num">{int(sum.requests)}</td>
+                    <td className="num">{int(sum.written)}</td>
+                    <td className="num">{int(sum.failed)}</td>
+                    <td className="num">{int(sum.refused)}</td>
+                    {paid && <td className="num">{usd(sum.cost)}</td>}
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           </div>
           <TopErrors days={q.data.days} />
         </>
@@ -370,7 +325,7 @@ function HistoryRow({ r, paid, today }: { r: Row; paid: boolean; today: string }
     <tr>
       <th scope="row">
         {r.label}
-        {r.last === today && <span className="muted"> · đến hôm nay</span>}
+        {r.last === today && <span className="adm-upto">đến hôm nay</span>}
       </th>
       <td className="num">{int(r.requests)}</td>
       <td className="num">{int(r.written)}</td>
@@ -406,7 +361,7 @@ function TrendChart({ rows, kind, range, today, cap }: { rows: Row[]; kind: "bar
   const what = `Số yêu cầu gửi nhà cung cấp theo ${BUCKET_NAMES[range.bucket]}, ${rows.length} mốc; số liệu chi tiết ở bảng bên dưới.`;
 
   return (
-    <>
+    <div className="adm-figure">
       <svg className="adm-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={what}>
         {ticks.map((v) => (
           <g key={v}>
@@ -428,7 +383,7 @@ function TrendChart({ rows, kind, range, today, cap }: { rows: Row[]; kind: "bar
           const last = i === rows.length - 1;
           return (
             <g key={r.key}>
-              <title>{`${r.label}: ${int(r.requests)} yêu cầu, ${int(r.written)} bản viết xong, ${int(r.failed)} lỗi, ${int(r.refused)} bị từ chối${r.capDays ? ` · hết hạn mức chung ${r.capDays} ngày` : ""}`}</title>
+              <title>{`${r.label}: ${int(r.requests)} yêu cầu, ${int(r.written)} bản viết xong, ${int(r.failed)} lỗi, ${int(r.refused)} bị từ chối${r.capDays ? `, hết hạn mức chung ${r.capDays} ngày` : ""}`}</title>
               {kind === "bar" ? (
                 <>
                   {ok > 0 && <rect className="bar-ok" x={cx(i) - bw / 2} y={y(ok)} width={bw} height={y(0) - y(ok)} rx={2} />}
@@ -450,14 +405,8 @@ function TrendChart({ rows, kind, range, today, cap }: { rows: Row[]; kind: "bar
             </g>
           );
         })}
-        {cap > 0 && (
-          <g>
-            <line className="cap-line" x1={L} x2={W - R} y1={y(cap)} y2={y(cap)} />
-            <text className="cap-label" x={W - R} y={y(cap) - 5} textAnchor="end">
-              hạn mức chung {int(cap)}
-            </text>
-          </g>
-        )}
+        {/* The legend names the line and its figure; a label here would sit on the bars that reach it. */}
+        {cap > 0 && <line className="cap-line" x1={L} x2={W - R} y1={y(cap)} y2={y(cap)} />}
       </svg>
       <div className="adm-legend">
         <span>
@@ -477,11 +426,11 @@ function TrendChart({ rows, kind, range, today, cap }: { rows: Row[]; kind: "bar
         {rows.some((r) => r.capDays > 0) && (
           <span>
             <i className="key cap-hit" />
-            ngày chạm hạn mức chung: sau đó mọi học viên bị chặn tới hết ngày
+            ngày chạm hạn mức
           </span>
         )}
       </div>
-    </>
+    </div>
   );
 }
 

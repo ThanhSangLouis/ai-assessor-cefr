@@ -2,10 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useActionState, useState } from "react";
 import { api } from "../../api/client";
 import type { QcConfig } from "../../api/types";
-import { localTime } from "../../lib/format";
 import { notify } from "../../lib/shell";
 import { useConfirm } from "../../ui/Confirm";
-import { ErrorBox, Loading, Panel } from "../../ui/Panel";
+import { Badge, ErrorBox, Loading, Panel } from "../../ui/Panel";
 import { SubmitButton } from "../../ui/SubmitButton";
 import { keys } from "../queries";
 import { useSaveThresholds } from "./useConfigMutations";
@@ -32,24 +31,18 @@ const current = (data: QcConfig, group: string, sub: string): string => {
 export function Thresholds() {
   const q = useQuery({ queryKey: keys.config, queryFn: () => api.get("/api/v1/admin/config") });
   const d = q.data;
-  const meta = d
-    ? [
-        d.qc_config_version ? `Phiên bản ${d.qc_config_version}` : "",
-        d.changed_at ? `sửa lần cuối ${localTime(d.changed_at)}${d.changed_by ? ` bởi ${d.changed_by}` : ""}` : "chưa sửa lần nào",
-        typeof d.max_bytes === "number" ? `tệp tối đa ${Math.round(d.max_bytes / 1048576)} MB` : "",
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
   return (
-    <Panel id="config-body" icon="scale" title="Ngưỡng kiểm tra bài nộp" titleId="config-h">
+    <Panel
+      id="config-body"
+      icon="scale"
+      title="Ngưỡng kiểm tra bài nộp"
+      titleId="config-h"
+      actions={d?.qc_config_version && <Badge>Phiên bản {d.qc_config_version}</Badge>}
+    >
       {q.isPending && <Loading rows={4} />}
       {q.isError && <ErrorBox error={q.error} retry={() => q.refetch()} />}
       {d && (
-        <>
-          <p className="muted adm-meta">{meta}</p>
-          <ThresholdForm key={`${d.qc_config_version ?? ""}|${d.changed_at ?? ""}`} data={d} />
-        </>
+        <ThresholdForm key={`${d.qc_config_version ?? ""}|${d.changed_at ?? ""}`} data={d} />
       )}
     </Panel>
   );
@@ -87,7 +80,7 @@ function ThresholdForm({ data }: { data: QcConfig }) {
     }
   }, "");
 
-  if (!data.editable_here || !cells.length) return <p className="muted">Ngưỡng được đặt bằng biến môi trường trên máy chủ, không sửa ở đây.</p>;
+  if (!data.editable_here || !cells.length) return <p className="muted">Ngưỡng đặt bằng biến môi trường, không sửa ở đây.</p>;
 
   const input = (cell: Cell, outcome: string, measure: string) => {
     if (!cell || !fields[cell[0]]) return <span className="adm-qc-none" aria-hidden="true">—</span>;

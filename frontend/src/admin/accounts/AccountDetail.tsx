@@ -6,7 +6,7 @@ import { localTime } from "../../lib/format";
 import { notify } from "../../lib/shell";
 import { useConfirm } from "../../ui/Confirm";
 import { Icon } from "../../ui/Icon";
-import { Badge, ErrorBox, Loading, Stat } from "../../ui/Panel";
+import { Badge, ErrorBox, Facts, Loading, Stat } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
 import { Sheet } from "../../ui/Sheet";
 import { keys, nameOf, useMetering } from "../queries";
@@ -106,7 +106,9 @@ function DetailBody({ d, self, focus, onClose }: { d: Detail; self: boolean; foc
       </dl>
 
       {self ? (
-        <p className="muted">Đây là tài khoản của bạn: đổi mật khẩu, phiên và Google ở trang Tài khoản.</p>
+        <p className="muted">
+          Đây là tài khoản của bạn. <a href="/account">Mở trang Tài khoản</a>
+        </p>
       ) : (
         <>
           {/* A new role, name or email from the server starts the form afresh. */}
@@ -130,7 +132,7 @@ function DetailBody({ d, self, focus, onClose }: { d: Detail; self: boolean; foc
               <tbody>
                 {d.sessions.map((s, i) => (
                   <tr key={i}>
-                    <td>{s.device || "Không rõ"}</td>
+                    <td>{(s.device || "Không rõ").replace(" · ", ", ")}</td>
                     <td>{s.method === "google" ? "Google" : "Mật khẩu"}</td>
                     <td>{localTime(s.created_at)}</td>
                     <td>{localTime(s.expires_at)}</td>
@@ -149,10 +151,11 @@ function DetailBody({ d, self, focus, onClose }: { d: Detail; self: boolean; foc
             {d.activity.map((x, i) => (
               <li key={i} className="activity">
                 <b>{ACTIVITY_NAMES[x.action] ?? x.action}</b>
-                <span className="cell-sub">
-                  {x.actor_id} · {localTime(x.created_at)}
-                  {x.detail ? ` · ${x.detail}` : ""}
-                </span>
+                <Facts className="cell-sub">
+                  <span>{x.actor_id}</span>
+                  <span>{localTime(x.created_at)}</span>
+                  {x.detail && <span>{x.detail}</span>}
+                </Facts>
               </li>
             ))}
           </ol>
@@ -300,7 +303,7 @@ function EditForm({ d, focusGrant }: { d: Detail; focusGrant: boolean }) {
               <input id="grant-ref" maxLength={80} placeholder="Ví dụ: Bù lượt lỗi ngày 29/11" autoComplete="off" value={reference} onChange={(e) => setReference(e.target.value)} />
             </div>
           </div>
-          <p className="cell-sub">Để trống nếu không tặng. Mỗi lý do chỉ cộng một lần.</p>
+          <p className="cell-sub">Mỗi lý do chỉ cộng một lần.</p>
         </fieldset>
       )}
       <div className="adm-edit-foot">
@@ -357,9 +360,9 @@ function EraseZone({ d, open }: { d: Detail; open: boolean }) {
         {preview.isError && <ErrorBox error={preview.error} />}
         {c && (
           <div className="adm-stats adm-stats-3" aria-label="Sẽ xoá">
-            <Stat value={c.responses ?? 0} label="bài nói" />
-            <Stat value={c.audio_files ?? 0} label="tệp ghi âm" />
-            <Stat value={c.review_actions ?? 0} label="lần duyệt" />
+            <Stat value={c.responses ?? 0} label="Bài nói" />
+            <Stat value={c.audio_files ?? 0} label="Tệp ghi âm" />
+            <Stat value={c.review_actions ?? 0} label="Lần duyệt" />
           </div>
         )}
       </div>

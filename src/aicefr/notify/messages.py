@@ -284,9 +284,9 @@ def _gained(order: dict) -> str:
     kind = order.get("kind") or "pack"
     if kind == "plan":
         days = order.get("days") or 30
-        return f"Gói có {runs} bài nói được chấm trong {days} ngày, dùng ngay được."
+        return f"Gói có {runs} lượt chấm bài nói trong {days} ngày, dùng ngay được."
     if kind == "plan_upgrade":
-        return f"Gói tháng của bạn có thêm {runs} bài, ngày hết hạn giữ nguyên."
+        return f"Gói tháng của bạn có thêm {runs} lượt, ngày hết hạn giữ nguyên."
     return f"{runs} lượt đã được cộng vào ví của bạn, dùng ngay được."
 
 

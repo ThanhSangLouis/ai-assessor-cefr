@@ -771,7 +771,7 @@ Chủ dự án muốn thử thanh toán với Stripe vì có môi trường th�
 - **Biểu ngữ** đầu tab: "Môi trường thử: <các cổng>" khi có cổng không thu tiền thật; "Cấu hình cổng thanh toán cần xem lại" liệt kê từng cổng chưa bật và lý do bằng tên biến (không bao giờ giá trị khoá); "Chưa có cổng thanh toán nào được bật" khi danh sách trống.
 - **Bảng đơn hàng** có cột "Cổng" (tên cổng, "(thử)" khi không có tiền thật); **biên nhận** ghi cổng và "môi trường thử, không có tiền thật" khi đúng như vậy.
 - **Trang kết quả** (`/billing/return/{cổng}`) thêm hai trạng thái: **"Bạn đã rời trang thanh toán"** (rời trang Stripe khi chưa trả: chưa trừ tiền, phiên tự hết hạn, đặt lại đơn) và **"Chưa xác nhận được với <cổng>"** (không hỏi được Stripe: đơn được ghi nhận khi cổng báo về); dòng "Môi trường thử của <cổng>" theo đơn chứ không theo cấu hình hiện tại.
-- **Khung "Đăng nhập bằng Google"** (tab Cấu hình của M7): nhãn Đang bật / Chưa bật; một câu nói luồng là OAuth 2.0 có PKCE (S256), `state`, `nonce` và hệ thống chỉ giữ mã băm; mục "Cần xem lại" khi có; bảng hai cột — địa chỉ chuyển hướng cần đăng ký (kèm nút **Sao chép**, và ghi chú khi địa chỉ lấy theo trang đang mở vì chưa đặt `AICEFR_PUBLIC_URL`), Client ID, client secret ("Đã đặt (không bao giờ hiển thị)" hoặc "Chưa đặt"), phạm vi xin, tên miền giới hạn, tên cookie của luồng, số tài khoản đã liên kết; dòng cuối chỉ tới hướng dẫn lấy khoá.
+- **Khung "Đăng nhập bằng Google"** (tab Cấu hình của M7; **đã bỏ khỏi giao diện ở Đợt 20**, API giữ nguyên): nhãn Đang bật / Chưa bật; một câu nói luồng là OAuth 2.0 có PKCE (S256), `state`, `nonce` và hệ thống chỉ giữ mã băm; mục "Cần xem lại" khi có; bảng hai cột — địa chỉ chuyển hướng cần đăng ký (kèm nút **Sao chép**, và ghi chú khi địa chỉ lấy theo trang đang mở vì chưa đặt `AICEFR_PUBLIC_URL`), Client ID, client secret ("Đã đặt (không bao giờ hiển thị)" hoặc "Chưa đặt"), phạm vi xin, tên miền giới hạn, tên cookie của luồng, số tài khoản đã liên kết; dòng cuối chỉ tới hướng dẫn lấy khoá.
 
 ### Đợt 16 — Ảnh nền vẽ bằng mã: bậc thang tiếng nói (D037) — **xong**
 
@@ -835,7 +835,7 @@ Chủ dự án yêu cầu đổi hẳn giao diện hai trang ở `/`, giữ màu
 - **Bỏ dòng tuyên bố.** Theo quyết định của chủ dự án, không trang nào còn dòng "Không cấp chứng chỉ… Giảng viên quyết định cuối cùng" và liên kết "Band A1–C2 là gì?": chân trang trong ứng dụng bỏ hẳn, khung "Minh bạch trong đánh giá" ở chân trang của khách chỉ còn ghi chú dữ liệu cá nhân. Lệnh cấm các chuỗi mang nghĩa chứng chỉ hay kết quả chính thức (SRS §11.3) vẫn giữ; câu tuyên bố trong tệp hồ sơ xuất ra (FR-38) không đổi. Trang `/bands` vẫn mở được từ chân trang của khách ("Khung năng lực").
 - **Sửa lỗi chung.** Trên điện thoại, mọi trang có thanh bên bị ép còn khoảng 86 px chiều rộng (giới hạn `max-width` tính cả thanh bên đang ẩn); ngăn kéo menu đóng không còn đổ bóng lên mép trái trang.
 
-### Đợt 20 — Dọn các trang của giảng viên (SCRUM-172, 05/12/2026) — **chờ chủ dự án nghiệm thu**
+### Đợt 20 — Dọn các trang của giảng viên, trang tài khoản và khu quản trị (SCRUM-172, 05/12/2026) — **chờ chủ dự án nghiệm thu**
 
 Chủ dự án yêu cầu các trang `/teach…` gọn và thẳng hàng hơn, bỏ phần thừa. Các mô tả ở những đợt trước được thay bằng mô tả dưới đây ở chỗ hai bên khác nhau.
 
@@ -847,7 +847,12 @@ Chủ dự án yêu cầu các trang `/teach…` gọn và thẳng hàng hơn, b
 - **Lớp học** (`/teach/classes`): biểu mẫu tạo lớp nằm một hàng, ô và nút cùng chiều cao.
 - **Dòng thông tin phụ**: các trang giảng viên không còn dấu chấm giữa "·" ngăn cách; thay bằng vạch mảnh giữa các ý (`ui.facts`) và nhãn band.
 - **Menu tài khoản** (cuối thanh bên): biểu tượng một cột, chữ một cột, công tắc giao diện tối sát mép phải; không lặp email khi tài khoản chưa có họ tên; bỏ mục "Tài liệu API" (địa chỉ `/docs` vẫn mở ở bản không phải production).
-- **Tài khoản** (`/account`): bỏ ảnh banner, còn một tiêu đề; nút chính trên trang này hiện đúng màu với giảng viên và quản trị viên.
+- **Tài khoản** (`/account`): một trang không chia tab, không ảnh banner. Hồ sơ (ảnh đại diện tải từ máy, png/jpg/webp không quá 256 KB, hoặc chọn hình có sẵn), Đổi mật khẩu (gõ mật khẩu mới một lần, có nút xem), Hiển thị; sinh viên có thêm Nhắc học (bật tắt email nhắc và chọn giờ nhắc), Dữ liệu của tôi, Xoá tài khoản. Bỏ khỏi trang: Hoạt động gần đây, Phiên đăng nhập, Thông tin đăng nhập, khối Google khi chưa mở, dòng email lặp; các API tương ứng giữ nguyên.
+- **Khu quản trị** (`/admin…`): sáu vùng (Tổng quan, Tài khoản, Đơn hàng, AI viết lại, Mô hình, Cấu hình) là sáu mục của nhóm Quản trị trên thanh bên; trang không còn dòng mô tả và thanh tab. Chuyển vùng không tải lại trang; địa chỉ `/admin/<vùng>`, nút quay lại và link cũ vẫn chạy; tiêu đề trang là tên vùng. Khoảng cách giữa các thẻ, giữa các khối trong thẻ và chiều cao ô điều khiển dùng chung một bộ số.
+- **Đơn hàng**: ô tìm theo mã đơn hoặc người mua, nhóm nút thời gian (Tất cả, Hôm nay, 7 ngày, 30 ngày), ô chọn trạng thái kèm số đơn, 20 đơn mỗi trang; số đơn theo trạng thái và doanh thu theo ngày không đổi theo bộ lọc.
+- **Cấu hình**: bỏ khung "Đăng nhập bằng Google" (API `GET /api/v1/admin/google` giữ nguyên). Gói tháng và gói lượt là hai bảng giá: một dòng tiêu đề, các dòng kẻ mảnh, cột thẳng, đơn giá là cột số căn phải, nút bỏ gói nhạt cho tới khi rê chuột; hai bảng đứng cạnh nhau khi khung đủ rộng. Đơn vị của gói tháng ghi "lượt" (1 bài = 1 lượt, D114) ở trang quản trị, trang Lượt của tôi, tên đơn và email.
+- **Chữ giải thích ở khu quản trị**: bỏ các đoạn giải thích dài ở AI viết lại, Cấu hình, Mô hình và Tổng quan; trạng thái ghi bằng nhãn, tên biến môi trường còn thiếu hiện khi rê chuột vào ô đang tắt.
+- **Co giãn ở khu quản trị**: nhóm giá, bảng giá và bảng ngưỡng đo bề rộng của khung chứa chúng (container query), nên gập giống nhau ở cửa sổ hẹp, ngăn bên hẹp hay khi đứng cạnh nhau; không phần tử nào vượt khung từ 320 px tới 1440 px.
 - **Email**: thẻ gọn hơn (rộng tối đa 480 px); ảnh logo có `alt` rỗng để không lặp chữ "SpeakUp" khi hộp thư chặn ảnh; khi địa chỉ trang là máy cục bộ thì vẽ ô màu thay ảnh.
 
 ### Ngoài phạm vi tài liệu này nhưng phải lên lịch

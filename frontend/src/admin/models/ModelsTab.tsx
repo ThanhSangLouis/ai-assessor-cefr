@@ -92,7 +92,6 @@ export function ModelsTab() {
                           {compatible && !m.active && <Badge tone="QUEUED">Sẵn sàng</Badge>}
                         </span>
                         {!ok && m.error && <span className="cell-sub">{m.error}</span>}
-                        {ok && !compatible && <span className="cell-sub">Không dùng được cho hệ thống này</span>}
                       </td>
                       <td className="action-cell">
                         {m.active ? (
@@ -111,8 +110,7 @@ export function ModelsTab() {
               </tbody>
             </table>
           </div>
-          {usable.length < models.length && <div className="notice notice-danger">Có mô hình thiếu tệp hoặc tệp hỏng: không kích hoạt được.</div>}
-          {mixedUnits && <div className="notice">Có mô hình chấm cả bài thi: đừng so độ khớp của nó với các mô hình chấm từng bài nói.</div>}
+          {mixedUnits && <div className="notice">Mô hình chấm cả bài thi: không so độ khớp với mô hình chấm từng bài nói.</div>}
         </>
       )}
     </Panel>

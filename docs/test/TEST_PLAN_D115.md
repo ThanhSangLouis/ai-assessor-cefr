@@ -23,7 +23,7 @@
 | Unit (Vitest) | Lọc, sắp xếp, đếm vai trò, nhãn trạng thái, đọc email, CSV không chứa mật khẩu | `npm test` |
 | Build | Vite ra `admin.js`, `admin.css`; CI so với bản đã commit | `npm run build && git diff --exit-code src/aicefr/api/static/app` |
 | Python | Trang `/admin` chỉ mở cho admin; tệp tĩnh có trong package-data | `pytest tests/test_admin_access.py tests/test_security.py tests/test_web.py` |
-| E2E (Playwright) | Tạo tài khoản và phiếu, đổi vai trò trong ngăn chi tiết, sửa ngưỡng, khung Google, kích hoạt mô hình | `pytest tests/e2e/test_accounts_e2e.py tests/e2e/test_profile_e2e.py tests/e2e/test_google_setup_e2e.py tests/e2e/test_ui_e2e.py -k admin` |
+| E2E (Playwright) | Tạo tài khoản và phiếu, đổi vai trò trong ngăn chi tiết, sửa ngưỡng, kích hoạt mô hình | `pytest tests/e2e/test_accounts_e2e.py tests/e2e/test_profile_e2e.py tests/e2e/test_google_setup_e2e.py tests/e2e/test_ui_e2e.py -k admin` |
 | E2E quản trị đầy đủ | Mọi trang admin mở được, 7 tab, menu dòng, thao tác hàng loạt, ngăn chi tiết, xoá dữ liệu, giá, đơn, AI, vận hành, màn điện thoại; test đỏ khi có lỗi trình duyệt hay API trả lỗi | `pytest tests/e2e/test_admin_e2e.py` (máy chủ riêng, bật tính lượt) |
 | Quyền | Admin gọi được mọi API `STAFF_ONLY` của các trang giảng viên | `pytest tests/test_admin_access.py -k staff` |
 
@@ -39,10 +39,10 @@
 | TC-RX-E01 | Tạo tài khoản giảng viên, in phiếu, ẩn phiếu phải xác nhận | Phiếu có mật khẩu tạm; ẩn xong không còn phiếu |
 | TC-RX-E02 | Mở ngăn chi tiết, đổi vai trò | Vai trò mới hiện ngay, nhật ký có "Đổi vai trò" |
 | TC-RX-E03 | Sửa ngưỡng thời lượng | Phiên bản `qc-…` mới; trang nộp bài đọc ngưỡng mới |
-| TC-RX-E04 | Khung Google | Hiện địa chỉ chuyển hướng, Client ID; không lộ client secret |
+| ~~TC-RX-E04~~ | Khung Google *(gỡ ngày 05/12/2026: khung đã bỏ khỏi vùng Cấu hình)* | — |
 | TC-RX-E05 | Kích hoạt mô hình rồi huỷ | Mô hình đang chấm không đổi |
 | TC-AD-E01 | Admin mở mọi trang trên thanh bên và menu tài khoản | 200, có nội dung, không cuộn ngang, không lỗi |
-| TC-AD-E02 | Mở 6 tab, phím mũi tên, tải lại trang | Mỗi tab có dữ liệu, không hộp lỗi, giữ tab theo địa chỉ |
+| TC-AD-E02 | Mở 6 vùng từ thanh bên, tải lại trang | Mỗi vùng có dữ liệu, không hộp lỗi; chuyển vùng không tải lại trang; mục đang mở có `aria-current`, tiêu đề trang là tên vùng; không còn thanh tab và khung Google; tải lại giữ vùng theo địa chỉ |
 | TC-AD-E03 | Tạo tài khoản: để trống, email trùng, Huỷ | Báo thiếu email; trùng đếm một lần; đóng được |
 | TC-AD-E04 | Menu dòng: cấp mật khẩu tạm, đăng xuất mọi thiết bị, tắt, bật | Hỏi trước; dòng đổi trạng thái; có phiếu |
 | TC-AD-E05 | Chọn 2 dòng: tải CSV, tắt, bật, đổi vai trò | Cả hai dòng đổi; CSV không có mật khẩu |
@@ -52,11 +52,12 @@
 | TC-AD-E09 | Menu hàng "Xoá dữ liệu bài nói…" mở ngăn chi tiết ở bước xoá dữ liệu | Hiện số bài nói sẽ xoá; nút chỉ bật khi gõ đúng email của người học này |
 | TC-AD-E10 | Menu hàng "Xoá tài khoản…" của giảng viên | Ngăn mở ở bước xoá tài khoản; không có mục xoá dữ liệu bài nói |
 | TC-AD-E11 | Sửa giá, thêm và bỏ gói | Giá giữ sau khi tải lại; số dòng gói đúng |
-| TC-AD-E12 | Đơn hàng: lọc theo trạng thái | Nút lọc bật, bảng hiện |
+| TC-AD-E12 | Đơn hàng: 23 đơn do người học đặt qua API thật; tìm theo người mua và mã đơn, lọc trạng thái và thời gian, sang trang | "1–20 trong 23" rồi "21–23 trong 23", nút Trang sau tắt ở trang cuối; mã đơn viết thường ra đúng một đơn; "Đã thanh toán" rỗng và có "Bỏ lọc"; "Hôm nay" giữ đủ 23 |
 | TC-AD-E13 | AI viết lại: Làm mới | Gọi lại API |
 | TC-AD-E14 | Tổng quan: số liệu bài nộp và ba thẻ Tài khoản, AI viết lại, Doanh thu; đã bỏ tình trạng hệ thống và nhật ký thao tác (SCRUM-172) | Bốn ô số, ba thẻ không lỗi, thẻ không có nút riêng (thanh tab đã mở từng khu vực); không còn hai mục đã bỏ |
-| TC-AD-E15 | Màn 375 px | Không cuộn ngang ở 3 tab |
-| TC-AD-E16 | Mở thẳng `/admin/config`, chuyển tab, nút quay lại / tiến tới, link cũ `/admin#erase`, `/admin/erasure` | Đúng tab; lịch sử theo tab; link cũ về tab Tài khoản `/admin/accounts` |
+| TC-AD-E15 | Màn 375 px, cả 6 vùng | Không cuộn ngang; không ô nhập, nút hay dòng nào vượt khung chứa; mở ngăn điều hướng, chọn Đơn hàng thì ngăn đóng và vùng mở |
+| TC-AD-E17 | Cấu hình ở 320, 375, 472, 700, 820, 1024, 1280, 1440 px | Không ô giá, dòng gói tháng hay gói lượt nào vượt nhóm của nó; không con số nào bị cắt trong ô nhập; không cuộn ngang |
+| TC-AD-E16 | Mở thẳng `/admin/config`, chuyển vùng, nút quay lại / tiến tới, link cũ `/admin#erase`, `/admin/erasure` | Đúng vùng; lịch sử theo vùng; link cũ về vùng Tài khoản `/admin/accounts` |
 | TC-AD-A01 | Admin gọi mọi API `STAFF_ONLY` | Không 401, không câu từ chối vai trò |
 | TC-AD-A02 | `/admin/<tab>` qua cùng cổng admin; tên tab lạ | 7 trang chỉ admin vào; tên lạ 404; `/admin/study` vẫn 301 |
 | TC-AD-A03 | `/admin/ops` cũ (SCRUM-165) | 301 về `/admin`, mở tab Tổng quan |
@@ -86,6 +87,17 @@
 | E2E | `test_admin_e2e`, `test_ui_e2e`, `test_profile_e2e`: 34/34 đạt. TC-RX-E05 đã sửa ở test (đọc `text_content`) |
 | Chưa chạy | Gửi email thật qua Resend; gọi khoá trả phí thật của Google (test dùng nhà cung cấp giả) |
 
+**Lần chạy sau khi đưa sáu vùng ra thanh bên, thêm lọc và phân trang đơn, thiết kế lại bảng giá (05/12/2026, máy của người lập, MongoDB thật ở cổng 27019):**
+
+| Tầng | Kết quả |
+| --- | --- |
+| Kiểu, lint | `tsc`, `eslint`, `ruff check`, `ruff format --check`: đạt |
+| Unit (Vitest) | 23/23 đạt |
+| Python | `test_billing*`, `test_credit_packs`, `test_d079_email`, `test_d095*`, `test_d096_payment_email`, `test_d099*`, `test_d114_monthly_plans`, `test_google_flow`, `test_profile`: 110 đạt, 1 bỏ qua |
+| E2E | `test_admin_e2e` (18 test, có TC-AD-E12 mới và TC-AD-E17), `test_accounts_e2e`, `test_google_setup_e2e`, `test_ui_e2e`, `test_profile_e2e`, `test_billing_e2e`: đạt hết |
+| Quét bố cục | Script Playwright ngoài repo đo 6 vùng và 2 ngăn (tạo tài khoản, chi tiết) ở 16 bề rộng từ 320 đến 1440 px: không phần tử nào vượt khung, không ô nhập nào cắt số |
+| Chưa chạy | Giao diện tối chỉ xem bằng mắt ở vài vùng; trình duyệt ngoài Chromium |
+
 ## 5. Lỗi tìm thấy khi dò và đã sửa
 
 | Lỗi | Sửa |
@@ -94,6 +106,12 @@
 | Menu thao tác của dòng bị cột thao tác `sticky` (staff.css) của các dòng dưới đè lên | Menu vẽ ra ngoài bảng (React portal vào `<body>`) |
 | Ngăn chi tiết bị CSS cũ `body.staff #account-dialog` ép rộng 860 px | Chọn lọc mạnh hơn dưới `#admin-root` |
 | Trên điện thoại, nút tab và nút lọc bị `style.css` kéo rộng 100 % | Các nút đó giữ kích thước riêng dưới 760 px |
+| Ô giá ở thẻ Giá lượt vượt khung nhóm 24 px khi cửa sổ hẹp hơn 760 px: `style.css` đặt `.unit-input` rộng cứng 9,5rem trong cột 8rem | Nhãn và ô nằm trên một hàng co giãn; hẹp quá thì ô xuống dưới nhãn |
+| Bảng gói tháng vượt khung ở 761–1024 px vì cột cứng và điểm gãy đo theo cửa sổ, không theo khung | Bảng giá đo bề rộng của chính khung chứa (container query) |
+| Nhãn khoảng giá trị đè lên ô ngưỡng (ví dụ "10 – 3600") | Ô co lại trước, cột nhãn rộng cố định nên các ô thẳng cột |
+| Số trong ô hẹp bị cắt ("100" hiện "10") do trình duyệt chừa chỗ cho nút tăng giảm | Bỏ nút tăng giảm ở ô có đơn vị; phím mũi tên vẫn đổi số |
+| Cột ngày của biểu đồ doanh thu rộng theo nhãn ngày nên các cột chạm nhau ở màn hẹp | Cột theo lưới, nhãn được phép rộng hơn cột |
+| Dòng "Hết lượt AI hôm nay…" dính sát nhãn "Gói"; các ý nhỏ xuống dòng bắt đầu bằng vạch ngăn | Khối gói có khoảng cách đều; hàng ý nhỏ cắt vạch ở đầu dòng |
 
 ## 6. Giới hạn
 

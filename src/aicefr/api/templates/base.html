@@ -91,7 +91,13 @@
           the learner's only. -#}
       {% if role == "admin" %}
         <p class="nav-group" aria-hidden="true">Quản trị</p>
-        <a href="/admin"{% if here == "admin" %} aria-current="page"{% endif %}>{{ icon("shield") }}<span class="nav-label">Quản trị</span></a>
+        {#- SCRUM-172: one entry per area of the admin screen (frontend/src/admin/nav.ts
+            holds the same names). On an admin page React follows these links without
+            a page load and moves aria-current; here the address decides it. -#}
+        {%- set admin_at = request.url.path.rstrip("/") if here == "admin" else "" %}
+        {% for path, glyph, label in [("/admin", "home", "Tổng quan"), ("/admin/accounts", "user", "Tài khoản"), ("/admin/orders", "clipboard", "Đơn hàng"), ("/admin/ai", "sparkle", "AI viết lại"), ("/admin/models", "chip", "Mô hình"), ("/admin/config", "scale", "Cấu hình")] %}
+        <a href="{{ path }}" data-admin-tab{% if admin_at == path %} aria-current="page"{% endif %}>{{ icon(glyph) }}<span class="nav-label">{{ label }}</span></a>
+        {% endfor %}
         <p class="nav-group" aria-hidden="true">Giảng dạy</p>
       {% endif %}
       <a href="/teach/review"{% if here == "queue" %} aria-current="page"{% endif %}>{{ icon("inbox") }}<span class="nav-label">Hàng đợi duyệt</span>{{ badge("queue") }}</a>
@@ -107,7 +113,15 @@
         in, theme, sign out. -#}
     <details class="account-menu">
       <summary class="account-button" aria-label="Tài khoản {{ account.display_name }}, {{ role_names.get(role, role) }}">
-        <span class="avatar avatar-{{ account.avatar_color or 'none' }}" aria-hidden="true">{{ icon(account.avatar_icon or "user") }}</span>
+        {#- SCRUM-172: the person's own photo when they uploaded one; on a temporary
+            password the photo's address is refused, so the icon stands in. -#}
+        <span class="avatar avatar-{{ account.avatar_color or 'none' }}" aria-hidden="true">
+          {%- if account.avatar_image and not account.must_change_password -%}
+          <img src="/api/v1/me/avatar?v={{ account.avatar_image }}" alt="">
+          {%- else -%}
+          {{ icon(account.avatar_icon or "user") }}
+          {%- endif -%}
+        </span>
         <span class="who">
           <span class="who-name">{{ account.display_name }}</span>
           <span class="who-role">{{ role_names.get(role, role) }}</span>

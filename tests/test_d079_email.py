@@ -93,6 +93,8 @@ def test_signing_up_sends_a_code_that_verifies_the_address_once(m):
         "email": EMAIL,
         "verified": False,
         "reminders": True,
+        "reminder_hour": 19,
+        "reminder_hours": [7, 12, 17, 19, 21],
         "sending": True,
     }
     code = _code()
@@ -190,6 +192,49 @@ def test_the_daily_reminder_goes_once_to_who_needs_it_and_stops_on_request(m):
     assert "không hợp lệ" in forged.text
 
 
+@pytest.mark.integration
+def test_a_learner_chooses_the_hour_of_the_reminder(m):
+    """SCRUM-172: the hour is the learner's own; the deployment's hour is only the default."""
+    c = _signup(m)
+    auth = m.app.state.auth_repo
+    account_id = c.get("/api/v1/me").json()["account_id"]
+    c.post("/api/v1/me/email/verify", json={"code": _code()})
+    outbox().sent.clear()
+    send = lambda now: reminders.send_due(  # noqa: E731
+        now, 19, auth, Learning(), outbox(), "https://x.vn", b"k" * 32
+    )
+
+    # Off and on again keeps working as before, and says the hour in force.
+    off = c.put("/api/v1/me/email/reminders", json={"on": False})
+    assert off.json() == {"reminders": False, "reminder_hour": 19}
+    assert send(EVENING) == 0
+    # A morning hour: stored on the account document, read back by the API.
+    r = c.put("/api/v1/me/email/reminders", json={"on": True, "hour": 7})
+    assert r.status_code == 200 and r.json() == {"reminders": True, "reminder_hour": 7}
+    assert auth.get(account_id)["reminder_hour"] == 7
+    assert c.get("/api/v1/me/email").json()["reminder_hour"] == 7
+    assert [row["reminder_hour"] for row in auth.reminder_candidates("2026-11-02")] == [7]
+    assert send(datetime(2026, 11, 1, 23, 30, tzinfo=UTC)) == 0  # 06:30, too early
+    assert send(MORNING) == 1  # 09:00: past seven, long before the deployment's 19:00
+    assert send(EVENING) == 0  # once a day
+
+    # A later hour than the deployment's waits for its own hour.
+    c.put("/api/v1/me/email/reminders", json={"on": True, "hour": 21})
+    auth.col("account").update_one({"account_id": account_id}, {"$set": {"reminder_sent_on": None}})
+    assert send(EVENING) == 0  # 20:00
+    assert send(datetime(2026, 11, 2, 14, 5, tzinfo=UTC)) == 1  # 21:05
+
+    # Only the offered hours; a refused hour changes nothing.
+    for bad in (3, 24, -1):
+        assert (
+            c.put("/api/v1/me/email/reminders", json={"on": True, "hour": bad}).status_code == 422
+        )
+    assert auth.get(account_id)["reminder_hour"] == 21
+    # Turning it off leaves the hour where it was.
+    c.put("/api/v1/me/email/reminders", json={"on": False})
+    assert auth.get(account_id)["reminder_hour"] == 21
+
+
 # ================================================================= a code belongs to one address
 
 OTHER_EMAIL = "dia.chi.moi@example.edu.vn"
@@ -218,6 +263,8 @@ def test_a_code_sent_to_the_old_address_cannot_verify_the_new_one(m):
         "email": OTHER_EMAIL,
         "verified": True,
         "reminders": True,
+        "reminder_hour": 19,
+        "reminder_hours": [7, 12, 17, 19, 21],
         "sending": True,
     }
 

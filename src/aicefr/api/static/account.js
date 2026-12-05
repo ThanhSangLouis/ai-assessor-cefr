@@ -1,8 +1,7 @@
-// The account page (D028, D029): profile, security, history and data.
-//
-// Tabs switch without reloading and keep their place in the URL (#security),
-// as on the admin page. An account still on a temporary password gets the
-// password form alone: everything else would be refused by the server.
+// The account page (D028, D029, SCRUM-172): profile, reminders, password,
+// Google, display and, for a student, their data, on one page with no tabs.
+// An account still on a temporary password gets the password form alone:
+// everything else would be refused by the server.
 //
 // The rules shown under the new-password field tick themselves as the person
 // types, so a refusal from the server is the exception, not the way to learn
@@ -13,63 +12,17 @@ const home = homeEl.dataset.home || "/";
 const firstTime = !!homeEl.dataset.first;
 
 let me = null;
+// Told by the email section when the address turns out verified or not.
+let onEmailState = () => {};
 
-// ---------------------------------------------------------------- tabs
-const TABS = ["profile", "security", "data"]
-  .map((key) => ({ key, button: document.getElementById(`tab-${key}`), panel: document.getElementById(`panel-${key}`) }))
-  .filter((t) => t.button && t.panel);
-const loaded = new Set();
-const LOADERS = {
-  security: () => {
-    loadSessions();
-    loadActivity();
-  },
-};
-
-function showTab(tab) {
-  TABS.forEach((t) => {
-    const chosen = t === tab;
-    t.button.classList.toggle("chosen", chosen);
-    t.button.setAttribute("aria-selected", chosen ? "true" : "false");
-    t.panel.hidden = !chosen;
-  });
-  // Security is read fresh each time it opens: it shows what just happened
-  // (a session ended, a sign-in), and "#activity" lands on it (D068).
-  if (LOADERS[tab.key] && (!loaded.has(tab.key) || tab.key === "security")) {
-    loaded.add(tab.key);
-    LOADERS[tab.key]();
-  }
+// "#security" and "#activity" are addresses older pages and emails link to:
+// both now mean the password card.
+function followHash() {
+  const id = { "#security": "security", "#activity": "security", "#data": "data" }[location.hash];
+  const target = id && document.getElementById(id);
+  if (target) target.scrollIntoView({ block: "start" });
 }
-
-TABS.forEach((t, i) => {
-  t.button.addEventListener("click", () => {
-    history.replaceState(null, "", `#${t.key}`);
-    showTab(t);
-  });
-  t.button.addEventListener("keydown", (e) => {
-    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const next = TABS[(i + step + TABS.length) % TABS.length];
-    next.button.focus();
-    next.button.click();
-  });
-});
-
-// "#activity" is the old address of the history, now part of security (D068).
-const tabFromHash = () =>
-  TABS.find((t) => `#${t.key}` === (location.hash === "#activity" ? "#security" : location.hash)) ||
-  TABS[0];
-if (TABS.length) {
-  window.addEventListener("hashchange", () => showTab(tabFromHash()));
-  showTab(tabFromHash());
-}
-
-// ---------------------------------------------------------------- facts
-function setFact(name, value) {
-  const el = document.querySelector(`[data-fact="${name}"]`);
-  if (el) el.textContent = value;
-}
+window.addEventListener("hashchange", followHash);
 
 function loadMe() {
   return fetch("/api/v1/me/account")
@@ -77,12 +30,6 @@ function loadMe() {
     .then((data) => {
       if (!data) return null;
       me = data;
-      const facts = document.getElementById("me-facts");
-      if (facts) window.clearBusy(facts);
-      const when = (iso) => (iso ? window.ui.localTime(iso) : "Chưa có");
-      setFact("created_at", when(data.created_at));
-      setFact("last_login_at", when(data.last_login_at));
-      setFact("password_changed_at", when(data.password_changed_at));
       document.getElementById("first-time").hidden = !data.must_change_password;
       paintContact();
       paintGoogle();
@@ -110,10 +57,18 @@ function paintContact() {
   state.textContent = !me.email
     ? "Tài khoản chưa có email. Thêm email để đăng nhập bằng email hoặc Google."
     : me.email_verified
-      ? "Google đã xác minh email này."
-      : "Email chưa được Google xác minh. Đăng nhập bằng Google với email này để xác minh.";
+      ? "Email đã xác minh."
+      : "Email chưa xác minh.";
   contactPasswordRow.hidden = true;
   contactPassword.value = "";
+  // The card's head says the name once there is one, and the role under it.
+  const nameEl = document.getElementById("ac-name");
+  const roleEl = document.getElementById("ac-role");
+  nameEl.textContent = me.full_name || "";
+  nameEl.hidden = !me.full_name;
+  roleEl.className = me.full_name ? "rs-muted" : "ac-name";
+  const who = document.querySelector(".account-button .who-name");
+  if (who && me.full_name) who.textContent = me.full_name;
 }
 
 if (contactForm) {
@@ -143,6 +98,7 @@ if (contactForm) {
       }
       Object.assign(me, d);
       paintContact();
+      onEmailState();
       window.toast("Đã lưu họ tên và email.", "ok");
       const banner = document.getElementById("contact-missing");
       if (banner && me.email) banner.hidden = true;
@@ -154,27 +110,43 @@ if (contactForm) {
   });
 }
 
-// ---------------------------------------------------------------- profile
+// ---------------------------------------------------------------- avatar
+// A photo from the person's own machine (SCRUM-172), or an icon on a colour
+// (D029). The photo is cut to a small square here, in the browser, before it
+// is sent: the server never holds the original, and what a camera writes into
+// a file (place, time, device) does not leave the machine.
 const avatarPreview = document.getElementById("avatar-preview");
-const avatarSave = document.getElementById("avatar-save");
+const avatarFile = document.getElementById("avatar-file");
+const avatarUpload = document.getElementById("avatar-upload");
+const avatarRemove = document.getElementById("avatar-remove");
+const avatarIcons = document.getElementById("avatar-icons");
+const AVATAR_SIDE = 256;
+const AVATAR_SOURCE_LIMIT = 15 * 1024 * 1024;
 
 function chosen(name) {
   const input = document.querySelector(`input[name="${name}"]:checked`);
   return input ? input.value : null;
 }
 
-// The big avatar in the page head follows the choice before it is saved, so
-// the person sees what they are about to keep.
-function paintAvatar() {
-  const iconName = chosen("avatar-icon") || "user";
-  const color = chosen("avatar-color");
-  avatarPreview.className = `avatar-lg avatar-${color || "none"}`;
-  avatarPreview.innerHTML = window.ui.icon(iconName);
-}
+const photoMarkup = (version) => `<img src="/api/v1/me/avatar?v=${encodeURIComponent(version)}" alt="">`;
 
-document.querySelectorAll('input[name="avatar-icon"], input[name="avatar-color"]').forEach((input) =>
-  input.addEventListener("change", paintAvatar)
-);
+// The big avatar and the sidebar's small one show the same thing at once,
+// not at the next page load.
+function paintAvatar(version) {
+  if (!avatarPreview) return;
+  const color = chosen("avatar-color");
+  const inner = version ? photoMarkup(version) : window.ui.icon(chosen("avatar-icon") || "user");
+  avatarPreview.dataset.image = version || "";
+  avatarPreview.className = `avatar-lg avatar-${color || "none"}`;
+  avatarPreview.innerHTML = inner;
+  const small = document.querySelector(".account-button .avatar");
+  if (small) {
+    small.className = `avatar avatar-${color || "none"}`;
+    small.innerHTML = inner;
+  }
+  avatarRemove.hidden = !version;
+  avatarIcons.hidden = !!version;
+}
 
 async function patchProfile(body) {
   const r = await fetch("/api/v1/me/profile", {
@@ -191,22 +163,96 @@ async function patchProfile(body) {
   return d;
 }
 
-if (avatarSave) {
-  avatarSave.addEventListener("click", async () => {
-    avatarSave.disabled = true;
+// An icon or a colour saves itself when chosen: there is nothing to confirm.
+document.querySelectorAll('input[name="avatar-icon"], input[name="avatar-color"]').forEach((input) =>
+  input.addEventListener("change", async () => {
+    paintAvatar("");
     const body = { avatar_icon: chosen("avatar-icon") || "user" };
     const color = chosen("avatar-color");
     if (color) body.avatar_color = color;
-    const d = await patchProfile(body);
-    avatarSave.disabled = false;
-    if (!d) return;
-    // The sidebar's own avatar changes at once, not at the next page load.
-    const small = document.querySelector(".account-button .avatar");
-    if (small) {
-      small.className = `avatar avatar-${d.avatar_color || "none"}`;
-      small.innerHTML = window.ui.icon(d.avatar_icon || "user");
+    if (await patchProfile(body)) window.toast("Đã lưu ảnh đại diện.", "ok");
+  })
+);
+
+// The middle square of the picture, at 256 px, as a JPEG.
+async function squareJpeg(file) {
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = AVATAR_SIDE;
+  canvas.height = AVATAR_SIDE;
+  const ctx = canvas.getContext("2d");
+  // A PNG may be see-through; JPEG is not, so it gets a white ground.
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, AVATAR_SIDE, AVATAR_SIDE);
+  ctx.drawImage(
+    bitmap,
+    (bitmap.width - side) / 2,
+    (bitmap.height - side) / 2,
+    side,
+    side,
+    0,
+    0,
+    AVATAR_SIDE,
+    AVATAR_SIDE
+  );
+  if (bitmap.close) bitmap.close();
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+}
+
+if (avatarUpload) {
+  avatarUpload.addEventListener("click", () => avatarFile.click());
+  avatarFile.addEventListener("change", async () => {
+    const file = avatarFile.files && avatarFile.files[0];
+    avatarFile.value = ""; // the same file may be picked again
+    if (!file) return;
+    if (file.size > AVATAR_SOURCE_LIMIT) {
+      window.toast("Ảnh quá lớn. Hãy chọn ảnh dưới 15 MB.", "error");
+      return;
     }
-    window.toast("Đã lưu ảnh đại diện.", "ok");
+    avatarUpload.disabled = true;
+    try {
+      let blob = null;
+      try {
+        blob = await squareJpeg(file);
+      } catch (err) {
+        blob = null;
+      }
+      if (!blob) {
+        window.toast("Không đọc được ảnh này. Hãy chọn ảnh png, jpg hoặc webp.", "error");
+        return;
+      }
+      const body = new FormData();
+      body.append("image", blob, "avatar.jpg");
+      const r = await fetch("/api/v1/me/avatar", { method: "POST", body });
+      if (window.redirectToLoginIfExpired(r)) return;
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        window.toast(typeof d.detail === "string" ? d.detail : "Không tải được ảnh lên.", "error");
+        return;
+      }
+      paintAvatar(d.avatar_image);
+      window.toast("Đã đổi ảnh đại diện.", "ok");
+    } catch (err) {
+      window.toast("Mất kết nối, ảnh chưa được tải lên.", "error");
+    } finally {
+      avatarUpload.disabled = false;
+    }
+  });
+  avatarRemove.addEventListener("click", async () => {
+    avatarRemove.disabled = true;
+    try {
+      const r = await fetch("/api/v1/me/avatar", { method: "DELETE" });
+      if (window.redirectToLoginIfExpired(r)) return;
+      if (!r.ok) {
+        window.toast("Không xoá được ảnh.", "error");
+        return;
+      }
+      paintAvatar("");
+      window.toast("Đã xoá ảnh, dùng lại biểu tượng.", "ok");
+    } finally {
+      avatarRemove.disabled = false;
+    }
   });
 }
 
@@ -224,7 +270,6 @@ if (themeSelect && window.ui.prefs) {
 const form = document.getElementById("pw-form");
 const currentEl = document.getElementById("pw-current");
 const newEl = document.getElementById("pw-new");
-const againEl = document.getElementById("pw-again");
 const showEl = document.getElementById("pw-show");
 const saveEl = document.getElementById("pw-save");
 const messageEl = document.getElementById("pw-message");
@@ -248,10 +293,17 @@ function checkRules() {
 
 [newEl, currentEl].forEach((el) => el.addEventListener("input", checkRules));
 
-showEl.addEventListener("change", () => {
-  const type = showEl.checked ? "text" : "password";
-  [currentEl, newEl, againEl].forEach((el) => {
-    el.type = type;
+// One field for the new password and an eye to read it back, instead of
+// typing it twice.
+showEl.addEventListener("click", () => {
+  const show = showEl.getAttribute("aria-pressed") !== "true";
+  showEl.setAttribute("aria-pressed", show ? "true" : "false");
+  showEl.innerHTML = window.ui.icon(show ? "eye-off" : "eye");
+  const label = show ? "Ẩn mật khẩu đang gõ" : "Hiện mật khẩu đang gõ";
+  showEl.setAttribute("aria-label", label);
+  showEl.title = label;
+  [currentEl, newEl].forEach((el) => {
+    el.type = show ? "text" : "password";
   });
 });
 
@@ -270,11 +322,6 @@ form.addEventListener("submit", async (e) => {
   if (!checkRules()) {
     say("Mật khẩu mới chưa đạt các điều kiện ở trên.", "error");
     newEl.focus();
-    return;
-  }
-  if (newEl.value !== againEl.value) {
-    say("Hai lần nhập mật khẩu mới chưa khớp nhau.", "error");
-    againEl.focus();
     return;
   }
   saveEl.disabled = true;
@@ -304,7 +351,6 @@ form.addEventListener("submit", async (e) => {
       return;
     }
     loadMe();
-    if (loaded.has("security")) loadSessions();
   } catch (err) {
     say("Không kết nối được máy chủ. Mật khẩu chưa được đổi.", "error");
   } finally {
@@ -344,154 +390,6 @@ if (googleUnlink) {
     window.toast("Đã gỡ liên kết Google.", "ok");
     loadMe();
   });
-}
-
-// ---------------------------------------------------------------- sessions
-const sessionList = document.getElementById("session-list");
-// "recovery": sessions opened with a recovery code before D081 removed it.
-const METHOD_NAMES = { password: "mật khẩu", google: "Google", recovery: "mã khôi phục" };
-
-function sessionItem(s) {
-  const device = s.device || "Thiết bị không rõ";
-  const label = `Đăng xuất phiên trên ${device}`;
-  return `<li class="session${s.current ? " current" : ""}">
-    <span class="session-icon" aria-hidden="true">${window.ui.icon(s.current ? "check-circle" : "user")}</span>
-    <span class="session-main">
-      <b>${escapeHtml(device)}</b>${s.current ? ' <span class="badge COMPLETED">Máy này</span>' : ""}
-      <span class="cell-sub">Đăng nhập bằng ${escapeHtml(METHOD_NAMES[s.method] || s.method)} lúc
-        ${escapeHtml(window.ui.localTime(s.created_at))} · hết hạn ${escapeHtml(window.ui.localTime(s.expires_at))}</span>
-    </span>
-    <button type="button" class="link-button" data-session="${escapeHtml(s.session_id)}"
-      aria-label="${escapeHtml(label)}">Đăng xuất</button>
-  </li>`;
-}
-
-function loadSessions() {
-  if (!sessionList) return;
-  fetch("/api/v1/me/sessions")
-    .then((r) => (window.redirectToLoginIfExpired(r) ? null : r.json()))
-    .then((rows) => {
-      if (!rows) return;
-      window.clearBusy(sessionList);
-      sessionList.innerHTML = rows.length
-        ? rows.map(sessionItem).join("")
-        : '<li class="muted">Không có phiên nào đang mở.</li>';
-    })
-    .catch(() => {
-      window.clearBusy(sessionList);
-      sessionList.innerHTML = '<li class="error">Không tải được danh sách phiên.</li>';
-    });
-}
-
-if (sessionList) {
-  sessionList.addEventListener("click", async (e) => {
-    const button = e.target.closest("[data-session]");
-    if (!button) return;
-    button.disabled = true;
-    const r = await fetch(`/api/v1/me/sessions/${encodeURIComponent(button.dataset.session)}`, {
-      method: "DELETE",
-    });
-    if (window.redirectToLoginIfExpired(r)) return;
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      button.disabled = false;
-      window.toast("Không đăng xuất được phiên này.", "error");
-      return;
-    }
-    if (d.current) {
-      // Ending the session in use is signing out.
-      location.href = "/login";
-      return;
-    }
-    window.toast("Đã đăng xuất phiên đó.", "ok");
-    loadSessions();
-  });
-}
-
-const revokeEl = document.getElementById("revoke-others");
-if (revokeEl) {
-  revokeEl.addEventListener("click", async () => {
-    revokeEl.disabled = true;
-    try {
-      const r = await fetch("/api/v1/me/sessions/revoke-others", { method: "POST" });
-      if (window.redirectToLoginIfExpired(r)) return;
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        window.toast(d.detail || "Không đăng xuất được các thiết bị khác.", "error");
-        return;
-      }
-      const n = Number(d.revoked) || 0;
-      window.toast(n ? `Đã đăng xuất ${n} thiết bị khác.` : "Không có thiết bị nào khác đang đăng nhập.", "ok");
-      loadSessions();
-    } finally {
-      revokeEl.disabled = false;
-    }
-  });
-}
-
-// ---------------------------------------------------------------- activity
-const activityList = document.getElementById("activity-list");
-// What happened, said from the person's side. An action missing here still
-// shows, under its code, rather than disappearing from the history.
-const ACTIVITY = {
-  "auth.login": ["logout", "Đăng nhập"],
-  "auth.login_failed": ["alert", "Đăng nhập không thành công"],
-  "account.create": ["user-plus", "Tài khoản được tạo"],
-  "account.password_change": ["lock", "Đổi mật khẩu"],
-  "account.reset_password": ["key", "Được cấp mật khẩu tạm mới"],
-  "account.sessions_revoked": ["logout", "Đăng xuất các thiết bị khác"],
-  "account.session_revoked": ["logout", "Đăng xuất một phiên"],
-  "account.disable": ["power", "Tài khoản bị tắt"],
-  "account.enable": ["check", "Tài khoản được bật lại"],
-  "account.unlock": ["unlock", "Được gỡ khoá đăng nhập"],
-  "account.role_change": ["shield", "Đổi vai trò"],
-  "account.google_link": ["plus", "Liên kết Google"],
-  "account.google_unlink": ["x", "Gỡ liên kết Google"],
-  "account.profile": ["sparkle", "Sửa hồ sơ"],
-  "account.signup": ["user-plus", "Tự đăng ký tài khoản"],
-  "account.google_signup": ["user-plus", "Đăng ký bằng Google"],
-  // The recovery code (D065) is gone since D081; its past entries stay in the log.
-  "account.recovery_code": ["key", "Tạo mã khôi phục mới"],
-  "account.recover": ["unlock", "Đặt lại mật khẩu bằng mã khôi phục"],
-  "account.contact": ["user", "Đổi họ tên hoặc email"],
-  "account.google_adopt": ["key", "Nối đăng nhập Google theo email"],
-  "auth.recover_failed": ["alert", "Thử mã khôi phục không thành công"],
-};
-const DETAIL = {
-  "method=password": "bằng mật khẩu",
-  "method=google": "bằng Google",
-  wrong_password: "sai mật khẩu",
-  wrong_code: "sai mã khôi phục", // entries from before D081
-  locked: "tài khoản đang tạm khoá",
-};
-
-function activityItem(a) {
-  const [iconName, text] = ACTIVITY[a.action] || ["info", a.action];
-  const detail = DETAIL[a.detail] ? " " + DETAIL[a.detail] : "";
-  // A failed attempt carries the account it was made against, not who made
-  // it: calling it "you" would hide exactly the attempt worth noticing.
-  const who =
-    a.action === "auth.login_failed" ? "Không rõ ai thử" : a.by_self ? "Bạn" : "Quản trị viên";
-  const warn = a.action === "auth.login_failed" ? " warn" : "";
-  return `<li class="activity${warn}">
-    <span class="activity-icon" aria-hidden="true">${window.ui.icon(iconName)}</span>
-    <span class="activity-main"><b>${escapeHtml(text)}${escapeHtml(detail)}</b>
-      <span class="cell-sub">${escapeHtml(who)} · ${escapeHtml(window.ui.localTime(a.created_at))}</span></span>
-  </li>`;
-}
-
-function loadActivity() {
-  if (!activityList) return;
-  fetch("/api/v1/me/activity")
-    .then((r) => (window.redirectToLoginIfExpired(r) ? null : r.json()))
-    .then((rows) => {
-      if (!rows) return;
-      window.clearBusy(activityList);
-      activityList.innerHTML = rows.length
-        ? rows.map(activityItem).join("")
-        : '<li class="muted">Chưa có hoạt động nào được ghi.</li>';
-    })
-    .catch(() => window.clearBusy(activityList));
 }
 
 // FR-34. Through fetch first, so an expired session goes to the login page
@@ -554,40 +452,53 @@ if (deleteForm) {
   });
 }
 
-loadMe();
+loadMe().then(followHash);
 
 // ---------------------------------------------------------------- email (D079)
-// Verify the address with a code; a verified one may get the daily reminder.
+// Verify the address with a code; a verified one may get the study reminder,
+// at the hour of the day the learner picks (SCRUM-172).
 (function () {
-  const card = document.getElementById("email-card");
-  if (!card) return;
-  const state = document.getElementById("email-state");
   const form = document.getElementById("verify-form");
+  if (!form) return;
   const message = document.getElementById("email-message");
+  const card = document.getElementById("remind-card"); // a learner's page only
+  const row = document.getElementById("reminder-row");
+  const need = document.getElementById("reminder-need");
   const toggle = document.getElementById("reminders");
-  const post = (url, body) =>
+  const hour = document.getElementById("reminder-hour");
+  const send = (url, method, body) =>
     window.apiJson(url, {
-      method: url.endsWith("reminders") ? "PUT" : "POST",
+      method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body || {}),
     });
 
+  // "Sáng, 7 giờ": the part of the day first, as people say it.
+  const hourName = (h) =>
+    `${h < 11 ? "Sáng" : h < 14 ? "Trưa" : h < 18 ? "Chiều" : "Tối"}, ${h} giờ`;
+
   function paint(d) {
     if (!d || !d.email) return;
-    card.hidden = false;
-    const email = `<b>${window.escapeHtml(d.email)}</b>`;
-    state.innerHTML = d.verified
-      ? `${email} đã xác minh.`
-      : `${email} chưa xác minh.` + (d.sending ? " Bấm Gửi mã rồi nhập mã trong email." : " Hệ thống chưa bật gửi email.");
     form.hidden = d.verified || !d.sending;
-    document.getElementById("reminder-row").hidden = !(d.verified && d.sending);
+    if (!card) return;
+    // Nothing to offer by email while the deployment sends none; the card may
+    // still show for this device's notifications (below).
+    row.hidden = !(d.verified && d.sending);
+    need.hidden = d.verified || !d.sending;
     toggle.checked = d.reminders;
+    hour.innerHTML = d.reminder_hours
+      .map((h) => `<option value="${h}">${hourName(h)}</option>`)
+      .join("");
+    hour.value = String(d.reminder_hour);
+    hour.disabled = !d.reminders;
+    if (!row.hidden || !need.hidden) card.hidden = false;
   }
 
   const load = () => window.apiJson("/api/v1/me/email").then(paint);
+  onEmailState = load;
 
   document.getElementById("verify-send").addEventListener("click", async () => {
-    const d = await post("/api/v1/me/email/verify/send");
+    const d = await send("/api/v1/me/email/verify/send", "POST");
     if (!d) return;
     message.innerHTML =
       d.status === "wait"
@@ -596,16 +507,34 @@ loadMe();
   });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const d = await post("/api/v1/me/email/verify", { code: document.getElementById("verify-code").value.trim() });
+    const d = await send("/api/v1/me/email/verify", "POST", {
+      code: document.getElementById("verify-code").value.trim(),
+    });
     if (!d) return;
     message.innerHTML = "";
     window.toast("Đã xác minh email.", "ok");
+    if (me) me.email_verified = true;
+    paintContact();
     load();
   });
-  toggle.addEventListener("change", async () => {
-    const d = await post("/api/v1/me/email/reminders", { on: toggle.checked });
-    if (d) window.toast(d.reminders ? "Đã bật nhắc học qua email." : "Đã tắt nhắc học qua email.", "ok");
-  });
+  if (card) {
+    const save = async (says) => {
+      const d = await send("/api/v1/me/email/reminders", "PUT", {
+        on: toggle.checked,
+        hour: Number(hour.value),
+      });
+      if (!d) return load(); // refused: show what the server still holds
+      hour.disabled = !d.reminders;
+      window.toast(says(d), "ok");
+      return d;
+    };
+    toggle.addEventListener("change", () =>
+      save((d) => (d.reminders ? "Đã bật email nhắc học." : "Đã tắt email nhắc học."))
+    );
+    hour.addEventListener("change", () =>
+      save((d) => `Sẽ nhắc học lúc ${d.reminder_hour} giờ.`)
+    );
+  }
   load();
 })();
 
@@ -643,6 +572,7 @@ loadMe();
     }
     const [says, action] = SAYS[current] || SAYS.off;
     card.hidden = false;
+    document.getElementById("remind-card").hidden = false;
     stateEl.textContent = says;
     button.hidden = !action;
     if (action) button.textContent = action;

@@ -88,3 +88,8 @@ export function Badge({ tone = "", title, children }: { tone?: string; title?: s
     </span>
   );
 }
+
+/** Short facts side by side with a thin rule between them (staff.css `.facts`), in place of a middle dot. */
+export function Facts({ className = "", children }: { className?: string; children: ReactNode }) {
+  return <span className={`facts ${className}`.trim()}>{children}</span>;
+}

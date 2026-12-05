@@ -1,125 +1,99 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Icon } from "../ui/Icon";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccountsTab } from "./accounts/AccountsTab";
 import { CoachTab } from "./coach/CoachTab";
 import { ConfigTab } from "./config/ConfigTab";
 import { ModelsTab } from "./models/ModelsTab";
-import type { TabKey } from "./nav";
+import { TAB_NAMES, type TabKey } from "./nav";
 import { OpsTab } from "./ops/OpsTab";
 import { OrdersTab } from "./orders/OrdersTab";
-import { pathOf, tabFromLocation } from "./routes";
+import { pathOf, TAB_KEYS, tabFromLocation } from "./routes";
 
-interface Tab {
-  key: TabKey;
-  label: string;
-  icon: string;
-  /** Tabs are read as two groups: what to watch and what to set up. */
-  group: "watch" | "setup";
-  render: () => ReactNode;
-}
+const RENDER: Record<TabKey, () => ReactNode> = {
+  overview: () => <OpsTab />,
+  accounts: () => <AccountsTab />,
+  orders: () => <OrdersTab />,
+  ai: () => <CoachTab />,
+  models: () => <ModelsTab />,
+  config: () => <ConfigTab />,
+};
 
-const TABS: Tab[] = [
-  { key: "overview", label: "Tổng quan", icon: "chart", group: "watch", render: () => <OpsTab /> },
-  { key: "accounts", label: "Tài khoản", icon: "users", group: "watch", render: () => <AccountsTab /> },
-  { key: "orders", label: "Đơn hàng", icon: "clipboard", group: "watch", render: () => <OrdersTab /> },
-  { key: "ai", label: "AI viết lại", icon: "sparkle", group: "watch", render: () => <CoachTab /> },
-  { key: "models", label: "Mô hình", icon: "layers", group: "setup", render: () => <ModelsTab /> },
-  { key: "config", label: "Cấu hình", icon: "scale", group: "setup", render: () => <ConfigTab /> },
-];
-
-// The open tab lives in the address (/admin/config), so a reload, a bookmark or a
-// shared link lands on it, and the back button steps through the tabs opened.
+// The open area lives in the address (/admin/config), so a reload, a bookmark or a
+// shared link lands on it, and the back button steps through the areas opened.
 const here = (): TabKey => tabFromLocation(window.location.pathname, window.location.hash).tab;
 
+/** The sidebar's links to the admin areas, drawn by base.html. */
+const railLinks = (): HTMLAnchorElement[] => [...document.querySelectorAll<HTMLAnchorElement>("a[data-admin-tab]")];
+
 /**
- * The administration screen (FR-08, FR-32, FR-34..36, NFR-11, D115): six tabs on
- * one page. A tab is mounted the first time it is opened, so its requests fire only
- * when someone looks, and it stays mounted after: slips, filters and half-typed
- * forms survive a trip to another tab.
+ * The administration screen (FR-08, FR-32, FR-34..36, NFR-11, D115): six areas, each
+ * an entry of the sidebar's "Quản trị" group (SCRUM-172) and a page of its own under
+ * one title. The sidebar's links are followed here, without a page load: an area is
+ * mounted the first time it is opened, so its requests fire only when someone looks,
+ * and it stays mounted after, so slips, filters and half-typed forms survive a trip
+ * to another area.
  */
 export function AdminApp() {
   const [tab, setTab] = useState<TabKey>(here);
   const [visited, setVisited] = useState<Set<TabKey>>(() => new Set([here()]));
-  const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
-
-  // No useCallback / useMemo here: React Compiler memoises `open`.
-  const show = (key: TabKey) => {
-    setTab(key);
-    setVisited((v) => (v.has(key) ? v : new Set(v).add(key)));
-  };
-  // Opening a tab adds an entry to the history, as following a link would.
-  const open = (key: TabKey) => {
-    if (window.location.pathname !== pathOf(key)) history.pushState(null, "", pathOf(key));
-    show(key);
-  };
+  const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    // Back, forward and a typed #hash follow the address. An old /admin#config link
-    // (on load, or typed while already on /admin) is rewritten to the tab's own address.
-    const follow = () => {
-      const { tab: key, legacy } = tabFromLocation(window.location.pathname, window.location.hash);
-      if (legacy) history.replaceState(null, "", pathOf(key));
+    const show = (key: TabKey) => {
       setTab(key);
       setVisited((v) => (v.has(key) ? v : new Set(v).add(key)));
     };
+    // Back, forward and a typed #hash follow the address. An old /admin#config link
+    // (on load, or typed while already on /admin) is rewritten to the area's own address.
+    const follow = () => {
+      const { tab: key, legacy } = tabFromLocation(window.location.pathname, window.location.hash);
+      if (legacy) history.replaceState(null, "", pathOf(key));
+      show(key);
+    };
     const { legacy } = tabFromLocation(window.location.pathname, window.location.hash);
     if (legacy) history.replaceState(null, "", pathOf(here()));
+    // A plain click on a sidebar link opens the area in place and adds a history
+    // entry, as following the link would; a modified click (new tab) is left alone.
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const key = tabFromLocation(new URL((e.currentTarget as HTMLAnchorElement).href).pathname, "").tab;
+      e.preventDefault();
+      if (window.location.pathname !== pathOf(key)) history.pushState(null, "", pathOf(key));
+      show(key);
+      // On a phone the sidebar is a drawer over the page: close it to show the area.
+      if (document.body.classList.contains("drawer-open")) document.getElementById("drawer-close")?.click();
+      window.scrollTo(0, 0);
+      title.current?.focus({ preventScroll: true });
+    };
+    const links = railLinks();
+    links.forEach((a) => a.addEventListener("click", onClick));
     window.addEventListener("popstate", follow);
     window.addEventListener("hashchange", follow);
     return () => {
+      links.forEach((a) => a.removeEventListener("click", onClick));
       window.removeEventListener("popstate", follow);
       window.removeEventListener("hashchange", follow);
     };
   }, []);
 
-  // Arrow keys, Home and End move between tabs, as the ARIA tabs pattern expects.
-  const onKey = (e: KeyboardEvent, i: number) => {
-    const n = TABS.length;
-    const to = e.key === "ArrowRight" ? (i + 1) % n : e.key === "ArrowLeft" ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
-    if (to < 0) return;
-    e.preventDefault();
-    const next = TABS[to]!;
-    open(next.key);
-    buttons.current[next.key]?.focus();
-  };
+  // The sidebar marks the open area, and the browser tab names it.
+  useEffect(() => {
+    railLinks().forEach((a) => {
+      if (new URL(a.href).pathname === pathOf(tab)) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+    document.title = `${TAB_NAMES[tab]} · Quản trị · SpeakUp`;
+  }, [tab]);
 
   return (
     <>
       <header className="adm-head">
-        <div>
-          <h1>Quản trị</h1>
-          <p className="muted">Tài khoản, giá lượt, mô hình chấm và vận hành của SpeakUp.</p>
-        </div>
+        <h1 ref={title} tabIndex={-1}>
+          {TAB_NAMES[tab]}
+        </h1>
       </header>
-
-      <div className="adm-tabs" role="tablist" aria-label="Khu vực quản trị">
-        {TABS.map((t, i) => [
-          // A thin rule between groups; decorative, the tabs stay one row for the keyboard.
-          i > 0 && TABS[i - 1]!.group !== t.group && <span key={`sep-${t.key}`} className="adm-tab-sep" aria-hidden="true" />,
-          <button
-            key={t.key}
-            ref={(el) => {
-              buttons.current[t.key] = el;
-            }}
-            id={`tab-${t.key}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            aria-controls={`panel-${t.key}`}
-            tabIndex={tab === t.key ? 0 : -1}
-            className={tab === t.key ? "chosen" : undefined}
-            onClick={() => open(t.key)}
-            onKeyDown={(e) => onKey(e, i)}
-          >
-            <Icon name={t.icon} />
-            <span>{t.label}</span>
-          </button>,
-        ])}
-      </div>
-
-      {TABS.map((t) => (
-        <section key={t.key} id={`panel-${t.key}`} role="tabpanel" aria-labelledby={`tab-${t.key}`} tabIndex={0} hidden={tab !== t.key} className="adm-panel">
-          {visited.has(t.key) && t.render()}
+      {TAB_KEYS.map((key) => (
+        <section key={key} id={`panel-${key}`} aria-label={TAB_NAMES[key]} hidden={tab !== key} className="adm-panel">
+          {visited.has(key) && RENDER[key]()}
         </section>
       ))}
     </>

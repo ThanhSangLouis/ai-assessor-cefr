@@ -21,7 +21,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 1. Unit | Chữ ký của cookie luồng; thử thách PKCE; tên cookie theo TLS | pytest | Hàm thuần, không mạng | Máy và CI | `pytest tests/test_google_flow_unit.py` |
 | 2. Integration | Cookie giả trong trình duyệt của người đang đăng nhập; trọn vòng qua `https` với cookie `__Host-`; khoá qua khởi động lại; trạng thái cho quản trị viên | pytest, FastAPI TestClient | SQLite thật trên tệp tạm; Google thay ở `aicefr.auth.google._post_form` như `tests/test_profile.py`, thêm đếm số lần được gọi | Máy và CI | `pytest tests/test_google_flow.py` |
-| 3. E2E | Khung ở tab Cấu hình; nút Google trên trang đăng nhập đưa trình duyệt tới Google với PKCE | Playwright + Chromium | Máy chủ uvicorn riêng với client id và secret không phải của Google; **mọi yêu cầu tới accounts.google.com bị chặn**, và yêu cầu `/auth/google/start` được dừng trước khi trình duyệt đi theo chuyển hướng | **Chỉ trên máy**; CI tự bỏ qua | `pytest -m e2e tests/e2e/test_google_setup_e2e.py` |
+| 3. E2E | Nút Google trên trang đăng nhập đưa trình duyệt tới Google với PKCE | Playwright + Chromium | Máy chủ uvicorn riêng với client id và secret không phải của Google; **mọi yêu cầu tới accounts.google.com bị chặn**, và yêu cầu `/auth/google/start` được dừng trước khi trình duyệt đi theo chuyển hướng | **Chỉ trên máy**; CI tự bỏ qua | `pytest -m e2e tests/e2e/test_google_setup_e2e.py` |
 
 **Không test nào gọi Google.** Khoá Google chưa có (chủ dự án sẽ đặt sau), và test phải chạy không có mạng. Điều đã đối chiếu với nguồn chính thức ngày 07/10/2026: tài liệu discovery của Google (`authorization_endpoint`, `token_endpoint`, `code_challenge_methods_supported` gồm `S256`, `token_endpoint_auth_methods_supported` gồm `client_secret_post`); luật địa chỉ chuyển hướng và việc client secret chỉ hiện một lần lúc tạo (tài liệu "Using OAuth 2.0 for Web Server Applications"); RFC 9700 mục 2.1.1 (PKCE được khuyến nghị cả cho client bí mật); RFC 7636 Phụ lục B (ví dụ của S256).
 
@@ -48,7 +48,7 @@ Tiêu chí chấp nhận AC-74.1..AC-74.8 nằm ở `docs/srs/SRS.md`, mục 3.9
 | AC-74.4 | TC-GG-I03 |
 | AC-74.5 | TC-GG-U02 |
 | AC-74.6 | TC-GG-I04 |
-| AC-74.7 | TC-GG-E01 |
+| ~~AC-74.7~~ (gỡ 05/12/2026) | — |
 | AC-74.8 | TC-GG-E02 |
 
 ## 6. Danh mục test case
@@ -78,7 +78,7 @@ Tiêu chí chấp nhận AC-74.1..AC-74.8 nằm ở `docs/srs/SRS.md`, mục 3.9
 
 | Mã | Test | Truy vết | Kiểm điều gì |
 | --- | --- | --- | --- |
-| TC-GG-E01 | `test_the_config_tab_shows_what_to_register_with_google` | AC-74.7 | Khung ghi Đang bật, địa chỉ chuyển hướng của máy chủ thử, Client ID, "Đã đặt (không bao giờ hiển thị)", PKCE (S256), nút Sao chép; secret không có trên trang |
+| ~~TC-GG-E01~~ | *(gỡ ngày 05/12/2026, SCRUM-172)* | ~~AC-74.7~~ | Khung "Đăng nhập bằng Google" đã bỏ khỏi vùng Cấu hình; `TC-AD-E02` kiểm trang không còn `#google-setup`; API vẫn do TC-GG-I04 kiểm |
 | TC-GG-E02 | `test_the_google_button_leaves_with_a_pkce_challenge` | AC-74.8 | Địa chỉ tới Google có `response_type=code`, `scope=openid email`, S256 với thử thách 43 ký tự, `state` khác `nonce`, `prompt=select_account`, địa chỉ chuyển hướng; cookie luồng HttpOnly, Lax, `/auth/google`, có chữ ký |
 
 ## 7. Kết quả chạy
@@ -86,7 +86,7 @@ Tiêu chí chấp nhận AC-74.1..AC-74.8 nằm ở `docs/srs/SRS.md`, mục 3.9
 | Lệnh | Kết quả |
 | --- | --- |
 | `pytest tests/test_google_flow_unit.py tests/test_google_flow.py` | 6 test qua |
-| `pytest -m e2e tests/e2e/test_google_setup_e2e.py` | 2 test qua |
+| `pytest -m e2e tests/e2e/test_google_setup_e2e.py` | 1 test qua (05/12/2026, sau khi gỡ TC-GG-E01; trước đó 2) |
 | `pytest tests/test_google_unit.py tests/test_profile.py` (D029, sau khi cookie có chữ ký) | 53 test qua |
 | `pytest -m "not e2e and not slow"` (hồi quy, có đo độ phủ, cùng lần với D035, sau các sửa của lần rà bảo mật) | 1149 test: 1139 qua, 10 bỏ qua theo thiết kế; độ phủ toàn bộ 93%; `api/google_api.py` 98%, `auth/google.py` 95%, `storage/auth_repository.py` 96% |
 | `pytest -m e2e tests/e2e` (hồi quy) | 65 test qua |

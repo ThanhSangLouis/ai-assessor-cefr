@@ -5,7 +5,7 @@ import type { Pack, Plan, Prices as PriceData } from "../../api/types";
 import { int, localTime } from "../../lib/format";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
-import { Badge, ErrorBox, Loading, Panel } from "../../ui/Panel";
+import { Badge, ErrorBox, Facts, Loading, Panel } from "../../ui/Panel";
 import { SubmitButton } from "../../ui/SubmitButton";
 import { keys } from "../queries";
 import { useSavePrices } from "./useConfigMutations";
@@ -58,6 +58,12 @@ const draftOf = (d: PriceData): Draft => ({
 });
 
 /** The prices of the runs, the monthly plans and the run packs. Saving makes a new version. */
+/** What one run costs at this row's price: the figure column of both price sheets. */
+function PerRun({ runs, price }: { runs: string; price: string }) {
+  const each = Number(runs) > 0 && Number(price) > 0 ? Number(price) / Number(runs) : 0;
+  return <span className="adm-per">{each ? <><b>{int(each)}</b> đ/lượt</> : "—"}</span>;
+}
+
 export function Prices() {
   const q = useQuery({ queryKey: keys.prices, queryFn: () => api.get("/api/v1/admin/prices") });
   const d = q.data;
@@ -72,10 +78,7 @@ export function Prices() {
         (d.from_settings ? (
           <Badge>Mặc định</Badge>
         ) : (
-          <>
-            <Badge tone="COMPLETED">Đang áp dụng</Badge>
-            <span className="muted">sửa lúc {localTime(d.changed_at)}</span>
-          </>
+          <Badge tone="COMPLETED">Đang áp dụng</Badge>
         ))
       }
     >
@@ -106,7 +109,7 @@ function PriceForm({ data }: { data: PriceData }) {
   async function handleSave() {
     const plans = draft.plans.map((p) => ({ tier: p.tier, name: p.name.trim(), runs: Number(p.runs), price_vnd: Number(p.price), days: Number(p.days) }));
     if (plans.some((p) => !p.name || !p.runs || !p.price_vnd || !p.days)) {
-      notify("Mỗi gói tháng cần tên, số bài, giá và số ngày.", "error");
+      notify("Mỗi gói tháng cần tên, số lượt, giá và số ngày.", "error");
       return;
     }
     const packs = draft.packs.map((p) => ({ runs: Number(p.runs), price_vnd: Number(p.price) })).filter((p) => p.runs && p.price_vnd);
@@ -126,104 +129,111 @@ function PriceForm({ data }: { data: PriceData }) {
 
   return (
     <form className="adm-prices" action={handleSave} noValidate>
-      {!data.metering && <p className="notice">Chưa bật tính lượt: giá chỉ áp dụng khi bật.</p>}
+      {!data.metering && <p className="notice">Chưa bật tính lượt.</p>}
       <div className="adm-price-groups">
         {GROUPS.map(([title, icon, fields]) => (
           <fieldset className="adm-price-group" key={title}>
             <legend>
               <Icon name={icon} /> {title}
             </legend>
-            {fields.map(([k, label, unit, step]) => (
-              <div className="adm-price-field" key={k}>
-                <label htmlFor={`price-${k}`}>{label}</label>
-                <span className="unit-input">
-                  <input id={`price-${k}`} type="number" min={0} step={step} required value={draft.numbers[k]} onChange={(e) => setNumber(k, e.target.value)} />
-                  <span>{unit}</span>
-                </span>
-              </div>
-            ))}
+            <div className="adm-price-fields">
+              {fields.map(([k, label, unit, step]) => (
+                <div className="adm-price-field" key={k}>
+                  <label htmlFor={`price-${k}`}>{label}</label>
+                  <span className="unit-input">
+                    <input id={`price-${k}`} type="number" min={0} step={step} required value={draft.numbers[k]} onChange={(e) => setNumber(k, e.target.value)} />
+                    <span>{unit}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
           </fieldset>
         ))}
       </div>
 
-      {draft.plans.length > 0 && (
-        <fieldset className="adm-price-group">
-          <legend>
-            <Icon name="star" /> Gói tháng
-          </legend>
-          <div className="adm-pack-head adm-plan-grid" aria-hidden="true">
-            <span>Tên gói</span>
-            <span>Số bài</span>
-            <span>Giá</span>
-            <span>Chu kỳ</span>
-            <span>Đơn giá</span>
-          </div>
-          <ul className="adm-pack-list">
-            {draft.plans.map((p, i) => (
-              <li key={p.tier} className="adm-pack-row adm-plan-row adm-plan-grid">
-                <label className="unit-input">
-                  <input type="text" maxLength={30} aria-label="Tên gói" value={p.name} onChange={(e) => setPlan(i, { name: e.target.value })} />
-                </label>
-                <label className="unit-input">
-                  <input type="number" min={1} step={1} aria-label="Số bài" value={p.runs} onChange={(e) => setPlan(i, { runs: e.target.value })} />
-                  <span>bài</span>
-                </label>
-                <label className="unit-input">
-                  <input type="number" min={1000} step={1000} aria-label="Giá (đồng)" value={p.price} onChange={(e) => setPlan(i, { price: e.target.value })} />
-                  <span>đ</span>
-                </label>
-                <label className="unit-input">
-                  <input type="number" min={1} max={366} step={1} aria-label="Số ngày" value={p.days} onChange={(e) => setPlan(i, { days: e.target.value })} />
-                  <span>ngày</span>
-                </label>
-                <span className="muted adm-per">{Number(p.runs) && Number(p.price) ? `${int(Number(p.price) / Number(p.runs))} đ/bài` : ""}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="muted">Mỗi chu kỳ người học mua được một gói; hết bài thì mua gói lượt.</p>
-        </fieldset>
-      )}
+      <div className="adm-price-sale">
+        {draft.plans.length > 0 && (
+          <fieldset className="adm-price-group adm-plans">
+            <legend>
+              <Icon name="star" /> Gói tháng
+            </legend>
+            <div className="adm-ptable">
+              <div className="adm-pack-head adm-plan-grid" aria-hidden="true">
+                <span>Tên gói</span>
+                <span>Số lượt</span>
+                <span>Giá</span>
+                <span>Chu kỳ</span>
+                <span className="adm-per">Đơn giá</span>
+              </div>
+              <ul className="adm-pack-list">
+                {draft.plans.map((p, i) => (
+                  <li key={p.tier} className="adm-pack-row adm-plan-row adm-plan-grid">
+                    <label className="unit-input">
+                      <input type="text" maxLength={30} aria-label="Tên gói" value={p.name} onChange={(e) => setPlan(i, { name: e.target.value })} />
+                    </label>
+                    <label className="unit-input">
+                      <input type="number" min={1} step={1} aria-label="Số lượt" value={p.runs} onChange={(e) => setPlan(i, { runs: e.target.value })} />
+                      <span>lượt</span>
+                    </label>
+                    <label className="unit-input">
+                      <input type="number" min={1000} step={1000} aria-label="Giá (đồng)" value={p.price} onChange={(e) => setPlan(i, { price: e.target.value })} />
+                      <span>đ</span>
+                    </label>
+                    <label className="unit-input">
+                      <input type="number" min={1} max={366} step={1} aria-label="Số ngày" value={p.days} onChange={(e) => setPlan(i, { days: e.target.value })} />
+                      <span>ngày</span>
+                    </label>
+                    <PerRun runs={p.runs} price={p.price} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </fieldset>
+        )}
 
-      <fieldset className="adm-price-group">
-        <legend>
-          <Icon name="plus" /> Gói lượt đang bán
-        </legend>
-        <div className="adm-pack-head adm-pack-grid" aria-hidden="true">
-          <span>Số lượt</span>
-          <span>Giá</span>
-          <span>Đơn giá</span>
-          <span />
-        </div>
-        <ul className="adm-pack-list">
-          {draft.packs.map((p) => (
-            <li key={p.id} className="adm-pack-row adm-pack-grid">
-              <label className="unit-input">
-                <input type="number" min={1} step={1} aria-label="Số lượt" value={p.runs} onChange={(e) => setPack(p.id, { runs: e.target.value })} />
-                <span>lượt</span>
-              </label>
-              <label className="unit-input">
-                <input type="number" min={1} step={1000} aria-label="Giá (đồng)" value={p.price} onChange={(e) => setPack(p.id, { price: e.target.value })} />
-                <span>đ</span>
-              </label>
-              <span className="muted adm-per">{Number(p.runs) && Number(p.price) ? `${int(Number(p.price) / Number(p.runs))} đ/lượt` : ""}</span>
-              <button
-                type="button"
-                className="icon-only secondary"
-                aria-label="Bỏ gói này"
-                onClick={() => setDraft((x) => ({ ...x, packs: x.packs.filter((y) => y.id !== p.id) }))}
-              >
-                <Icon name="trash" />
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button type="button" className="secondary small" onClick={() => setDraft((x) => ({ ...x, packs: [...x.packs, { id: nextId++, runs: "", price: "" }] }))}>
-          <Icon name="plus" /> Thêm gói
-        </button>
-      </fieldset>
+        <fieldset className="adm-price-group adm-packs">
+          <legend>
+            <Icon name="plus" /> Gói lượt đang bán
+          </legend>
+          <div className="adm-ptable">
+            <div className="adm-pack-head adm-pack-grid" aria-hidden="true">
+              <span>Số lượt</span>
+              <span>Giá</span>
+              <span className="adm-per">Đơn giá</span>
+              <span />
+            </div>
+            <ul className="adm-pack-list">
+              {draft.packs.map((p) => (
+                <li key={p.id} className="adm-pack-row adm-pack-grid">
+                  <label className="unit-input">
+                    <input type="number" min={1} step={1} aria-label="Số lượt" value={p.runs} onChange={(e) => setPack(p.id, { runs: e.target.value })} />
+                    <span>lượt</span>
+                  </label>
+                  <label className="unit-input">
+                    <input type="number" min={1} step={1000} aria-label="Giá (đồng)" value={p.price} onChange={(e) => setPack(p.id, { price: e.target.value })} />
+                    <span>đ</span>
+                  </label>
+                  <PerRun runs={p.runs} price={p.price} />
+                  <button
+                    type="button"
+                    className="icon-only adm-row-remove"
+                    aria-label="Bỏ gói này"
+                    onClick={() => setDraft((x) => ({ ...x, packs: x.packs.filter((y) => y.id !== p.id) }))}
+                  >
+                    <Icon name="trash" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <button type="button" className="secondary small" onClick={() => setDraft((x) => ({ ...x, packs: [...x.packs, { id: nextId++, runs: "", price: "" }] }))}>
+            <Icon name="plus" /> Thêm gói
+          </button>
+        </fieldset>
+      </div>
 
       <div className="adm-form-foot">
-        <span className="muted">{dirty ? "Có thay đổi chưa lưu. Lượt đã trừ giữ giá cũ." : "Chưa có thay đổi. Lượt đã trừ giữ giá cũ."}</span>
+        <span className="muted">{dirty ? "Có thay đổi chưa lưu" : "Chưa có thay đổi"}</span>
         <button type="button" className="secondary" disabled={!dirty} onClick={() => setDraft(draftOf(data))}>
           Hoàn tác
         </button>
@@ -235,7 +245,10 @@ function PriceForm({ data }: { data: PriceData }) {
           <ul>
             {data.history!.map((h, i) => (
               <li key={i}>
-                {h.version ?? ""} · {localTime(h.changed_at)}
+                <Facts>
+                  {h.version && <span>{h.version}</span>}
+                  <span>{localTime(h.changed_at)}</span>
+                </Facts>
               </li>
             ))}
           </ul>

@@ -5,6 +5,7 @@ import { notify } from "../../lib/shell";
 import { useConfirm } from "../../ui/Confirm";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuItem } from "../../ui/Menu";
+import { Pager } from "../../ui/Pager";
 import { Badge, ErrorBox, Loading, Panel } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
 import { nameOf, useAccounts, useMe, useMetering } from "../queries";
@@ -280,22 +281,7 @@ export function AccountsTab() {
           )}
         </div>
 
-        {pages > 1 && (
-          <nav className="adm-pager" aria-label="Trang danh sách tài khoản">
-            <span className="muted">
-              {at * PAGE_SIZE + 1}–{at * PAGE_SIZE + shown.length} trong {rows.length}
-            </span>
-            <button type="button" className="secondary small" disabled={at === 0} onClick={() => setPage(at - 1)}>
-              Trang trước
-            </button>
-            <span className="adm-pager-at">
-              Trang {at + 1}/{pages}
-            </span>
-            <button type="button" className="secondary small" disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>
-              Trang sau
-            </button>
-          </nav>
-        )}
+        <Pager label="Trang danh sách tài khoản" page={at} pageSize={PAGE_SIZE} shown={shown.length} total={rows.length} onPage={setPage} />
       </Panel>
 
       <AccountDetail accountId={openId} myId={myId} focus={focus} onClose={() => setOpenId(null)} />

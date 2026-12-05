@@ -2,10 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Account, CoachDay } from "../../api/types";
 import { dong, int } from "../../lib/format";
-import { ErrorBox, Loading, Panel, Stat } from "../../ui/Panel";
+import { Badge, ErrorBox, Loading, Panel, Stat } from "../../ui/Panel";
 import { ROLE_NAMES, ROLES } from "../accounts/rules";
-import { AfterCap, Gauge } from "../coach/CoachTab";
-import { keys, useAccounts } from "../queries";
+import { Gauge } from "../coach/CoachTab";
+import { ALL_ORDERS, keys, useAccounts, useOrders } from "../queries";
 
 // The same words as common.js STATUS_NAMES, which every other screen uses.
 const STATUS_NAMES: Record<string, string> = {
@@ -22,8 +22,9 @@ const DAY_MS = 86_400_000;
 
 /**
  * The overview: what has been submitted, then one card per area an administrator
- * watches (accounts, the AI rewrite quota, sales). The tab bar above is the way into
- * each area's details, so the cards carry no buttons of their own. The cards read the same query keys as those tabs, so nothing loads twice.
+ * watches (accounts, the AI rewrite quota, sales). The sidebar is the way into each
+ * area's details, so the cards carry no buttons of their own. The cards read the same
+ * query keys as those areas, so nothing loads twice.
  */
 export function OpsTab() {
   return (
@@ -63,8 +64,8 @@ function AccountsCard() {
       {f && (
         <>
           <div className="adm-stats adm-stats-2">
-            <Stat value={int(f.total)} label="tài khoản" />
-            <Stat value={int(f.recent)} label="đăng nhập trong 7 ngày" />
+            <Stat value={int(f.total)} label="Tài khoản" />
+            <Stat value={int(f.recent)} label="Đăng nhập 7 ngày qua" />
           </div>
           <ul className="adm-list">
             {ROLES.map((r) => (
@@ -93,34 +94,22 @@ function CoachCard() {
   const d = q.data;
   const written = (x: CoachDay) => (x.upgrades ?? 0) + (x.drafts ?? 0) + (x.passages ?? 0);
   return (
-    <Panel id="overview-coach" icon="sparkle" title="AI viết lại" titleId="overview-coach-h">
+    <Panel
+      id="overview-coach"
+      icon="sparkle"
+      title="AI viết lại"
+      titleId="overview-coach-h"
+      actions={d && (d.enabled ? <Badge>{d.tier === "paid" ? "Trả phí" : "Miễn phí"}</Badge> : <Badge tone="REJECTED">Chưa bật</Badge>)}
+    >
       {q.isPending && <Loading rows={3} />}
       {q.isError && <ErrorBox error={q.error} retry={() => q.refetch()} />}
       {d && (
         <>
           <div className="adm-stats adm-stats-2">
-            <Stat value={int(written(d.today))} label="bản viết hôm nay" />
-            <Stat value={int(d.days.reduce((n, x) => n + written(x), 0))} label={`bản viết ${d.days.length} ngày`} />
+            <Stat value={int(written(d.today))} label="Bản viết hôm nay" />
+            <Stat value={int(d.days.reduce((n, x) => n + written(x), 0))} label={`Bản viết ${d.days.length} ngày`} />
           </div>
-          {d.enabled ? (
-            <Gauge d={d} />
-          ) : (
-            <div className="notice notice-warn">
-              Chưa bật: học viên chưa tạo được bản viết lại.{" "}
-              {d.missing_key ? (
-                <>
-                  Thiếu khoá <code>{d.missing_key}</code> trong <code>.env</code>.
-                </>
-              ) : (
-                <>
-                  Chưa đặt <code>AICEFR_COACH_PROVIDER</code> trong <code>.env</code>.
-                </>
-              )}
-            </div>
-          )}
-          <p className="muted adm-card-note">
-            {d.tier === "paid" ? "Gói trả phí" : "Gói miễn phí"} · <AfterCap d={d} />
-          </p>
+          {d.enabled && <Gauge d={d} />}
         </>
       )}
     </Panel>
@@ -128,8 +117,8 @@ function CoachCard() {
 }
 
 function OrdersCard() {
-  // The Orders tab's default view ("" = every status), so the two share one copy.
-  const q = useQuery({ queryKey: keys.orders(""), queryFn: () => api.get("/api/v1/admin/credit-orders", { query: { status: "" } }) });
+  // The Orders page's first view (every order, page one), so the two share one copy.
+  const q = useOrders(ALL_ORDERS);
   const d = q.data;
   const days = d?.days ?? [];
   const revenue = days.reduce((s, x) => s + x.revenue_vnd, 0);
@@ -147,12 +136,12 @@ function OrdersCard() {
       {d &&
         // With billing off the server answers only { on_sale: false }: no orders, no counts.
         (!d.on_sale && !d.orders?.length ? (
-          <p className="muted">Chưa bán gói lượt trên bản triển khai này.</p>
+          <p className="muted">Chưa bán gói lượt.</p>
         ) : (
           <>
             <div className="adm-stats adm-stats-2">
-              <Stat value={dong(revenue)} label={`${days.length} ngày gần nhất`} />
-              <Stat value={int(paid)} label="đơn đã thanh toán" />
+              <Stat value={dong(revenue)} label={`${days.length} ngày`} />
+              <Stat value={int(paid)} label="Đã thanh toán" />
             </div>
             {revenue > 0 ? (
               // One bar per day, oldest first; the height is that day's money.
@@ -167,11 +156,11 @@ function OrdersCard() {
                 ))}
               </div>
             ) : (
-              <p className="adm-spark adm-spark-empty muted">Chưa có đơn nào được thanh toán trong {days.length} ngày qua.</p>
+              <p className="adm-spark adm-spark-empty muted">Chưa có doanh thu.</p>
             )}
             {(d.counts?.pending ?? 0) > 0 && (
               <p className="muted adm-card-note">
-                <b>{int(d.counts?.pending ?? 0)}</b> đơn đang chờ thanh toán
+                <b>{int(d.counts?.pending ?? 0)}</b> đơn chờ thanh toán
               </p>
             )}
           </>
@@ -198,7 +187,7 @@ function StatsPanel() {
         <>
           <div className="adm-stats">
             <Stat value={int(total)} label="Tổng số bài nộp" />
-            <Stat value={int(verified)} label={`Giảng viên đã duyệt${total ? ` · ${Math.round((verified / total) * 100)}%` : ""}`} />
+            <Stat value={int(verified)} label={`Giảng viên đã duyệt${total ? ` (${Math.round((verified / total) * 100)}%)` : ""}`} />
             <Stat value={int(waiting)} label="Chờ giảng viên duyệt" attention={waiting > 0} />
             <Stat value={int(failed)} label="Xử lý thất bại" attention={failed > 0} />
           </div>

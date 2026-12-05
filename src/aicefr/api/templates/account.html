@@ -2,16 +2,16 @@
 {% from "_icons.html" import icon %}
 {% block title %}Tài khoản · SpeakUp{% endblock %}
 {% block content %}
-{#- D028, D029. The signed-in person's own account in four parts: profile
-    (avatar, daily goal, display), security (password, Google, sessions),
-    history (sign-ins and changes) and, for a student, their data. An account
-    on a temporary password sees only the password form until it has its own:
-    every other call would be refused (deps.PASSWORD_CHANGE_PATHS).
-    SCRUM-161: the approved design (docs/design/shared/account); the ids below
-    are the contract with account.js. -#}
+{#- D028, D029, SCRUM-172. The signed-in person's own account on one page:
+    profile (photo or icon, name, email), the study reminder, the password,
+    Google when the deployment has it, display and, for a student, their data.
+    An account on a temporary password sees only the password form until it
+    has its own: every other call would be refused (deps.PASSWORD_CHANGE_PATHS).
+    The ids below are the contract with account.js. -#}
 {%- set role_names = {"student": "Sinh viên", "teacher": "Giảng viên", "admin": "Quản trị viên"} -%}
 {%- set is_student = account.role.value == "student" -%}
 {%- set first_time = account.must_change_password -%}
+{%- set has_photo = account.avatar_image and not first_time -%}
 {%- set icon_names = {"user": "người", "star": "ngôi sao", "leaf": "chiếc lá", "heart": "trái tim",
     "flame": "ngọn lửa", "sparkle": "tia sáng", "trophy": "cúp", "target": "hồng tâm",
     "cap": "mũ tốt nghiệp", "plane": "máy bay", "briefcase": "cặp tài liệu", "bowl": "bát",
@@ -22,18 +22,9 @@
 <link rel="stylesheet" href="{{ asset('results_stage.css') }}">
 <link rel="stylesheet" href="{{ asset('account_stage.css') }}">
 <div class="rs-page ac-page" id="rs-page" data-world="forest">
-{#- A settings page: a plain heading, no banner art (SCRUM-172). -#}
 <header class="ac-head">
   <h1>Tài khoản</h1>
 </header>
-
-<section class="rs-card ac-identity" aria-label="Tài khoản">
-  <span class="avatar-lg avatar-{{ account.avatar_color or 'none' }}" id="avatar-preview" aria-hidden="true">{{ icon(account.avatar_icon or "user") }}</span>
-  <div>
-    <p class="ac-name">{{ account.display_name }}</p>
-    <p class="rs-muted">{{ role_names.get(account.role.value, account.role.value) }}</p>
-  </div>
-</section>
 
 <div class="ac-notice danger" id="first-time" role="alert" {% if not first_time %}hidden{% endif %}>
   {{ icon("alert") }}<p><b>Bạn đang dùng mật khẩu tạm do quản trị viên cấp.</b> Hãy đặt mật khẩu của riêng bạn
@@ -43,75 +34,95 @@
 <div class="ac-notice {{ 'ok' if google_ok else 'danger' }}" role="status">{{ icon("check-circle" if google_ok else "alert") }}<p>{{ google_note }}</p></div>
 {% endif %}
 
-{% if not first_time %}
-<div class="ac-tabs" role="tablist" aria-label="Các mục của tài khoản">
-  <button type="button" id="tab-profile" class="chosen" data-panel="panel-profile" role="tab"
-          aria-selected="true" aria-controls="panel-profile">{{ icon("user") }}<span>Hồ sơ</span></button>
-  <button type="button" id="tab-security" data-panel="panel-security" role="tab"
-          aria-selected="false" aria-controls="panel-security">{{ icon("shield") }}<span>Bảo mật</span></button>
-  {% if is_student %}
-  <button type="button" id="tab-data" data-panel="panel-data" role="tab"
-          aria-selected="false" aria-controls="panel-data">{{ icon("file-check") }}<span>Dữ liệu</span></button>
-  {% endif %}
-</div>
+{%- macro password_card() -%}
+      <div class="rs-card" id="security" aria-labelledby="pw-h">
+        <h2 id="pw-h" class="rs-title">{{ icon("lock") }}<span>Đổi mật khẩu</span></h2>
+        <form id="pw-form" class="ac-form" novalidate>
+          <label for="pw-current">Mật khẩu hiện tại{% if first_time %} (mật khẩu tạm trên phiếu){% endif %}</label>
+          <input id="pw-current" type="password" autocomplete="current-password" required>
 
-<section id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" tabindex="0">
-  <div class="ac-grid">
-    <div class="ac-col">
-      {#- D071: the email signs the person in; the full name is what a teacher reads. -#}
-      <div class="rs-card" id="contact" aria-labelledby="contact-h">
-        <h2 id="contact-h" class="rs-title">{{ icon("user") }}<span>Họ tên và email</span></h2>
-        <form id="contact-form" class="ac-form" novalidate>
-          <label for="contact-name">Họ và tên</label>
-          <input id="contact-name" autocomplete="name" maxlength="80" required>
-          <label for="contact-email">Email đăng nhập</label>
-          <input id="contact-email" type="email" autocomplete="email" maxlength="254" required
-                 autocapitalize="none" spellcheck="false" aria-describedby="contact-email-state">
-          <p class="ac-hint" id="contact-email-state"></p>
-          <div id="contact-password-row" hidden>
-            <label for="contact-password">Mật khẩu hiện tại (để đổi email)</label>
-            <input id="contact-password" type="password" autocomplete="current-password">
+          <label for="pw-new">Mật khẩu mới</label>
+          <div class="ac-pw">
+            <input id="pw-new" type="password" autocomplete="new-password" required
+                   minlength="{{ min_length }}" aria-describedby="pw-rules">
+            <button type="button" class="ac-eye" id="pw-show" aria-pressed="false"
+                    aria-label="Hiện mật khẩu đang gõ" title="Hiện mật khẩu đang gõ">{{ icon("eye") }}</button>
           </div>
-          <button type="submit" class="rs-primary ac-wide" id="contact-save">Lưu</button>
-          <div id="contact-message" class="ac-message" aria-live="polite"></div>
+          <ul class="pw-rules ac-rules" id="pw-rules">
+            <li data-rule="length">Từ {{ min_length }} ký tự</li>
+            <li data-rule="email">Khác email</li>
+            <li data-rule="different">Khác mật khẩu hiện tại</li>
+          </ul>
+
+          <button type="submit" class="rs-primary ac-wide" id="pw-save">Đổi mật khẩu</button>
+          <p class="ac-hint">Đổi xong, các thiết bị khác đang đăng nhập sẽ bị đăng xuất.</p>
+          <div id="pw-message" class="ac-message" aria-live="polite"></div>
         </form>
       </div>
-      {#- D079: verify the email with a code, and the daily study reminder. -#}
-      <div class="rs-card" id="email-card" aria-labelledby="email-card-h" hidden>
-        <h2 id="email-card-h" class="rs-title">{{ icon("message") }}<span>Email và nhắc học</span></h2>
-        <p id="email-state" class="ac-state"></p>
-        <form id="verify-form" class="ac-form ac-verify" novalidate hidden>
-          <label for="verify-code">Mã 6 số trong email</label>
-          <div class="ac-row">
-            <input id="verify-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
-            <button type="submit" class="rs-primary">Xác minh</button>
-            <button type="button" class="rs-ghost" id="verify-send">Gửi mã</button>
-          </div>
-        </form>
-        <label class="ac-check" id="reminder-row" hidden>
-          <input type="checkbox" id="reminders"> Nhắc tôi qua email lúc tối nếu hôm đó chưa luyện
-        </label>
-        <div id="email-message" class="ac-message" aria-live="polite"></div>
-      </div>
+{%- endmacro %}
 
-      {#- D088: notifications on this device, also with SpeakUp closed. Only a
-          learner's own events are sent, so only a learner sees the switch. -#}
-      {% if is_student %}
-      <div class="rs-card" id="push-card" aria-labelledby="push-h" hidden>
-        <h2 id="push-h" class="rs-title">{{ icon("bell") }}<span>Thông báo trên thiết bị này</span></h2>
-        <p id="push-state" class="ac-state" aria-live="polite"></p>
-        <button type="button" class="rs-primary" id="push-toggle" hidden></button>
-        <p class="ac-note">{{ icon("info") }}<span>Báo khi bài nói chấm xong hoặc được giảng viên duyệt. Không kèm điểm. Đăng xuất là tắt trên thiết bị này.</span></p>
+{%- macro display_card() -%}
+    <div class="rs-card" aria-labelledby="display-h">
+      <h2 id="display-h" class="rs-title">{{ icon("eye") }}<span>Hiển thị trên máy này</span></h2>
+      <div class="ac-two">
+        <div class="ac-form">
+          <label for="pref-theme">Giao diện</label>
+          <select id="pref-theme">
+            <option value="system">Theo hệ thống</option>
+            <option value="light">Sáng</option>
+            <option value="dark">Tối</option>
+          </select>
+        </div>
+        <div class="ac-form">
+          <label for="pref-font">Cỡ chữ</label>
+          <select id="pref-font">
+            <option value="normal">Vừa</option>
+            <option value="large">Lớn</option>
+          </select>
+        </div>
       </div>
-      {% endif %}
     </div>
+{%- endmacro %}
 
-    <div class="ac-col">
-      <div class="rs-card" aria-labelledby="avatar-h">
-        <h2 id="avatar-h" class="rs-title">{{ icon("sparkle") }}<span>Ảnh đại diện</span></h2>
-        <p class="rs-muted ac-lede">Một biểu tượng và một màu, không dùng ảnh chụp.</p>
+{% if first_time %}
+<div class="ac-grid ac-single">
+  <div class="ac-col">
+{{ password_card() }}
+  </div>
+</div>
+{% else %}
+<div class="ac-grid">
+  <div class="ac-col">
+    {#- Who the person is: the avatar, the full name a teacher reads and the
+        email that signs them in (D071). -#}
+    <div class="rs-card" id="contact" aria-labelledby="contact-h">
+      <h2 id="contact-h" class="rs-title">{{ icon("user") }}<span>Hồ sơ</span></h2>
+      <div class="ac-avatar">
+        <span class="avatar-lg avatar-{{ account.avatar_color or 'none' }}" id="avatar-preview" aria-hidden="true"
+              data-image="{{ account.avatar_image or '' }}">
+          {%- if has_photo -%}
+          <img src="/api/v1/me/avatar?v={{ account.avatar_image }}" alt="">
+          {%- else -%}
+          {{ icon(account.avatar_icon or "user") }}
+          {%- endif -%}
+        </span>
+        {#- The name once it is given; the email is in its own field below and
+            is not said twice. -#}
+        <div class="ac-avatar-side">
+          <p class="ac-name" id="ac-name"{% if not account.full_name %} hidden{% endif %}>{{ account.full_name or "" }}</p>
+          <p class="{{ 'rs-muted' if account.full_name else 'ac-name' }}" id="ac-role">{{ role_names.get(account.role.value, account.role.value) }}</p>
+          <div class="ac-avatar-actions">
+            <button type="button" class="rs-ghost" id="avatar-upload">{{ icon("upload") }}<span>Tải ảnh lên</span></button>
+            <button type="button" class="rs-ghost" id="avatar-remove"{% if not has_photo %} hidden{% endif %}>{{ icon("trash") }}<span>Xoá ảnh</span></button>
+            <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp" hidden>
+          </div>
+        </div>
+      </div>
+      {#- Without a photo the avatar is an icon on a colour; a choice saves itself. -#}
+      <details class="ac-more" id="avatar-icons"{% if has_photo %} hidden{% endif %}>
+        <summary>{{ icon("chevron-right") }}<span>Dùng biểu tượng và màu</span></summary>
         <fieldset class="ac-picker">
-          <legend>Chọn biểu tượng</legend>
+          <legend class="visually-hidden">Chọn biểu tượng</legend>
           <div class="icon-picker" id="icon-picker">
             {% for name in avatar_icons %}
             <label class="pick" title="{{ icon_names.get(name, name) }}">
@@ -123,7 +134,7 @@
           </div>
         </fieldset>
         <fieldset class="ac-picker">
-          <legend>Chọn màu</legend>
+          <legend class="visually-hidden">Chọn màu</legend>
           <div class="color-picker" id="color-picker">
             {% for name in avatar_colors %}
             <label class="pick swatch avatar-{{ name }}" title="{{ color_names.get(name, name) }}">
@@ -134,138 +145,103 @@
             {% endfor %}
           </div>
         </fieldset>
-        <button type="button" class="rs-primary ac-wide" id="avatar-save">Lưu ảnh đại diện</button>
-      </div>
+      </details>
 
-      <div class="rs-card" aria-labelledby="display-h">
-        <h2 id="display-h" class="rs-title">{{ icon("eye") }}<span>Hiển thị trên máy này</span></h2>
-        <div class="ac-two">
-          <div class="ac-form">
-            <label for="pref-theme">Giao diện</label>
-            <select id="pref-theme">
-              <option value="system">Theo hệ thống</option>
-              <option value="light">Sáng</option>
-              <option value="dark">Tối</option>
-            </select>
-          </div>
-          <div class="ac-form">
-            <label for="pref-font">Cỡ chữ</label>
-            <select id="pref-font">
-              <option value="normal">Vừa</option>
-              <option value="large">Lớn</option>
-            </select>
-          </div>
+      <form id="contact-form" class="ac-form" novalidate>
+        <label for="contact-name">Họ và tên</label>
+        <input id="contact-name" autocomplete="name" maxlength="80" required>
+        <label for="contact-email">Email đăng nhập</label>
+        <input id="contact-email" type="email" autocomplete="email" maxlength="254" required
+               autocapitalize="none" spellcheck="false" aria-describedby="contact-email-state">
+        <p class="ac-hint" id="contact-email-state"></p>
+        <div id="contact-password-row" hidden>
+          <label for="contact-password">Mật khẩu hiện tại (để đổi email)</label>
+          <input id="contact-password" type="password" autocomplete="current-password">
         </div>
-        <p class="ac-note">{{ icon("info") }}<span>Chỉ lưu trên trình duyệt này.</span></p>
-      </div>
-
-      <div class="rs-card" aria-labelledby="me-h">
-        <h2 id="me-h" class="rs-title">{{ icon("key") }}<span>Thông tin đăng nhập</span></h2>
-        <dl class="ac-facts" id="me-facts" aria-busy="true">
-          <div><dt>Vai trò</dt><dd>{{ role_names.get(account.role.value, account.role.value) }}</dd></div>
-          <div><dt>Tạo lúc</dt><dd data-fact="created_at">—</dd></div>
-          <div><dt>Đăng nhập gần nhất</dt><dd data-fact="last_login_at">—</dd></div>
-          <div><dt>Đổi mật khẩu gần nhất</dt><dd data-fact="password_changed_at">—</dd></div>
-        </dl>
-      </div>
-    </div>
-  </div>
-</section>
-{% endif %}
-
-<section id="panel-security" role="tabpanel" aria-labelledby="tab-security" tabindex="0"{% if not first_time %} hidden{% endif %}>
-  <div class="ac-grid{% if first_time %} ac-single{% endif %}">
-    <div class="ac-col">
-      <div class="rs-card" aria-labelledby="pw-h">
-        <h2 id="pw-h" class="rs-title">{{ icon("lock") }}<span>Đổi mật khẩu</span></h2>
-        <form id="pw-form" class="ac-form" novalidate>
-          <label for="pw-current">Mật khẩu hiện tại{% if first_time %} (mật khẩu tạm trên phiếu){% endif %}</label>
-          <input id="pw-current" type="password" autocomplete="current-password" required>
-
-          <label for="pw-new">Mật khẩu mới</label>
-          <input id="pw-new" type="password" autocomplete="new-password" required
-                 minlength="{{ min_length }}" aria-describedby="pw-rules">
-
-          <label for="pw-again">Nhập lại mật khẩu mới</label>
-          <input id="pw-again" type="password" autocomplete="new-password" required>
-
-          <label class="ac-check"><input type="checkbox" id="pw-show"> Hiện mật khẩu đang gõ</label>
-
-          <ul class="pw-rules ac-rules" id="pw-rules">
-            <li data-rule="length">Từ {{ min_length }} ký tự trở lên; một câu ngắn dễ nhớ là đủ tốt</li>
-            <li data-rule="email">Không trùng với email</li>
-            <li data-rule="different">Khác mật khẩu hiện tại</li>
-          </ul>
-
-          <button type="submit" class="rs-primary ac-wide" id="pw-save">Lưu mật khẩu mới</button>
-          <p class="ac-note">{{ icon("info") }}<span>Đổi xong, mọi thiết bị khác đang đăng nhập bằng tài khoản này sẽ bị đăng xuất.</span></p>
-          <div id="pw-message" class="ac-message" aria-live="polite"></div>
-        </form>
-      </div>
-    </div>
-
-    {% if not first_time %}
-    <div class="ac-col">
-      <div class="rs-card" aria-labelledby="google-h">
-        <h2 id="google-h" class="rs-title"><span class="ac-google" aria-hidden="true">{% include "_google_logo.html" %}</span><span>Đăng nhập bằng Google</span></h2>
-        {% if google_enabled %}
-        <p id="google-state" class="ac-state">Đang kiểm tra…</p>
+        <button type="submit" class="rs-primary ac-wide" id="contact-save">Lưu</button>
+        <div id="contact-message" class="ac-message" aria-live="polite"></div>
+      </form>
+      {#- D079: an unverified email is verified here, with a code sent to it. -#}
+      <form id="verify-form" class="ac-form ac-verify" novalidate hidden>
+        <label for="verify-code">Mã 6 số trong email</label>
         <div class="ac-row">
-          <a class="rs-ghost" id="google-link" href="/auth/google/start?mode=link" hidden>{% include "_google_logo.html" %} Liên kết tài khoản Google</a>
-          <button type="button" class="rs-ghost" id="google-unlink" hidden>Gỡ liên kết</button>
+          <input id="verify-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+          <button type="submit" class="rs-primary">Xác minh</button>
+          <button type="button" class="rs-ghost" id="verify-send">Gửi mã</button>
         </div>
-        <p class="ac-note">{{ icon("info") }}<span>
-          Hệ thống giữ một mã băm một chiều của tài khoản Google để nhận ra nó lần sau, và lấy email đã
-          được Google xác minh cùng họ tên để điền vào tài khoản khi còn trống; không lưu ảnh. Google
-          không nhận bản ghi âm hay kết quả nào của bạn.</span>
-        </p>
-        {% else %}
-        <p class="rs-muted">Đăng nhập bằng Google chưa mở. Bạn vẫn đăng nhập bằng email và mật khẩu.</p>
-        {% endif %}
-      </div>
+        <div id="email-message" class="ac-message" aria-live="polite"></div>
+      </form>
+    </div>
 
-      <div class="rs-card" aria-labelledby="sessions-h">
-        <h2 id="sessions-h" class="rs-title">{{ icon("users") }}<span>Phiên đăng nhập</span></h2>
-        <ul class="session-list ac-sessions" id="session-list" aria-busy="true"></ul>
-        <button type="button" class="rs-ghost ac-wide" id="revoke-others">Đăng xuất khỏi các thiết bị khác</button>
-        <p class="ac-note">{{ icon("info") }}<span>Thấy một phiên lạ thì đăng xuất nó rồi đổi mật khẩu.</span></p>
+    {#- D079, D088, SCRUM-172: what SpeakUp may send a learner, and when. Only a
+        learner is reminded, so only a learner sees the card. -#}
+    {% if is_student %}
+    <div class="rs-card" id="remind-card" aria-labelledby="remind-h" hidden>
+      <h2 id="remind-h" class="rs-title">{{ icon("bell") }}<span>Nhắc học</span></h2>
+      <div class="ac-setting" id="reminder-row" hidden>
+        <label class="ac-switch" for="reminders">
+          <input type="checkbox" id="reminders" role="switch">
+          <span class="ac-switch-track" aria-hidden="true"></span>
+          <span class="ac-setting-text"><b>Email nhắc học</b><small>Chỉ gửi khi hôm đó bạn chưa luyện.</small></span>
+        </label>
+        <div class="ac-setting-side">
+          <label for="reminder-hour" class="visually-hidden">Khung giờ nhắc học</label>
+          <select id="reminder-hour"></select>
+        </div>
+      </div>
+      <p class="ac-hint" id="reminder-need" hidden>Xác minh email ở phần Hồ sơ để bật email nhắc học.</p>
+      <div class="ac-setting" id="push-card" hidden>
+        <span class="ac-setting-text"><b>Thông báo trên thiết bị này</b><small id="push-state" aria-live="polite"></small></span>
+        <div class="ac-setting-side">
+          <button type="button" class="rs-ghost" id="push-toggle" hidden></button>
+        </div>
       </div>
     </div>
     {% endif %}
+    {#- Two columns of about the same height: a learner has the reminder card
+        on this side, so their display card goes to the other. -#}
+    {% if not is_student %}{{ display_card() }}{% endif %}
   </div>
 
-  {% if not first_time %}
-  {#- D068: what happened on the account sits with the sessions, where a
-      stranger's sign-in is acted on, instead of a tab of its own. -#}
-  <div class="rs-card" aria-labelledby="activity-h">
-    <h2 id="activity-h" class="rs-title">{{ icon("clock") }}<span>Hoạt động gần đây</span></h2>
-    <ol class="activity-list ac-activity" id="activity-list" aria-busy="true"></ol>
-  </div>
-  {% endif %}
-</section>
+  <div class="ac-col">
+{{ password_card() }}
 
-{% if not first_time and is_student %}
-<section id="panel-data" role="tabpanel" aria-labelledby="tab-data" tabindex="0" hidden>
-  <div class="ac-grid">
-    <div class="rs-card" aria-labelledby="export-h">
-      <h2 id="export-h" class="rs-title">{{ icon("download") }}<span>Dữ liệu của tôi</span></h2>
-      <p class="ac-lede">Tải về mọi thứ hệ thống giữ về bạn: các bài đã nộp, bản chép lời, phép đo, điểm và lịch sử duyệt,
-        kèm lời giải thích từng trường dùng để làm gì.</p>
-      <button type="button" class="rs-primary ac-wide" id="export-all">{{ icon("download") }} Tải toàn bộ dữ liệu (JSON)</button>
+    {% if google_enabled %}
+    <div class="rs-card" aria-labelledby="google-h">
+      <h2 id="google-h" class="rs-title"><span class="ac-google" aria-hidden="true">{% include "_google_logo.html" %}</span><span>Đăng nhập bằng Google</span></h2>
+      <p id="google-state" class="ac-state">Đang kiểm tra…</p>
+      <div class="ac-row">
+        <a class="rs-ghost" id="google-link" href="/auth/google/start?mode=link" hidden>{% include "_google_logo.html" %} Liên kết tài khoản Google</a>
+        <button type="button" class="rs-ghost" id="google-unlink" hidden>Gỡ liên kết</button>
+      </div>
+      <p class="ac-hint">Hệ thống chỉ giữ một mã băm của tài khoản Google, không lưu ảnh; Google không nhận bài nói hay kết quả của bạn.</p>
     </div>
-    {#- D101: the learner deletes their own account and data. -#}
-    <div class="rs-card ac-danger" aria-labelledby="delete-h">
-      <h2 id="delete-h" class="rs-title">{{ icon("alert") }}<span>Xoá tài khoản</span></h2>
-      <p class="ac-lede">Xoá vĩnh viễn tài khoản, bài nói, bản ghi âm và tiến độ học. Không khôi phục được; lượt đã mua cũng mất.</p>
-      <form id="delete-form" class="ac-form" novalidate>
-        <label for="delete-confirm" id="delete-label">Gõ lại email đăng nhập để xác nhận</label>
-        <input id="delete-confirm" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254">
-        <button type="submit" class="ac-delete ac-wide" id="delete-button" disabled>Xoá vĩnh viễn</button>
-        <div id="delete-message" class="ac-message" aria-live="polite"></div>
-      </form>
-    </div>
+    {% endif %}
+    {% if is_student %}{{ display_card() }}{% endif %}
   </div>
-</section>
+</div>
+
+{% if is_student %}
+<div class="ac-grid" id="data">
+  <div class="rs-card" aria-labelledby="export-h">
+    <h2 id="export-h" class="rs-title">{{ icon("download") }}<span>Dữ liệu của tôi</span></h2>
+    <p class="ac-lede">Tải về mọi thứ hệ thống giữ về bạn: các bài đã nộp, bản chép lời, phép đo, điểm và lịch sử duyệt,
+      kèm lời giải thích từng trường dùng để làm gì.</p>
+    <button type="button" class="rs-primary ac-wide" id="export-all">{{ icon("download") }} Tải toàn bộ dữ liệu (JSON)</button>
+  </div>
+  {#- D101: the learner deletes their own account and data. -#}
+  <div class="rs-card ac-danger" aria-labelledby="delete-h">
+    <h2 id="delete-h" class="rs-title">{{ icon("alert") }}<span>Xoá tài khoản</span></h2>
+    <p class="ac-lede">Xoá vĩnh viễn tài khoản, bài nói, bản ghi âm và tiến độ học. Không khôi phục được; lượt đã mua cũng mất.</p>
+    <form id="delete-form" class="ac-form" novalidate>
+      <label for="delete-confirm" id="delete-label">Gõ lại email đăng nhập để xác nhận</label>
+      <input id="delete-confirm" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254">
+      <button type="submit" class="ac-delete ac-wide" id="delete-button" disabled>Xoá vĩnh viễn</button>
+      <div id="delete-message" class="ac-message" aria-live="polite"></div>
+    </form>
+  </div>
+</div>
+{% endif %}
 {% endif %}
 </div>
 <span id="account-home" data-home="{{ home }}" data-first="{{ 'yes' if first_time else '' }}" hidden></span>

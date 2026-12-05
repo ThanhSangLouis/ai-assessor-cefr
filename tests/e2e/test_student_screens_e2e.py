@@ -279,10 +279,14 @@ def test_passage_asks_for_three_open_words_before_writing(context, live_server):
 # ---------------------------------------------------------------- account (SCRUM-161)
 
 
-def test_a_student_has_three_tabs_and_a_teacher_two_without_push_or_data(browser, live_server):
-    for role, tabs in (
-        ("student", ["Hồ sơ", "Bảo mật", "Dữ liệu"]),
-        ("teacher", ["Hồ sơ", "Bảo mật"]),
+def test_the_account_is_one_page_and_a_teacher_has_no_push_or_data(browser, live_server):
+    """SCRUM-172: no tabs; a student's data sits at the foot of the same page."""
+    for role, cards in (
+        (
+            "student",
+            ["Hồ sơ", "Đổi mật khẩu", "Hiển thị trên máy này", "Dữ liệu của tôi", "Xoá tài khoản"],
+        ),
+        ("teacher", ["Hồ sơ", "Hiển thị trên máy này", "Đổi mật khẩu"]),
     ):
         ctx = browser.new_context(base_url=live_server.base_url, locale="vi-VN")
         ctx.set_default_timeout(15_000)
@@ -295,10 +299,12 @@ def test_a_student_has_three_tabs_and_a_teacher_two_without_push_or_data(browser
                 "/account" if role == "student" else "/teach/review",
             )
             page.goto("/account")
-            expect(page.get_by_role("tab")).to_have_text(tabs)
+            expect(page.get_by_role("tab")).to_have_count(0)
+            expect(page.locator(".rs-card:visible .rs-title")).to_have_text(cards)
             if role == "teacher":
                 expect(page.locator("#push-card")).to_have_count(0)
-                expect(page.locator("#panel-data")).to_have_count(0)
+                expect(page.locator("#remind-card")).to_have_count(0)
+                expect(page.locator("#data")).to_have_count(0)
         finally:
             ctx.close()
 
@@ -307,7 +313,6 @@ def test_delete_wakes_only_for_the_email_typed_again(context, live_server):
     student = live_server.account()
     page = context.new_page()
     login(page, live_server, student, "/account")
-    page.get_by_role("tab", name="Dữ liệu").click()
     button, typed = page.locator("#delete-button"), page.locator("#delete-confirm")
     expect(button).to_be_disabled()
     typed.fill("someone-else@example.com")
@@ -332,17 +337,22 @@ def test_changing_the_theme_keeps_what_was_typed(context, live_server):
     expect(name).to_have_value("Tên đang gõ dở")
 
 
-def test_a_password_mismatch_is_said_in_the_form(context, live_server):
+def test_a_refused_password_is_said_in_the_form(context, live_server):
     page = context.new_page()
     login(page, live_server, live_server.account(), "/account")
-    page.get_by_role("tab", name="Bảo mật").click()
+    # A new password that breaks a rule never leaves the page.
     page.locator("#pw-current").fill(live_server.password)
-    page.locator("#pw-new").fill("mot cau ngan de nho")
-    page.locator("#pw-again").fill("mot cau khac han")
+    page.locator("#pw-new").fill(live_server.password)
+    expect(page.locator("#pw-rules li.met")).to_have_count(2)
     page.locator("#pw-save").click()
-    expect(page.locator("#pw-message .error")).to_contain_text("chưa khớp")
-    expect(page.locator("#pw-again")).to_be_focused()
+    expect(page.locator("#pw-message .error")).to_contain_text("chưa đạt")
+    expect(page.locator("#pw-new")).to_be_focused()
+    # A wrong current password is the server's to refuse, and it says so here.
+    page.locator("#pw-current").fill("khong phai mat khau")
+    page.locator("#pw-new").fill("mot cau ngan de nho")
     expect(page.locator("#pw-rules li.met")).to_have_count(3)
+    page.locator("#pw-save").click()
+    expect(page.locator("#pw-message .error")).to_be_visible()
 
 
 # ---------------------------------------------------------------- every route, narrow

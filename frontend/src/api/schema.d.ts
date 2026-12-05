@@ -147,6 +147,25 @@ export interface paths {
         patch: operations["change_my_profile_api_v1_me_profile_patch"];
         trace?: never;
     };
+    "/api/v1/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Avatar */
+        get: operations["my_avatar_api_v1_me_avatar_get"];
+        put?: never;
+        /** Upload My Avatar */
+        post: operations["upload_my_avatar_api_v1_me_avatar_post"];
+        /** Remove My Avatar */
+        delete: operations["remove_my_avatar_api_v1_me_avatar_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/contact": {
         parameters: {
             query?: never;
@@ -717,7 +736,12 @@ export interface paths {
         };
         /**
          * Admin Credit Orders
-         * @description Every run pack, newest first, how many are in each status, and the money of each day.
+         * @description The orders, newest first, a page at a time; the counts by status and each day's money.
+         *
+         *     `status`, `q` (the order's code, the gateway's reference, or the buyer's name
+         *     or email) and `days` (placed in the last N days, today included; 0 = ever)
+         *     narrow the list; `total` is how many orders match. The counts and the daily
+         *     money are of every order, whatever the filter.
          */
         get: operations["admin_credit_orders_api_v1_admin_credit_orders_get"];
         put?: never;
@@ -762,7 +786,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        get: operations["billing_notify_api_v1_billing_notify__gateway__get"];
+        get: operations["billing_notify_api_v1_billing_notify__gateway__post"];
         put?: never;
         /**
          * Billing Notify
@@ -771,7 +795,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        post: operations["billing_notify_api_v1_billing_notify__gateway__get"];
+        post: operations["billing_notify_api_v1_billing_notify__gateway__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3630,6 +3654,11 @@ export interface components {
             /** Round */
             round?: number | null;
         };
+        /** Body_upload_my_avatar_api_v1_me_avatar_post */
+        Body_upload_my_avatar_api_v1_me_avatar_post: {
+            /** Image */
+            image: string;
+        };
         /** ClassIn */
         ClassIn: {
             /** Name */
@@ -4063,6 +4092,8 @@ export interface components {
         RemindersIn: {
             /** On */
             on: boolean;
+            /** Hour */
+            hour?: number | null;
         };
         /**
          * Review
@@ -4534,6 +4565,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_avatar_api_v1_me_avatar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    upload_my_avatar_api_v1_me_avatar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_my_avatar_api_v1_me_avatar_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_my_avatar_api_v1_me_avatar_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -5428,6 +5536,10 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string;
+                q?: string;
+                days?: number;
+                page?: number;
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -5490,7 +5602,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__get: {
+    billing_notify_api_v1_billing_notify__gateway__post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5521,7 +5633,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__get: {
+    billing_notify_api_v1_billing_notify__gateway__post: {
         parameters: {
             query?: never;
             header?: never;

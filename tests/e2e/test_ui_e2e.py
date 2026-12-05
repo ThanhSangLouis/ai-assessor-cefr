@@ -111,7 +111,12 @@ def test_each_role_sees_only_its_own_navigation_and_lands_on_its_home(context, l
     try:
         login_home(admin, live_server, live_server.account("admin"), "/admin")
         assert nav_texts(admin) == [
-            "Quản trị",
+            "Tổng quan",
+            "Tài khoản",
+            "Đơn hàng",
+            "AI viết lại",
+            "Mô hình",
+            "Cấu hình",
             "Hàng đợi duyệt",
             "Thống kê",
             "Lớp học",
@@ -288,8 +293,9 @@ def test_admin_edits_a_threshold_and_the_submit_page_follows(context, live_serve
 def test_admin_activation_asks_first_and_only_compatible_models_offer_it(context, live_server):
     admin = context.new_page()
     login(admin, live_server, live_server.account("admin"), "/admin")
-    # Accounts is the first tab since D028; models are one click away.
-    admin.get_by_role("tab", name="Mô hình").click()
+    # The admin areas are sidebar entries; models are one click away.
+    admin.locator('#app-sidebar a[href="/admin/models"]').click()
+    expect(admin.locator("#admin-root h1")).to_have_text("Mô hình")
     rows = admin.locator(".models-table tbody tr")
     expect(rows).not_to_have_count(0)
     active = admin.locator(".models-table tr.row-active")

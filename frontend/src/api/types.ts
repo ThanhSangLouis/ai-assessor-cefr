@@ -154,6 +154,10 @@ export interface Orders {
   days: OrderDay[];
   counts: Partial<Record<OrderStatus, number>>;
   orders: Order[];
+  /** How many orders match the filter, on every page together. */
+  total: number;
+  page: number;
+  page_size: number;
 }
 
 export interface OrderEvent {

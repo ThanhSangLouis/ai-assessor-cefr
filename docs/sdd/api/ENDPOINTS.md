@@ -2,20 +2,20 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **191 thao tác**, trong đó **156** dưới `/api/` và 35 trang HTML hoặc đường dẫn khác.
+Tổng: **194 thao tác**, trong đó **159** dưới `/api/` và 35 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
 | `student` | 52 |
 | `teacher` | 46 |
 | `admin` | 32 |
-| `auth` | 20 |
+| `auth` | 23 |
 | `me` | 4 |
 | `billing` | 2 |
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 158 |
+| `core` | 161 |
 | `web` | 33 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
@@ -94,6 +94,9 @@ Tổng: **191 thao tác**, trong đó **156** dưới `/api/` và 35 trang HTML 
 | GET | `/api/v1/me/account` | auth | core | My Account |
 | GET | `/api/v1/me/achievements` | student | core | My Achievements |
 | GET | `/api/v1/me/activity` | auth | core | My Activity |
+| DELETE | `/api/v1/me/avatar` | auth | core | Remove My Avatar |
+| GET | `/api/v1/me/avatar` | auth | core | My Avatar |
+| POST | `/api/v1/me/avatar` | auth | core | Upload My Avatar |
 | GET | `/api/v1/me/badges` | auth | web | My Badges |
 | GET | `/api/v1/me/classes` | student | core | My Classes |
 | POST | `/api/v1/me/classes/join` | student | core | Join By Code |
