@@ -8,7 +8,7 @@ Hướng dẫn này đưa hệ thống lên một máy EC2 chạy Ubuntu 24.04. 
 | `deploy/vps/*.sh`, `docker-compose.prod.yml`, `deploy/Caddyfile` | Giữ nguyên như trong hướng dẫn VPS |
 
 ```
-push production ──▶ CI (5 job) ──xanh──▶ Deploy EC2 (ubuntu-latest)
+merge PR vào production ──▶ CI (5 job) ──xanh──▶ Deploy EC2 (ubuntu-latest)
                                         │ ssh + rsync, khoá deploy riêng
                                         ▼
                          EC2: backup.sh ─▶ docker compose up -d --build ─▶ /healthz

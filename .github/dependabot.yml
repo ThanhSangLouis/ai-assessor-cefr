@@ -1,7 +1,7 @@
 # Dependabot (D087): a weekly pull request when a dependency has a new
 # release, and at once for a security advisory. Grouped so a week is a few
 # pull requests, not one per library; each still goes through CI and a person
-# merges it -- nothing lands on main by itself.
+# merges it -- nothing lands on production by itself.
 version: 2
 updates:
   - package-ecosystem: pip

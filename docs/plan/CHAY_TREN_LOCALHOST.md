@@ -392,7 +392,7 @@ Luật 91/2025/QH15.
 .venv/bin/python -m pytest -q --ignore=tests/e2e
 ```
 
-Định dạng, lint và toàn bộ test đơn vị — đúng những gì CI chạy trên mỗi PR.
+Định dạng, lint và toàn bộ test đơn vị — đúng những gì CI chạy trên mỗi PR. Trước khi push, kiểm tra tên nhánh có mã Jira và mọi commit bắt đầu bằng `SCRUM-<số>:` theo [GIT_RULES.md](../GIT_RULES.md).
 Đẩy thẳng lên `dev` hay `production` thì CI chỉ báo đỏ sau khi đã muộn: luôn đi qua PR vào `dev` ([GIT_RULES.md](../GIT_RULES.md)).
 
 ### Các biến môi trường hay dùng
