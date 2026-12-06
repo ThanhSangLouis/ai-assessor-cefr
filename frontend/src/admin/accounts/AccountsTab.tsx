@@ -8,8 +8,8 @@ import { Menu, type MenuItem } from "../../ui/Menu";
 import { Pager } from "../../ui/Pager";
 import { Badge, ErrorBox, Loading, Panel } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
-import { nameOf, useAccounts, useMe, useMetering } from "../queries";
-import { AccountDetail, type DetailFocus } from "./AccountDetail";
+import { nameOf, useAccounts, useMe } from "../queries";
+import { AccountDetail } from "./AccountDetail";
 import { useAccountAction } from "./useAccountAction";
 import { useBulkAccounts, type BulkKind } from "./useAccountMutations";
 import { Avatar } from "./Avatar";
@@ -34,7 +34,6 @@ import { Slips } from "./Slips";
 export function AccountsTab() {
   const accounts = useAccounts();
   const me = useMe();
-  const metering = useMetering();
   const myId = me.data?.account_id ?? "";
   const [view, setView] = useState<ListView>({ query: "", role: "", state: "", sort: "name", dir: 1 });
   const [page, setPage] = useState(0);
@@ -42,7 +41,6 @@ export function AccountsTab() {
   const [creating, setCreating] = useState(false);
   const [slips, setSlips] = useState<Slip[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [focus, setFocus] = useState<DetailFocus>(null);
 
   const addSlips = (rows: Slip[], role: Role) => {
     setSlips((s) => [...s, ...rows.map((x) => ({ ...x, role: x.role ?? role }))]);
@@ -73,32 +71,25 @@ export function AccountsTab() {
       else n.delete(id);
       return n;
     });
-  const open = (id: string, at: DetailFocus = null) => {
-    setFocus(at);
-    setOpenId(id);
-  };
 
   const pickable = shown.filter((a) => a.account_id !== myId);
   const allPicked = pickable.length > 0 && pickable.every((a) => picked.has(a.account_id));
 
   function menuFor(a: Account): MenuItem[] {
     const items: MenuItem[] = [
-      { key: "open", icon: "pencil", label: "Xem và sửa", onSelect: () => open(a.account_id) },
+      // SCRUM-182: one way in. The role, runs to grant and the two deletions live in the
+      // sheet this opens; the rest of the menu is what happens at once, without the sheet.
+      { key: "open", icon: "pencil", label: "Xem và sửa", onSelect: () => setOpenId(a.account_id) },
       { key: "reset", icon: "key", label: "Cấp mật khẩu tạm", onSelect: () => run("reset", a) },
       { key: "revoke", icon: "logout", label: "Đăng xuất mọi thiết bị", onSelect: () => run("revoke", a) },
     ];
     if (a.locked_until) items.push({ key: "unlock", icon: "unlock", label: "Gỡ khoá đăng nhập", onSelect: () => run("unlock", a) });
     if (a.google_linked) items.push({ key: "unlinkGoogle", icon: "x", label: "Gỡ liên kết Google", onSelect: () => run("unlinkGoogle", a) });
-    if (metering && a.role === "student") items.push({ key: "grant", icon: "gift", label: "Tặng lượt", onSelect: () => open(a.account_id, "grant") });
     items.push(
       a.disabled
         ? { key: "enable", icon: "check", label: "Bật lại tài khoản", apart: true, onSelect: () => run("enable", a) }
         : { key: "disable", icon: "power", label: "Tắt tài khoản", apart: true, onSelect: () => run("disable", a) },
     );
-    // The two deletions open the sheet at its danger zone: each still asks for the email typed again.
-    if (a.email && a.role === "student")
-      items.push({ key: "erase", icon: "trash", label: "Xoá dữ liệu bài nói…", danger: true, onSelect: () => open(a.account_id, "erase") });
-    items.push({ key: "delete", icon: "alert", label: "Xoá tài khoản…", danger: true, onSelect: () => open(a.account_id, "delete") });
     return items;
   }
 
@@ -240,7 +231,7 @@ export function AccountsTab() {
                           <span className="account-cell">
                             <Avatar account={a} />
                             <span>
-                              <button type="button" className="link-button account-open" aria-label={`Xem chi tiết ${nameOf(a)}`} onClick={() => open(a.account_id)}>
+                              <button type="button" className="link-button account-open" aria-label={`Xem chi tiết ${nameOf(a)}`} onClick={() => setOpenId(a.account_id)}>
                                 {nameOf(a)}
                               </button>
                               {a.full_name && <span className="cell-sub">{a.email}</span>}
@@ -284,7 +275,7 @@ export function AccountsTab() {
         <Pager label="Trang danh sách tài khoản" page={at} pageSize={PAGE_SIZE} shown={shown.length} total={rows.length} onPage={setPage} />
       </Panel>
 
-      <AccountDetail accountId={openId} myId={myId} focus={focus} onClose={() => setOpenId(null)} />
+      <AccountDetail accountId={openId} myId={myId} onClose={() => setOpenId(null)} />
     </>
   );
 }

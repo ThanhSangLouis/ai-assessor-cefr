@@ -28,15 +28,8 @@
     {%- endfor %}
   </div>
 </fieldset>
-<fieldset class="f">
-  <legend>Âm cần luyện</legend>
-  <div class="goal-chips">
-    {%- for value, name in [("final_consonant", "Âm cuối"), ("ed_ending", "Đuôi -ed"),
-        ("s_ending", "Đuôi -s, -es"), ("th_sound", "Âm th"), ("cluster", "Cụm phụ âm đầu")] %}
-    <label class="chip-radio"><input type="checkbox" name="patterns" value="{{ value }}"><span>{{ name }}</span></label>
-    {%- endfor %}
-  </div>
-</fieldset>
+{#- SCRUM-182: the "Âm cần luyện" chips are gone from the form. A sound named in the
+    wish above ("âm cuối", "đuôi -ed") is still read by lessons/composer.py. -#}
 <div class="f-row{% if bands %} three{% endif %}">
   {%- if bands %}
   <div class="f">

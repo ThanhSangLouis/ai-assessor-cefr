@@ -59,7 +59,6 @@ def test_every_staff_tool_is_open_without_a_plan(m):
     teacher = login_as(m, "GV-01", "teacher")
     assert teacher.post("/api/v1/teach/paths", json={"title": "Lộ trình riêng"}).status_code == 200
     assert teacher.get("/api/v1/review/stats").status_code == 200
-    assert teacher.get("/api/v1/teach/insights").status_code in (200, 404)
 
 
 def test_accounts_are_not_limited_by_seats(m):

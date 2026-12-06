@@ -65,6 +65,7 @@ export interface Row {
   refused: number;
   /** Days in the row on which the shared cap turned someone away. */
   capDays: number;
+  /** What the paid key spent, in dollars; the free key's calls cost nothing. */
   cost: number;
 }
 
@@ -92,7 +93,9 @@ export function bucketize(days: CoachDay[], bucket: Bucket): Row[] {
     r.failed += d.failed;
     r.refused += d.refused_global + d.refused_user;
     r.capDays += d.refused_global > 0 ? 1 : 0;
-    r.cost += (d.cost_usd ?? 0) + (d.paid_cost_usd ?? 0);
+    // SCRUM-182: the money really owed, what the paid key spent. `cost_usd` also prices the
+    // free key's calls and already holds this part, so adding both counted it twice.
+    r.cost += d.paid_cost_usd ?? 0;
     rows.set(key, r);
   }
   return [...rows.values()];

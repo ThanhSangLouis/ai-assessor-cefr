@@ -28,12 +28,6 @@ declare global {
       pronunciationList?: (d: unknown, opts?: { lessonLinks?: boolean }) => string;
       refreshBadges?: () => void;
       confirm?: (o: { title: string; message?: string; ok?: string; cancel?: string; danger?: boolean }) => Promise<boolean>;
-      prefs?: {
-        theme(): string;
-        font(): string;
-        setTheme(value: string): void;
-        setFont(value: string): void;
-      };
       push?: {
         state(): Promise<PushState>;
         enable(): Promise<boolean>;
@@ -70,5 +64,4 @@ export async function confirmSheet(title: string, message: string, ok: string): 
   return window.confirm(`${title}\n${message}`);
 }
 
-export const prefs = () => window.ui?.prefs;
 export const push = () => window.ui?.push;

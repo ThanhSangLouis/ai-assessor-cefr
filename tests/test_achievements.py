@@ -118,15 +118,16 @@ def test_an_achievement_is_never_taken_back(m):
     assert win["result"]["passed"] is True
     assert {a["code"] for a in win["achievements"]} == {"retry_1"}
 
-    # A teacher finds the pass was not one after all, and the first attempt is
-    # erased (D078: by an administrator only): the facts no longer hold, the
-    # achievements stay.
-    teacher = login_as(m, "GV-01", "teacher")
-    r = teacher.post(
-        f"/api/v1/teach/attempts/{win['attempt_id']}/override",
-        json={"passed": False, "note": "Chưa nghe rõ cụm bus stop."},
+    # A stored teacher review says the pass was not one after all (SCRUM-182: no
+    # endpoint writes one any more, so it is stored the way the old one stored it),
+    # and the first attempt is erased (D078: by an administrator only): the facts
+    # no longer hold, the achievements stay.
+    login_as(m, "GV-01", "teacher")
+    m.lessons.set_override(
+        win["attempt_id"],
+        {"words": {}, "note": "Chưa nghe rõ cụm bus stop.", "passed": False},
+        by=account_id(m, "GV-01"),
     )
-    assert r.status_code == 200
     m.lessons.delete_attempt(miss["attempt_id"])
 
     got = items(student)

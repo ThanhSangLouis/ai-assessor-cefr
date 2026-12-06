@@ -8,10 +8,11 @@ import { useRef, useState, type FormEvent } from "react";
 import { localTime } from "../../lib/format";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
-import { CardTitle, messageOf } from "../stage";
+import { messageOf } from "../stage";
 import type { MyAccount } from "../types";
 import type { AccountProps } from "./props";
 import { useChangePassword, useUnlinkGoogle } from "./queries";
+import { Section } from "./Section";
 
 export function GoogleLogo() {
   return (
@@ -74,28 +75,32 @@ export function PasswordCard({ props, me }: { props: AccountProps; me: MyAccount
   }
 
   return (
-    <div className="rs-card" id="security" aria-labelledby="pw-h">
-      <CardTitle icon="lock" text="Đổi mật khẩu" id="pw-h" />
+    <Section id="security" titleId="pw-h" icon="lock" title="Đổi mật khẩu">
       <form id="pw-form" className="ac-form" noValidate onSubmit={handleSave}>
-        <label htmlFor="pw-current">Mật khẩu hiện tại{props.firstTime ? " (mật khẩu tạm trên phiếu)" : ""}</label>
-        <input ref={currentEl} id="pw-current" type={type} autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
-
-        <label htmlFor="pw-new">Mật khẩu mới</label>
-        <div className="ac-pw">
-          <input
-            ref={nextEl}
-            id="pw-new"
-            type={type}
-            autoComplete="new-password"
-            required
-            minLength={min}
-            aria-describedby="pw-rules"
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-          />
-          <button type="button" className="ac-eye" id="pw-show" aria-pressed={show} aria-label={eye} title={eye} onClick={() => setShow(!show)}>
-            <Icon name={show ? "eye-off" : "eye"} />
-          </button>
+        <div className="ac-fields">
+          <div className="ac-field">
+            <label htmlFor="pw-current">Mật khẩu hiện tại{props.firstTime ? " (mật khẩu tạm trên phiếu)" : ""}</label>
+            <input ref={currentEl} id="pw-current" type={type} autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+          </div>
+          <div className="ac-field">
+            <label htmlFor="pw-new">Mật khẩu mới</label>
+            <div className="ac-pw">
+              <input
+                ref={nextEl}
+                id="pw-new"
+                type={type}
+                autoComplete="new-password"
+                required
+                minLength={min}
+                aria-describedby="pw-rules"
+                value={next}
+                onChange={(e) => setNext(e.target.value)}
+              />
+              <button type="button" className="ac-eye" id="pw-show" aria-pressed={show} aria-label={eye} title={eye} onClick={() => setShow(!show)}>
+                <Icon name={show ? "eye-off" : "eye"} />
+              </button>
+            </div>
+          </div>
         </div>
         <ul className="pw-rules ac-rules" id="pw-rules">
           <li data-rule="length" className={rules.length ? "met" : undefined}>
@@ -108,16 +113,16 @@ export function PasswordCard({ props, me }: { props: AccountProps; me: MyAccount
             Khác mật khẩu hiện tại
           </li>
         </ul>
-
-        <button type="submit" className="rs-primary ac-wide" id="pw-save" disabled={change.isPending}>
-          Đổi mật khẩu
-        </button>
-        <p className="ac-hint">Đổi xong, các thiết bị khác đang đăng nhập sẽ bị đăng xuất.</p>
+        <div className="ac-actions">
+          <button type="submit" className="rs-primary" id="pw-save" disabled={change.isPending}>
+            Đổi mật khẩu
+          </button>
+        </div>
         <div id="pw-message" className="ac-message" aria-live="polite">
           {message && <p className="error">{message}</p>}
         </div>
       </form>
-    </div>
+    </Section>
   );
 }
 
@@ -139,13 +144,17 @@ export function GoogleCard({ me }: { me: MyAccount | undefined }) {
   }
 
   return (
-    <div className="rs-card" aria-labelledby="google-h">
-      <h2 id="google-h" className="rs-title">
-        <span className="ac-google" aria-hidden="true">
-          <GoogleLogo />
-        </span>
-        <span>Đăng nhập bằng Google</span>
-      </h2>
+    <Section
+      titleId="google-h"
+      head={
+        <h2 id="google-h" className="rs-title">
+          <span className="ac-google" aria-hidden="true">
+            <GoogleLogo />
+          </span>
+          <span>Đăng nhập bằng Google</span>
+        </h2>
+      }
+    >
       <p id="google-state" className="ac-state">
         {!me ? (
           "Đang kiểm tra…"
@@ -166,6 +175,6 @@ export function GoogleCard({ me }: { me: MyAccount | undefined }) {
         </button>
       </div>
       <p className="ac-hint">Hệ thống chỉ giữ một mã băm của tài khoản Google, không lưu ảnh; Google không nhận bài nói hay kết quả của bạn.</p>
-    </div>
+    </Section>
   );
 }

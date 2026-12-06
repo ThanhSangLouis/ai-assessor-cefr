@@ -8,6 +8,7 @@ import { Icon } from "../../ui/Icon";
 import { Badge, ErrorBox, Facts, Loading, Panel } from "../../ui/Panel";
 import { SubmitButton } from "../../ui/SubmitButton";
 import { keys } from "../queries";
+import { blankPack, checkPrices, DAYS, MAX_PACKS, NAME_LENGTH, PRICE_RANGES, PRICE_VND, RUNS } from "./rules";
 import { useSavePrices } from "./useConfigMutations";
 
 type NumberKey = Exclude<keyof BodyOf<"/api/v1/admin/prices", "put">, "packs" | "plans">;
@@ -61,7 +62,7 @@ const draftOf = (d: PriceData): Draft => ({
 /** What one run costs at this row's price: the figure column of both price sheets. */
 function PerRun({ runs, price }: { runs: string; price: string }) {
   const each = Number(runs) > 0 && Number(price) > 0 ? Number(price) / Number(runs) : 0;
-  return <span className="adm-per">{each ? <><b>{int(each)}</b> đ/lượt</> : "—"}</span>;
+  return <span className="adm-per">{each ? <><b>{int(each)}</b> VNĐ/lượt</> : "—"}</span>;
 }
 
 export function Prices() {
@@ -105,18 +106,29 @@ function PriceForm({ data }: { data: PriceData }) {
   const setPlan = (i: number, patch: Partial<Draft["plans"][number]>) =>
     setDraft((x) => ({ ...x, plans: x.plans.map((p, j) => (j === i ? { ...p, ...patch } : p)) }));
 
+  // Every field is checked as it is typed (rules.ts); the server checks the same again.
+  const errors = checkPrices(draft);
+  const wrong = Object.keys(errors).length;
+  /** What a field's input carries when it is wrong, and the id its sentence has. */
+  const bad = (field: string) => (errors[field] ? { "aria-invalid": true, "aria-describedby": `err-${field}` } : {});
+  const says = (...fields: string[]) => {
+    const field = fields.find((f) => errors[f]);
+    return field ? (
+      <span className="adm-field-error" id={`err-${field}`}>
+        {errors[field]}
+      </span>
+    ) : null;
+  };
+
   // React 19 Action: <form action={handleSave}>; SubmitButton stays disabled while it runs.
   async function handleSave() {
+    if (wrong) {
+      document.querySelector<HTMLElement>(".adm-prices [aria-invalid='true']")?.focus();
+      notify(errors.packs ?? `Còn ${wrong} ô chưa hợp lệ.`, "error");
+      return;
+    }
     const plans = draft.plans.map((p) => ({ tier: p.tier, name: p.name.trim(), runs: Number(p.runs), price_vnd: Number(p.price), days: Number(p.days) }));
-    if (plans.some((p) => !p.name || !p.runs || !p.price_vnd || !p.days)) {
-      notify("Mỗi gói tháng cần tên, số lượt, giá và số ngày.", "error");
-      return;
-    }
-    const packs = draft.packs.map((p) => ({ runs: Number(p.runs), price_vnd: Number(p.price) })).filter((p) => p.runs && p.price_vnd);
-    if (!packs.length) {
-      notify("Cần ít nhất một gói lượt.", "error");
-      return;
-    }
+    const packs = draft.packs.filter((p) => !blankPack(p)).map((p) => ({ runs: Number(p.runs), price_vnd: Number(p.price) }));
     const numbers = Object.fromEntries(KEYS.map((k) => [k, Number(draft.numbers[k])])) as Record<NumberKey, number>;
     try {
       // The new version remounts this form (key in Prices) from what is now in force.
@@ -141,9 +153,21 @@ function PriceForm({ data }: { data: PriceData }) {
                 <div className="adm-price-field" key={k}>
                   <label htmlFor={`price-${k}`}>{label}</label>
                   <span className="unit-input">
-                    <input id={`price-${k}`} type="number" min={0} step={step} required value={draft.numbers[k]} onChange={(e) => setNumber(k, e.target.value)} />
+                    <input
+                      id={`price-${k}`}
+                      type="number"
+                      inputMode="numeric"
+                      min={PRICE_RANGES[k]!.min}
+                      max={PRICE_RANGES[k]!.max}
+                      step={step}
+                      required
+                      value={draft.numbers[k]}
+                      onChange={(e) => setNumber(k, e.target.value)}
+                      {...bad(k)}
+                    />
                     <span>{unit}</span>
                   </span>
+                  {says(k)}
                 </div>
               ))}
             </div>
@@ -169,21 +193,22 @@ function PriceForm({ data }: { data: PriceData }) {
                 {draft.plans.map((p, i) => (
                   <li key={p.tier} className="adm-pack-row adm-plan-row adm-plan-grid">
                     <label className="unit-input">
-                      <input type="text" maxLength={30} aria-label="Tên gói" value={p.name} onChange={(e) => setPlan(i, { name: e.target.value })} />
+                      <input type="text" maxLength={NAME_LENGTH} aria-label="Tên gói" value={p.name} onChange={(e) => setPlan(i, { name: e.target.value })} {...bad(`plan:${p.tier}:name`)} />
                     </label>
                     <label className="unit-input">
-                      <input type="number" min={1} step={1} aria-label="Số lượt" value={p.runs} onChange={(e) => setPlan(i, { runs: e.target.value })} />
+                      <input type="number" inputMode="numeric" min={RUNS.min} max={RUNS.max} step={1} aria-label="Số lượt" value={p.runs} onChange={(e) => setPlan(i, { runs: e.target.value })} {...bad(`plan:${p.tier}:runs`)} />
                       <span>lượt</span>
                     </label>
                     <label className="unit-input">
-                      <input type="number" min={1000} step={1000} aria-label="Giá (đồng)" value={p.price} onChange={(e) => setPlan(i, { price: e.target.value })} />
-                      <span>đ</span>
+                      <input type="number" inputMode="numeric" min={PRICE_VND.min} max={PRICE_VND.max} step={1000} aria-label="Giá (VNĐ)" value={p.price} onChange={(e) => setPlan(i, { price: e.target.value })} {...bad(`plan:${p.tier}:price`)} />
+                      <span>VNĐ</span>
                     </label>
                     <label className="unit-input">
-                      <input type="number" min={1} max={366} step={1} aria-label="Số ngày" value={p.days} onChange={(e) => setPlan(i, { days: e.target.value })} />
+                      <input type="number" inputMode="numeric" min={DAYS.min} max={DAYS.max} step={1} aria-label="Số ngày" value={p.days} onChange={(e) => setPlan(i, { days: e.target.value })} {...bad(`plan:${p.tier}:days`)} />
                       <span>ngày</span>
                     </label>
                     <PerRun runs={p.runs} price={p.price} />
+                    {says(`plan:${p.tier}:name`, `plan:${p.tier}:runs`, `plan:${p.tier}:price`, `plan:${p.tier}:days`)}
                   </li>
                 ))}
               </ul>
@@ -206,12 +231,12 @@ function PriceForm({ data }: { data: PriceData }) {
               {draft.packs.map((p) => (
                 <li key={p.id} className="adm-pack-row adm-pack-grid">
                   <label className="unit-input">
-                    <input type="number" min={1} step={1} aria-label="Số lượt" value={p.runs} onChange={(e) => setPack(p.id, { runs: e.target.value })} />
+                    <input type="number" inputMode="numeric" min={RUNS.min} max={RUNS.max} step={1} aria-label="Số lượt" value={p.runs} onChange={(e) => setPack(p.id, { runs: e.target.value })} {...bad(`pack:${p.id}:runs`)} />
                     <span>lượt</span>
                   </label>
                   <label className="unit-input">
-                    <input type="number" min={1} step={1000} aria-label="Giá (đồng)" value={p.price} onChange={(e) => setPack(p.id, { price: e.target.value })} />
-                    <span>đ</span>
+                    <input type="number" inputMode="numeric" min={PRICE_VND.min} max={PRICE_VND.max} step={1000} aria-label="Giá (VNĐ)" value={p.price} onChange={(e) => setPack(p.id, { price: e.target.value })} {...bad(`pack:${p.id}:price`)} />
+                    <span>VNĐ</span>
                   </label>
                   <PerRun runs={p.runs} price={p.price} />
                   <button
@@ -222,18 +247,28 @@ function PriceForm({ data }: { data: PriceData }) {
                   >
                     <Icon name="trash" />
                   </button>
+                  {says(`pack:${p.id}:runs`, `pack:${p.id}:price`)}
                 </li>
               ))}
             </ul>
           </div>
-          <button type="button" className="secondary small" onClick={() => setDraft((x) => ({ ...x, packs: [...x.packs, { id: nextId++, runs: "", price: "" }] }))}>
+          {says("packs")}
+          <button
+            type="button"
+            className="secondary small"
+            disabled={draft.packs.length >= MAX_PACKS}
+            title={draft.packs.length >= MAX_PACKS ? `Tối đa ${MAX_PACKS} gói lượt` : undefined}
+            onClick={() => setDraft((x) => ({ ...x, packs: [...x.packs, { id: nextId++, runs: "", price: "" }] }))}
+          >
             <Icon name="plus" /> Thêm gói
           </button>
         </fieldset>
       </div>
 
       <div className="adm-form-foot">
-        <span className="muted">{dirty ? "Có thay đổi chưa lưu" : "Chưa có thay đổi"}</span>
+        <span className={wrong ? "error" : "muted"} aria-live="polite">
+          {wrong ? `${wrong} ô chưa hợp lệ` : dirty ? "Có thay đổi chưa lưu" : "Chưa có thay đổi"}
+        </span>
         <button type="button" className="secondary" disabled={!dirty} onClick={() => setDraft(draftOf(data))}>
           Hoàn tác
         </button>
