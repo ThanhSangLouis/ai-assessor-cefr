@@ -1,6 +1,6 @@
 # Bàn giao frontend · Lượt của tôi
 
-Triển khai màn sinh viên `/credits` (SCRUM-162). Bản HTML Gate 3 được chủ dự án duyệt ngày 05/12/2026. Lấy bộ thiết kế từ `<DESIGN_COMMIT_SHA>` trên nền `51b9ee0cd801b6e80bdf89a15e69ef70b6a64089`. Chủ dự án đã duyệt gói Gate 4 ngày 05/12/2026. Có thể mở gói local trong worktree scrum-156-ui-handoff tại docs/design/student/credits/. Revision bàn giao vẫn chờ commit/push.
+Triển khai màn sinh viên `/credits` (SCRUM-162). Bản HTML Gate 3 được chủ dự án duyệt ngày 05/12/2026. Lấy bộ thiết kế từ commit `d9b9a3d` trên nền `51b9ee0cd801b6e80bdf89a15e69ef70b6a64089`. Chủ dự án đã duyệt gói Gate 4 ngày 05/12/2026. Mở gói tại docs/design/student/credits/
 
 ## Tham chiếu và cách chạy
 
