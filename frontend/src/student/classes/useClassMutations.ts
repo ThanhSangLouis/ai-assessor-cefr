@@ -1,4 +1,4 @@
-// The writes of "Lớp của tôi" (CODING_CONVENTION 3.4): joining by code, answering
+// The writes of "Lớp của tôi" (CODING_CONVENTION_RULES 3.4): joining by code, answering
 // an invitation, leaving. Each reloads the list and the sidebar badge on success.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";

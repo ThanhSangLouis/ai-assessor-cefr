@@ -1,6 +1,6 @@
-// The account page's reads and writes (D028, D029, D071, D079, D101, SCRUM-172).
+// The account page's reads and writes (D028, D029, D071, D079, D101, D117).
 // Reads are queries; each write is a useMutation that the component starts from a
-// handler, and that refreshes what it changed (CODING_CONVENTION 3.2).
+// handler, and that refreshes what it changed (CODING_CONVENTION_RULES 3.4).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { MyAccount, MyEmail } from "../types";

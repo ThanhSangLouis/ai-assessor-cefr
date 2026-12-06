@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lượt của tôi · SpeakUp · Mockup</title>
+<link rel="stylesheet" href="../../shared/common-imports.css">
+<link rel="stylesheet" href="../../shared/common-shell.css">
+<link rel="stylesheet" href="credits-mockup.css">
+</head>
+<body>
+<!-- Review panel: belongs to the mockup only, never to the product. -->
+<details class="cr-review" id="review">
+  <summary>Mockup · /credits</summary>
+  <div class="cr-review-body">
+    <p class="cr-review-note">Dữ liệu mẫu. Giá, số lượt, gói và đơn đều lấy từ API khi tích hợp.</p>
+    <label>Theme
+      <select id="theme"><option value="light">Sáng</option><option value="dark">Tối</option></select>
+    </label>
+    <label>Trạng thái trang
+      <select id="scene">
+        <option value="ready">C03 · Sẵn sàng mua</option>
+        <option value="loading">C01 · Đang tải</option>
+        <option value="error">C02 · Lỗi tải số dư</option>
+        <option value="plan">C04/C05 · Gói Plus đang chạy, được nâng cấp</option>
+        <option value="plan-pro">C04 · Gói Pro đang chạy</option>
+        <option value="renew">C06 · Trong 3 ngày cuối, được gia hạn</option>
+        <option value="next">C07 · Đã gia hạn kỳ sau</option>
+        <option value="pending">C08 · Đơn gói tháng đang chờ thanh toán</option>
+        <option value="plan-empty">C09 · Gói đang chạy đã dùng hết lượt</option>
+        <option value="zero">C09 · Hết toàn bộ lượt</option>
+        <option value="unverified">C10 · Email chưa xác minh</option>
+        <option value="unmetered">C11 · Bản triển khai không tính lượt</option>
+        <option value="off-sale">C12 · Tạm ngừng bán gói</option>
+        <option value="plans-only">C12 · Chỉ bán gói tháng</option>
+        <option value="edge">C17 · Dữ liệu biên</option>
+      </select>
+    </label>
+    <label>Gói lượt lẻ (API)
+      <select id="packs-set"><option value="4">4 gói: 5/10/30/100</option><option value="3">3 gói: 10/30/100</option><option value="1">1 gói</option></select>
+    </label>
+    <label>Cổng thanh toán (C13)
+      <select id="gateways"><option value="sandbox">1 cổng · thử</option><option value="live">1 cổng · thật</option><option value="many">2 cổng</option><option value="none">Không có cổng</option></select>
+    </label>
+    <label>Lịch sử (C15/C16)
+      <select id="history-set"><option value="normal">Có dữ liệu</option><option value="long">Dài</option><option value="empty">Trống</option></select>
+    </label>
+    <label>Khi tạo đơn (C14)
+      <select id="order-result"><option value="ok">Thành công → cổng</option><option value="conflict">409 · Đã có gói</option><option value="busy">429 · Quá nhiều đơn</option><option value="gateway">502 · Cổng lỗi</option><option value="network">Mất mạng</option></select>
+    </label>
+    <button type="button" id="reset">Khôi phục mặc định</button>
+  </div>
+</details>
+
+<main>
+  <header class="cr-head">
+    <h1>Lượt của tôi</h1>
+  </header>
+
+  <section class="cr-wallet" id="wallet" aria-live="polite" aria-busy="true" aria-label="Số lượt của bạn"></section>
+  <p class="cr-rule" id="cost-rule" hidden></p>
+  <div id="notices"></div>
+
+  <section class="cr-card" id="plans-card" aria-labelledby="plans-h" hidden>
+    <div class="cr-card-head">
+      <span class="cr-tile-icon" aria-hidden="true"><svg class="icon"><use href="#cr-calendar"></use></svg></span>
+      <div><h2 id="plans-h">Gói tháng</h2><p class="cr-sub">Chọn nhịp luyện phù hợp với bạn.</p></div>
+      <span class="cr-pill" id="plans-note"></span>
+    </div>
+    <div id="plan-now"></div>
+    <div class="cr-plans" id="plans"></div>
+    <p class="cr-foot" id="plan-rule"></p>
+    <p class="cr-feedback" id="plans-feedback" role="alert" hidden></p>
+  </section>
+
+  <section class="cr-card" id="packs-card" aria-labelledby="packs-h" hidden>
+    <div class="cr-card-head">
+      <span class="cr-tile-icon" aria-hidden="true"><svg class="icon"><use href="#cr-coins"></use></svg></span>
+      <div><h2 id="packs-h">Mua thêm lượt</h2></div>
+      <span class="cr-pill" id="packs-note"></span>
+    </div>
+    <label class="cr-gateway" id="gateway-field" hidden>
+      <span>Cổng thanh toán</span>
+      <select id="gateway"></select>
+    </label>
+    <div class="cr-packs" id="packs"></div>
+    <p class="cr-feedback" id="packs-feedback" role="alert" hidden></p>
+    <p class="cr-terms"><svg class="icon" aria-hidden="true"><use href="../../../../src/aicefr/api/static/icons.svg#i-lock"></use></svg><a href="http://localhost:8000/payment-terms">Điều khoản mua lượt</a></p>
+  </section>
+
+  <section class="cr-card cr-history" id="history-card" aria-label="Lịch sử lượt và đơn mua">
+    <div class="cr-tabs" role="tablist" aria-label="Lịch sử">
+      <button type="button" role="tab" id="tab-ledger" aria-controls="panel-ledger" aria-selected="true">Lượt đã dùng gần đây</button>
+      <button type="button" role="tab" id="tab-orders" aria-controls="panel-orders" aria-selected="false" tabindex="-1">Đơn mua lượt</button>
+    </div>
+    <div role="tabpanel" id="panel-ledger" aria-labelledby="tab-ledger"></div>
+    <div role="tabpanel" id="panel-orders" aria-labelledby="tab-orders" hidden></div>
+  </section>
+</main>
+
+<div class="cr-toast" id="toast" role="status" hidden></div>
+
+<!-- Icons the production sprite does not have yet (FE adds them to icons.svg). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="cr-coins" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v4c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 10v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/><path d="M5 14v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4"/></g></symbol>
+  <symbol id="cr-calendar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></symbol>
+  <symbol id="cr-ban" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></g></symbol>
+  <symbol id="cr-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></g></symbol>
+</svg>
+
+<script src="../../shared/common-chrome.js"></script>
+<script src="credits-mockup.js"></script>
+</body>
+</html>

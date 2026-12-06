@@ -4,14 +4,15 @@
 
 ## 0. Chạy dự án & Quy định Git quan trọng
 
+- **Quy ước bắt buộc đọc trước khi làm:** viết mã theo [CODING_CONVENTION_RULES.md](docs/CODING_CONVENTION_RULES.md); tạo nhánh, commit và PR theo [GIT_RULES.md](docs/GIT_RULES.md).
 - **QUY ĐỊNH BẮT BUỘC VỀ GIT COMMIT:** Tuyệt đối **KHÔNG ĐƯỢC TỰ Ý COMMIT** (`git commit`) khi người dùng chưa yêu cầu hoặc chưa giao việc commit. Bất kể là hoàn thành tính năng, fix bug, chạy test thành công hay bất kỳ lý do nào khác, agent chỉ sửa đổi code/tài liệu, chạy kiểm thử, rà soát diff và báo cáo kết quả. **CHỈ commit khi có lệnh trực tiếp từ người dùng** (ví dụ: "commit đi", "hãy commit", "commit cho tôi").
 - Được nhờ chạy project, cài môi trường hay chạy test: làm theo
 [docs/plan/CHAY_DU_AN_CHO_AI.md](docs/plan/CHAY_DU_AN_CHO_AI.md) trước khi thử cách khác.
 Tóm tắt: `./demo.sh` (cần Docker cho MongoDB); artifact mô hình nằm ngoài repo ở
 `../aicefr-models`, thiếu thì `demo.sh` dùng artifact giả lập và điểm vô nghĩa; không
 commit artifact, `.env`, dữ liệu ghi âm; không đẩy thẳng lên `dev` hay `production`.
-- Quy trình nhánh: tách nhánh từ `dev`, PR vào `dev`; chỉ PR `dev` → `production` (hoặc `hotfix/*`)
-mới lên production. Chi tiết: [docs/plan/QUY_TRINH_NHANH.md](docs/plan/QUY_TRINH_NHANH.md).
+- Quy trình nhánh: tách nhánh từ `origin/production`, PR vào `dev`; chỉ PR `dev` → `production` (hoặc `hotfix/*`)
+mới lên production. Chi tiết: [GIT_RULES.md](docs/GIT_RULES.md).
 
 Hỏi về production, EC2/AWS, GitHub Actions, CI, deploy, `.env` máy chủ hay sao lưu: đọc
 [docs/plan/TRIEN_KHAI_CHO_AI.md](docs/plan/TRIEN_KHAI_CHO_AI.md) trước. Tóm tắt: merge vào
