@@ -6,6 +6,7 @@
 erDiagram
     account ||--o{ session : "đăng nhập"
     account ||--o{ push_subscription : "nhận thông báo (D088)"
+    account ||--o| avatar : "ảnh đại diện tải lên (D117)"
     account ||--o{ response : "nộp"
     account ||--o{ classroom : "dạy, học"
     account ||..o{ attempt : "luyện"
@@ -44,6 +45,10 @@ erDiagram
     push_subscription {
         string endpoint PK
         string account_id
+    }
+    avatar {
+        string account_id PK
+        string version
     }
     task {
         string task_id PK
