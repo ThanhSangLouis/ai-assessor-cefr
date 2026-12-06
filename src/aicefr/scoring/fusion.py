@@ -18,8 +18,10 @@ so a stored report never claims a model that did not produce its number.
 
 The 90 % interval is the score +/- the (1 - alpha) quantile of out-of-fold
 absolute residuals, measured for the fusion and for Ridge alone (fallback).
-A response goes to a teacher (SCORE_NEAR_BOUNDARY) whenever the interval
-spans more than one band, exactly as with the CV+ interval of `RidgeScorer`.
+The interval travels with the result for a teacher to read. It no longer
+sends a response to one (D119): it usually reaches more than one band, so
+the comparison with the band boundaries is made on the learner's level,
+the mean of several responses (`report/level.py`).
 """
 
 from __future__ import annotations
@@ -27,7 +29,7 @@ from __future__ import annotations
 import logging
 from datetime import UTC, datetime
 
-from aicefr.contracts import Assessment, FeatureSet, ReasonCode, ScoreInterval
+from aicefr.contracts import Assessment, FeatureSet, ScoreInterval
 from aicefr.scoring import artifacts
 from aicefr.scoring.band_map import BAND_MAP_VERSION, bands_between, thresholds_of, to_band
 from aicefr.scoring.conformal import reference_indicators, weakest
@@ -159,8 +161,6 @@ class DebertaScorer:
                 features, model.get("indicator_reference", {}), CRITERION_FEATURES
             )
             band = to_band(overall, th)
-            if not interval.is_single_band or band not in interval.band_set:
-                reasons.append(ReasonCode.SCORE_NEAR_BOUNDARY)
 
         return Assessment(
             overall_0_6=round(overall, 2) if overall is not None else None,

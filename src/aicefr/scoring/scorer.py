@@ -29,7 +29,7 @@ from aicefr.contracts import (
     ReasonCode,
 )
 from aicefr.scoring import artifacts
-from aicefr.scoring.band_map import BAND_MAP_VERSION, near_boundary, thresholds_of, to_band
+from aicefr.scoring.band_map import BAND_MAP_VERSION, thresholds_of, to_band
 from aicefr.scoring.conformal import ConformalCalibrator, weakest
 
 # ridge_resp_v2 is ridge_resp_v1 with one term removed: `filler_ratio`, whose
@@ -296,16 +296,12 @@ class RidgeScorer:
             indicators = self.calibrator.indicators(features, CRITERION_FEATURES)
         band = to_band(overall, th) if overall is not None else None
 
-        # SCORE_NEAR_BOUNDARY giu ten cu, doi nghia (D022): khoang tin cay cham
-        # hon mot band, hoac band cua diem diem khong nam trong khoang. Chi khi
-        # chua co hieu chinh moi dung luat +-boundary_margin dat tay.
-        if overall is not None:
-            if interval is not None:
-                ambiguous = not interval.is_single_band or band not in interval.band_set
-            else:
-                ambiguous = near_boundary(overall, th, model["boundary_margin"])
-            if ambiguous:
-                reasons.append(ReasonCode.SCORE_NEAR_BOUNDARY)
+        # D119: SCORE_NEAR_BOUNDARY is no longer attached here. The interval of a
+        # single response usually reaches more than one band, so the rule of
+        # D022 ("an interval touching two bands goes to a teacher") held too
+        # many responses. The interval still travels with the result for a
+        # teacher to read; the comparison with the band boundaries is made on
+        # the learner's level, the mean of several responses (`report/level.py`).
 
         return Assessment(
             overall_0_6=round(overall, 2) if overall is not None else None,
@@ -321,13 +317,10 @@ class RidgeScorer:
             scored_at=datetime.now(UTC).isoformat(timespec="seconds"),
             # Carried on the assessment itself, not on a local variable.
             #
-            # SCORE_NEAR_BOUNDARY used to be appended to a list that was then
-            # discarded: `Assessment` had no field for it, and the per-criterion
-            # lists had already been built. The router looked for the flag on
-            # those criteria, where it could never appear, so every response
-            # sitting exactly on a band boundary went straight to COMPLETED --
-            # precisely the responses the model is least sure about, and
-            # precisely the case a teacher is supposed to see.
+            # A flag about the overall score used to be appended to a list that
+            # was then discarded: `Assessment` had no field for it, and the
+            # per-criterion lists had already been built. The router looked for
+            # it on those criteria, where it could never appear.
             reasons=list(dict.fromkeys(reasons)),
             out_of_range=out_of_distribution_detail(features, model),
             teacher_verified=False,

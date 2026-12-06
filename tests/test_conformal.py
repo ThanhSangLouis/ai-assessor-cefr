@@ -77,10 +77,12 @@ def test_alpha_outside_the_sane_range_is_refused() -> None:
         ConformalCalibrator(_artifact(), artifacts.artifact_path("ridge_resp_v2"), alpha=0.6)
 
 
-def test_an_interval_touching_two_bands_goes_to_a_teacher() -> None:
+def test_an_interval_touching_two_bands_no_longer_flags_the_response() -> None:
+    """D119: khoang cua mot bai rong hon mot band o moi bai, nen no khong con la
+    ly do chuyen giang vien. Khoang van di kem ket qua de giang vien doc."""
     a = RidgeScorer().score(feature_set(_typical()))
     assert len(a.interval.band_set) >= 2
-    assert ReasonCode.SCORE_NEAR_BOUNDARY in a.reasons
+    assert ReasonCode.SCORE_NEAR_BOUNDARY not in a.reasons
 
 
 def _strong(frac: float) -> dict[str, float]:
@@ -101,26 +103,28 @@ def test_a_strong_response_lands_in_the_upper_bands() -> None:
     assert a.interval.band_set == [Band.B2, Band.C1, Band.C2]
 
 
-def test_the_same_response_at_a_looser_alpha_can_be_auto_banded() -> None:
+def test_the_same_response_at_a_looser_alpha_touches_fewer_bands() -> None:
     """Cung bai: alpha 0,10 cham B1, B2, C1; alpha 0,30 chi con B2, C1.
 
-    Doi alpha la doi tai giang vien -- day la nut dieu chinh, khong phai mot hang so.
+    Doi alpha la doi do rong khoang giang vien doc -- day la nut dieu chinh,
+    khong phai mot hang so. Tu D119 no khong con doi viec bai co toi giang vien.
     """
     fs = feature_set(_strong(0.75))
     strict, loose = RidgeScorer(alpha=0.10).score(fs), RidgeScorer(alpha=0.30).score(fs)
     assert strict.interval.band_set == [Band.B1, Band.B2, Band.C1]
-    assert ReasonCode.SCORE_NEAR_BOUNDARY in strict.reasons
     assert loose.interval.band_set == [Band.B2, Band.C1]
+    assert ReasonCode.SCORE_NEAR_BOUNDARY not in strict.reasons + loose.reasons
 
 
-def test_without_a_calibration_the_old_margin_rule_still_runs() -> None:
+def test_without_a_calibration_there_is_no_interval_and_no_boundary_flag() -> None:
+    """D119: luat +-boundary_margin dat tay cua tung bai cung da bo."""
     scorer = RidgeScorer()
     scorer.calibrator = None
-    a = scorer.score(feature_set(_typical()))
-    assert a.interval is None and a.indicators == []
-    m = load_model()
-    near = any(abs(a.overall_0_6 - t) <= m["boundary_margin"] for t in TH.values())
-    assert (ReasonCode.SCORE_NEAR_BOUNDARY in a.reasons) == near
+    for values in (_typical(), _strong(0.75)):
+        a = scorer.score(feature_set(values))
+        assert a.overall_0_6 is not None
+        assert a.interval is None and a.indicators == []
+        assert ReasonCode.SCORE_NEAR_BOUNDARY not in a.reasons
 
 
 def test_no_score_means_no_interval_and_no_indicators() -> None:

@@ -8,6 +8,42 @@ from aicefr.contracts import Assessment, FeatureSet, QcResult, QcStatus, ReasonC
 
 LOW_ASR_CONF = 0.65
 
+# The flags that send a scored response to a teacher. Policy as data: adding a
+# reason here is the whole change.
+#
+# SCORE_NEAR_BOUNDARY is not among them since D119. A single response's
+# interval usually reaches more than one band, so that flag was raised too
+# often to tell a teacher anything. The uncertainty of one score is
+# now answered by the learner's level, the mean of several recent responses
+# (`report/level.py`), and it is that level which is compared with the band
+# boundaries. The code stays in `ReasonCode` for the responses stored before.
+REVIEW_TRIGGERS: frozenset[ReasonCode] = frozenset(
+    {
+        ReasonCode.ASR_LOW_CONFIDENCE,
+        ReasonCode.HIGH_SILENCE_RATIO,
+        ReasonCode.CLIPPING_DETECTED,
+        ReasonCode.FEATURE_NOT_COMPUTABLE,
+        ReasonCode.OUT_OF_DISTRIBUTION,
+        # A different recogniser or detector moves the score for reasons
+        # unrelated to the speaker, so a human decides.
+        # The transcript is not trustworthy, so neither is anything counted
+        # from it.
+        ReasonCode.ASR_HALLUCINATION,
+        ReasonCode.ASR_VERSION_MISMATCH,
+        ReasonCode.VAD_VERSION_MISMATCH,
+        # A median across windows is a number the model never produced for
+        # a recording of this length, because no such recording was in its
+        # training data. The aggregation rule is a reasoned guess, not a
+        # measured one, so every long recording goes to a teacher until the
+        # survey in weeks 10-11 says what the combination is worth. This
+        # stays in the trigger set even when no single window complained.
+        ReasonCode.SCORE_AGGREGATED,
+        # La chan hop le (D022): diem giu nguyen nhung nguoi phai nghe lai.
+        ReasonCode.OFF_TOPIC_SUSPECTED,
+        ReasonCode.PROMPT_COPY_SUSPECTED,
+    }
+)
+
 
 @dataclass(frozen=True)
 class ReviewDecision:
@@ -76,12 +112,9 @@ class ReviewRouter:
         # Read the flags the scorer actually set: those on the assessment as a
         # whole, and those on each criterion.
         #
-        # This used to look only at the criteria, where SCORE_NEAR_BOUNDARY
-        # could never appear -- the scorer raised it about the overall score,
-        # into a list that was then discarded. Every response sitting exactly on
-        # a band boundary therefore went straight to COMPLETED: precisely the
-        # responses the model is least sure about, and precisely the case a
-        # teacher is supposed to see.
+        # This used to look only at the criteria, so a flag the scorer raised
+        # about the overall score went into a list that was then discarded and
+        # never reached a teacher.
         for reason in assessment.reasons:
             if reason not in reasons:
                 reasons.append(reason)
@@ -90,31 +123,6 @@ class ReviewRouter:
                 if reason not in reasons:
                     reasons.append(reason)
 
-        trigger = {
-            ReasonCode.ASR_LOW_CONFIDENCE,
-            ReasonCode.SCORE_NEAR_BOUNDARY,
-            ReasonCode.HIGH_SILENCE_RATIO,
-            ReasonCode.CLIPPING_DETECTED,
-            ReasonCode.FEATURE_NOT_COMPUTABLE,
-            ReasonCode.OUT_OF_DISTRIBUTION,
-            # A different recogniser or detector moves the score for reasons
-            # unrelated to the speaker, so a human decides.
-            # The transcript is not trustworthy, so neither is anything counted
-            # from it.
-            ReasonCode.ASR_HALLUCINATION,
-            ReasonCode.ASR_VERSION_MISMATCH,
-            ReasonCode.VAD_VERSION_MISMATCH,
-            # A median across windows is a number the model never produced for
-            # a recording of this length, because no such recording was in its
-            # training data. The aggregation rule is a reasoned guess, not a
-            # measured one, so every long recording goes to a teacher until the
-            # survey in weeks 10-11 says what the combination is worth. This
-            # stays in the trigger set even when no single window complained.
-            ReasonCode.SCORE_AGGREGATED,
-            # La chan hop le (D022): diem giu nguyen nhung nguoi phai nghe lai.
-            ReasonCode.OFF_TOPIC_SUSPECTED,
-            ReasonCode.PROMPT_COPY_SUSPECTED,
-        }
-        needs_human = qc_needs_human or bool(set(reasons) & trigger)
+        needs_human = qc_needs_human or bool(set(reasons) & REVIEW_TRIGGERS)
         status = ResponseStatus.REVIEW_REQUIRED if needs_human else ResponseStatus.COMPLETED
         return ReviewDecision(status, reasons)
