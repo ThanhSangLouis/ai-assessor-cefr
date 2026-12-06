@@ -31,6 +31,7 @@ from aicefr.infra.blobs import audio_response
 from aicefr.observability import count
 from aicefr.practice.achievements import BY_CODE
 from aicefr.qc import audio_qc
+from aicefr.report.level import current_level, window_start
 from aicefr.scoring.band_map import position, thresholds_of
 from aicefr.services.core.assessment import replay_api, scoring
 from aicefr.services.core.assessment.context import (
@@ -467,8 +468,12 @@ def my_progress(account: Account = Depends(require_login)) -> dict:
             if r["overall_0_6"] is not None
             else None
         )
+    now = datetime.now(UTC)
+    recent = svc().repo.level_rows([account.account_id], window_start(now))
     return {
         "band_thresholds": limits,
+        # D119: one band for the learner, read from several recent responses.
+        "level": current_level(recent[account.account_id], limits, now),
         "results": rows,
         "verified_count": sum(1 for r in rows if r["teacher_verified"]),
         "trend": trend,

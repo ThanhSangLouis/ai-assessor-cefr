@@ -481,10 +481,10 @@ Model đang được tải hoặc nạp. Xem terminal chạy server; nếu có t
 tải thì cứ đợi. Tránh bằng cách tải trước ở bước B.3.
 
 **Điểm ra nhưng báo cáo ghi `REVIEW_REQUIRED`**
-Thường là bình thường, không phải hỏng. Đọc mã lý do trong báo cáo. Ba mã hay
-gặp nhất: `ASR_VERSION_MISMATCH` (giải thích ở B.5), `SCORE_NEAR_BOUNDARY`
-(điểm sát ranh giới hai band nên hệ thống không dám tự quyết),
-`ASR_LOW_CONFIDENCE` (bộ nhận dạng không chắc về lời nói).
+Thường là bình thường, không phải hỏng. Đọc mã lý do trong báo cáo. Hai mã hay
+gặp nhất: `ASR_VERSION_MISMATCH` (giải thích ở B.5) và `ASR_LOW_CONFIDENCE` (bộ
+nhận dạng không chắc về lời nói). Từ D119, `SCORE_NEAR_BOUNDARY` (điểm sát ranh
+giới hai band) không còn chuyển bài sang giảng viên.
 
 **Bản chép lời lặp một từ hàng trăm lần**
 Đó là hiện tượng ảo giác của Whisper trên đoạn im lặng dài. Hệ thống đã có bộ

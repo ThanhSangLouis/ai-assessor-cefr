@@ -89,9 +89,18 @@ def test_failed_qc_rejects():
     assert d.status is ResponseStatus.REJECTED
 
 
-def test_score_near_boundary_goes_to_teacher():
+def test_score_near_boundary_alone_no_longer_goes_to_teacher():
+    """D119: a response stored or scored with the old flag is not held for it."""
     d = ReviewRouter().route(_qc(), _assessment(3.7, [ReasonCode.SCORE_NEAR_BOUNDARY]), None)
-    assert d.needs_teacher
+    assert d.status is ResponseStatus.COMPLETED
+    assert ReasonCode.SCORE_NEAR_BOUNDARY in d.reasons
+
+
+def test_a_flag_about_the_whole_assessment_still_goes_to_teacher():
+    a = _assessment(3.7)
+    a.reasons = [ReasonCode.SCORE_AGGREGATED]
+    d = ReviewRouter().route(_qc(), a, None)
+    assert d.needs_teacher and ReasonCode.SCORE_AGGREGATED in d.reasons
 
 
 def test_low_asr_confidence_goes_to_teacher():

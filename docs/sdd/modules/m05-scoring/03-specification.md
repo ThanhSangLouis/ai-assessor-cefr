@@ -20,7 +20,7 @@
 | Status | Khi nào | `overall_*` |
 | --- | --- | --- |
 | `ESTIMATED` | Mọi kiểm tra đạt, không near-boundary | có score + band |
-| `REVIEW_REQUIRED` | Có score nhưng near-boundary (`SCORE_NEAR_BOUNDARY`) | có score + band, chờ giảng viên |
+| `REVIEW_REQUIRED` | Có score và một cờ thuộc tập chuyển giảng viên (`OUT_OF_DISTRIBUTION`, `SCORE_AGGREGATED`, …). Từ D119, near-boundary của một bài không còn là lý do | có score + band, chờ giảng viên |
 | `NOT_EVALUATED` | Artifact không hợp lệ, provenance lệch, thiếu đặc trưng, OOD, hoặc transcript không `OK` | `null` |
 
 Mọi status đều là ước lượng thử nghiệm; `teacher_verified=false` cho đến khi M07 xác nhận.
@@ -36,7 +36,7 @@ Mọi status đều là ước lượng thử nghiệm; `teacher_verified=false`
 | 5 | Không đặc trưng nào `null` | `FEATURE_NOT_COMPUTABLE` |
 | 6 | OOD (REF-02) với `ood_tolerance` từ artifact | `OUT_OF_DISTRIBUTION` + chi tiết từng đặc trưng |
 | 7 | Tính `z`, `raw`, clip [1,0 ; 6,0]; band theo `band_thresholds` | — |
-| 8 | `|score − t| ≤ boundary_margin` với `t ∈ {2,75 ; 3,75}` | `SCORE_NEAR_BOUNDARY` → `REVIEW_REQUIRED` |
+| 8 | ~~`|score − t| ≤ boundary_margin` với `t ∈ {2,75 ; 3,75}`~~ *(gỡ bởi D119)* | Không gắn mã cho từng bài. Khoảng tin cậy vẫn đi kèm kết quả. Việc so với ngưỡng band làm trên trình độ hiện tại của học viên (trung bình các bài gần nhất, biên 0,25 điểm), ở `report/level.py` |
 
 ## Coverage năm tiêu chí (REF-06)
 

@@ -3,8 +3,9 @@
 Tai sao co module nay. Truoc day mot bai bi chuyen giang vien vi "diem nam
 trong +-0,5 quanh nguong band" -- 0,5 la con so dat tay. Thay vao do, CV+
 (Barber, Candes, Ramdas, Tibshirani 2021) cho moi bai mot khoang [low, high]
-voi muc phu danh nghia 1 - alpha. Khoang cham hon mot band thi may khong du
-can cu de phat band: chuyen giang vien voi `SCORE_NEAR_BOUNDARY`.
+voi muc phu danh nghia 1 - alpha. Tu D119 khoang chi de giang vien doc: no
+thuong cham hon mot band, nen khong con la ly do chuyen giang vien. Viec so
+voi nguong band lam tren trinh do cua nguoi hoc (`report/level.py`).
 
 Cach tinh, cho mot bai moi x (xem `tools/calibrate_conformal.py`):
 
