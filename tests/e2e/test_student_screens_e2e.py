@@ -288,9 +288,9 @@ def test_the_account_is_one_page_and_a_teacher_has_no_push_or_data(browser, live
     for role, cards in (
         (
             "student",
-            ["Hồ sơ", "Đổi mật khẩu", "Hiển thị trên máy này", "Dữ liệu của tôi", "Xoá tài khoản"],
+            ["Hồ sơ", "Đổi mật khẩu", "Dữ liệu của tôi", "Xoá tài khoản"],
         ),
-        ("teacher", ["Hồ sơ", "Hiển thị trên máy này", "Đổi mật khẩu"]),
+        ("teacher", ["Hồ sơ", "Đổi mật khẩu"]),
     ):
         ctx = browser.new_context(base_url=live_server.base_url, locale="vi-VN")
         ctx.set_default_timeout(15_000)
@@ -333,11 +333,13 @@ def test_changing_the_theme_keeps_what_was_typed(context, live_server):
     login(page, live_server, live_server.account(), "/account")
     name = page.locator("#contact-name")
     name.fill("Tên đang gõ dở")
-    page.evaluate(
-        "const s = document.getElementById('pref-theme');"
-        " s.value = 'dark'; s.dispatchEvent(new Event('change', { bubbles: true }))"
+    # SCRUM-182: the display card is gone; the theme is the toggle in the account menu.
+    before = page.locator("html").get_attribute("data-theme")
+    page.locator("details:has(#theme-toggle) > summary").click()
+    page.locator("#theme-toggle").click()
+    expect(page.locator("html")).to_have_attribute(
+        "data-theme", "light" if before == "dark" else "dark"
     )
-    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
     expect(name).to_have_value("Tên đang gõ dở")
 
 

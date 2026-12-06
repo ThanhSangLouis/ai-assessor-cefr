@@ -2,11 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { Coach } from "../../api/types";
-import { dayMonth, int, usd, vnClock } from "../../lib/format";
+import { VND_PER_USD, dayMonth, int, usdAsDong, vnClock } from "../../lib/format";
 import { notify } from "../../lib/shell";
 import { useConfirm } from "../../ui/Confirm";
 import { Icon } from "../../ui/Icon";
-import { Badge, ErrorBox, Facts, Loading, Panel, Stat } from "../../ui/Panel";
+import { Badge, Dong, ErrorBox, Facts, Loading, Panel, Stat } from "../../ui/Panel";
 import { keys } from "../queries";
 import { axisTicks, bucketize, customProblem, PERIOD_NAMES, rangeFor, total, type Period, type Range, type Row } from "./history";
 import { useSaveTier } from "./useSaveTier";
@@ -49,8 +49,19 @@ export function CoachTab() {
           </>
         }
       >
-        <Gauge d={d} />
-        <TierBox key={`${d.tier}-${d.budget_usd}`} d={d} />
+        {/* SCRUM-182: today's use and the switch that governs it, side by side. */}
+        <div className="adm-ai-today">
+          <div className="adm-ai-usage">
+            <Gauge d={d} />
+            {/* While the paid key carries on, the gauge already says so. */}
+            {d.tier === "free" && d.free_used_up && !(d.overflow_on && d.overflow_used_usd < d.overflow_budget_usd) && (
+              <p className="adm-ai-out" role="status">
+                <Icon name="alert" /> Hết lượt AI hôm nay, mở lại lúc {vnClock(d.resets_at)}.
+              </p>
+            )}
+          </div>
+          <TierBox key={`${d.tier}-${d.budget_usd}`} d={d} />
+        </div>
       </Panel>
       <History d={d} />
     </>
@@ -68,10 +79,15 @@ export function Gauge({ d }: { d: Coach }) {
   const used = overflowing ? d.overflow_used_usd : d.used_today;
   const cap = overflowing ? d.overflow_budget_usd : d.cap_today;
   const share = cap > 0 ? used / cap : 0;
-  const fmt = budget ? usd : int;
+  // SCRUM-182: money reads in dong everywhere in the admin; the server keeps the budget in dollars.
+  const fmt = budget ? usdAsDong : int;
   const what = overflowing ? "Khoá trả phí hôm nay" : budget ? "Ngân sách hôm nay" : "Yêu cầu miễn phí hôm nay";
   return (
     <div className={`adm-gauge${share >= 1 ? " full" : share >= 0.8 ? " high" : ""}`}>
+      <div className="adm-gauge-top">
+        <span className="adm-gauge-what">{what}</span>
+        <span className="adm-gauge-pct">{Math.round(share * 100)}%</span>
+      </div>
       <p className="adm-gauge-num">
         <b>{fmt(used)}</b> <span>/ {fmt(cap)}</span>
       </p>
@@ -79,17 +95,21 @@ export function Gauge({ d }: { d: Coach }) {
         <span style={{ width: `${Math.min(100, share * 100).toFixed(1)}%` }} />
       </div>
       <Facts className="muted">
-        <span>{what}</span>
         <span>
           Còn <b>{fmt(Math.max(0, cap - used))}</b>
         </span>
-        <span>{Math.round(share * 100)}%</span>
         <span>
           Đặt lại <b>{vnClock(d.resets_at)}</b>
         </span>
       </Facts>
     </div>
   );
+}
+
+/** The budget is typed in dollars, the unit the provider bills in; this line says what it is in dong. */
+function Approx({ usd }: { usd: string }) {
+  const n = Number(usd);
+  return <span className="adm-tier-approx muted">{n > 0 ? `≈ ${usdAsDong(n)}/ngày` : "Tắt"}</span>;
 }
 
 /**
@@ -118,9 +138,9 @@ function TierBox({ d }: { d: Coach }) {
       title: tier === "paid" ? "Chuyển sang gói trả phí?" : b > 0 ? "Bật tràn sang trả phí?" : d.tier === "paid" ? "Quay về gói miễn phí?" : "Tắt tràn sang trả phí?",
       message:
         tier === "paid"
-          ? `Chuyển sang gói trả phí với ngân sách tối đa ${usd(b)} mỗi ngày? Google sẽ tính tiền theo token vào thẻ của project trả phí.`
+          ? `Chuyển sang gói trả phí với ngân sách tối đa ${usdAsDong(b)} mỗi ngày? Google sẽ tính tiền theo token vào thẻ của project trả phí.`
           : b > 0
-            ? `Khi hết lượt miễn phí trong ngày, hệ thống tự gọi bằng khoá trả phí, tối đa ${usd(b)} mỗi ngày. Google tính tiền theo token vào thẻ của project trả phí.`
+            ? `Khi hết lượt miễn phí trong ngày, hệ thống tự gọi bằng khoá trả phí, tối đa ${usdAsDong(b)} mỗi ngày. Google tính tiền theo token vào thẻ của project trả phí.`
             : "Khi hết lượt miễn phí trong ngày, học viên sẽ không tạo được bản viết lại tới giờ đặt lại.",
       ok: "Lưu",
     });
@@ -128,7 +148,7 @@ function TierBox({ d }: { d: Coach }) {
     try {
       await saveTier.mutateAsync({ tier, budget_usd: b });
       notify(
-        tier === "paid" ? `Đã chuyển sang gói trả phí, ${usd(b)}/ngày.` : b > 0 ? `Gói miễn phí, tràn sang trả phí tối đa ${usd(b)}/ngày.` : "Gói miễn phí, không tràn sang trả phí.",
+        tier === "paid" ? `Đã chuyển sang gói trả phí, ${usdAsDong(b)}/ngày.` : b > 0 ? `Gói miễn phí, tràn sang trả phí tối đa ${usdAsDong(b)}/ngày.` : "Gói miễn phí, không tràn sang trả phí.",
         "ok",
       );
     } catch (e) {
@@ -139,11 +159,7 @@ function TierBox({ d }: { d: Coach }) {
   return (
     <div className="adm-block adm-tier">
       <h3>Gói đang dùng</h3>
-      {/* While the paid key carries on, the gauge above already says so. */}
-      {d.tier === "free" && d.free_used_up && !(d.overflow_on && d.overflow_used_usd < d.overflow_budget_usd) && (
-        <div className="notice notice-danger">Hết lượt AI hôm nay, mở lại lúc {vnClock(d.resets_at)}.</div>
-      )}
-      {/* Both columns always hold a label and a 40px control, so switching the tier moves nothing. */}
+      {/* Both fields always hold a label and a 40px control, so switching the tier moves nothing. */}
       <div className="adm-tier-row">
         <div className="adm-tier-col">
           <span className="adm-label" id="coach-tier-label">
@@ -165,6 +181,7 @@ function TierBox({ d }: { d: Coach }) {
                 Ngân sách mỗi ngày (USD)
               </label>
               <input id="coach-budget" type="number" min={0.5} max={500} step={0.5} inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} />
+              <Approx usd={budget} />
             </>
           ) : (
             <>
@@ -183,6 +200,7 @@ function TierBox({ d }: { d: Coach }) {
                 title={needsKey}
                 onChange={(e) => setOverflow(e.target.value)}
               />
+              <Approx usd={overflow} />
             </>
           )}
         </div>
@@ -269,7 +287,7 @@ function History({ d }: { d: Coach }) {
             <Stat value={int(sum.written)} label="Viết xong" />
             <Stat value={int(sum.failed)} label="Lỗi" attention={sum.failed > 0} />
             <Stat value={int(sum.refused)} label="Bị từ chối" attention={sum.capDays > 0} />
-            {paid && <Stat value={usd(sum.cost)} label="Chi phí ước tính" />}
+            {paid && <Stat value={<Dong value={sum.cost * VND_PER_USD} />} label="Chi phí ước tính" />}
           </div>
           <TrendChart rows={rows} kind={kind} range={range} today={today} cap={d.tier === "free" && range.bucket === "day" ? d.daily_requests : 0} />
           {sum.capDays >= Math.max(2, Math.ceil(sum.days * CAP_SHARE_SIGNAL)) && d.tier === "free" && (
@@ -281,8 +299,13 @@ function History({ d }: { d: Coach }) {
               .
             </div>
           )}
-          <div className="adm-block">
-            <h3>Số liệu theo {unit}</h3>
+          {/* SCRUM-182: the chart and the totals tell the period; the rows open on request. */}
+          <details className="adm-block adm-disclose">
+            <summary>
+              <Icon name="chevron-right" />
+              <h3>Số liệu theo {unit}</h3>
+              <span className="muted">{rows.length} dòng</span>
+            </summary>
             <div className="table-scroll adm-table-wrap">
               <table className="adm-table adm-history-table">
                 <thead>
@@ -307,12 +330,12 @@ function History({ d }: { d: Coach }) {
                     <td className="num">{int(sum.written)}</td>
                     <td className="num">{int(sum.failed)}</td>
                     <td className="num">{int(sum.refused)}</td>
-                    {paid && <td className="num">{usd(sum.cost)}</td>}
+                    {paid && <td className="num">{usdAsDong(sum.cost)}</td>}
                   </tr>
                 </tfoot>
               </table>
             </div>
-          </div>
+          </details>
           <TopErrors days={q.data.days} />
         </>
       )}
@@ -331,7 +354,7 @@ function HistoryRow({ r, paid, today }: { r: Row; paid: boolean; today: string }
       <td className="num">{int(r.written)}</td>
       <td className="num">{int(r.failed)}</td>
       <td className="num">{int(r.refused)}</td>
-      {paid && <td className="num">{usd(r.cost)}</td>}
+      {paid && <td className="num">{usdAsDong(r.cost)}</td>}
     </tr>
   );
 }

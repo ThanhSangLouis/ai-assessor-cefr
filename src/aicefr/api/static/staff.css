@@ -718,8 +718,19 @@ body.staff .queue-bar { align-items: center; }
 body.staff .queue-bar .spacer { flex: 1 1 auto; }
 body.staff .queue-bar .result-count { padding: 0; margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .range-step { display: inline-flex; align-items: center; gap: var(--sp-1); }
-.range-step .icon-only { width: 34px; height: 34px; }
-.range-step .small { margin-left: var(--sp-1); }
+/* SCRUM-182: the base `button { margin-top }` still reached the two arrows
+   (`.icon-only` is left out of the staff button reset), so they sat 8px low. */
+.range-step :is(button, .button) { margin: 0; height: 34px; }
+.range-step .icon-only { width: 34px; }
+.range-step .small { margin-left: var(--sp-1); padding-top: 0; padding-bottom: 0; }
+/* The reason filter: as wide as its text, as tall as the buttons beside it,
+   and its list opens under its right edge instead of running off the card. */
+body.staff .queue-bar .filter { flex: 0 1 auto; }
+body.staff .queue-bar .c-dropdown { width: auto; }
+body.staff .queue-bar .c-dropdown-trigger { width: auto; max-width: 16rem; height: 34px; padding: 0 10px; border-radius: 8px; border-color: var(--border-strong); background: var(--bg-elevated); box-shadow: none; font-weight: 500; }
+body.staff .queue-bar .c-dropdown-menu { left: auto; right: 0; max-width: min(17rem, calc(100vw - 32px)); padding: 4px; border-radius: 8px; }
+body.staff .queue-bar .c-dropdown-item { padding: 6px 10px; border-radius: 6px; font-weight: 500; }
+body.staff .queue-bar .c-dropdown-item.is-selected { font-weight: 600; }
 .range-custom { display: inline-flex; align-items: center; gap: var(--sp-2); }
 body.staff .range-custom input[type="date"] { width: auto; padding-top: 6px; padding-bottom: 6px; }
 @media (max-width: 640px) {
@@ -874,6 +885,10 @@ body.staff .bank-toolbar { flex-wrap: nowrap; gap: var(--sp-3); }
 body.staff .bank-toolbar input[type="search"] { flex: 1 1 auto; width: auto; min-width: 0; }
 body.staff .bank-toolbar select { flex: none; width: auto; min-width: 9rem; }
 body.staff .bank-toolbar button { flex: none; }
+/* SCRUM-182: the state filter is drawn as a .c-dropdown, which is 100% wide by
+   default and squeezed the search box until its placeholder was cut. */
+body.staff .bank-toolbar .c-dropdown { flex: none; width: auto; min-width: 9rem; }
+body.staff .bank-toolbar .c-dropdown-trigger { height: 40px; border-radius: 8px; border-color: var(--border-strong); background: var(--bg-elevated); box-shadow: none; font-weight: 500; }
 body.staff .bank-toolbar :is(input, select, button) { height: 40px; padding-top: 0; padding-bottom: 0; }
 body.staff .bank-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
 body.staff .bank-actions button { margin: 0; min-width: 4.25rem; height: 32px; padding-top: 0; padding-bottom: 0; }
@@ -890,6 +905,34 @@ body.staff .inline-form .field { flex: 1 1 240px; max-width: 420px; gap: 6px; ma
 body.staff .inline-form .field > span { font-size: var(--t-sm); font-weight: 650; }
 body.staff .inline-form .field input { margin: 0; height: 40px; padding-top: 0; padding-bottom: 0; }
 body.staff .inline-form > button { margin: 0; height: 40px; padding-top: 0; padding-bottom: 0; }
+
+/* ------------------------------------------------------------------ people as tags (SCRUM-182, /teach/classes)
+   One box that reads as a field: the picked people as tags, then the text to
+   search with. The suggestions hang under it. */
+body.staff .inline-form .people-field { flex: 2 1 240px; max-width: 560px; }
+body.staff .people-picker { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 40px; padding: 4px 6px; background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 8px; cursor: text; transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+body.staff .people-picker:hover { border-color: var(--brand); }
+body.staff .people-picker:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 24%, transparent); }
+body.staff .people-tags { display: contents; margin: 0; padding: 0; list-style: none; }
+body.staff .people-tag { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: 28px; padding: 0 2px 0 10px; border-radius: 6px; background: var(--bg-sunken); border: 1px solid var(--border); font-size: var(--t-sm); font-weight: 600; }
+body.staff .people-tag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.staff .people-tag > button { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fg-muted); cursor: pointer; }
+body.staff .people-tag > button:hover { background: var(--border); color: var(--fg); }
+body.staff .people-tag > button .icon { width: 12px; height: 12px; }
+/* As specific as the staff input rule above, which would draw a second border inside the box. */
+/* The text keeps a row of its own once the tags leave it less than 14rem: tags wrap onto as many
+   rows as they need and the text is never squeezed to a few letters. */
+body.staff .inline-form .people-picker input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { flex: 1 1 14rem; width: auto; min-width: min(14rem, 100%); text-overflow: ellipsis; height: 30px; margin: 0; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; box-shadow: none; }
+body.staff .inline-form .people-picker input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus { outline: none; box-shadow: none; }
+body.staff .people-list { position: absolute; z-index: 30; top: calc(100% + 6px); left: -1px; right: -1px; max-height: 17rem; margin: 0; padding: 4px; overflow-y: auto; list-style: none; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); cursor: default; }
+body.staff .people-list[hidden] { display: none; }
+body.staff .people-list [role="option"] { display: grid; gap: 1px; padding: 7px 10px; border-radius: 7px; font-size: var(--t-sm); cursor: pointer; }
+body.staff .people-list [role="option"] b { font-weight: 600; }
+body.staff .people-list [role="option"] .cell-sub { margin: 0; font-size: 12px; }
+body.staff .people-list [role="option"]:hover,
+body.staff .people-list [role="option"][aria-selected="true"] { background: var(--brand-soft); }
+body.staff .people-none { padding: 8px 10px; color: var(--fg-muted); font-size: var(--t-sm); }
+@media (prefers-reduced-motion: reduce) { body.staff .people-picker { transition: none; } }
 
 /* ------------------------------------------------------------------ the paths page (/teach, SCRUM-172)
    An outline: a path folds to one line, a unit folds to one line, and a lesson

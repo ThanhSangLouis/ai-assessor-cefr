@@ -527,14 +527,19 @@ def test_an_administrator_is_not_offered_actions_on_their_own_account(page):
 # ---------------------------------------------------------------- erasure, config, orders, ai, ops
 
 
-def test_the_row_menu_opens_the_erase_step_in_the_account_sheet(page, admin_server):
-    """TC-AD-E09: "Xoá dữ liệu bài nói…" opens the sheet at its erase step, which shows
-    what would go; erasing needs this learner's email typed again, not anyone else's."""
+def test_the_erase_step_lives_in_the_account_sheet_with_one_way_in(page, admin_server):
+    """TC-AD-E09: what the sheet edits (role, runs, the two deletions) has one way in,
+    "Xem và sửa"; the erase step there shows what would go, and erasing needs this
+    learner's email typed again, not anyone else's."""
     learner = admin_server.account("student")
     find(page, learner)
     row(page, learner).get_by_role("button", name=f"Thao tác với {learner}").click()
-    page.get_by_role("menuitem", name="Xoá dữ liệu bài nói…").click()
+    for gone in ("Đổi vai trò", "Tặng lượt", "Xoá dữ liệu bài nói…", "Xoá tài khoản…"):
+        expect(page.get_by_role("menuitem", name=gone)).to_have_count(0)
+    page.get_by_role("menuitem", name="Xem và sửa").click()
     zone = page.locator("#account-dialog #erase-zone")
+    expect(zone).not_to_have_attribute("open", "")
+    zone.locator("summary").click()
     expect(zone).to_have_attribute("open", "")
     expect(zone.locator("#preview-body")).to_contain_text("Bài nói")
     erase = zone.locator("#erase-button")
@@ -549,18 +554,100 @@ def test_the_row_menu_opens_the_erase_step_in_the_account_sheet(page, admin_serv
     expect(zone.locator("#erase-email-again")).to_have_value("")
 
 
-def test_the_row_menu_opens_the_delete_step_and_staff_have_no_erase_step(page, admin_server):
-    """TC-AD-E10: "Xoá tài khoản…" opens the sheet at its delete step; a teacher's sheet
-    has no speaking data to erase, so it has no erase step."""
+def test_the_account_sheet_holds_the_delete_step_and_staff_have_no_erase_step(page, admin_server):
+    """TC-AD-E10: the delete step lives in the sheet, closed until asked for; a teacher's
+    sheet has no speaking data to erase, so it has no erase step."""
     teacher = admin_server.account("teacher")
     find(page, teacher)
-    row(page, teacher).get_by_role("button", name=f"Thao tác với {teacher}").click()
-    expect(page.get_by_role("menuitem", name="Xoá dữ liệu bài nói…")).to_have_count(0)
-    page.get_by_role("menuitem", name="Xoá tài khoản…").click()
+    menu(page, teacher, "Xem và sửa")
     drawer = page.locator("#account-dialog")
-    expect(drawer.locator("#delete-zone")).to_have_attribute("open", "")
     expect(drawer.locator("#erase-zone")).to_have_count(0)
+    drawer.locator("#delete-zone summary").click()
+    expect(drawer.locator("#delete-zone")).to_have_attribute("open", "")
     expect(drawer.get_by_role("button", name="Xoá vĩnh viễn")).to_be_disabled()
+
+
+def test_classes_pick_teachers_and_students_as_tags(page, admin_server):
+    """TC-AD-E18: on /teach/classes an administrator picks people instead of typing
+    emails: the search lists only accounts of the wanted role, a pick becomes a tag,
+    and a full email typed becomes a tag too. People already in the class are not offered."""
+    teacher, other_teacher = admin_server.account("teacher"), admin_server.account("teacher")
+    learner = admin_server.account("student")
+    page.goto("/teach/classes")
+    page.get_by_label("Tên lớp").fill(f"Lớp E2E {next(_counter)}")
+    pick = page.get_by_role("combobox", name="Giảng viên")
+    # A student is not a teacher: the search does not offer them.
+    pick.fill(learner)
+    expect(page.locator("#new-teachers-list")).to_contain_text("Không có giảng viên nào khớp")
+    pick.fill(teacher.split("@")[0])
+    page.get_by_role("option", name=teacher).click()
+    expect(page.locator("#new-teachers-tags .people-tag")).to_have_text([teacher])
+    page.get_by_role("button", name="Tạo lớp", exact=True).click()
+    page.wait_for_url(re.compile(r"/teach/classes/[^/]+$"))
+    teachers = page.locator('section[aria-labelledby="teachers-h"]')
+    expect(teachers.locator(".assign-row")).to_have_count(1)
+    expect(teachers).to_contain_text(teacher)
+
+    # The teacher who already teaches the class is not offered again.
+    more = page.get_by_role("combobox", name="Phân công giảng viên")
+    more.click()
+    expect(page.get_by_role("option", name=other_teacher)).to_be_visible()
+    expect(page.get_by_role("option", name=teacher)).to_have_count(0)
+    page.get_by_role("option", name=other_teacher).click()
+    page.get_by_role("button", name="Phân công", exact=True).click()
+    toast(page, "Đã phân công 1 giảng viên.")
+    expect(teachers.locator(".assign-row")).to_have_count(2)
+
+    # A student by search, and an unknown email typed in full: both are tags.
+    members = page.get_by_role("combobox", name="Thêm sinh viên")
+    members.fill(learner.split("@")[0])
+    members.press("Enter")
+    members.type("khong-co@truong.edu.vn,")
+    expect(page.locator("#add-members-tags .people-tag")).to_have_text(
+        [learner, "khong-co@truong.edu.vn"]
+    )
+    # Backspace on the empty box takes the last tag back.
+    members.press("Backspace")
+    expect(page.locator("#add-members-tags .people-tag")).to_have_count(1)
+    page.get_by_role("button", name="Thêm", exact=True).click()
+    toast(page, "Đã thêm 1")
+    expect(page.locator('section[aria-labelledby="members-h"] tbody tr')).to_have_text(
+        [re.compile(re.escape(learner))]
+    )
+
+
+def test_a_teacher_invites_students_by_email_tags(browser, admin_server):  # noqa: F811
+    """TC-AD-E19: a teacher has no directory of accounts. Their box takes emails only:
+    each full email is a tag, and a name left untyped as an email is refused."""
+    teacher, learner = admin_server.account("teacher"), admin_server.account("student")
+    ctx = browser.new_context(
+        base_url=admin_server.base_url, locale="vi-VN", service_workers="block"
+    )
+    ctx.set_default_timeout(15_000)
+    page = ctx.new_page()
+    asked: list[str] = []
+    page.on("request", lambda r: asked.append(urlparse(r.url).path))
+    page.goto("/login?next=/teach/classes")
+    page.get_by_label("Email", exact=True).fill(teacher)
+    page.get_by_label("Mật khẩu", exact=True).fill(PASSWORD)
+    page.get_by_role("button", name="Đăng nhập", exact=True).click()
+    page.wait_for_url(lambda url: urlparse(url).path == "/teach/classes")
+    expect(page.get_by_role("combobox", name="Giảng viên")).to_have_count(0)
+    page.get_by_label("Tên lớp").fill(f"Lớp GV {next(_counter)}")
+    page.get_by_role("button", name="Tạo lớp", exact=True).click()
+    page.wait_for_url(re.compile(r"/teach/classes/[^/]+$"))
+    box = page.get_by_role("combobox", name="Mời sinh viên theo email")
+    box.fill("nguyen van a")
+    page.get_by_role("button", name="Gửi lời mời", exact=True).click()
+    toast(page, "Hãy nhập đủ email của từng sinh viên.")
+    box.fill(learner)
+    box.press("Enter")
+    expect(page.locator("#add-members-tags .people-tag")).to_have_text([learner])
+    page.get_by_role("button", name="Gửi lời mời", exact=True).click()
+    toast(page, "Đã gửi 1 lời mời")
+    # The accounts list is the administrator's: a teacher's page never asks for it.
+    assert "/api/v1/admin/accounts" not in asked
+    ctx.close()
 
 
 def test_prices_save_as_a_new_version_and_packs_can_be_added(page):

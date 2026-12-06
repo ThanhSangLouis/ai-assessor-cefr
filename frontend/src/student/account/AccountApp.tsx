@@ -8,7 +8,7 @@ import { Icon } from "../../ui/Icon";
 import { downloadJson } from "../results/download";
 import { CardTitle, messageOf, StagePage } from "../stage";
 import type { MyAccount } from "../types";
-import { DisplayCard, ProfileCard, RemindCard } from "./Profile";
+import { ProfileCard, RemindCard } from "./Profile";
 import type { AccountProps } from "./props";
 import { useDeleteAccount, useMyAccount } from "./queries";
 import { GoogleCard, PasswordCard } from "./Security";
@@ -140,17 +140,16 @@ export function AccountApp({ props }: { props: AccountProps }) {
         </div>
       ) : (
         <>
-          {/* Two columns of about the same height: a learner has the reminder card
-              on the first, so their display card goes to the second. */}
+          {/* SCRUM-182: the display card (theme, text size) is gone; the theme is
+              the toggle in the account menu. */}
           <div className="ac-grid">
             <div className="ac-col">
               <ProfileCard props={props} me={me} />
-              {student ? <RemindCard /> : <DisplayCard />}
+              {student && <RemindCard />}
             </div>
             <div className="ac-col">
               <PasswordCard props={props} me={me} />
               {props.googleEnabled && <GoogleCard me={me} />}
-              {student && <DisplayCard />}
             </div>
           </div>
           {student && (

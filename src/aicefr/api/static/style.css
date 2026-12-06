@@ -6154,10 +6154,6 @@ tr.row-muted td { color: var(--fg-muted); }
 
 /* --- D029: profile, Google, sessions, history ---------------------------------- */
 
-/* Larger text for whoever asks for it on the account page. rem-based type
-   scales with it; spacing in px stays put, so layouts do not jump. */
-:root[data-font="large"] { font-size: 112.5%; }
-
 /* An avatar is an icon on a soft wash of one topic colour. The default sits
    at the same specificity as the colour classes and before them, so a colour
    class always wins. */

@@ -472,43 +472,13 @@ if (mainEl && "MutationObserver" in window) {
 }
 
 // ---------------------------------------------------------------- display preferences
-// D029. Theme and text size, chosen on the account page and kept in this
-// browser only. The theme shares its key with the toggle in the account menu,
-// so the two never disagree; "system" is simply no stored choice.
-{
-  const FONT_KEY = "aicefr-font";
-  const read = (key) => {
-    try {
-      return localStorage.getItem(key);
-    } catch (err) {
-      return null;
-    }
-  };
-  const write = (key, value) => {
-    try {
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
-    } catch (err) {
-      /* the choice holds for this page only */
-    }
-  };
-  const applyFont = (value) => {
-    if (value === "large") document.documentElement.setAttribute("data-font", "large");
-    else document.documentElement.removeAttribute("data-font");
-  };
-  applyFont(read(FONT_KEY));
-  window.ui.prefs = {
-    theme: () => readStoredTheme() || "system",
-    setTheme(value) {
-      write(THEME_KEY, value === "light" || value === "dark" ? value : null);
-      applyTheme(currentTheme());
-    },
-    font: () => (read(FONT_KEY) === "large" ? "large" : "normal"),
-    setFont(value) {
-      write(FONT_KEY, value === "large" ? "large" : null);
-      applyFont(read(FONT_KEY));
-    },
-  };
+// SCRUM-182: the display card left the account page, and the text-size choice
+// with it. A browser that had stored "large" would keep it with no way back,
+// so the stored choice is dropped. The theme is the toggle in the account menu.
+try {
+  localStorage.removeItem("aicefr-font");
+} catch (err) {
+  /* no storage: nothing was stored */
 }
 
 // ---------------------------------------------------------------- account menu

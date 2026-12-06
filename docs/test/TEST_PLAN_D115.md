@@ -49,8 +49,8 @@
 | TC-AD-E06 | Lọc vai trò, trạng thái, tìm, sắp xếp, tải CSV | Đúng dòng; `aria-sort` đổi; CSV có BOM |
 | TC-AD-E07 | Ngăn chi tiết (không lặp thao tác của menu hàng): một nút "Lưu thay đổi" cho tên, email, vai trò, tặng lượt; tặng hai lần cùng lý do; xoá tài khoản | Nút lưu chỉ bật khi có thay đổi, "Hoàn tác" tắt lại; một lần xác nhận lưu cả tên và lượt; lần hai không cộng; xoá cần gõ lại email |
 | TC-AD-E08 | Tài khoản của chính mình | Không ô chọn, không menu, không nút tắt |
-| TC-AD-E09 | Menu hàng "Xoá dữ liệu bài nói…" mở ngăn chi tiết ở bước xoá dữ liệu | Hiện số bài nói sẽ xoá; nút chỉ bật khi gõ đúng email của người học này |
-| TC-AD-E10 | Menu hàng "Xoá tài khoản…" của giảng viên | Ngăn mở ở bước xoá tài khoản; không có mục xoá dữ liệu bài nói |
+| TC-AD-E09 | Menu hàng chỉ còn một đường vào ngăn chi tiết ("Xem và sửa"); mở bước xoá dữ liệu bài nói trong ngăn | Menu không có "Đổi vai trò", "Tặng lượt", "Xoá dữ liệu bài nói…", "Xoá tài khoản…"; bước xoá đóng sẵn, mở ra hiện số bài nói sẽ xoá; nút chỉ bật khi gõ đúng email của người học này |
+| TC-AD-E10 | Ngăn chi tiết của giảng viên, mở bước xoá tài khoản | Bước xoá tài khoản đóng sẵn, mở được trong ngăn; không có mục xoá dữ liệu bài nói |
 | TC-AD-E11 | Sửa giá, thêm và bỏ gói | Giá giữ sau khi tải lại; số dòng gói đúng |
 | TC-AD-E12 | Đơn hàng: 23 đơn do người học đặt qua API thật; tìm theo người mua và mã đơn, lọc trạng thái và thời gian, sang trang | "1–20 trong 23" rồi "21–23 trong 23", nút Trang sau tắt ở trang cuối; mã đơn viết thường ra đúng một đơn; "Đã thanh toán" rỗng và có "Bỏ lọc"; "Hôm nay" giữ đủ 23 |
 | TC-AD-E13 | AI viết lại: Làm mới | Gọi lại API |
@@ -58,6 +58,8 @@
 | TC-AD-E15 | Màn 375 px, cả 6 vùng | Không cuộn ngang; không ô nhập, nút hay dòng nào vượt khung chứa; mở ngăn điều hướng, chọn Đơn hàng thì ngăn đóng và vùng mở |
 | TC-AD-E17 | Cấu hình ở 320, 375, 472, 700, 820, 1024, 1280, 1440 px | Không ô giá, dòng gói tháng hay gói lượt nào vượt nhóm của nó; không con số nào bị cắt trong ô nhập; không cuộn ngang |
 | TC-AD-E16 | Mở thẳng `/admin/config`, chuyển vùng, nút quay lại / tiến tới, link cũ `/admin#erase`, `/admin/erasure` | Đúng vùng; lịch sử theo vùng; link cũ về vùng Tài khoản `/admin/accounts` |
+| TC-AD-E18 | `/teach/classes`, quản trị viên: chọn giảng viên và sinh viên bằng ô tag (SCRUM-182) | Gõ tên hoặc email ra gợi ý đúng vai trò; sinh viên không hiện trong ô giảng viên; người đã ở trong lớp không hiện lại; email gõ đủ thành tag; Backspace bỏ tag cuối; tạo lớp, phân công, thêm sinh viên đều chạy |
+| TC-AD-E19 | `/teach/classes`, giảng viên: mời sinh viên bằng tag email | Không có danh bạ, trang không gọi `/api/v1/admin/accounts`; chữ không phải email bị từ chối; email gõ đủ thành tag và gửi được lời mời |
 | TC-AD-A01 | Admin gọi mọi API `STAFF_ONLY` | Không 401, không câu từ chối vai trò |
 | TC-AD-A02 | `/admin/<tab>` qua cùng cổng admin; tên tab lạ | 7 trang chỉ admin vào; tên lạ 404; `/admin/study` vẫn 301 |
 | TC-AD-A03 | `/admin/ops` cũ (SCRUM-165) | 301 về `/admin`, mở tab Tổng quan |

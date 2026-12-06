@@ -12,13 +12,34 @@ import { useSaveThresholds } from "./useConfigMutations";
 // FR-08: the editable thresholds as a grid, one row per measure and one column per
 // outcome, so every input lines up with the ones it is compared to. Each cell names
 // the key it edits and the sign the check uses; the server judges ranges and order.
-type Cell = [key: string, group: string, sub: string, sign: string] | null;
+// SCRUM-182: `tip` is what the field means, in a sentence, shown on hover and focus.
+type Cell = [key: string, group: string, sub: string, sign: string, tip: string] | null;
 const MATRIX: [measure: string, unit: string, review: Cell, reject: Cell][] = [
-  ["Thời lượng quá ngắn", "giây", ["review_duration_s", "duration_s", "review_below", "<"], ["min_duration_s", "duration_s", "reject_below", "<"]],
-  ["Thời lượng quá dài", "giây", null, ["max_duration_s", "duration_s", "reject_above", ">"]],
-  ["Méo tiếng", "tỷ lệ 0–1", ["review_clipping_ratio", "clipping_ratio", "review_at", "≥"], ["max_clipping_ratio", "clipping_ratio", "reject_above", ">"]],
-  ["Im lặng", "tỷ lệ 0–1", ["review_silence_ratio", "silence_ratio", "review_at", "≥"], ["max_silence_ratio", "silence_ratio", "reject_above", ">"]],
-  ["Nhiễu nền (SNR)", "dB", ["review_snr_db", "snr_db", "review_below", "<"], ["min_snr_db", "snr_db", "reject_below", "<"]],
+  [
+    "Thời lượng quá ngắn",
+    "giây",
+    ["review_duration_s", "duration_s", "review_below", "<", "Bài ngắn hơn số giây này vẫn được chấm, nhưng giảng viên xem lại vì máy có ít dữ liệu."],
+    ["min_duration_s", "duration_s", "reject_below", "<", "Bài ngắn hơn số giây này bị từ chối: quá ngắn để chấm."],
+  ],
+  ["Thời lượng quá dài", "giây", null, ["max_duration_s", "duration_s", "reject_above", ">", "Bài dài hơn số giây này bị từ chối."]],
+  [
+    "Méo tiếng",
+    "tỷ lệ 0–1",
+    ["review_clipping_ratio", "clipping_ratio", "review_at", "≥", "Phần âm thanh bị méo do nói quá to hoặc quá sát micro. Từ mức này, giảng viên xem lại."],
+    ["max_clipping_ratio", "clipping_ratio", "reject_above", ">", "Méo nhiều hơn mức này thì bài bị từ chối: máy nghe không còn chính xác."],
+  ],
+  [
+    "Im lặng",
+    "tỷ lệ 0–1",
+    ["review_silence_ratio", "silence_ratio", "review_at", "≥", "Phần bản ghi không có tiếng nói. Từ mức này, giảng viên xem lại."],
+    ["max_silence_ratio", "silence_ratio", "reject_above", ">", "Im lặng nhiều hơn mức này thì bài bị từ chối: gần như không có tiếng nói."],
+  ],
+  [
+    "Nhiễu nền (SNR)",
+    "dB",
+    ["review_snr_db", "snr_db", "review_below", "<", "Tiếng nói to hơn tiếng ồn bao nhiêu; số càng cao càng sạch. Dưới mức này, giảng viên xem lại."],
+    ["min_snr_db", "snr_db", "reject_below", "<", "Dưới mức này thì bài bị từ chối: tiếng ồn át tiếng nói."],
+  ],
 ];
 const CELLS = MATRIX.flatMap(([, , a, b]) => [a, b]).filter((c): c is NonNullable<Cell> => c !== null);
 
@@ -84,7 +105,7 @@ function ThresholdForm({ data }: { data: QcConfig }) {
 
   const input = (cell: Cell, outcome: string, measure: string) => {
     if (!cell || !fields[cell[0]]) return <span className="adm-qc-none" aria-hidden="true">—</span>;
-    const [key, , , sign] = cell;
+    const [key, , , sign, tip] = cell;
     const range = fields[key]!;
     const changed = key in changes;
     return (
@@ -101,12 +122,16 @@ function ThresholdForm({ data }: { data: QcConfig }) {
             min={range.min}
             max={range.max}
             aria-label={`${measure}: ${outcome} khi ${sign} giá trị này`}
+            aria-describedby={`tip-${key}`}
             value={values[key] ?? ""}
             onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
           />
         </label>
         <span className="cell-sub">
           {range.min} – {range.max}
+        </span>
+        <span className="adm-tip" role="tooltip" id={`tip-${key}`}>
+          {tip}
         </span>
       </div>
     );

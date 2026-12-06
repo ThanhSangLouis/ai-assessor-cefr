@@ -106,22 +106,18 @@ function build(d) {
   h +=
     '<p class="muted">Band <b>máy ước lượng</b>, chưa phải trình độ thật của lớp.</p>';
 
-  // D078: by the band of the prompt answered, where the class landed.
+  // D078: by the band of the prompt answered.
+  // SCRUM-182: how many responses and how many learners, nothing else. The
+  // at / below / above counts did not add up to the responses (a response with
+  // no band was in none of them), so the row read as wrong.
   h += '<h2 style="margin-top:var(--sp-6)">Theo band của đề</h2>';
   h += '<div class="table-scroll" tabindex="0" role="region" aria-label="Theo band của đề">' +
-    "<table><thead><tr><th>Đề band</th><th>Số bài</th><th>Người nộp</th>" +
-    "<th>Đạt đúng band</th><th>Thấp hơn</th><th>Cao hơn</th><th>Chờ duyệt</th></tr></thead><tbody>";
+    "<table><thead><tr><th>Đề band</th><th>Số bài</th><th>Người nộp</th></tr></thead><tbody>";
   for (const t of d.by_prompt_band || []) {
-    const share = (k) => (t.n ? ` <span class="muted">${Math.round((k / t.n) * 100)}%</span>` : "");
     h +=
-      `<tr><td><span class="band-chip" data-band="${window.escapeHtml(t.band)}">${window.escapeHtml(t.band)}</span></td><td>${t.n}</td><td>${t.learners}</td>` +
-      `<td><b>${t.at}</b>${share(t.at)}</td><td>${t.below}${share(t.below)}</td>` +
-      `<td>${t.above}${share(t.above)}</td><td>${t.waiting}</td></tr>`;
+      `<tr><td><span class="band-chip" data-band="${window.escapeHtml(t.band)}">${window.escapeHtml(t.band)}</span></td><td>${t.n}</td><td>${t.learners}</td></tr>`;
   }
   h += "</tbody></table></div>";
-  h +=
-    '<p class="muted">Bài làm đề band nào thì so với chính band đó. Nhiều bài "thấp hơn" ' +
-    "nghĩa là đề đang khó so với lớp.</p>";
   return h;
 }
 

@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
-import { prefs, push } from "../legacy";
+import { push } from "../legacy";
 import { CardTitle, messageOf } from "../stage";
 import type { MyAccount, MyEmail } from "../types";
 import { AppSelect } from "./AppSelect";
@@ -426,49 +426,6 @@ export function RemindCard() {
         Xác minh email ở phần Hồ sơ để bật email nhắc học.
       </p>
       <PushRow current={pushState} />
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- display (this browser only)
-export function DisplayCard() {
-  const p = prefs();
-  const [theme, setTheme] = useState(() => p?.theme() ?? "system");
-  const [font, setFont] = useState(() => p?.font() ?? "normal");
-  return (
-    <div className="rs-card" aria-labelledby="display-h">
-      <CardTitle icon="eye" text="Hiển thị trên máy này" id="display-h" />
-      <div className="ac-two">
-        <div className="ac-form">
-          <label htmlFor="pref-theme">Giao diện</label>
-          <AppSelect
-            id="pref-theme"
-            value={theme}
-            onChange={(e) => {
-              setTheme(e.target.value);
-              p?.setTheme(e.target.value);
-            }}
-          >
-            <option value="system">Theo hệ thống</option>
-            <option value="light">Sáng</option>
-            <option value="dark">Tối</option>
-          </AppSelect>
-        </div>
-        <div className="ac-form">
-          <label htmlFor="pref-font">Cỡ chữ</label>
-          <AppSelect
-            id="pref-font"
-            value={font}
-            onChange={(e) => {
-              setFont(e.target.value);
-              p?.setFont(e.target.value);
-            }}
-          >
-            <option value="normal">Vừa</option>
-            <option value="large">Lớn</option>
-          </AppSelect>
-        </div>
-      </div>
     </div>
   );
 }

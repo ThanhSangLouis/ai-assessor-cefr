@@ -5,7 +5,7 @@ import type { Order, OrderDay, OrderStatus } from "../../api/types";
 import { dayMonth, dong, int, vnShort } from "../../lib/format";
 import { Icon } from "../../ui/Icon";
 import { Pager } from "../../ui/Pager";
-import { Badge, Empty, ErrorBox, Loading, Panel, Stat } from "../../ui/Panel";
+import { Badge, Dong, Empty, ErrorBox, Loading, Panel, Stat } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
 import { ALL_ORDERS, keys, ORDER_PAGE_SIZE, useOrders, type OrderFilter } from "../queries";
 
@@ -84,8 +84,8 @@ export function OrdersTab() {
         actions={d.live ? <Badge tone="COMPLETED">Tiền thật</Badge> : <Badge>Chế độ thử</Badge>}
       >
         <div className="adm-stats">
-          <Stat value={dong(today.revenue_vnd)} label="Hôm nay" />
-          <Stat value={dong(total)} label={`${d.days.length} ngày`} />
+          <Stat value={<Dong value={today.revenue_vnd} />} label="Hôm nay" />
+          <Stat value={<Dong value={total} />} label={`${d.days.length} ngày`} />
           <Stat value={int(d.counts.paid ?? 0)} label={STATUS_NAMES.paid} />
           <Stat value={int(waiting)} label={STATUS_NAMES.pending} attention={waiting > 0} />
         </div>

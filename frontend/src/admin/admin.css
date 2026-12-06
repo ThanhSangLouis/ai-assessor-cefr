@@ -228,6 +228,12 @@ html:has(#admin-root) { scrollbar-gutter: stable; }
   background: var(--bg-sunken);
 }
 .adm-stat b { font-size: 1.375rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.adm-stat b { white-space: nowrap; }
+/* An amount of money stays on one line: in a narrow tile the figure gets smaller instead of
+   dropping its unit to the next line. The unit is small, so the figure leads. */
+.adm-stat { container-type: inline-size; }
+.adm-stat b:has(.adm-unit) { font-size: clamp(0.875rem, 15cqi, 1.375rem); }
+.adm-stat .adm-unit { font-size: 0.75rem; font-weight: 600; letter-spacing: 0; color: var(--fg-muted); }
 .adm-stat span { color: var(--fg-muted); font-size: 0.8125rem; }
 .adm-stat.attention { border-color: color-mix(in srgb, var(--warn) 40%, transparent); background: var(--warn-soft); }
 .adm-stat.attention b { color: var(--warn); }
@@ -608,13 +614,20 @@ body.staff #admin-root .adm-row-remove:focus-visible { outline: 2px solid var(--
 /* Price fields: one unit width, so every number ends on the same vertical line. */
 #admin-root .adm-price-field .unit-input > span { width: 3.75rem; padding: 0 10px 0 6px; box-sizing: border-box; }
 /* Thresholds: one row per measure, one column per outcome. */
-.adm-qc { display: grid; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+/* Not clipped: a field's tip (.adm-tip) opens above its row, the first row included. */
+.adm-qc { display: grid; border: 1px solid var(--border); border-radius: 12px; }
 .adm-qc-row { display: grid; grid-template-columns: minmax(11rem, 1.2fr) minmax(10rem, 1fr) minmax(10rem, 1fr); align-items: center; gap: 16px; padding: 12px 16px; }
 .adm-qc-row + .adm-qc-row { border-top: 1px solid var(--rule-soft); }
-.adm-qc-head { padding-block: 10px; background: var(--bg-sunken); color: var(--fg-muted); font-size: 0.75rem; font-weight: 600; }
+.adm-qc-head { padding-block: 10px; border-radius: 11px 11px 0 0; background: var(--bg-sunken); color: var(--fg-muted); font-size: 0.75rem; font-weight: 600; }
 .adm-qc-measure { display: grid; gap: 2px; }
 .adm-qc-measure b { font-size: 0.875rem; font-weight: 600; }
-.adm-qc-cell { display: grid; grid-template-columns: minmax(0, 11rem) 4.5rem; align-items: center; gap: 10px; min-width: 0; }
+.adm-qc-cell { position: relative; display: grid; grid-template-columns: minmax(0, 11rem) 4.5rem; align-items: center; gap: 10px; min-width: 0; }
+/* SCRUM-182: what a threshold means, on hover and on keyboard focus. */
+.adm-tip { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 20; width: max-content; max-width: min(19rem, calc(100vw - 48px)); padding: 8px 10px; border-radius: 8px; background: var(--fg); color: var(--bg-elevated); font-size: 0.8125rem; font-weight: 400; line-height: 1.45; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); opacity: 0; visibility: hidden; transform: translateY(2px); transition: opacity 120ms ease, transform 120ms ease, visibility 120ms; pointer-events: none; }
+/* The last column's tip grows leftwards: it would otherwise run past the page's right edge. */
+.adm-qc-row > :last-child > .adm-qc-cell > .adm-tip { left: auto; right: 0; }
+.adm-qc-cell:hover > .adm-tip, .adm-qc-cell:focus-within > .adm-tip { opacity: 1; visibility: visible; transform: none; }
+@media (prefers-reduced-motion: reduce) { .adm-tip { transition: none; } }
 #admin-root .adm-qc-cell > .unit-input { width: auto; min-width: 0; }
 #admin-root .adm-qc-cell .unit-input > .adm-qc-sign { width: 2rem; padding: 0; text-align: center; font-size: 0.875rem; font-weight: 600; border-right: 1px solid var(--rule-soft); }
 #admin-root .adm-qc-cell.changed .unit-input { border-color: var(--brand); }
@@ -657,7 +670,13 @@ body.staff #admin-root .adm-row-remove:focus-visible { outline: 2px solid var(--
 .adm-bar.empty { background: var(--border); }
 .adm-bars small { justify-self: center; margin-top: 4px; white-space: nowrap; color: var(--fg-muted); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
 
-.adm-gauge { display: grid; gap: 8px; margin: 0; padding: 16px; border-radius: 12px; background: var(--bg-sunken); }
+.adm-gauge { display: grid; gap: 10px; align-content: center; margin: 0; padding: 18px 20px; border-radius: 12px; background: var(--bg-sunken); }
+/* What is counted on the left, how full on the right: the state reads before the number. */
+.adm-gauge-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.adm-gauge-what { color: var(--fg-muted); font-size: 0.8125rem; font-weight: 500; }
+.adm-gauge-pct { padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.adm-gauge.high .adm-gauge-pct { background: var(--warn-soft); color: var(--warn); }
+.adm-gauge.full .adm-gauge-pct { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
 .adm-gauge p { margin: 0; line-height: 1.2; }
 .adm-gauge .facts { font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 /* Every fact carries its rule; the row is pulled left by one rule and clipped there, so a
@@ -665,9 +684,9 @@ body.staff #admin-root .adm-row-remove:focus-visible { outline: 2px solid var(--
 body.staff :is(#admin-root, .adm-sheet) span.facts { row-gap: 6px; margin-left: calc(-1 * var(--sp-3) - 1px); clip-path: inset(0 0 0 calc(var(--sp-3) + 1px)); }
 body.staff :is(#admin-root, .adm-sheet) span.facts > span { padding-left: var(--sp-3); border-left: 1px solid var(--border-strong, var(--border)); }
 .adm-gauge .facts b { color: var(--fg); font-weight: 600; }
-.adm-gauge-num b { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.adm-gauge-num span { color: var(--fg-muted); font-size: 1rem; }
-.adm-meter { height: 10px; margin: 0; border-radius: 999px; background: var(--bg-hover); overflow: hidden; }
+.adm-gauge-num b { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.adm-gauge-num span { color: var(--fg-muted); font-size: 1rem; font-variant-numeric: tabular-nums; }
+.adm-meter { height: 8px; margin: 0; border-radius: 999px; background: var(--bg-hover); overflow: hidden; }
 .adm-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--ok); }
 .adm-gauge.high .adm-meter > span { background: var(--warn); }
 .adm-gauge.full .adm-meter > span { background: var(--danger); }
@@ -684,15 +703,36 @@ body.staff :is(#admin-root, .adm-sheet) span.facts > span { padding-left: var(--
 .adm-chart .cap-line { stroke: var(--danger); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .adm-chart .cap-hit { fill: var(--danger); }
 /* AI tab: the tier row keeps a label and a 40px control in every column, so switching moves nothing. */
-.adm-tier-row { display: grid; grid-template-columns: auto minmax(12rem, 16rem) auto; align-items: end; gap: 8px 16px; justify-content: start; }
+/* SCRUM-182, the AI tab's first card: today's use (wide) beside the tier (a narrow form). */
+.adm-ai-today { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(17rem, 1fr); gap: 16px; align-items: stretch; }
+.adm-ai-usage { display: grid; grid-template-rows: 1fr auto; gap: 10px; min-width: 0; }
+#admin-root .adm-ai-out { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--danger); font-size: 0.8125rem; font-weight: 500; }
+.adm-ai-out .icon { flex: none; width: 16px; height: 16px; }
+@container (max-width: 720px) { .adm-ai-today { grid-template-columns: minmax(0, 1fr); } }
+.adm-tier-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.adm-tier-col > .adm-seg { display: flex; }
+body.staff #admin-root .adm-tier-col > .adm-seg button { flex: 1 1 0; justify-content: center; }
+body.staff #admin-root .adm-tier-save { justify-content: center; }
 .adm-tier-col { display: grid; gap: 6px; min-width: 0; }
 #admin-root .adm-label { display: block; margin: 0; color: var(--fg-muted); font-size: 0.8125rem; font-weight: 600; line-height: 20px; white-space: nowrap; }
 .adm-tier-col > .adm-seg { height: var(--adm-control-h, 40px); box-sizing: border-box; align-items: stretch; }
 body.staff #admin-root .adm-tier-col > .adm-seg button { padding-block: 0; }
 #admin-root .adm-tier-limit input { width: 100%; height: var(--adm-control-h, 40px); margin: 0; box-sizing: border-box; }
+.adm-tier-approx { display: block; margin-top: 4px; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .adm-readout { display: flex; align-items: center; height: var(--adm-control-h, 40px); padding: 0 14px; border: 1px dashed var(--border); border-radius: 10px; color: var(--fg); font-variant-numeric: tabular-nums; box-sizing: border-box; }
 body.staff #admin-root .adm-tier-save { height: var(--adm-control-h, 40px); margin: 0; }
-.adm-tier { display: grid; gap: 12px; }
+.adm-tier { display: grid; gap: 14px; align-content: start; padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; }
+#admin-root .adm-ai-today > .adm-tier { margin-top: 0; }
+/* Rows that open on request: a summary line with a chevron, the content under it. */
+.adm-disclose > summary { display: flex; align-items: center; gap: 8px; width: fit-content; cursor: pointer; list-style: none; border-radius: 8px; }
+.adm-disclose > summary::-webkit-details-marker { display: none; }
+#admin-root .adm-disclose > summary h3 { margin: 0; font-size: 0.9375rem; font-weight: 700; }
+.adm-disclose > summary .icon { width: 16px; height: 16px; color: var(--fg-muted); transition: transform 140ms ease; }
+.adm-disclose[open] > summary .icon { transform: rotate(90deg); }
+.adm-disclose > summary .muted { font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.adm-disclose[open] > summary { margin-bottom: 10px; }
+.adm-disclose > summary:hover h3 { color: var(--brand); }
+@media (prefers-reduced-motion: reduce) { .adm-disclose > summary .icon { transition: none; } }
 #admin-root .adm-tier > * { margin: 0; }
 /* AI history: the filter row, the range it reads, the chart and a table that ends with its total. */
 .adm-history-bar > .adm-seg { height: var(--adm-control-h, 40px); box-sizing: border-box; align-items: stretch; }
@@ -768,9 +808,12 @@ dialog.sheet.adm-sheet { padding: 0; border: 1px solid var(--border); background
 .adm-action-list > * { margin: 0; }
 .adm-action-apart { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
 .adm-action-apart > button { margin: 0; }
-.adm-danger { margin-top: 22px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); border-radius: 12px; background: var(--danger-soft); }
-.adm-danger > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--danger); font-weight: 700; }
-.adm-danger > summary .icon { width: 16px; height: 16px; }
+/* SCRUM-182: the two deletions fold like any other row of the sheet. Red is kept for the
+   one button that deletes, which wakes up only after the email is typed again. */
+.adm-danger.danger-zone { margin-top: 22px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: transparent; }
+.adm-danger.danger-zone > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--fg); font-weight: 600; }
+.adm-danger.danger-zone > summary:hover { color: var(--brand); }
+.adm-danger > summary .icon { width: 16px; height: 16px; color: var(--fg-muted); }
 .adm-danger p { margin: 10px 0; }
 
 /* ------------------------------------------------------------------ slips */
@@ -801,7 +844,6 @@ dialog.sheet.adm-sheet { padding: 0; border: 1px solid var(--border); background
   body.staff #admin-root .adm-toolbar .adm-seg button { flex: 1 0 auto; justify-content: center; }
   .adm-toolbar > .adm-select { flex: 1 1 100%; margin-left: 0; }
   .adm-pager > .muted { flex: 1 0 100%; }
-  .adm-tier-row { grid-template-columns: 1fr; row-gap: 16px; }
   .adm-history-bar > .adm-chart-kind { margin-left: 0; }
   .adm-dates { flex: 1 1 100%; }
   #admin-root .adm-dates input { flex: 1 1 0; width: auto; }
@@ -810,9 +852,12 @@ dialog.sheet.adm-sheet { padding: 0; border: 1px solid var(--border); background
   .adm-card-actions .adm-search { min-width: 0; flex: 1 1 100%; }
   .adm-qc-head { display: none; }
   .adm-qc-row { grid-template-columns: 1fr; gap: 8px; }
+  /* The cell is the whole row here: a tip no wider than it never pushes the page sideways. */
+  .adm-tip { max-width: 100%; }
   .adm-stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #stats-body .adm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm-stat b { font-size: 1.125rem; }
+  .adm-stat b:has(.adm-unit) { font-size: clamp(0.875rem, 14cqi, 1.125rem); }
   #admin-root dialog.sheet.adm-sheet-drawer { border-radius: 0; }
   .adm-sheet-inner { padding: 18px 16px 20px; }
   .adm-sheet-drawer .adm-sheet-head { margin: -18px -16px 14px; padding: 16px; }
@@ -850,7 +895,6 @@ body.staff #admin-root :is(.adm-edit-foot, .adm-form-foot) button.secondary:disa
 body.staff .adm-sheet .adm-edit-foot button.secondary:disabled { opacity: 0.5; }
 .adm-block-note { margin: -4px 0 10px; }
 .adm-danger-block .adm-danger { margin-top: 10px; }
-.adm-danger-block > h3 { color: var(--danger); }
 @media (max-width: 640px) {
   .adm-edit-grid, .adm-edit-grid-grant { grid-template-columns: 1fr; }
   /* The status line takes its own row; the two buttons share the next one. */

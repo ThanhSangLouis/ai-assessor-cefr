@@ -61,7 +61,7 @@ const draftOf = (d: PriceData): Draft => ({
 /** What one run costs at this row's price: the figure column of both price sheets. */
 function PerRun({ runs, price }: { runs: string; price: string }) {
   const each = Number(runs) > 0 && Number(price) > 0 ? Number(price) / Number(runs) : 0;
-  return <span className="adm-per">{each ? <><b>{int(each)}</b> đ/lượt</> : "—"}</span>;
+  return <span className="adm-per">{each ? <><b>{int(each)}</b> VNĐ/lượt</> : "—"}</span>;
 }
 
 export function Prices() {
@@ -176,8 +176,8 @@ function PriceForm({ data }: { data: PriceData }) {
                       <span>lượt</span>
                     </label>
                     <label className="unit-input">
-                      <input type="number" min={1000} step={1000} aria-label="Giá (đồng)" value={p.price} onChange={(e) => setPlan(i, { price: e.target.value })} />
-                      <span>đ</span>
+                      <input type="number" min={1000} step={1000} aria-label="Giá (VNĐ)" value={p.price} onChange={(e) => setPlan(i, { price: e.target.value })} />
+                      <span>VNĐ</span>
                     </label>
                     <label className="unit-input">
                       <input type="number" min={1} max={366} step={1} aria-label="Số ngày" value={p.days} onChange={(e) => setPlan(i, { days: e.target.value })} />
@@ -210,8 +210,8 @@ function PriceForm({ data }: { data: PriceData }) {
                     <span>lượt</span>
                   </label>
                   <label className="unit-input">
-                    <input type="number" min={1} step={1000} aria-label="Giá (đồng)" value={p.price} onChange={(e) => setPack(p.id, { price: e.target.value })} />
-                    <span>đ</span>
+                    <input type="number" min={1} step={1000} aria-label="Giá (VNĐ)" value={p.price} onChange={(e) => setPack(p.id, { price: e.target.value })} />
+                    <span>VNĐ</span>
                   </label>
                   <PerRun runs={p.runs} price={p.price} />
                   <button

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Account, CoachDay } from "../../api/types";
 import { dong, int } from "../../lib/format";
-import { Badge, ErrorBox, Loading, Panel, Stat } from "../../ui/Panel";
+import { Badge, Dong, ErrorBox, Loading, Panel, Stat } from "../../ui/Panel";
 import { ROLE_NAMES, ROLES } from "../accounts/rules";
 import { Gauge } from "../coach/CoachTab";
 import { ALL_ORDERS, keys, useAccounts, useOrders } from "../queries";
@@ -140,7 +140,7 @@ function OrdersCard() {
         ) : (
           <>
             <div className="adm-stats adm-stats-2">
-              <Stat value={dong(revenue)} label={`${days.length} ngày`} />
+              <Stat value={<Dong value={revenue} />} label={`${days.length} ngày`} />
               <Stat value={int(paid)} label="Đã thanh toán" />
             </div>
             {revenue > 0 ? (
