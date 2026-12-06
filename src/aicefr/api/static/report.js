@@ -372,23 +372,6 @@ function whyNotScored(d, a) {
   return h;
 }
 
-// Trust Layer (D022): khoảng điểm có bảo đảm thống kê. Khoảng chạm hơn một
-// band nghĩa là máy không đủ căn cứ để chọn band -- nói thẳng ra, đừng giấu.
-function intervalBlock(a) {
-  const iv = a.interval;
-  if (!iv) return "";
-  const pct = Math.round(iv.coverage * 100);
-  const bands = (iv.band_set || []).map((b) => escapeHtml(b)).join("–");
-  const num = (x) => x.toFixed(2).replace(".", ",");
-  const many = (iv.band_set || []).length > 1;
-  return (
-    `<p class="interval-line"><span class="interval-chip" title="Khoảng tin cậy ${pct}%">` +
-    `Khoảng ${pct}%: <b>${num(iv.low)} – ${num(iv.high)}</b> · ${bands}</span>` +
-    (many ? '<span class="muted">chạm hơn một band, giảng viên chốt</span>' : "") +
-    "</p>"
-  );
-}
-
 // Cờ lạc đề / đọc lại đề: điểm vẫn giữ nguyên, chỉ báo để giảng viên nghe lại.
 function flagBlock(d) {
   const reasons = d.reasons || [];
@@ -407,17 +390,17 @@ function flagBlock(d) {
 }
 
 // D031, D059: where the estimate stands among the six bands, drawn as the blocks
-// of the product's mark. The estimated band takes the accent colour; a band
-// the confidence interval also reaches is a shade darker than the rest.
+// of the product's mark. The estimated band takes the accent colour.
+// D119: the learner sees ONE band, so the bands the confidence interval also
+// reaches are no longer shaded here.
 // Decorative: the band is written beside it.
 function bandPodium(a) {
-  const reach = new Set((a.interval && a.interval.band_set) || []);
   const heights = { A1: 34, A2: 46, B1: 58, B2: 70, C1: 82, C2: 94 };
   return window.ui.cubes(
     Object.keys(heights).map((b) => ({
       label: b,
       h: heights[b],
-      cls: b === a.overall_band ? "is-band" : reach.has(b) ? "is-possible" : "is-dim",
+      cls: b === a.overall_band ? "is-band" : "is-dim",
     })),
     "band-podium"
   );
@@ -475,13 +458,18 @@ function scoreBlock(d, a) {
   if (a.band_position) {
     h += `<p class="band-place">${bandPlace(a.band_position)}</p>${bandTrack(a.band_position)}`;
   }
-  h += intervalBlock(a);
+  // D119: the 90 % interval is no longer shown here. It usually reaches more
+  // than one band, so it read as "the machine could not decide" on the report;
+  // the learner gets one band per response and a level on the progress page, and
+  // the interval stays on the teacher's review screen (review_one.js).
   // FR-21: the "estimate" label goes with every report, it must never be missing.
   h +=
     '<p class="score-caption">' +
     (verified
       ? "Giảng viên đã xác nhận band · không phải chứng chỉ CEFR"
-      : "Ước lượng tổng thể của máy · không phải chứng chỉ CEFR · <b>giảng viên sẽ xác nhận</b>") +
+      : "Ước lượng tổng thể của máy · không phải chứng chỉ CEFR" +
+        // D119: only a response that is waiting for a teacher says one will confirm it.
+        (d.status === "REVIEW_REQUIRED" ? " · <b>giảng viên sẽ xác nhận</b>" : "")) +
     // D028: what the band describes, and what the machine measured of it.
     ' · <a class="band-help" href="/bands">Band nghĩa là gì?</a></p>';
   h += "</div></div>";

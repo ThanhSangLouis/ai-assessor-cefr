@@ -1595,6 +1595,8 @@ button.small, .button.small { padding: var(--sp-1) var(--sp-3); font-size: var(-
 .REVIEW_REQUIRED { background: var(--warn-soft); color: var(--warn); }
 .REJECTED, .FAILED { background: var(--danger-soft); color: var(--danger); }
 .QUEUED, .RUNNING { background: var(--brand-soft); color: var(--brand); }
+/* D119: a current level that sits close to a band threshold. */
+.badge.is-near { background: var(--warn-soft); color: var(--warn); }
 
 /* --- notices ----------------------------------------------------------- */
 .notice {
@@ -6504,7 +6506,6 @@ dialog.sheet::backdrop {
 .cube.tone-1 { --mix: 14%; }
 .cube.tone-2 { --mix: 28%; }
 .cube.is-dim { --mix: 16%; }
-.cube.is-possible { --mix: 32%; }
 .cube.is-band { --face: var(--brand); --ink: var(--fg-on-brand); }
 
 /* The report: beside the score, where the estimate stands among the bands. */

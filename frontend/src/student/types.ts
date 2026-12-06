@@ -30,8 +30,21 @@ export interface Habit {
   movement?: { delta: number; first: number; last: number; n: number; toward_better: boolean } | null;
 }
 
+/** D119: the band of the learner's recent responses taken together (report/level.py). */
+export interface Level {
+  status: "ok" | "chua_du";
+  score: number | null;
+  band: string | null;
+  count: number;
+  needed: number;
+  max: number;
+  days: number;
+  near_boundary: boolean;
+}
+
 export interface Progress {
   results: (ResultRow & { overall_0_6: number })[];
+  level?: Level;
   verified_count?: number;
   trend?: { direction?: string; note?: string };
   note?: string;

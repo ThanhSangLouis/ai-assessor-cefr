@@ -69,7 +69,7 @@ cần sửa gì. Giảng viên thì không đủ thời gian nghe từng bài. S
     <td width="50%" valign="top">
       <img src="docs/assets/readme/report.webp" alt="Báo cáo bài nói: điểm 5.37 trên thang 0 đến 6, band C1, khoảng tin cậy 90 phần trăm và việc cần làm để lên band tiếp theo">
       <h3>Báo cáo có bằng chứng</h3>
-      Điểm trên thang 0–6, band CEFR, khoảng tin cậy 90%, việc cần làm để lên band tiếp theo. Bấm vào một từ để nghe lại đúng chỗ đó trong bản ghi.
+      Điểm trên thang 0–6, một band CEFR, việc cần làm để lên band tiếp theo. Bấm vào một từ để nghe lại đúng chỗ đó trong bản ghi.
     </td>
   </tr>
   <tr>
@@ -93,7 +93,7 @@ cần sửa gì. Giảng viên thì không đủ thời gian nghe từng bài. S
 
 | Nhóm | Có gì |
 | --- | --- |
-| Đánh giá | Ước lượng band A1–C2, khoảng tin cậy conformal 90%, gắn cờ bài cần người duyệt, nhận xét theo năm tiêu chí Range, Accuracy, Fluency, Coherence, Phonology |
+| Đánh giá | Ước lượng band A1–C2 cho từng bài, trình độ hiện tại từ các bài gần nhất, khoảng tin cậy conformal 90% cho giảng viên, gắn cờ bài cần người duyệt, nhận xét theo năm tiêu chí Range, Accuracy, Fluency, Coherence, Phonology |
 | Bằng chứng | Bản chép lời đồng bộ với âm thanh, từ máy nghe chưa rõ, chỗ ngập ngừng, tốc độ nói, từ nối, xuất PDF và JSON |
 | Luyện tập | Lộ trình sáu bậc, bài học nhiều bước, ôn tập, nói lại, luyện từ khó, đọc đoạn văn do AI viết, cụm từ hay dùng, thành tựu và chuỗi ngày học |
 | Giảng viên | Hàng đợi duyệt, lớp học, soạn đề và bài học, lộ trình riêng cho lớp, thống kê lớp |

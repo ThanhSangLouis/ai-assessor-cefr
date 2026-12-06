@@ -108,9 +108,10 @@ Lần đầu tải model khoảng 1,5 GB (Mac) hoặc 3 GB (Windows/Linux) vào
 nghĩa khi **cả hai**: Whisper thật và artifact thật ở `../aicefr-models`.
 
 Bài phải dài **40–60 giây** (đề P3, P4); dưới 20 giây bị từ chối
-(`AUDIO_TOO_SHORT`). Bài chạm hai band trở lên được chuyển giảng viên duyệt
-(`REVIEW_REQUIRED`) — với ba ngưỡng band ngoài chưa hiệu chuẩn (D059), đây là
-trường hợp thường gặp, không phải lỗi.
+(`AUDIO_TOO_SHORT`). Từ D119, bài có khoảng tin cậy chạm hai band không còn tự
+chuyển giảng viên: bài sạch ra `COMPLETED`. `REVIEW_REQUIRED` chỉ còn khi bài có
+cờ kỹ thuật (máy nghe không rõ, không phải tiếng Anh, ngoài vùng mô hình đã học,
+bài dài chấm theo cửa sổ). Trình độ của học viên tính từ 3–4 bài gần nhất.
 
 Thử nhanh không qua web:
 

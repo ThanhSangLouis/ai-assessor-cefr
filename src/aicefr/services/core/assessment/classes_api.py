@@ -17,6 +17,7 @@ join code. An administrator adds students directly. A member may leave.
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException
 from pydantic import AliasChoices, BaseModel, Field
@@ -24,7 +25,9 @@ from pydantic import AliasChoices, BaseModel, Field
 from aicefr.api.deps import ADMIN_ONLY, STAFF_ONLY, STUDENT_ONLY
 from aicefr.contracts import CLASS_INVITED, CLASS_JOINED
 from aicefr.infra.limits import InMemoryRateLimiter
-from aicefr.services.core.assessment.context import svc
+from aicefr.report.level import current_level, window_start
+from aicefr.scoring.band_map import thresholds_of
+from aicefr.services.core.assessment.context import active_model_name, svc
 from aicefr.storage.auth_repository import Account, Role
 from aicefr.storage.db import now_iso
 
@@ -170,16 +173,40 @@ def _bands_of(members: list[str]) -> dict[str, dict]:
         return {}
 
 
+def _levels_of(members: list[str]) -> dict[str, dict]:
+    """Each member's current level (D119): the band of their recent responses
+    taken together, and whether it sits close enough to a boundary for a
+    teacher to look. Members without enough recent responses are left out."""
+    if not members:
+        return {}
+    from aicefr.scoring.scorer import load_model
+
+    limits = thresholds_of(load_model(active_model_name()).get("band_thresholds"))
+    now = datetime.now(UTC)
+    rows = svc().repo.level_rows(members, window_start(now))
+    levels = {a: current_level(rows[a], limits, now) for a in members}
+    return {
+        a: {k: lv[k] for k in ("band", "score", "near_boundary", "count")}
+        for a, lv in levels.items()
+        if lv["status"] == "ok"
+    }
+
+
 @router.get("/api/v1/classes/{class_id}", tags=["teacher"])
 def class_detail(class_id: str, account: Account = STAFF_ONLY) -> dict:
     s = svc()
     found = _owned(class_id, account)
     members = [m["account_id"] for m in s.classrooms.members(class_id)]
     bands = _bands_of(members)
+    # D108: an archived class gives its teachers nothing about its members' work.
+    levels = {} if found.get("archived") else _levels_of(members)
     return {
         **found,
         "teachers": _teacher_views(found["teacher_ids"]),
-        "members": [{**p, "bands": bands.get(p["account_id"])} for p in _people(members)],
+        "members": [
+            {**p, "bands": bands.get(p["account_id"]), "level": levels.get(p["account_id"])}
+            for p in _people(members)
+        ],
         # D109: invited and not yet answered; they give the teacher nothing yet.
         "invited": _people(s.classrooms.invited_of(class_id)),
     }

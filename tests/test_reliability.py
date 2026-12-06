@@ -24,9 +24,17 @@ from dbutil import email_of, one_school
 from fastapi.testclient import TestClient
 
 import aicefr
-from aicefr.contracts import FeatureSet, QcResult, QcStatus, Response, ResponseStatus
+from aicefr.contracts import (
+    FeatureSet,
+    QcResult,
+    QcStatus,
+    ReasonCode,
+    Response,
+    ResponseStatus,
+)
 from aicefr.review.router import ReviewRouter
-from aicefr.scoring.scorer import RidgeScorer, load_model, near_boundary
+from aicefr.scoring.band_map import near_boundary
+from aicefr.scoring.scorer import RidgeScorer, load_model
 from aicefr.storage.auth_repository import Role
 from aicefr.storage.repository import InvalidStateError, Repository
 
@@ -105,7 +113,7 @@ def features_scoring_at(target: float) -> tuple[FeatureSet, object]:
 # ------------------------------------------------------------------ producer/consumer
 
 
-def test_a_score_on_a_band_boundary_reaches_the_teacher() -> None:
+def test_what_the_scorer_says_about_a_score_reaches_the_router() -> None:
     """The real scorer and the real router, with no hand-built objects between.
 
     SCORE_NEAR_BOUNDARY was raised into a local variable that was then dropped,
@@ -116,6 +124,13 @@ def test_a_score_on_a_band_boundary_reaches_the_teacher() -> None:
 
     The existing test passed because it injected the flag by hand into an
     Assessment the scorer would never have produced.
+
+    D119 changes what is expected, not the path under test. One response's
+    interval usually reaches more than one band, so a score on a boundary is
+    no longer held:
+    the learner's level, the mean of several responses, is what gets compared
+    with the boundaries. A flag raised about the assessment as a whole must
+    still arrive, which the second half checks on the same real objects.
     """
     fs, assessment = features_scoring_at(3.75)
     model = load_model()
@@ -132,7 +147,13 @@ def test_a_score_on_a_band_boundary_reaches_the_teacher() -> None:
         qc_status=QcStatus.PASS,
     )
     decision = ReviewRouter().route(qc, assessment, fs)
+    assert ReasonCode.SCORE_NEAR_BOUNDARY not in assessment.reasons
+    assert decision.status is ResponseStatus.COMPLETED
+
+    assessment.reasons = [*assessment.reasons, ReasonCode.SCORE_AGGREGATED]
+    decision = ReviewRouter().route(qc, assessment, fs)
     assert decision.status is ResponseStatus.REVIEW_REQUIRED
+    assert ReasonCode.SCORE_AGGREGATED in decision.reasons
     assert decision.needs_teacher
 
 

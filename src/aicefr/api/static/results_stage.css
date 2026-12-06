@@ -191,6 +191,13 @@ body:has(.rs-page) .ground { display: none; }
 .rs-card > .rs-muted { font-size: 0.875rem; margin-top: 10px; }
 
 /* metrics, legend, chart, trend */
+/* D119: the current level, one band above the three counts. */
+.rs-level { display: flex; align-items: center; gap: 18px; margin: 22px 0 0; padding: 18px 22px; background: var(--rs-inset); border: 1px solid var(--rs-line); border-radius: 14px; }
+.rs-level b { min-width: 2.4ch; font-size: 2.5rem; line-height: 1; font-weight: 600; color: var(--rs-accent); font-variant-numeric: tabular-nums; }
+.rs-level strong { display: block; font-size: 1rem; font-weight: 600; }
+.rs-level span { display: block; margin-top: 4px; font-size: 0.8125rem; line-height: 1.5; color: var(--rs-muted); }
+.rs-level[data-state="chua_du"] b { color: var(--rs-muted); }
+.rs-level + .rs-metrics { margin-top: 14px; }
 .rs-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 22px 0 24px; }
 .rs-metric { display: flex; align-items: center; gap: 14px; min-height: 84px; padding: 16px 18px; box-sizing: border-box; background: var(--rs-inset); border: 1px solid var(--rs-line); border-radius: 14px; }
 .rs-metric > .icon { width: 27px; height: 27px; color: var(--rs-accent); }
@@ -398,6 +405,11 @@ body:has(.rs-page) .ground { display: none; }
   .rs-page .rs-title { font-size: 1.25rem; gap: 11px; }
   .rs-page .rs-title > .icon { width: 39px; height: 39px; padding: 9px; border-radius: 12px; }
   .rs-title::after { display: none; }
+  .rs-level { gap: 14px; margin-top: 20px; padding: 14px 16px; border-radius: 12px; }
+  .rs-level b { font-size: 2rem; }
+  .rs-level strong { font-size: 0.9375rem; }
+  .rs-level span { font-size: 0.75rem; }
+  .rs-level + .rs-metrics { margin-top: 8px; }
   .rs-metrics { gap: 8px; margin: 20px 0; }
   .rs-metric { display: block; text-align: center; min-height: 116px; padding: 14px 7px; border-radius: 12px; }
   .rs-metric > .icon { display: none; }

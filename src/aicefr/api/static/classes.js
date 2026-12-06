@@ -242,6 +242,16 @@ function bandText(b) {
   return b.assigned_by ? `${range} <span class="muted small">giảng viên giao</span>` : range;
 }
 
+// D119: the learner's current level is the mean of their most recent scored
+// responses, turned into ONE band. A level close to a band threshold is the
+// one a teacher should listen to; a learner without enough responses has none.
+function levelCell(level) {
+  if (!level) return '<span class="muted">chưa đủ bài</span>';
+  const band = escapeHtml(level.band);
+  const chip = `<span class="band-chip" data-band="${band}">${band}</span>`;
+  return level.near_boundary ? `${chip} <span class="badge is-near">Sát ngưỡng</span>` : chip;
+}
+
 function groupsOf(c) {
   const groups = {};
   c.members.forEach((m) => {
@@ -437,9 +447,10 @@ async function detailView() {
       ${invitedList}
       ${
         c.members.length
-          ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Danh sách sinh viên"><table><thead><tr><th>Sinh viên</th><th>Học theo band</th><th></th></tr></thead><tbody>${c.members
+          ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Danh sách sinh viên"><table><thead><tr><th>Sinh viên</th><th>Trình độ hiện tại</th><th>Học theo band</th><th></th></tr></thead><tbody>${c.members
               .map(
                 (m) => `<tr><td>${escapeHtml(m.name)}${m.email && m.email !== m.name ? `<span class="cell-sub">${escapeHtml(m.email)}</span>` : ""}</td>
+                  <td>${levelCell(m.level)}</td>
                   <td>${bandText(m.bands)}</td>
                   <td><button class="button secondary small" data-remove="${escapeHtml(m.account_id)}">Xoá khỏi lớp</button></td></tr>`,
               )

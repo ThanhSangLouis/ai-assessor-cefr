@@ -20,6 +20,7 @@ from pymongo.database import Database
 from aicefr.contracts import (
     AppConfig,
     CoachUpgrade,
+    QcStatus,
     ReasonCode,
     Response,
     ResponseStatus,
@@ -492,6 +493,53 @@ class Repository(MongoStore):
         )
         # The latest `limit`, in time order: "the last three results" must be.
         return [_pick(r, names) for r in reversed(list(rows))]  # type: ignore[misc]
+
+    def level_rows(self, account_ids: Collection[str], since: str) -> dict[str, list[dict]]:
+        """What `report.level.current_level` reads, per learner, newest first (D119).
+
+        The scored responses submitted from `since` on, each with what decides
+        whether its score may go into a mean: the flags it carries, whether its
+        quality check asked for a human, and whether a teacher settled it. One
+        query for a whole class, so a roster does not ask once per student.
+        """
+        out: dict[str, list[dict]] = {a: [] for a in account_ids}
+        if not out:
+            return out
+        rows = (
+            self.col("response")
+            .find(
+                {
+                    "account_id": {"$in": list(out)},
+                    SCORE: {"$ne": None},
+                    "created_at": {"$gte": since},
+                },
+                {
+                    "response_id": 1,
+                    "account_id": 1,
+                    "task_id": 1,
+                    "created_at": 1,
+                    "reasons": 1,
+                    "qc.qc_status": 1,
+                    SCORE: 1,
+                    VERIFIED: 1,
+                },
+            )
+            .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
+        )
+        for r in rows:
+            a = r.get("assessment") or {}
+            out[r["account_id"]].append(
+                {
+                    "response_id": r["response_id"],
+                    "task_id": r["task_id"],
+                    "created_at": r["created_at"],
+                    "overall_0_6": a.get("overall_0_6"),
+                    "teacher_verified": bool(a.get("teacher_verified")),
+                    "reasons": list(r.get("reasons") or []),
+                    "qc_review": (r.get("qc") or {}).get("qc_status") == QcStatus.REVIEW.value,
+                }
+            )
+        return out
 
     def cohort_stats(self, limit: int = 5000, owners: set[str] | None = None) -> dict:
         """What a teacher needs to see about a class rather than one student. FR-29.

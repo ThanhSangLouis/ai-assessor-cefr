@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { useTaskTitles } from "../stage";
 import type { Achievements, Progress } from "../types";
 import { dayOf, placeOf, TrendChart } from "./charts";
+import { levelView } from "./level";
 import { trendOf, useAchievements, useDrillOverview, useProgress, usePronunciation } from "./queries";
 
 const comma = (v: number | string) => String(v).replace(".", ",");
@@ -37,7 +38,10 @@ function Summary({ d, titles }: { d: Progress; titles: Record<string, string> })
   return (
     <>
       <dl className="pr-facts">
-        {cell("Band gần nhất", last.overall_band || "—", `${pts(last.overall_0_6)} điểm${where}`)}
+        {/* D119: the level, once there is one, says where the learner is; one response does not. */}
+        {d.level?.status === "ok"
+          ? cell("Trình độ hiện tại", levelView(d.level).value, levelView(d.level).note)
+          : cell("Band gần nhất", last.overall_band || "—", `${pts(last.overall_0_6)} điểm${where}`)}
         {cell(
           "So với bài đầu",
           rows.length > 1 ? `${change >= 0 ? "+" : "−"}${pts(Math.abs(change))}` : "—",

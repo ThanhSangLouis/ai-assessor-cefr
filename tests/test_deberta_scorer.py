@@ -158,14 +158,16 @@ def _replace(models: Path, monkeypatch, name: str, data: dict) -> None:
     monkeypatch.setenv("AICEFR_MODEL_PINS", ",".join([*pins, f"{name}={digest}"]))
 
 
-def test_wide_interval_sends_the_response_to_a_teacher(models, typical, monkeypatch):
+def test_wide_interval_is_reported_but_does_not_flag_the_response(models, typical, monkeypatch):
+    """D119: an interval that spans several bands no longer sends the
+    response to a teacher. It still travels with the result."""
     fusion = json.loads((models / "fusion_resp_v4.json").read_text())
     _replace(
         models, monkeypatch, "fusion_resp_v4", {**fusion, "interval": {**INTERVAL, "q_fusion": 1.6}}
     )
     a = DebertaScorer("fusion_resp_v4", text_model=FakeText()).score(typical, text="words")
     assert not a.interval.is_single_band
-    assert ReasonCode.SCORE_NEAR_BOUNDARY in a.reasons
+    assert ReasonCode.SCORE_NEAR_BOUNDARY not in a.reasons
 
 
 def test_refuses_a_fusion_whose_ridge_half_differs_from_the_fallback(models, monkeypatch):
