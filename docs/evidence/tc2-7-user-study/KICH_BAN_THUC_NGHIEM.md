@@ -49,7 +49,7 @@ Người hướng dẫn chỉ đọc đề tác vụ, không chỉ chỗ bấm. 
 | G1 | "Hãy tạo một lớp mới và lấy mã để gửi sinh viên." | `/teach/classes` | 2 phút |
 | G2 | "Hãy giao một đề nói cho lớp, hạn nộp tuần sau." | `/teach/tasks` hoặc trang lớp | 2 phút |
 | G3 | "Hãy mở một bài trong hàng chờ, nghe lại, xác nhận hoặc sửa điểm và ghi lý do." | `/review`, `/review/{id}` | 4 phút |
-| G4 | "Hãy cho biết lớp đang yếu nhất ở mặt nào." | `/teach/insights` hoặc `/review/stats` | 2 phút |
+| G4 | "Hãy cho biết lớp đang yếu nhất ở mặt nào." | `/teach/stats` (trang `/teach/insights` đã gỡ ngày 06/12/2026) | 2 phút |
 
 Thời gian chuẩn là thời gian nhóm làm thử cộng thêm khoảng 100 %. Đo lại với 1 người thử trước buổi chính và chỉnh nếu lệch quá xa.
 

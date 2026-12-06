@@ -6,6 +6,12 @@
 // the transcript and the input fields. The player is sticky for the same
 // reason: scrolling back up to press play burns that budget.
 const ID = document.getElementById("td").dataset.responseId;
+// SCRUM-182: the class whose queue the teacher came from, if they picked one.
+const CLASS_ID = new URLSearchParams(location.search).get("class") || "";
+if (CLASS_ID) {
+  const back = document.querySelector(".crumb a");
+  if (back) back.href = `/teach/review?class=${encodeURIComponent(CLASS_ID)}`;
+}
 const player = document.getElementById("phat");
 const machineEl = document.getElementById("machine-score");
 const decisionEl = document.getElementById("decision");
@@ -137,7 +143,7 @@ function windowSummary(a) {
   const total = ws[ws.length - 1].end_s || 0;
   for (const w of ws) {
     const width = total ? ((w.end_s - w.start_s) / total) * 100 : 100 / ws.length;
-    const label = w.overall_0_6 == null ? "không chấm được" : `${w.overall_0_6.toFixed(2)} · ${w.band}`;
+    const label = w.overall_0_6 == null ? "không chấm được" : `${w.overall_0_6.toFixed(2)} (${w.band})`;
     // Bấm được: nhảy thẳng tới đầu đoạn trong bản ghi. Giảng viên nhìn thấy
     // một đoạn lệch điểm thì thứ họ muốn làm ngay là nghe đúng đoạn đó.
     h +=
@@ -173,7 +179,7 @@ function renderMachineScore(d, a) {
     if (iv) {
       h +=
         '<p class="interval-line">Khoảng tin cậy ' + Math.round(iv.coverage * 100) + "%: <b>" +
-        iv.low.toFixed(2) + " – " + iv.high.toFixed(2) + "</b> · band có thể: <b>" +
+        iv.low.toFixed(2) + " – " + iv.high.toFixed(2) + "</b>, band có thể: <b>" +
         (iv.band_set || []).map((b) => escapeHtml(b)).join(", ") + "</b></p>";
     }
   } else {
@@ -346,7 +352,6 @@ function renderDecisionForm(a, noResult) {
     <div class="button-row">
       <button type="button" id="save-button"${disabled}>Lưu quyết định</button>
       ${noResult ? `<button type="button" id="close-button" class="secondary"${disabled}>Đóng — không chấm được</button>` : ""}
-      <span class="muted"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> để lưu nhanh</span>
     </div>
     <div id="tb" aria-live="polite"></div>`;
   if (!hasLock) return;
@@ -425,9 +430,12 @@ async function save(agree, close = false) {
   // under 2 seconds.
   messageEl.innerHTML = '<p class="success">Đã lưu. Đang mở bài kế tiếp…</p>';
   window.toast("Đã lưu quyết định. Đang mở bài kế tiếp…", "ok");
-  const queue = await (await fetch("/api/v1/review/queue")).json();
+  // SCRUM-182: a teacher who came from one class's queue goes on in that class.
+  const inClass = CLASS_ID ? `?class=${encodeURIComponent(CLASS_ID)}` : "";
+  const answer = await fetch("/api/v1/review/queue" + (CLASS_ID ? `?class_id=${encodeURIComponent(CLASS_ID)}` : ""));
+  const queue = answer.ok ? await answer.json() : [];
   const next = queue.find((x) => x.response_id !== ID && !x.locked_by);
-  location.href = next ? `/teach/review/${next.response_id}` : "/teach/review";
+  location.href = (next ? `/teach/review/${next.response_id}` : "/teach/review") + inClass;
 }
 
 function seekTo(seconds) {
@@ -439,10 +447,7 @@ function seekTo(seconds) {
 // typing the letter "l" would seek the audio instead of typing the letter.
 document.addEventListener("keydown", (e) => {
   const isTyping = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
-  if (isTyping) {
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) save(false);
-    return;
-  }
+  if (isTyping) return;
   if (e.key === " ") {
     // A focused button, link or the player itself already uses the space bar.
     if (e.target.closest && e.target.closest("button, a, summary, audio")) return;

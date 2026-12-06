@@ -308,6 +308,12 @@ trên điện thoại; nút **"Duyệt bài tiếp theo"** mở bài cũ nhất 
 gắn cờ hiện bằng tên tiếng Việt dùng chung với M6, mã kỹ thuật nằm trong chú
 thích khi rê chuột. Thực tế hàng đợi hiện sắp theo thời gian nộp, cũ nhất trước.
 
+SCRUM-182 (06/12/2026): đầu trang có ô chọn lớp (từ hai lớp; quản trị viên từ một
+lớp), gọi `GET /api/v1/review/queue?class_id=…&limit=200`. Lớp đang chọn nằm trong
+địa chỉ (`?class=`) và đi theo mọi đường dẫn sang M6, nên bài kế tiếp vẫn thuộc lớp
+đó. Lý do gắn cờ đến cùng từng dòng. Khi số bài chờ (`X-Total-Count`) nhiều hơn số
+dòng tải về, câu dẫn ghi "N bài chờ, đang hiện 200 bài cũ nhất".
+
 ### M6 — Duyệt một bài  ·  `/teach/review/{id}`  · FR-30, FR-31
 
 Bố cục hai cột trong **một màn hình**, không cuộn qua lại: trái là trình phát +
@@ -368,6 +374,16 @@ Thêm 14/09/2026. Dành cho giảng viên.
 - Phân bố band và bảng theo đề, mỗi bảng kèm một câu nói rõ đọc nó thế nào là sai.
 - **Không** có bảng xếp hạng sinh viên và **không** có bảng xếp hạng giảng viên:
   màn hình xếp hạng người thì sẽ được dùng để xếp hạng người.
+- **Cập nhật 06/12/2026 (SCRUM-182):** theo yêu cầu của chủ dự án, màn hình chỉ
+  còn các ô số và phân bố band. Khối "giảng viên và máy có đồng ý với nhau không",
+  câu ghi chú dưới phân bố band và bảng theo đề đã bỏ khỏi giao diện;
+  `GET /api/v1/review/stats` vẫn trả `agreement` và `by_prompt_band`.
+- **Xem từng lớp (SCRUM-182):** đầu trang có ô chọn lớp khi tài khoản có từ hai
+  lớp trở lên (quản trị viên: từ một lớp). Mục đầu là "Tất cả lớp của tôi" (quản
+  trị viên: "Toàn hệ thống"). Chọn một lớp thì trang gọi
+  `GET /api/v1/review/stats?class_id=…`, ghi lớp vào địa chỉ (`?class=`) và đổi
+  tiêu đề khối thành tên lớp kèm số sinh viên. Giảng viên chỉ có một lớp thì không
+  có ô chọn, tiêu đề khối là tên lớp đó. Bản in ghi tên lớp đang xem.
 - D023 thêm khối **"Luyện tập của lớp"**: số lần luyện, số người có luyện, tỷ lệ
   lần luyện hoàn thành mọi mục tiêu, và bảng theo tiêu chí. Không có dòng nào theo
   từng sinh viên. Các con số về máy chấm ở trên chỉ tính bài đánh giá.
@@ -436,7 +452,7 @@ Thêm 06/10/2026 (D023). Trang chính của chế độ luyện tập, cho sinh 
 | GET, POST, PATCH | `/api/v1/admin/billing`, `/quote`, `/orders`, `/license`, `/organization` | FR-67..FR-70 (D034); quản trị viên |
 | GET | `/api/v1/billing/notify/{gateway}` | FR-69 (D034); máy chủ của cổng gọi, chữ ký là thứ xác thực |
 | GET | `/api/v1/me/pronunciation` | FR-75 (D039); sinh viên, 400 lượt gần nhất của chính mình |
-| GET | `/api/v1/teach/pronunciation` | FR-76 (D039); giảng viên và quản trị viên, bản gộp không chỉ ra ai |
+| ~~GET~~ | ~~`/api/v1/teach/pronunciation`~~ | FR-76 (D039); gỡ ngày 06/12/2026 (SCRUM-182), trả 404 |
 | GET, POST | `/api/v1/admin/studies`, `/{id}/status`, `/{id}/report`, `/{id}/export.csv` | FR-77, FR-78 (D040); quản trị viên |
 | GET, POST | `/api/v1/me/study`, `/survey`, `/withdraw` | FR-77, FR-78 (D040); sinh viên |
 | GET | `/api/v1/review/kpi` | FR-79 (D041); giảng viên và quản trị viên, theo gói như thống kê lớp |
@@ -648,14 +664,14 @@ Yêu cầu của chủ dự án ngày 06/10/2026: lộ trình luyện tập ph�
 | M15 | Ôn tập hôm nay | `/practice/review` | Sinh viên |
 | M16 | Soạn lộ trình | `/teach` | Giảng viên, quản trị |
 | M17 | Soạn một bài học | `/teach/lessons/{lesson_id}` | Giảng viên, quản trị |
-| M18 | Theo dõi luyện tập | `/teach/insights` | Giảng viên, quản trị |
+| ~~M18~~ | ~~Theo dõi luyện tập~~ *(màn hình, `GET /api/v1/teach/insights` và hai API xem, sửa một lượt luyện gỡ ngày 06/12/2026, SCRUM-182)* | ~~`/teach/insights`~~ → 301 về `/teach/stats` | — |
 
 - **M13**: thẻ "Nên học tiếp" (bài nên học kèm lý do và căn cứ), thẻ "Hôm nay" (số giây đã thực nói trên mục tiêu 180 giây, chuỗi ngày, bảy ngày gần nhất), thẻ "Ôn tập" (số mục đến hạn, nút Ôn ngay khi có), rồi mục lục lộ trình theo chặng (band, chức năng giao tiếp, tiêu chí) với từng bài: số thứ tự hoặc dấu ✓, thang bốn bậc thu nhỏ, số bước đã đạt, trạng thái bằng chữ. Chọn được lộ trình khác khi có nhiều lộ trình đã xuất bản. Không điểm, không band, không bảng xếp hạng.
 - **M14**: thanh tiến độ bước; cột trái danh sách bước kèm bậc (trên điện thoại thành một hàng số); khung chính hiện một bước: hướng dẫn, nội dung theo dạng bước, giọng mẫu, đồng hồ hiện câu hoặc đồng hồ chuẩn bị, bộ ghi âm dùng chung (nghe lại rồi mới nộp). Sau khi nộp: kết luận (Đạt / Chưa đạt / Chưa đo được), một gợi ý tự sửa, văn bản tô từng từ (máy nghe ra / chưa chắc / máy chưa nghe ra; bấm một từ để nghe lại đúng chỗ), chỗ trống, từ nghe thấy và chưa nghe thấy, các số đo, so sánh với lượt 1 ở bước nói tự do, nút Làm lại, Lượt tiếp hoặc Bước tiếp. Bước đã làm có dòng "Lần gần nhất" và nút Xem lại kết quả, kèm dấu khi giảng viên đã xem lại. Hết bài: tổng kết (bước đạt, từ sẽ quay lại trong Ôn tập, bài tiếp theo).
 - **M15**: các mục đến hạn thành một buổi ôn ngắn: ghép câu với từ cần ôn, nói lại đề tự do với một lượt.
-- **M16**: danh sách lộ trình; mỗi lộ trình có chặng (tên, band, chức năng, tiêu chí) và bài học (chưa xuất bản / đã xuất bản phiên bản N / có sửa đổi chưa xuất bản); nút Tạo lộ trình, Nhập từ tệp JSON, Sửa thông tin, Xuất JSON, Xuất bản lộ trình hoặc Gỡ xuất bản, Thêm chặng, Thêm bài học (từ đoạn văn mẫu và từ khóa, hoặc chỉ từ khóa), đổi thứ tự chặng và bài, Soạn, Xem thử, Lưu trữ bài.
-- **M17**: danh sách bước (thêm, xoá, đổi thứ tự bằng nút lên/xuống; bước mới chèn trước bước nói tự do); biểu mẫu theo dạng bước; bản nháp tự lưu khi gõ (Ctrl/Cmd+S lưu ngay); khung soát lỗi cập nhật sau mỗi lần lưu, bấm một cảnh báo để tới đúng ô; ghi giọng mẫu bằng bộ ghi âm dùng chung, máy chép lại và báo tỷ lệ khớp văn bản; tải ảnh cho bước mô tả tranh; Lưu nháp, Xem như sinh viên, Xuất bản.
-- **M18**: theo bài học: số sinh viên đã học, đã hoàn thành, số lượt luyện, bước hay dừng, tỷ lệ đạt của từng bước; từ cả lớp hay bị bỏ, chọn để tạo một bài ôn (bản nháp gồm bước từ khóa và bước nói tự do); danh sách lượt luyện gần đây, mở ra để nghe, xem bản chép, đổi nhận định từng từ hoặc kết luận của bước, kèm ghi chú cho sinh viên.
+- **M16**: danh sách lộ trình; mỗi lộ trình có chặng (tên, band, chức năng, tiêu chí) và bài học (chưa xuất bản / đã xuất bản phiên bản N / có sửa đổi chưa xuất bản); nút Tạo lộ trình, Ghép từ bài có sẵn, Soạn bài bằng AI (khi có nhà cung cấp AI), Sửa thông tin, Xuất bản lộ trình hoặc Gỡ xuất bản, Thêm chặng, Thêm bài học (từ đoạn văn mẫu và từ khóa, hoặc chỉ từ khóa), đổi thứ tự chặng và bài, Soạn, Xem thử, Lưu trữ bài.
+- **M17**: danh sách bước (thêm, xoá, đổi thứ tự bằng nút lên/xuống; bước mới chèn trước bước nói tự do); biểu mẫu theo dạng bước; bản nháp tự lưu khi gõ (Ctrl/Cmd+S lưu ngay); khung soát lỗi cập nhật sau mỗi lần lưu, bấm một cảnh báo để tới đúng ô; ghi giọng mẫu bằng bộ ghi âm dùng chung, máy chép lại và báo tỷ lệ khớp văn bản; tải ảnh cho bước mô tả tranh; Xem như sinh viên, Xuất bản (nút "Lưu nháp" bỏ ở Đợt 20).
+- **M18** *(gỡ ngày 06/12/2026, SCRUM-182: màn hình, `GET /api/v1/teach/insights`, `GET /api/v1/teach/attempts/{id}` và `POST …/override`; mô tả dưới đây là lịch sử. Nhận định giáo viên đã lưu từ trước vẫn hiện cho sinh viên ở M14)*: theo bài học: số sinh viên đã học, đã hoàn thành, số lượt luyện, bước hay dừng, tỷ lệ đạt của từng bước; từ cả lớp hay bị bỏ, chọn để tạo một bài ôn (bản nháp gồm bước từ khóa và bước nói tự do); danh sách lượt luyện gần đây, mở ra để nghe, xem bản chép, đổi nhận định từng từ hoặc kết luận của bước, kèm ghi chú cho sinh viên.
 
 **API mới**
 
@@ -666,11 +682,11 @@ Yêu cầu của chủ dự án ngày 06/10/2026: lộ trình luyện tập ph�
 | POST | `/api/v1/learn/lessons/{lesson_id}/steps/{step_id}/attempts` | Sinh viên đã đồng thuận: ghi âm một bước, trả kết quả đo ngay |
 | GET | `/api/v1/learn/attempts/{attempt_id}/audio` | Chủ lượt luyện hoặc giảng viên |
 | GET | `/api/v1/learn/review` · POST `/api/v1/learn/review/attempts` (trường `review_id`) | Sinh viên: buổi ôn |
-| DELETE | `/api/v1/learn/attempts/{attempt_id}` | Sinh viên: xoá một lượt luyện của chính mình |
+| ~~DELETE~~ | ~~`/api/v1/learn/attempts/{attempt_id}`~~ | Sinh viên xoá một lượt luyện của chính mình; gỡ bởi D078 (`test_a_learner_cannot_delete_an_attempt`) |
 | GET | `/api/v1/learn/media/{key}` | Người đã đăng nhập: giọng mẫu, ảnh |
 | GET, POST, PATCH, DELETE | `/api/v1/teach/paths…`, `/api/v1/teach/units…`, `/api/v1/teach/lessons…` | Giảng viên: soạn, dựng bài, xuất bản, giọng mẫu, ảnh, xuất/nhập JSON |
 | POST | `/api/v1/teach/preview` | Giảng viên: thử một bước, không lưu |
-| GET | `/api/v1/teach/insights` · GET `/api/v1/teach/attempts/{id}` · POST `/api/v1/teach/attempts/{id}/override` | Giảng viên: theo dõi, sửa nhận định |
+| ~~GET~~ | ~~`/api/v1/teach/insights`~~ · ~~`/api/v1/teach/attempts/{id}`~~ · ~~POST `/api/v1/teach/attempts/{id}/override`~~ | Giảng viên: số liệu theo bài, xem một lượt luyện, sửa nhận định; cả ba gỡ ngày 06/12/2026 (SCRUM-182), trả 404 |
 
 **Bảng dữ liệu mới:** `lesson_path`, `lesson_unit`, `lesson`, `lesson_version`, `step_attempt`, `review_item`, `lesson_media`. Lượt luyện theo bài học **không** nằm trong bảng `response`, nên tự nhiên đứng ngoài hàng đợi duyệt, thống kê chấm và bản xuất nghiên cứu.
 
@@ -761,7 +777,7 @@ Chủ dự án yêu cầu "phải có thanh toán để làm thêm luồng payme
 - **Trang cổng thử** (`/billing/sandbox/{mã đơn}`): đứng thay trang của cổng thật, ghi to "Môi trường thử"; số tiền lớn, mã đơn, nội dung, thời hạn, bên mua; ba nút "Thanh toán thành công", "Thanh toán không thành công", "Huỷ giao dịch".
 - **Trang kết quả** (`/billing/return/{cổng}`): thành công (gói, số sinh viên, thời hạn, có hiệu lực ngay hay khi gói đang dùng kết thúc, mã giao dịch, nút biên nhận); không thành công hoặc huỷ (gói không đổi); không xác nhận được (chữ ký sai, sai số tiền) kèm lời dặn liên hệ khi đã bị trừ tiền.
 - **Biên nhận** (`/billing/orders/{mã đơn}/receipt`): bên bán, bên mua, dòng gói, giảm theo năm, phần trừ, đã thanh toán, cổng, mã giao dịch; nút "In hoặc lưu PDF"; ghi rõ không phải hoá đơn giá trị gia tăng.
-- **Nơi giảng viên làm việc**: trang soạn lộ trình báo gói đang dùng chưa có soạn bài riêng và khoá nút "Tạo lộ trình", "Nhập từ tệp JSON"; trang thống kê luyện tập nói gói nào mở thống kê thay vì "không có quyền".
+- **Nơi giảng viên làm việc**: trang soạn lộ trình báo gói đang dùng chưa có soạn bài riêng và khoá nút "Tạo lộ trình"; trang thống kê luyện tập nói gói nào mở thống kê thay vì "không có quyền".
 
 ### Đợt 15 — Chọn cổng thanh toán; khung cấu hình đăng nhập Google (D035, D036) — **xong**
 
@@ -771,7 +787,7 @@ Chủ dự án muốn thử thanh toán với Stripe vì có môi trường th�
 - **Biểu ngữ** đầu tab: "Môi trường thử: <các cổng>" khi có cổng không thu tiền thật; "Cấu hình cổng thanh toán cần xem lại" liệt kê từng cổng chưa bật và lý do bằng tên biến (không bao giờ giá trị khoá); "Chưa có cổng thanh toán nào được bật" khi danh sách trống.
 - **Bảng đơn hàng** có cột "Cổng" (tên cổng, "(thử)" khi không có tiền thật); **biên nhận** ghi cổng và "môi trường thử, không có tiền thật" khi đúng như vậy.
 - **Trang kết quả** (`/billing/return/{cổng}`) thêm hai trạng thái: **"Bạn đã rời trang thanh toán"** (rời trang Stripe khi chưa trả: chưa trừ tiền, phiên tự hết hạn, đặt lại đơn) và **"Chưa xác nhận được với <cổng>"** (không hỏi được Stripe: đơn được ghi nhận khi cổng báo về); dòng "Môi trường thử của <cổng>" theo đơn chứ không theo cấu hình hiện tại.
-- **Khung "Đăng nhập bằng Google"** (tab Cấu hình của M7): nhãn Đang bật / Chưa bật; một câu nói luồng là OAuth 2.0 có PKCE (S256), `state`, `nonce` và hệ thống chỉ giữ mã băm; mục "Cần xem lại" khi có; bảng hai cột — địa chỉ chuyển hướng cần đăng ký (kèm nút **Sao chép**, và ghi chú khi địa chỉ lấy theo trang đang mở vì chưa đặt `AICEFR_PUBLIC_URL`), Client ID, client secret ("Đã đặt (không bao giờ hiển thị)" hoặc "Chưa đặt"), phạm vi xin, tên miền giới hạn, tên cookie của luồng, số tài khoản đã liên kết; dòng cuối chỉ tới hướng dẫn lấy khoá.
+- **Khung "Đăng nhập bằng Google"** (tab Cấu hình của M7; **đã bỏ khỏi giao diện ở Đợt 20**, API giữ nguyên): nhãn Đang bật / Chưa bật; một câu nói luồng là OAuth 2.0 có PKCE (S256), `state`, `nonce` và hệ thống chỉ giữ mã băm; mục "Cần xem lại" khi có; bảng hai cột — địa chỉ chuyển hướng cần đăng ký (kèm nút **Sao chép**, và ghi chú khi địa chỉ lấy theo trang đang mở vì chưa đặt `AICEFR_PUBLIC_URL`), Client ID, client secret ("Đã đặt (không bao giờ hiển thị)" hoặc "Chưa đặt"), phạm vi xin, tên miền giới hạn, tên cookie của luồng, số tài khoản đã liên kết; dòng cuối chỉ tới hướng dẫn lấy khoá.
 
 ### Đợt 16 — Ảnh nền vẽ bằng mã: bậc thang tiếng nói (D037) — **xong**
 
@@ -834,6 +850,26 @@ Chủ dự án yêu cầu đổi hẳn giao diện hai trang ở `/`, giữ màu
 - **Bài học (sinh viên)** theo mockup C "Sân khấu luyện nói" của Thắng (`docs/design/student/lesson/`): cùng header phong cảnh của band với linh vật; các bước nằm một hàng có thanh tiến độ (cuộn ngang khi nhiều bước); thẻ bước rộng với chữ cần nói trong khung mềm, từ gợi ý tô màu của vùng; nút Bước trước / Bước sau; thẻ "Bỏ túi" bên phải liệt kê từ khoá, từ gợi ý hoặc từ nối của bước (ẩn khi màn hẹp, mọi thứ vẫn có trong thẻ chính). Ôn tập và xem thử của giảng viên dùng cùng bố cục. Dữ liệu, mở khoá và chấm giữ nguyên; CSS `lesson_stage.css`.
 - **Bỏ dòng tuyên bố.** Theo quyết định của chủ dự án, không trang nào còn dòng "Không cấp chứng chỉ… Giảng viên quyết định cuối cùng" và liên kết "Band A1–C2 là gì?": chân trang trong ứng dụng bỏ hẳn, khung "Minh bạch trong đánh giá" ở chân trang của khách chỉ còn ghi chú dữ liệu cá nhân. Lệnh cấm các chuỗi mang nghĩa chứng chỉ hay kết quả chính thức (SRS §11.3) vẫn giữ; câu tuyên bố trong tệp hồ sơ xuất ra (FR-38) không đổi. Trang `/bands` vẫn mở được từ chân trang của khách ("Khung năng lực").
 - **Sửa lỗi chung.** Trên điện thoại, mọi trang có thanh bên bị ép còn khoảng 86 px chiều rộng (giới hạn `max-width` tính cả thanh bên đang ẩn); ngăn kéo menu đóng không còn đổ bóng lên mép trái trang.
+
+### Đợt 20 — Dọn các trang của giảng viên, trang tài khoản và khu quản trị (SCRUM-172, 05/12/2026) — **chờ chủ dự án nghiệm thu**
+
+Chủ dự án yêu cầu các trang `/teach…` gọn và thẳng hàng hơn, bỏ phần thừa. Các mô tả ở những đợt trước được thay bằng mô tả dưới đây ở chỗ hai bên khác nhau.
+
+- **Hàng đợi duyệt** (`/teach/review`): chọn khoảng thời gian Ngày / Tuần / Tháng / Tùy chọn (hai ô ngày), có nút lùi, tới và "Hôm nay"; dòng báo số bài chờ nằm ngoài khoảng đang xem kèm liên kết tới ngày cũ nhất. Khóa 15 phút khi mở bài vẫn chạy ở máy chủ (người thứ hai lưu nhận 409); trên lịch chỉ còn nhãn "… đang duyệt", bỏ bộ lọc theo khóa. Trang duyệt một bài bỏ phím tắt Ctrl+Enter.
+- **Thống kê lớp** (`/teach/stats`): bỏ thẻ "Phát âm của cả lớp" và liên kết "Về hàng đợi duyệt". Bản in luôn dùng giao diện sáng, một trang A4, có dòng ghi thời điểm lấy số liệu; trang trên màn hình trở lại giao diện đang chọn sau khi in.
+- **Đề đánh giá** (`/teach/tasks`): thanh lọc một hàng; biểu mẫu thêm/sửa đề là một hộp thoại có ô chọn band dạng nút, bộ đếm ký tự và từ khóa.
+- **Lộ trình luyện** (`/teach`): mỗi lộ trình và mỗi chặng thu gọn/mở được (trình duyệt nhớ); nút "Soạn bài bằng AI" nổi bật khi có nhà cung cấp AI; bỏ nhập và xuất tệp JSON (cả hai API `…/paths/import` và `…/paths/{id}/export`); các thao tác ít dùng nằm trong menu "…"; gỡ xuất bản, xoá chặng, lưu trữ bài hỏi lại bằng hộp xác nhận. Biểu mẫu chặng và bài học không còn ô "Tiêu chí luyện"; tiêu chí đã lưu của chặng và bài cũ được giữ nguyên.
+- **Soạn bài học** (`/teach/lessons/{id}`): một thanh trên cùng gồm đường dẫn, tên bài, band, trạng thái, "Xem như sinh viên" và "Xuất bản"; bỏ nút "Lưu nháp" (bản nháp vẫn tự lưu, Ctrl/Cmd+S lưu ngay), bỏ "Đoạn văn mẫu + từ khóa cả bài", "Tiêu chí luyện", "Hoàn thành khi đạt", và "Mẹo", "Mức chấm" của từng bước; giá trị đã lưu của các trường này không bị xoá.
+- **Lớp học** (`/teach/classes`): biểu mẫu tạo lớp nằm một hàng, ô và nút cùng chiều cao.
+- **Dòng thông tin phụ**: các trang giảng viên không còn dấu chấm giữa "·" ngăn cách; thay bằng vạch mảnh giữa các ý (`ui.facts`) và nhãn band.
+- **Menu tài khoản** (cuối thanh bên): biểu tượng một cột, chữ một cột, công tắc giao diện tối sát mép phải; không lặp email khi tài khoản chưa có họ tên; bỏ mục "Tài liệu API" (địa chỉ `/docs` vẫn mở ở bản không phải production).
+- **Tài khoản** (`/account`): một trang không chia tab, không ảnh banner. Hồ sơ (ảnh đại diện tải từ máy, png/jpg/webp không quá 256 KB, hoặc chọn hình có sẵn), Đổi mật khẩu (gõ mật khẩu mới một lần, có nút xem), Hiển thị; sinh viên có thêm Nhắc học (bật tắt email nhắc và chọn giờ nhắc), Dữ liệu của tôi, Xoá tài khoản. Bỏ khỏi trang: Hoạt động gần đây, Phiên đăng nhập, Thông tin đăng nhập, khối Google khi chưa mở, dòng email lặp; các API tương ứng giữ nguyên.
+- **Khu quản trị** (`/admin…`): sáu vùng (Tổng quan, Tài khoản, Đơn hàng, AI viết lại, Mô hình, Cấu hình) là sáu mục của nhóm Quản trị trên thanh bên; trang không còn dòng mô tả và thanh tab. Chuyển vùng không tải lại trang; địa chỉ `/admin/<vùng>`, nút quay lại và link cũ vẫn chạy; tiêu đề trang là tên vùng. Khoảng cách giữa các thẻ, giữa các khối trong thẻ và chiều cao ô điều khiển dùng chung một bộ số.
+- **Đơn hàng**: ô tìm theo mã đơn hoặc người mua, nhóm nút thời gian (Tất cả, Hôm nay, 7 ngày, 30 ngày), ô chọn trạng thái kèm số đơn, 20 đơn mỗi trang; số đơn theo trạng thái và doanh thu theo ngày không đổi theo bộ lọc.
+- **Cấu hình**: bỏ khung "Đăng nhập bằng Google" (API `GET /api/v1/admin/google` giữ nguyên). Gói tháng và gói lượt là hai bảng giá: một dòng tiêu đề, các dòng kẻ mảnh, cột thẳng, đơn giá là cột số căn phải, nút bỏ gói nhạt cho tới khi rê chuột; hai bảng đứng cạnh nhau khi khung đủ rộng. Đơn vị của gói tháng ghi "lượt" (1 bài = 1 lượt, D114) ở trang quản trị, trang Lượt của tôi, tên đơn và email.
+- **Chữ giải thích ở khu quản trị**: bỏ các đoạn giải thích dài ở AI viết lại, Cấu hình, Mô hình và Tổng quan; trạng thái ghi bằng nhãn, tên biến môi trường còn thiếu hiện khi rê chuột vào ô đang tắt.
+- **Co giãn ở khu quản trị**: nhóm giá, bảng giá và bảng ngưỡng đo bề rộng của khung chứa chúng (container query), nên gập giống nhau ở cửa sổ hẹp, ngăn bên hẹp hay khi đứng cạnh nhau; không phần tử nào vượt khung từ 320 px tới 1440 px.
+- **Email**: thẻ gọn hơn (rộng tối đa 480 px); ảnh logo có `alt` rỗng để không lặp chữ "SpeakUp" khi hộp thư chặn ảnh; khi địa chỉ trang là máy cục bộ thì vẽ ô màu thay ảnh.
 
 ### Ngoài phạm vi tài liệu này nhưng phải lên lịch
 

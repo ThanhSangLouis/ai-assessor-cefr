@@ -13,7 +13,7 @@ Task thiết kế theo thứ tự commit: `SCRUM-156` Kết quả, `SCRUM-157` L
 ## 1. Đọc đúng context trước khi sửa
 
 - Đọc `AGENTS.md` và tài liệu module/API hiện hành trước khi sửa. Gói thiết kế sau push chỉ gồm ảnh cuối, HTML mockup cùng dependency chạy nó, và prompt này. Sáu nhóm màn đã được chủ dự án duyệt; điều đó không duyệt thay đổi API/auth/scoring/billing.
-- Theo `docs/plan/QUY_TRINH_NHANH.md`: implementation trên nhánh công việc tách từ `dev`; dùng mã Jira đã được giao, không tự bịa mã. Đọc thiết kế từ commit đã push; không merge cả nhánh `fe` hoặc mang các thay đổi nhật ký/báo cáo không liên quan sang nhánh implementation.
+- Theo `docs/GIT_RULES.md`: implementation trên nhánh công việc tách từ `origin/production`; dùng mã Jira đã được giao, không tự bịa mã. Đọc thiết kế từ commit đã push; không merge cả nhánh `fe` hoặc mang các thay đổi nhật ký/báo cáo không liên quan sang nhánh implementation.
 - Repo dùng Python/Jinja và JavaScript hiện hành. Tái sử dụng kiến trúc này, không chuyển framework hoặc dựng thêm ứng dụng riêng.
 - Xem source và contract/status của đúng module trước khi thay đổi. Nguồn dữ liệu thật/API là chuẩn cho field và điều kiện. Gặp thiếu contract cần quyết định thì nêu đúng điểm thiếu, tiếp tục phần độc lập; không tự thêm endpoint hoặc dựng dữ liệu giả trong app.
 

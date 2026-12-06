@@ -31,7 +31,9 @@ from aicefr.notify.email import EmailError, EmailSender
 from aicefr.notify.messages import code_email, read_unsubscribe_token
 from aicefr.storage.audit_repository import AuditLog
 from aicefr.storage.auth_repository import (
+    DEFAULT_REMINDER_HOUR,
     EMAIL_CODE_MINUTES,
+    REMINDER_HOURS,
     Account,
     AccountLocked,
     AuthRepository,
@@ -152,6 +154,24 @@ class CodeIn(BaseModel):
 
 class RemindersIn(BaseModel):
     on: bool
+    # SCRUM-172: the hour of the day to be reminded at, Vietnam time; one of
+    # `_reminder_hours()`. Left out, the hour stays as it is.
+    hour: int | None = None
+
+
+def _reminder_hours() -> list[int]:
+    """The hours a learner may choose: the fixed ones and this deployment's own."""
+    default = get_settings().reminder_hour
+    return sorted({*REMINDER_HOURS, *([default] if default >= 0 else [])})
+
+
+def _reminder_hour(row: dict) -> int:
+    """The hour this account is reminded at: its own choice, or the deployment's."""
+    own = row.get("reminder_hour")
+    if own is not None:
+        return own
+    default = get_settings().reminder_hour
+    return default if default >= 0 else DEFAULT_REMINDER_HOUR
 
 
 def _own(account: Account) -> dict:
@@ -168,6 +188,8 @@ def my_email(account: Account = Depends(require_login)) -> dict:
         "email": row["email"],
         "verified": bool(row["email_verified"]),
         "reminders": row.get("email_reminders") != 0,
+        "reminder_hour": _reminder_hour(row),
+        "reminder_hours": _reminder_hours(),
         "sending": svc().sender is not None,
     }
 
@@ -192,8 +214,10 @@ def verify(body: CodeIn, account: Account = Depends(require_login)) -> dict:
 
 @router.put("/api/v1/me/email/reminders", tags=["auth"])
 def set_reminders(body: RemindersIn, account: Account = Depends(require_login)) -> dict:
-    svc().auth.set_email_reminders(account.account_id, body.on)
-    return {"reminders": body.on}
+    if body.hour is not None and body.hour not in _reminder_hours():
+        raise HTTPException(422, "giờ nhắc học không có trong danh sách")
+    svc().auth.set_email_reminders(account.account_id, body.on, body.hour)
+    return {"reminders": body.on, "reminder_hour": _reminder_hour(_own(account))}
 
 
 @router.get("/api/v1/email/unsubscribe", response_class=HTMLResponse, include_in_schema=False)

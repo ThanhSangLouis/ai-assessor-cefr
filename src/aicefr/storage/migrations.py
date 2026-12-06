@@ -1290,6 +1290,17 @@ def _d110_order_buyer(db: Database, target: str) -> None:
     db["order"].create_index([("buyer_id", 1)], name="i_buyer_id")
 
 
+def _scrum172_avatar(db: Database, target: str) -> None:
+    """The photo a person uploads as their avatar: `avatar` (SCRUM-172).
+
+    One document per account, holding the small square the browser cut (at
+    most 256 KB) and its version; `account.avatar_image` repeats the version
+    so a page can address the photo without reading it. Nothing to move: the
+    collection is new, and an account without a photo keeps its icon.
+    """
+    ensure_indexes(db, {"avatar": [(("account_id",), True)]}, "migration-27")
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(1, "baseline: the collections of D044", _baseline),
     Migration(
@@ -1339,6 +1350,7 @@ MIGRATIONS: tuple[Migration, ...] = (
         25, "classroom.join_code: a student joins by code or invitation (D109)", _d109_join_code
     ),
     Migration(26, "order.created_by renamed buyer_id (D110)", _d110_order_buyer),
+    Migration(27, "avatar: the photo a person uploads (SCRUM-172)", _scrum172_avatar),
 )
 
 LATEST = MIGRATIONS[-1].version

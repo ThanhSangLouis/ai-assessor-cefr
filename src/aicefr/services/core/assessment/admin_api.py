@@ -153,7 +153,7 @@ def activate_model(name: str, account: Account = ADMIN_ONLY) -> dict:
         "previous_model": before,
         "model_version": scorer.model_version,
         "calibration_version": scorer.calibration_version,
-        "note": "Báo cáo đã lưu giữ nguyên phiên bản mô hình cũ của chúng.",
+        "note": "Bài nộp mới sẽ chấm bằng mô hình này; bài đã chấm giữ nguyên điểm.",
     }
 
 
@@ -201,6 +201,9 @@ def update_config(changes: dict[str, float], account: Account = ADMIN_ONLY) -> d
     unknown = sorted(set(changes) - set(QC_EDITABLE))
     if unknown:
         raise HTTPException(422, f"không sửa được ở đây: {unknown}")
+    # SCRUM-182: nothing to change is not a new version; it would only add an audit line.
+    if not changes:
+        raise HTTPException(422, "chưa có ngưỡng nào thay đổi")
 
     current, _ = active_qc()
     merged = {k: getattr(current, k) for k in QC_EDITABLE}

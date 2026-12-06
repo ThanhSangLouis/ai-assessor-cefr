@@ -32,7 +32,6 @@ from pymongo import ASCENDING, DESCENDING
 
 from aicefr.contracts import Band, Criterion
 from aicefr.lessons.model import Lesson, PathStatus, StepResult, Topic, WordStatus, new_id
-from aicefr.lessons.scenes import ART_PREFIX
 from aicefr.lessons.seed import (
     SAMPLE_LAYOUT,
     SAMPLE_PATH,
@@ -973,94 +972,6 @@ class LessonRepository(MongoStore):
         if found is None:
             raise NotFound(key)
         return found
-
-    # ------------------------------------------------------------ export and import
-
-    def export_path(self, path_id: str) -> dict:
-        """A path as JSON a teacher can share: structure and lesson drafts, no media."""
-        p = self.path(path_id)
-        units = []
-        for u in self.outline(path_id, published_only=False):
-            units.append(
-                {
-                    "title": u["title"],
-                    "function": u["function"],
-                    "band": u["band"],
-                    "criterion": u["criterion"],
-                    "topic": u["topic"],
-                    "lessons": [
-                        item["lesson"].model_dump(mode="json", exclude={"lesson_id"})
-                        for item in u["lessons"]
-                    ],
-                }
-            )
-        for unit in units:
-            for lesson in unit["lessons"]:
-                for step in lesson["steps"]:
-                    step.pop("step_id", None)
-                    step["model_audio"] = None
-                    # Uploaded media stays behind; the sample lessons' static art
-                    # (D113) is part of every installation and travels as is.
-                    if not str(step.get("image") or "").startswith(ART_PREFIX):
-                        step["image"] = None
-        return {
-            "format": "aicefr-lesson-path",
-            "version": 1,
-            "title": p["title"],
-            "description": p["description"],
-            "band_from": p["band_from"],
-            "band_to": p["band_to"],
-            "units": units,
-        }
-
-    def import_path(self, data: dict) -> str:
-        """Create a draft path from an exported file.
-
-        The whole file is checked before anything is written, so a file with one
-        bad unit creates nothing rather than half a path. Lessons get new ids,
-        and media keys are dropped: media only ever come from an upload on this
-        installation.
-        """
-        if not isinstance(data, dict) or data.get("format") != "aicefr-lesson-path":
-            raise ValueError("không phải tệp lộ trình của hệ thống")
-        units = data.get("units", [])
-        if not isinstance(units, list):
-            raise ValueError("danh sách chặng không hợp lệ")
-        band_from = Band(data["band_from"]) if data.get("band_from") else None
-        band_to = Band(data["band_to"]) if data.get("band_to") else None
-        planned = []
-        for unit in units:
-            if not isinstance(unit, dict) or not isinstance(unit.get("lessons", []), list):
-                raise ValueError("mỗi chặng phải có tên và danh sách bài học")
-            lessons = []
-            for item in unit.get("lessons", []):
-                lesson = Lesson.model_validate(item)
-                lesson.lesson_id = new_id("l")
-                for step in lesson.steps:
-                    step.model_audio = None
-                    step.image = None
-                lessons.append(lesson)
-            planned.append(
-                (
-                    str(unit.get("title") or "Chặng")[:160],
-                    str(unit.get("function") or "")[:300],
-                    Band(unit["band"]) if unit.get("band") else None,
-                    Criterion(unit["criterion"]) if unit.get("criterion") else None,
-                    Topic(unit["topic"]) if unit.get("topic") else None,
-                    lessons,
-                )
-            )
-        pid = self.create_path(
-            str(data.get("title") or "Lộ trình nhập")[:160],
-            str(data.get("description") or "")[:1000],
-            band_from,
-            band_to,
-        )
-        for title, function, band, criterion, topic, lessons in planned:
-            uid = self.add_unit(pid, title, function, band, criterion, topic=topic)
-            for lesson in lessons:
-                self.add_lesson(uid, lesson)
-        return pid
 
 
 def _draft_changed(row: dict) -> bool:

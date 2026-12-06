@@ -212,10 +212,11 @@ def test_read_aloud_step_marks_words_and_moves_on(student, live_server):
 def test_free_step_runs_in_shrinking_rounds_and_compares_them(student, live_server):
     student.goto(f"/practice/lessons/{LESSON}")
     open_step(student, "Nói tự do")
-    expect(student.locator(".round-pills li.now")).to_have_text("Lượt 1 · 45 giây")
+    # D113: an A2 lesson talks in two rounds, 40 then 30 seconds.
+    expect(student.locator(".round-pills li.now")).to_have_text("Lượt 1 · 40 giây")
     answer(student, live_server)
-    student.get_by_role("button", name="Lượt 2 · 35 giây").click()
-    expect(student.locator(".round-pills li.now")).to_have_text("Lượt 2 · 35 giây")
+    student.get_by_role("button", name="Lượt 2 · 30 giây").click()
+    expect(student.locator(".round-pills li.now")).to_have_text("Lượt 2 · 30 giây")
     answer(student, live_server, "short-10s.wav")
     expect(student.locator("#step-feedback")).to_contain_text("So với lượt 1")
     expect(student.locator("#step-feedback .change-list li").first).to_contain_text(
@@ -324,14 +325,16 @@ def test_teacher_builds_a_lesson_from_a_text_and_publishes_it(browser, live_serv
         teacher.fill("#lesson-prompt", "Kể về một chuyến đi ngắn gần đây của bạn.")
         teacher.locator("#lesson-form button[type=submit]").click()
         teacher.wait_for_url(re.compile(r"/teach/lessons/l[0-9a-f]+$"))
-        # B1: read aloud, gap, look up, key words, outline, free.
-        expect(teacher.locator("#step-list li")).to_have_count(6)
+        # B1: read aloud, look up, key words, outline, free. The gap step is for
+        # A2 only since D113.
+        expect(teacher.locator("#step-list li")).to_have_count(5)
         expect(teacher.locator("#step-list li").last).to_contain_text("Nói tự do")
         # A digit in the passage: the linter says so once the draft is saved.
         teacher.fill("#e-text", "Last weekend I went to the beach with 3 friends.")
         expect(teacher.locator("#lint-list")).to_contain_text("chữ số", timeout=10_000)
         expect(teacher.locator("#save-state")).to_contain_text("Đã lưu nháp")
         teacher.locator("#publish").click()
+        teacher.locator("dialog.confirm-sheet").get_by_role("button", name="Xuất bản").click()
         expect(teacher.locator("#builder-head")).to_contain_text("Đã xuất bản v1")
         teacher.locator("#preview").click()
         teacher.wait_for_url(re.compile(r"\?preview=1$"))
@@ -369,6 +372,7 @@ def test_students_see_the_published_version_until_the_teacher_publishes_again(
         expect(student.locator(".next-card h2")).to_have_text("Tên cũ")
 
         teacher.locator("#publish").click()
+        teacher.locator("dialog.confirm-sheet").get_by_role("button", name="Xuất bản").click()
         expect(teacher.locator("#builder-head")).to_contain_text("Đã xuất bản v2")
         student.reload()
         expect(student.locator(".next-card h2")).to_have_text("Tên mới")
@@ -376,26 +380,23 @@ def test_students_see_the_published_version_until_the_teacher_publishes_again(
         teacher.context.close()
 
 
-def test_teacher_corrects_a_word_and_the_learner_sees_the_review(browser, student, live_server):
+def test_a_stored_teacher_review_still_shows_on_the_lesson(student, live_server):
+    """FR-49 after SCRUM-182: staff have no screen and no endpoint for a learner's
+    attempts any more. A review stored before that is kept, so one is put in the
+    database the way the old endpoint stored it, and the lesson shows it as before."""
+    from aicefr.storage.lesson_repository import LessonRepository
+
     student.goto(f"/practice/lessons/{LESSON}")
     answer(student, live_server)
-    teacher = teacher_page(browser, live_server, student)
-    try:
-        teacher.goto("/teach/insights?path=path-sample")
-        teacher.locator("[data-attempt]").first.click()
-        expect(teacher.locator("#attempt-dialog")).to_be_visible()
-        first = teacher.locator("#override-words .w").first
-        expect(first).to_have_class(re.compile(r"\bheard\b"))
-        first.click()
-        expect(teacher.locator("#override-words .w").first).to_have_class(
-            re.compile(r"\bunsure\b.*\bteacher\b")
-        )
-        teacher.fill("#override-note", "Cô nghe rõ cả đoạn, chỉ từ đầu hơi nhỏ.")
-        teacher.locator("#override-save").click()
-        expect(teacher.locator("#attempt-dialog")).to_be_hidden()
-        expect(teacher.locator(".ins-recent tbody tr").first).to_contain_text("Đã xem lại")
-    finally:
-        teacher.context.close()
+    own = student.request.get(f"/api/v1/learn/lessons/{LESSON}").json()["latest"]
+    attempt = next(iter(own.values()))
+    first = attempt["result"]["words"][0]
+    assert first["status"] == "heard" and attempt["result"]["teacher_reviewed"] is False
+    LessonRepository(live_server.db_path, seed=False).set_override(
+        attempt["attempt_id"],
+        {"words": {first["index"]: "unsure"}, "note": "Cô nghe rõ cả đoạn, chỉ từ đầu hơi nhỏ."},
+        by="a-teacher-of-old",
+    )
 
     student.reload()
     # Back on the lesson, the page opens at the first step not yet passed.
@@ -419,7 +420,7 @@ def test_teacher_pages_fit_a_phone(browser, live_server):
     teacher = teacher_page(browser, live_server)
     try:
         teacher.set_viewport_size({"width": 375, "height": 812})
-        for path in ("/teach", "/teach/insights", f"/teach/lessons/{LESSON}"):
+        for path in ("/teach", "/teach/stats", f"/teach/lessons/{LESSON}"):
             teacher.goto(path)
             teacher.wait_for_load_state("networkidle")
             assert teacher.evaluate("document.scrollingElement.scrollWidth <= window.innerWidth"), (

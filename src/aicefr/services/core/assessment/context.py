@@ -117,6 +117,23 @@ def students_in_view(account: Account) -> set[str] | None:
     return rooms.students_of(account.account_id) if rooms is not None else set()
 
 
+def students_of_class(account: Account, class_id: str) -> set[str]:
+    """The members of one class a staff account may read; 404 otherwise.
+
+    A teacher reads a class they teach that is not archived (D108); an
+    administrator reads any class. Another teacher's class and a class that
+    does not exist answer the same, so neither is confirmed to exist.
+    """
+    rooms = svc().classrooms
+    found = rooms.get(class_id) if rooms is not None else None
+    if found is None or (
+        account.role is not Role.ADMIN
+        and (account.account_id not in found["teacher_ids"] or found["archived"])
+    ):
+        raise HTTPException(404, "không có lớp này")
+    return {m["account_id"] for m in rooms.members(class_id)}
+
+
 # ================================================================= what is in force
 
 

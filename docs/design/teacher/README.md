@@ -1,6 +1,6 @@
 # Khu giảng viên: thế giới "Thời khoá biểu khoa"
 
-Thiết kế cho mọi trang giảng viên thấy: hàng đợi duyệt (`/review`), duyệt một bài (`/review/{id}`), thống kê lớp (`/review/stats`), thống kê luyện tập (`/teach/insights`), lộ trình và soạn bài (`/teach`, `/teach/lessons/{id}`), đề đánh giá (`/teach/tasks`), lớp học (`/teach/classes`) và báo cáo bài nói khi giảng viên mở (`/report/{id}`). Trang quản trị dùng chung thế giới này, xem [../admin/README.md](../admin/README.md).
+Thiết kế cho mọi trang giảng viên thấy: hàng đợi duyệt (`/review`), duyệt một bài (`/review/{id}`), thống kê lớp (`/review/stats`), lộ trình và soạn bài (`/teach`, `/teach/lessons/{id}`), đề đánh giá (`/teach/tasks`), lớp học (`/teach/classes`) và báo cáo bài nói khi giảng viên mở (`/report/{id}`). Trang quản trị dùng chung thế giới này, xem [../admin/README.md](../admin/README.md).
 
 Chọn ngày 11/11/2026 qua vòng chọn hướng của Impeccable (máy bốc hướng "Thời khoá biểu khoa", chủ dự án giữ). Ràng buộc chủ dự án đặt: giữ cam thương hiệu và Roboto/Poppins; các quy tắc giao diện khác được làm lại.
 

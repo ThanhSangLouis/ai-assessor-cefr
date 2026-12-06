@@ -951,6 +951,7 @@ class Repository(MongoStore):
             item["account_id"] = r.get("account_id")
             ms = (r.get("qc") or {}).get("duration_ms")
             item["duration_s"] = round(ms / 1000, 1) if ms else None
+            item["reasons"] = list(r.get("reasons") or [])
             out.append(item)
         return out  # type: ignore[return-value]
 

@@ -60,7 +60,10 @@ body.staff {
   --sb-trigger-open: rgba(255, 255, 255, 0.08);
   --sb-avatar-bg: rgba(255, 122, 69, 0.18);
   --sb-avatar-color: #ffb08f;
-  --sb-switch-track: #3a4870;
+  /* The menu is a light sheet, not the rail: its switch and focus ring take the
+     page's tokens. `--sb-primary` is white here and would vanish on it. */
+  --sb-switch-track: var(--border-strong);
+  --sb-popover-accent: var(--brand);
   background: var(--bg);
 }
 @media (prefers-color-scheme: dark) {
@@ -194,8 +197,11 @@ body.staff tr:hover > td { background: color-mix(in srgb, var(--bg-sunken) 60%, 
 body.staff .cell-sub { color: var(--fg-muted); }
 
 /* ------------------------------------------------------------------ controls */
-/* Plain buttons only: the strip's marks, tabs, switches and chips keep their own shape. */
-body.staff :is(button, .button):not(.rec-mark, .tabs button, .view-switch button, .subnav a, .word-pick, .chips button, .reason-chips button, .evidence, .link-button, .toast-close, .account-button, .header-button, .icon-only) {
+/* Plain buttons only: the strip's marks, tabs, switches and chips keep their own shape.
+   So do the rows of the account menu, and the account page (`.rs-page`), which
+   staff share with students: without its own fill a primary button there is
+   dark text on nothing. */
+body.staff :is(button, .button):not(.rec-mark, .tabs button, .view-switch button, .subnav a, .chips button, .reason-chips button, .evidence, .link-button, .toast-close, .account-button, .account-panel-item, .header-button, .icon-only, .tt-cell, .rs-page button, .rs-page .button) {
   border-radius: 8px;
   box-shadow: none;
   background-image: none;
@@ -299,10 +305,11 @@ body.staff .empty-state .empty-mark { background: var(--bg-elevated); color: var
   color: var(--fg-muted);
   padding: 7px 14px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .view-switch button + button { border-left: 1px solid var(--border-strong); }
-.view-switch button[aria-pressed="true"] { background: var(--fg); color: var(--bg-elevated); }
-.view-switch button:hover:not([aria-pressed="true"]) { background: var(--bg-sunken); color: var(--fg); }
+.view-switch button:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--fg); color: var(--bg-elevated); }
+.view-switch button:hover:not([aria-pressed="true"], [aria-checked="true"]) { background: var(--bg-sunken); color: var(--fg); }
 
 .tt-legend {
   display: flex;
@@ -346,10 +353,11 @@ body.staff .empty-state .empty-mark { background: var(--bg-elevated); color: var
 .tt-dayhead.is-older { color: var(--fg-muted); }
 .tt-corner { border-bottom: 1px solid var(--border); }
 .tt-hours { position: relative; }
+/* Each hour is written under its own line, so the first one clears the head rule. */
 .tt-hours span {
   position: absolute;
   right: 8px;
-  transform: translateY(-50%);
+  transform: translateY(3px);
   font-size: 12px;
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
@@ -473,7 +481,7 @@ body.staff .report .evidence { border-radius: 8px; }
 }
 
 /* The page head's tools: a view switch beside the primary action. */
-body.staff .page-head-row > .head-tools { flex: none; display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+body.staff .page-head-row > .head-tools { flex: none; display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; max-width: 100%; }
 body.staff .page-head-row > .head-tools > * { margin-top: 0; }
 
 /* The pinned player carries the ruled strip on its own line. */
@@ -657,23 +665,23 @@ body.staff #accounts-body .sort-head {
 body.staff #accounts-body .sort-head:hover, body.staff #accounts-body .sort-head.on { color: var(--fg); }
 body.staff #accounts-body .sort-head .icon { width: 13px; height: 13px; color: var(--brand); }
 
-/* A role as a quiet tag: the same three words everywhere, a tint per role so
-   a column of them reads at a glance without competing with the band colours. */
+/* A role as a tag: the same three words everywhere, one hue per role (SCRUM-182) so a
+   column of them reads at a glance. The hues come from the band scale, which already
+   has a light and a dark value; a role never sits beside a band. */
 body.staff .role-tag {
+  --role: var(--band-a1);
   display: inline-block;
   padding: 1px 8px;
   border-radius: 5px;
   font-size: var(--t-sm);
   font-weight: 650;
   white-space: nowrap;
-  background: var(--bg-sunken);
-  color: var(--fg);
-  box-shadow: inset 0 0 0 1px var(--border);
+  background: color-mix(in srgb, var(--role) 13%, var(--bg-elevated));
+  color: color-mix(in srgb, var(--role) 72%, var(--fg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--role) 34%, var(--border));
 }
-body.staff .role-tag[data-role="teacher"] { background: color-mix(in srgb, var(--rail) 10%, var(--bg-elevated)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rail) 30%, var(--border)); }
-body.staff .role-tag[data-role="admin"] { background: var(--rail); color: #ffffff; box-shadow: inset 0 0 0 1px var(--rail-raise); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.staff .role-tag[data-role="admin"] { background: var(--rail-raise); box-shadow: inset 0 0 0 1px #3c4862; } }
-:root[data-theme="dark"] body.staff .role-tag[data-role="admin"] { background: var(--rail-raise); box-shadow: inset 0 0 0 1px #3c4862; }
+body.staff .role-tag[data-role="teacher"] { --role: var(--band-c2); }
+body.staff .role-tag[data-role="admin"] { --role: var(--brand); }
 
 body.staff #accounts-body .empty-state { display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-5); text-align: center; }
 body.staff #accounts-body .empty-state p { margin: 0; color: var(--fg-muted); }
@@ -691,7 +699,6 @@ body.staff #account-dialog .facts { grid-template-columns: repeat(2, minmax(0, 1
 /* The models table: the model in use is marked by its chip, not by tinting the row. */
 body.staff .models-table .row-active { background: transparent; }
 body.staff .models-table .row-active td:first-child b { color: var(--fg); }
-body.staff .audit-table td { vertical-align: top; }
 body.staff .nowrap { white-space: nowrap; }
 /* The row menu stays in reach while the table scrolls sideways. */
 body.staff .accounts-table th.action-col,
@@ -703,6 +710,605 @@ body.staff .accounts-table tr.row-picked > td.action-cell { background: color-mi
   body.staff .acc-search { max-width: none; }
 }
 body.staff .you-tag { font-size: var(--t-sm); font-weight: 650; color: var(--fg-muted); padding-right: 6px; }
-body.staff .audit-table { min-width: 44rem; }
 body.staff .acc-search { max-width: 20rem; }
 body.staff .acc-search { flex: 1 1 13rem; min-width: 12rem; }
+
+/* ------------------------------------------------------------------ review queue: which days are on screen */
+body.staff .queue-bar { align-items: center; }
+body.staff .queue-bar .spacer { flex: 1 1 auto; }
+body.staff .queue-bar .result-count { padding: 0; margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.range-step { display: inline-flex; align-items: center; gap: var(--sp-1); }
+/* SCRUM-182: the base `button { margin-top }` still reached the two arrows
+   (`.icon-only` is left out of the staff button reset), so they sat 8px low. */
+.range-step :is(button, .button) { margin: 0; height: 34px; }
+.range-step .icon-only { width: 34px; }
+.range-step .small { margin-left: var(--sp-1); padding-top: 0; padding-bottom: 0; }
+/* The reason filter: as wide as its text, as tall as the buttons beside it,
+   and its list opens under its right edge instead of running off the card. */
+body.staff .queue-bar .filter { flex: 0 1 auto; }
+body.staff .queue-bar .c-dropdown { width: auto; }
+body.staff .queue-bar .c-dropdown-trigger { width: auto; max-width: 16rem; height: 34px; padding: 0 10px; border-radius: 8px; border-color: var(--border-strong); background: var(--bg-elevated); box-shadow: none; font-weight: 500; }
+body.staff .queue-bar .c-dropdown-menu { left: auto; right: 0; max-width: min(17rem, calc(100vw - 32px)); padding: 4px; border-radius: 8px; }
+body.staff .queue-bar .c-dropdown-item { padding: 6px 10px; border-radius: 6px; font-weight: 500; }
+body.staff .queue-bar .c-dropdown-item.is-selected { font-weight: 600; }
+.range-custom { display: inline-flex; align-items: center; gap: var(--sp-2); }
+body.staff .range-custom input[type="date"] { width: auto; padding-top: 6px; padding-bottom: 6px; }
+@media (max-width: 640px) {
+  .range-custom { display: grid; grid-template-columns: max-content minmax(0, 1fr); width: 100%; }
+  body.staff .range-custom input[type="date"] { width: 100%; min-width: 0; }
+}
+.range-label { font-size: var(--t-base); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.queue-outside { margin: 0 0 var(--sp-3); color: var(--fg-muted); font-size: var(--t-sm); }
+.queue-outside .link-button { margin-left: var(--sp-2); width: auto; display: inline; }
+
+/* A month (or any range over a week): one cell per day, the count in it. */
+.tt-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-elevated); }
+.tt-month-head { padding: var(--sp-2) var(--sp-3); background: var(--bg-sunken); font-size: var(--t-sm); font-weight: 700; color: var(--fg-muted); }
+.tt-cell-pad { border-top: 1px solid var(--rule-soft); background: var(--bg-sunken); }
+.tt-cell-pad + .tt-cell-pad { border-left: 1px solid var(--rule-soft); }
+.tt-month-head + .tt-month-head { border-left: 1px solid var(--rule-soft); }
+body.staff .tt-month .tt-cell {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 2px;
+  min-height: 86px;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-top: 1px solid var(--rule-soft);
+  border-left: 1px solid var(--rule-soft);
+  border-radius: 0;
+  background: var(--bg-elevated);
+  color: var(--fg);
+  font-weight: 400;
+  text-align: left;
+  box-shadow: none;
+}
+body.staff .tt-month .tt-cell:nth-child(7n + 1) { border-left: 0; }
+body.staff .tt-month .tt-cell:hover:not([disabled]) { background: var(--bg-sunken); }
+body.staff .tt-month .tt-cell[disabled] { opacity: 1; cursor: default; }
+body.staff .tt-month .tt-cell.is-out { background: var(--bg-sunken); color: var(--fg-muted); }
+body.staff .tt-month .tt-cell.is-today { background: var(--brand-soft); }
+.tt-cell-day { font-size: var(--t-sm); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.tt-cell.is-today .tt-cell-day { color: var(--brand-strong); font-weight: 700; }
+.tt-cell b { font-size: 1.25rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tt-cell-sub { font-size: 12px; color: var(--fg-muted); }
+.tt-cell-bands { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+.band-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--band, var(--fg-muted)); }
+@media (max-width: 720px) {
+  body.staff .tt-month .tt-cell { min-height: 60px; padding: var(--sp-1) var(--sp-2); }
+  .tt-cell-sub { display: none; }
+  .range-label { order: 5; flex: 1 0 100%; }
+}
+/* On "Tùy chọn" the two date fields already say the range. */
+.queue-bar:has(#custom-range:not([hidden])) .range-label { display: none; }
+
+/* ------------------------------------------------------------------ staff pages on paper */
+.print-only { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  :root:has(> body.staff), body.staff { background: #fff; }
+  body.staff .mobile-topbar, body.staff .subnav, body.staff .head-tools, body.staff .site-footer { display: none !important; }
+  body.staff main { max-width: none; margin: 0; padding: 0; }
+  body.staff .page-head { margin-bottom: 4pt; }
+  body.staff .page-head h1 { font-size: 18pt; }
+  body.staff .page-head .head-icon { display: none; }
+  .print-only { display: block; margin: 0 0 10pt; font-size: 9pt; color: #555; }
+  /* A sheet taller than a page must break; held whole it leaves page 1 empty. */
+  body.staff #stats-panel { break-inside: auto; border: 0; padding: 0; background: none; }
+  body.staff #stats-panel h2 { margin-top: 14pt !important; font-size: 12pt; }
+  body.staff #stats-panel .card-head h2 { margin-top: 0 !important; }
+  body.staff .stat-grid, body.staff .band-bars, body.staff .notice { break-inside: avoid; }
+  body.staff .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; border-color: #999; }
+  body.staff .stat { padding: 6pt 8pt; }
+  body.staff .stat b { font-size: 16pt; }
+  body.staff .table-scroll { overflow: visible; border-color: #999; }
+  body.staff th, body.staff td { padding: 4pt 6pt; }
+  /* Bars and band colours carry the reading: print them as drawn. */
+  body.staff :is(.band-bar-fill, .band-bar-track, .band-chip, .stat.attention, .notice) {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* ------------------------------------------------------------------ form sheets (SCRUM-172)
+   One shape for every dialog a teacher fills in: a head with the name and a
+   close button, a body that scrolls, a foot with the two decisions on the
+   right. Fields are a label, a control and one quiet line of help. */
+dialog.sheet.form-sheet { padding: 0; overflow: hidden; width: min(600px, calc(100vw - 32px)); }
+dialog.sheet.form-sheet.wide { width: min(760px, calc(100vw - 32px)); }
+.sheet-form { display: flex; flex-direction: column; max-height: calc(100vh - 48px); margin: 0; }
+.sheet-form[hidden] { display: none; }
+.sheet-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+}
+.sheet-top h2 { margin: 0; font-size: var(--t-xl); line-height: 1.25; }
+.sheet-top p { margin: var(--sp-1) 0 0; color: var(--fg-muted); font-size: var(--t-sm); }
+body.staff .sheet-top .sheet-close { flex: none; margin: -4px -6px 0 0; width: 34px; height: 34px; border-color: transparent; background: none; }
+body.staff .sheet-top .sheet-close:hover { background: var(--bg-sunken); }
+.sheet-body { display: grid; gap: var(--sp-4); padding: var(--sp-5); overflow-y: auto; }
+.sheet-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--border);
+  background: var(--bg-sunken);
+}
+.sheet-foot > :is(button, .button) { margin: 0; }
+.sheet-foot .sheet-foot-note { margin: 0 auto 0 0; color: var(--fg-muted); font-size: var(--t-sm); }
+
+.f { display: grid; gap: 6px; min-width: 0; }
+.f > label, .f > .f-label, .f > legend { margin: 0; padding: 0; font-size: var(--t-sm); font-weight: 650; color: var(--fg); }
+.f > label .f-opt, .f > .f-label .f-opt, .f > legend .f-opt { font-weight: 400; color: var(--fg-muted); }
+.f :is(input, select, textarea) { margin: 0; }
+.f textarea { min-height: 0; }
+.f-hint { margin: 0; color: var(--fg-muted); font-size: var(--t-sm); line-height: 1.45; }
+.f-foot { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); }
+.f-count { flex: none; color: var(--fg-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.f-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+.f-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+fieldset.f { border: 0; margin: 0; padding: 0; }
+@media (max-width: 560px) {
+  .f-row, .f-row.three { grid-template-columns: minmax(0, 1fr); }
+  .sheet-top, .sheet-body { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+  .sheet-foot { padding: var(--sp-3) var(--sp-4); }
+  .sheet-foot > :is(button, .button) { flex: 1; }
+}
+
+/* A choice among a few short values (a band): one row of equal cells. */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.seg label { position: relative; margin: 0; }
+.seg label + label { border-left: 1px solid var(--border-strong); }
+.seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.seg span { display: block; padding: 8px 0; text-align: center; font-weight: 650; font-size: var(--t-md); color: var(--fg-muted); background: var(--bg-elevated); }
+.seg input:hover + span { background: var(--bg-sunken); color: var(--fg); }
+.seg input:checked + span { background: var(--fg); color: var(--bg-elevated); }
+.seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -2px; }
+.seg input:disabled + span { opacity: 0.4; }
+.seg input:disabled { cursor: not-allowed; }
+
+/* Multi-choice chips inside a sheet: square like every staff control. */
+body.staff .form-sheet .goal-chips { margin: 0; gap: 6px; }
+body.staff .form-sheet .chip-radio span { padding: 5px 11px; border-radius: 7px; font-size: var(--t-sm); font-weight: 600; }
+body.staff .form-sheet .chip-radio input:checked + span { background: var(--fg); border-color: var(--fg); color: var(--bg-elevated); }
+
+/* ------------------------------------------------------------------ the prompt bank (/teach/tasks) */
+body.staff .bank-toolbar { flex-wrap: nowrap; gap: var(--sp-3); }
+body.staff .bank-toolbar input[type="search"] { flex: 1 1 auto; width: auto; min-width: 0; }
+body.staff .bank-toolbar select { flex: none; width: auto; min-width: 9rem; }
+body.staff .bank-toolbar button { flex: none; }
+/* SCRUM-182: the state filter is drawn as a .c-dropdown, which is 100% wide by
+   default and squeezed the search box until its placeholder was cut. */
+body.staff .bank-toolbar .c-dropdown { flex: none; width: auto; min-width: 9rem; }
+body.staff .bank-toolbar .c-dropdown-trigger { height: 40px; border-radius: 8px; border-color: var(--border-strong); background: var(--bg-elevated); box-shadow: none; font-weight: 500; }
+body.staff .bank-toolbar :is(input, select, button) { height: 40px; padding-top: 0; padding-bottom: 0; }
+body.staff .bank-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+body.staff .bank-actions button { margin: 0; min-width: 4.25rem; height: 32px; padding-top: 0; padding-bottom: 0; }
+@media (max-width: 640px) {
+  body.staff .bank-toolbar { flex-wrap: wrap; }
+  body.staff .bank-toolbar input[type="search"] { flex: 1 0 100%; }
+  body.staff .bank-toolbar select { flex: 1; }
+  body.staff .bank-table .bank-text { min-width: 15rem; max-width: none; }
+}
+
+/* ------------------------------------------------------------------ a small form on one line (/teach/classes) */
+body.staff .inline-form { align-items: flex-end; gap: var(--sp-3); }
+body.staff .inline-form .field { flex: 1 1 240px; max-width: 420px; gap: 6px; margin: 0; }
+body.staff .inline-form .field > span { font-size: var(--t-sm); font-weight: 650; }
+body.staff .inline-form .field input { margin: 0; height: 40px; padding-top: 0; padding-bottom: 0; }
+body.staff .inline-form > button { margin: 0; height: 40px; padding-top: 0; padding-bottom: 0; }
+
+/* ------------------------------------------------------------------ people as tags (SCRUM-182, /teach/classes)
+   One box that reads as a field: the picked people as tags, then the text to
+   search with. The suggestions hang under it. */
+body.staff .inline-form .people-field { flex: 2 1 240px; max-width: 560px; }
+body.staff .people-picker { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 40px; padding: 4px 6px; background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 8px; cursor: text; transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+body.staff .people-picker:hover { border-color: var(--brand); }
+body.staff .people-picker:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 24%, transparent); }
+body.staff .people-tags { display: contents; margin: 0; padding: 0; list-style: none; }
+body.staff .people-tag { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: 28px; padding: 0 2px 0 10px; border-radius: 6px; background: var(--bg-sunken); border: 1px solid var(--border); font-size: var(--t-sm); font-weight: 600; }
+body.staff .people-tag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.staff .people-tag > button { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fg-muted); cursor: pointer; }
+body.staff .people-tag > button:hover { background: var(--border); color: var(--fg); }
+body.staff .people-tag > button .icon { width: 12px; height: 12px; }
+/* As specific as the staff input rule above, which would draw a second border inside the box. */
+/* The text keeps a row of its own once the tags leave it less than 14rem: tags wrap onto as many
+   rows as they need and the text is never squeezed to a few letters. */
+body.staff .inline-form .people-picker input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { flex: 1 1 14rem; width: auto; min-width: min(14rem, 100%); text-overflow: ellipsis; height: 30px; margin: 0; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; box-shadow: none; }
+body.staff .inline-form .people-picker input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus { outline: none; box-shadow: none; }
+body.staff .people-list { position: absolute; z-index: 30; top: calc(100% + 6px); left: -1px; right: -1px; max-height: 17rem; margin: 0; padding: 4px; overflow-y: auto; list-style: none; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); cursor: default; }
+body.staff .people-list[hidden] { display: none; }
+body.staff .people-list [role="option"] { display: grid; gap: 1px; padding: 7px 10px; border-radius: 7px; font-size: var(--t-sm); cursor: pointer; }
+body.staff .people-list [role="option"] b { font-weight: 600; }
+body.staff .people-list [role="option"] .cell-sub { margin: 0; font-size: 12px; }
+body.staff .people-list [role="option"]:hover,
+body.staff .people-list [role="option"][aria-selected="true"] { background: var(--brand-soft); }
+body.staff .people-none { padding: 8px 10px; color: var(--fg-muted); font-size: var(--t-sm); }
+@media (prefers-reduced-motion: reduce) { body.staff .people-picker { transition: none; } }
+
+/* ------------------------------------------------------------------ the paths page (/teach, SCRUM-172)
+   An outline: a path folds to one line, a unit folds to one line, and a lesson
+   is one line whose four parts sit in the same columns down the unit. */
+body.staff .t-path { padding: 0; overflow: visible; }
+body.staff .t-path + .t-path { margin-top: var(--sp-4); }
+body.staff .t-path-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title actions" "meta actions";
+  align-items: center;
+  gap: 2px var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 0;
+}
+body.staff .t-path.is-open > .t-path-head { border-bottom: 1px solid var(--border); }
+body.staff .t-path-head h2 { grid-area: title; margin: 0; min-width: 0; font-size: var(--t-lg); }
+body.staff .t-path-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-left: 28px;
+  color: var(--fg-muted);
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+body.staff .t-path-head .t-actions { grid-area: actions; flex-wrap: nowrap; }
+body.staff .t-actions :is(button, .button, summary) { margin: 0; height: 32px; padding-top: 0; padding-bottom: 0; white-space: nowrap; }
+body.staff .t-actions .icon-only, body.staff .t-row-actions .icon-only { width: 32px; min-width: 32px; padding: 0; }
+
+/* The fold button is the title: the whole name opens and closes. */
+body.staff .t-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--heading, var(--fg));
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  justify-content: flex-start;
+}
+body.staff .t-fold:hover { background: none; color: var(--brand-strong); }
+body.staff .t-fold-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.staff .t-fold-mark { flex: none; width: 18px; height: 18px; color: var(--fg-muted); transition: transform var(--dur-fast) var(--ease); }
+body.staff .t-fold[aria-expanded="true"] .t-fold-mark { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { body.staff .t-fold-mark { transition: none; } }
+
+body.staff .t-path-about { margin: 0; padding: var(--sp-3) var(--sp-5) 0; max-width: 80ch; font-size: var(--t-sm); }
+body.staff .t-path-tools { display: flex; justify-content: flex-end; padding: var(--sp-2) var(--sp-5) 0; }
+body.staff .t-path-tools .link-button { width: auto; font-size: var(--t-sm); }
+body.staff .t-path-body > .t-empty { margin: var(--sp-4) var(--sp-5); }
+body.staff .t-path-body { padding-bottom: var(--sp-2); }
+
+body.staff .t-unit { padding: 0 var(--sp-5); }
+body.staff .t-unit + .t-unit { border-top: 1px solid var(--rule-soft); }
+body.staff .t-unit-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: var(--sp-2) 0;
+  min-height: 48px;
+}
+body.staff .t-unit-head h3 { margin: 0; min-width: 0; font-family: inherit; font-size: var(--t-md); }
+body.staff .t-unit-head .t-fold { font-weight: 650; color: var(--fg); }
+body.staff .t-unit-head .band-chip { flex: none; }
+body.staff .t-unit-meta { color: var(--fg-muted); font-size: var(--t-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
+body.staff .t-unit-body { padding: 0 0 var(--sp-4) 26px; }
+body.staff .t-unit-function { margin: 0 0 var(--sp-3); font-size: var(--t-sm); }
+body.staff .t-unit-body .t-empty { margin: 0; font-size: var(--t-sm); }
+
+body.staff .t-lessons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content max-content max-content;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+}
+body.staff .t-lesson {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: var(--sp-5);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
+  min-height: 48px;
+}
+body.staff .t-lesson + .t-lesson { border-top: 1px solid var(--rule-soft); }
+body.staff .t-lesson:hover { background: color-mix(in srgb, var(--bg-sunken) 60%, transparent); }
+body.staff .t-lesson-link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-md); font-weight: 600; }
+body.staff .t-steps { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--fg-muted); font-size: var(--t-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
+body.staff .t-state { white-space: nowrap; }
+body.staff .t-row-actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: var(--sp-2); }
+body.staff .t-row-actions :is(.button, summary) { margin: 0; height: 30px; padding-top: 0; padding-bottom: 0; white-space: nowrap; }
+
+/* The menu of a row opens over the page, under its button. */
+body.staff .row-menu { position: relative; display: inline-block; }
+body.staff .row-menu > summary { list-style: none; cursor: pointer; }
+body.staff .row-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  display: grid;
+  gap: 0;
+  min-width: 190px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+}
+body.staff .row-menu-list button {
+  justify-content: flex-start;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--fg);
+  font-size: var(--t-sm);
+  font-weight: 500;
+}
+body.staff .row-menu-list button:hover { background: var(--bg-sunken); color: var(--fg); }
+body.staff .row-menu-list button[data-action^="delete"],
+body.staff .row-menu-list button[data-action^="archive"] { color: var(--danger); }
+
+@media (max-width: 860px) {
+  body.staff .t-path-head { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "meta" "actions"; row-gap: var(--sp-2); }
+  body.staff .t-path-head .t-actions { flex-wrap: wrap; padding-left: 28px; }
+  body.staff .t-unit { padding: 0 var(--sp-4); }
+  body.staff .t-unit-head { grid-template-columns: minmax(0, 1fr) auto; }
+  body.staff .t-unit-meta { grid-column: 1 / -1; grid-row: 2; padding-left: 26px; }
+  /* The unit name needs the width: "Thêm bài học" keeps its plus sign, and
+     its words stay for screen readers. */
+  body.staff .t-unit-head [data-action="add-lesson"] { width: 32px; padding-left: 0; padding-right: 0; justify-content: center; }
+  body.staff .t-unit-head [data-action="add-lesson"] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  body.staff .t-unit-body { padding-left: 0; }
+  body.staff .t-lessons { grid-template-columns: minmax(0, 1fr) max-content; }
+  body.staff .t-lesson { row-gap: var(--sp-1); column-gap: var(--sp-3); padding: var(--sp-3); }
+  body.staff .t-lesson-link { grid-column: 1 / -1; white-space: normal; }
+  body.staff .t-steps { grid-column: 1; }
+  body.staff .t-state { grid-column: 1; grid-row: 3; }
+  body.staff .t-row-actions { grid-column: 2; grid-row: 2 / span 2; }
+}
+
+/* The AI draft: the first thing in a new lesson, on the brand tint. */
+body.staff .ai-draft {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-4);
+  border: 1px solid color-mix(in srgb, var(--brand) 40%, var(--border));
+  border-radius: 10px;
+  background: var(--brand-soft);
+}
+body.staff .ai-draft[hidden] { display: none; }
+body.staff .ai-draft label { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--t-md); font-weight: 700; color: var(--fg); }
+body.staff .ai-draft label .icon { color: var(--brand); }
+body.staff .ai-draft-row { display: flex; gap: var(--sp-2); flex-wrap: nowrap; }
+body.staff .ai-draft-row input { flex: 1 1 auto; min-width: 0; margin: 0; height: 40px; padding-top: 0; padding-bottom: 0; }
+body.staff .ai-draft-row button { flex: none; margin: 0; height: 40px; padding-top: 0; padding-bottom: 0; }
+@media (max-width: 560px) { body.staff .ai-draft-row { flex-wrap: wrap; } body.staff .ai-draft-row button { flex: 1; } }
+
+/* The composed proposal inside its sheet. */
+body.staff .form-sheet #compose-result h3 { margin: 0 0 var(--sp-2); font-size: var(--t-md); }
+body.staff .form-sheet .plan-unit { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--t-sm); color: var(--fg-muted); }
+body.staff .form-sheet .plan-list { padding-left: 0; list-style: none; gap: 0; border: 1px solid var(--border); border-radius: 8px; }
+body.staff .form-sheet .plan-item { padding: var(--sp-3); }
+body.staff .form-sheet .plan-item + .plan-item { border-top: 1px solid var(--rule-soft); }
+body.staff .form-sheet .plan-meta, body.staff .form-sheet .plan-reasons { margin-left: 26px; }
+
+/* Controls in a form sheet share one height and one edge. */
+body.staff .f input:not([type="checkbox"]):not([type="radio"]) { height: 40px; padding: 0 12px; }
+body.staff .f textarea { padding: 10px 12px; line-height: 1.5; }
+body.staff .f .c-dropdown-trigger {
+  height: 40px;
+  border-radius: 8px;
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+  font-size: var(--t-md);
+  font-weight: 500;
+  box-shadow: none;
+}
+body.staff .f .c-dropdown-trigger:hover { border-color: var(--brand); }
+/* Fixed even while closed: an absolute, hidden menu would still lengthen the
+   sheet's scroll area. common.js writes the open position. */
+body.staff dialog .c-dropdown-menu { position: fixed; max-width: min(420px, calc(100vw - 32px)); z-index: 1000; }
+
+/* ------------------------------------------------------------------ the lesson editor (/teach/lessons/…, SCRUM-172)
+   One bar with the name and the two actions, the steps on the left, the step
+   being edited on the right. The draft saves itself; there is no save button. */
+body.staff .builder-bar {
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-3) 0;
+  background: var(--bg);
+}
+body.staff .builder-head { display: grid; gap: 4px; margin: 0; min-width: 0; }
+body.staff .builder-head .crumb { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-size: var(--t-sm); color: var(--fg-muted); }
+body.staff .builder-head .crumb a { color: var(--fg-muted); }
+body.staff .builder-head .crumb a:hover { color: var(--brand); }
+body.staff .builder-name { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); min-width: 0; }
+body.staff .builder-name h1 { margin: 0; font-size: var(--t-xl); line-height: 1.25; }
+body.staff .builder-tools { display: flex; align-items: center; gap: var(--sp-3); }
+body.staff .builder-tools[hidden] { display: none; }
+body.staff .builder-tools :is(button, .button) { margin: 0; height: 38px; padding-top: 0; padding-bottom: 0; white-space: nowrap; }
+body.staff .save-state { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+body.staff .builder-layout { grid-template-columns: 280px minmax(0, 1fr); gap: var(--sp-4); }
+body.staff .builder-side { top: 84px; gap: var(--sp-3); }
+body.staff .builder-side > .card { padding: var(--sp-3); }
+body.staff .builder-side h2 { margin: 0 0 var(--sp-2); padding: 0 var(--sp-2); font-size: var(--t-sm); color: var(--fg-muted) !important; font-weight: 650 !important; letter-spacing: 0 !important; }
+body.staff .builder-rail { gap: 1px; }
+body.staff .builder-rail::before { display: none; }
+body.staff .builder-rail .rail-step { grid-template-columns: 24px minmax(0, 1fr) auto; gap: var(--sp-2); padding: 6px var(--sp-2); border-radius: 7px; align-items: center; }
+body.staff .builder-rail .rail-mark { width: 24px; height: 24px; border: 0; background: none; color: var(--fg-muted); }
+body.staff .builder-rail .rail-title { font-size: var(--t-sm); font-weight: 600; line-height: 1.3; }
+body.staff .builder-rail .rail-stage { font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+body.staff .builder-rail li.now .rail-step { background: var(--brand-soft); }
+body.staff .builder-rail li.now .rail-mark { color: var(--brand); }
+body.staff .add-step { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-3) var(--sp-2) var(--sp-1); }
+body.staff .add-step :is(button, .c-dropdown-trigger) { margin: 0; height: 36px; padding-top: 0; padding-bottom: 0; }
+body.staff .add-step .c-dropdown-trigger { border-radius: 8px; border-color: var(--border-strong); background: var(--bg-elevated); box-shadow: none; font-weight: 500; }
+body.staff .lint-list { padding: 0 var(--sp-2); }
+body.staff .lint-clear { color: var(--fg-muted); }
+
+body.staff .builder-main { gap: var(--sp-3); }
+body.staff .builder-meta { padding: var(--sp-4); }
+body.staff .meta-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+body.staff .step-editor { padding: var(--sp-4) var(--sp-5) var(--sp-5); }
+body.staff .editor-top { align-items: center; margin-bottom: 0; padding-bottom: var(--sp-3); border-bottom: 1px solid var(--rule-soft); }
+body.staff .editor-top h2 { font-size: var(--t-lg); }
+body.staff .editor-field { display: grid; gap: 6px; margin-top: var(--sp-4); }
+body.staff .editor-field label { margin: 0; font-size: var(--t-sm); font-weight: 650; }
+body.staff .editor-field input:not([type="checkbox"]) { height: 40px; padding: 0 12px; margin: 0; }
+body.staff .editor-field textarea { margin: 0; padding: 10px 12px; min-height: 0; line-height: 1.55; }
+body.staff .step-editor .field-row.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 var(--sp-4); align-items: end; }
+body.staff .editor-more { margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--rule-soft); }
+body.staff .editor-more summary { color: var(--fg-muted); font-size: var(--t-sm); font-weight: 600; }
+body.staff .editor-more summary:hover { color: var(--fg); }
+body.staff .media-panel { margin-top: var(--sp-4); }
+body.staff .media-panel h3 { font-family: inherit; font-size: var(--t-md); font-weight: 650; }
+@media (max-width: 900px) {
+  body.staff .builder-layout { grid-template-columns: minmax(0, 1fr); }
+  body.staff .builder-bar { position: static; grid-template-columns: minmax(0, 1fr); }
+  body.staff .builder-tools { flex-wrap: wrap; }
+  body.staff .meta-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ------------------------------------------------------------------ facts side by side
+   `window.ui.facts`: short facts in one row with a thin rule between them, in
+   place of a middle dot. */
+body.staff .facts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px var(--sp-3); vertical-align: middle; }
+body.staff .facts > span { line-height: 1.2; }
+body.staff .facts > span + span { padding-left: var(--sp-3); border-left: 1px solid var(--border-strong, var(--border)); }
+body.staff .facts.muted > span { color: var(--fg-muted); }
+body.staff .t-path-meta .facts { color: var(--fg-muted); }
+body.staff #lesson-where { display: flex; align-items: center; gap: var(--sp-2); }
+body.staff .today-tag { margin-left: 6px; font-style: normal; font-size: var(--t-xs); font-weight: 600; color: var(--brand); white-space: nowrap; }
+body.staff .tt-len { margin-left: 6px; font-size: inherit; opacity: 0.75; }
+body.staff .band-bar-n { display: inline-flex; justify-content: flex-end; align-items: baseline; gap: var(--sp-2); }
+
+/* ------------------------------------------------------------------ rows that open (SCRUM-182)
+   A thing to open is a whole row: a mark, its name, one line under it, a figure
+   and a chevron. Never an underlined name inside a list. */
+body.staff .open-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+body.staff .open-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  color: var(--fg);
+  text-decoration: none;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+body.staff .open-row:hover { border-color: var(--brand); background: var(--brand-soft); }
+body.staff .open-row:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+body.staff .open-row-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--bg-sunken); color: var(--fg-muted); }
+body.staff .open-row:hover .open-row-mark { background: var(--bg-elevated); color: var(--brand); }
+body.staff .open-row-mark .icon { width: 18px; height: 18px; }
+body.staff .open-row-main { min-width: 0; }
+body.staff .open-row-main > b { font-weight: 600; overflow-wrap: anywhere; }
+body.staff .open-row-meta { display: block; margin-top: 2px; color: var(--fg-muted); font-size: var(--t-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.staff .open-row-count { color: var(--fg-muted); font-size: var(--t-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
+body.staff .open-row-count > b { color: var(--fg); font-size: var(--t-md); font-weight: 600; }
+body.staff .open-row > .icon { width: 16px; height: 16px; color: var(--fg-muted); transition: transform 120ms ease; }
+body.staff .open-row:hover > .icon { color: var(--brand); transform: translateX(2px); }
+@media (max-width: 560px) {
+  body.staff .open-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  body.staff .open-row-count { grid-column: 2; grid-row: 2; }
+  body.staff .open-row > .icon { grid-row: 1 / span 2; grid-column: 3; }
+  body.staff .open-row-mark { grid-row: 1 / span 2; }
+}
+
+/* The way back to the list a page belongs to. */
+body.staff .back-link { display: inline-flex; align-items: center; gap: 4px; margin-left: -8px; padding: 4px 10px 4px 6px; border-radius: 7px; color: var(--fg-muted); font-size: var(--t-sm); font-weight: 600; text-decoration: none; }
+body.staff .back-link:hover { background: var(--bg-hover); color: var(--fg); }
+body.staff .back-link .icon { width: 14px; height: 14px; }
+
+/* A sentence of explanation behind an info mark, on hover and on focus. */
+body.staff .hint { position: relative; display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; color: var(--fg-muted); cursor: help; }
+body.staff .hint:hover, body.staff .hint:focus-visible { background: var(--bg-hover); color: var(--fg); }
+body.staff .hint:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+body.staff .hint > .icon { width: 16px; height: 16px; }
+body.staff .hint-tip {
+  position: absolute; left: 50%; top: calc(100% + 8px); z-index: 30; width: max-content; max-width: min(22rem, calc(100vw - 48px));
+  padding: 8px 10px; border-radius: 8px; background: var(--fg); color: var(--bg-elevated);
+  font-family: var(--font-sans, inherit); font-size: 0.8125rem; font-weight: 400; line-height: 1.45; text-align: left; white-space: normal;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); opacity: 0; visibility: hidden; transform: translate(-50%, -2px);
+  transition: opacity 120ms ease, transform 120ms ease, visibility 120ms; pointer-events: none;
+}
+body.staff .hint:hover > .hint-tip, body.staff .hint:focus > .hint-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { body.staff .hint-tip, body.staff .open-row, body.staff .open-row > .icon { transition: none; } }
+/* In a card head the tip hangs from the head's left edge, so it never leaves the card. */
+body.staff .card-head:has(> .hint) { position: relative; }
+body.staff .card-head > .hint { position: static; }
+body.staff .card-head > .hint > .hint-tip { left: 0; top: calc(100% + 4px); max-width: min(24rem, 100%); transform: translateY(-2px); }
+body.staff .card-head > .hint:hover > .hint-tip, body.staff .card-head > .hint:focus > .hint-tip { transform: none; }
+body.staff .card-head > h2:has(+ .hint) { margin-right: 0; }
+body.staff .card-head > .hint { margin-right: auto; }
+body.staff .card-head > .head-action { margin: 0; }
+body.staff .class-state > .card-head:last-child, body.staff .join-code-card > .card-head:last-child { margin-bottom: 0; }
+
+/* D074: a group of the class, the path to give it, and the two things to do. */
+body.staff .band-group { gap: var(--sp-3) var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: 10px; }
+body.staff .band-group > .band-chip { min-width: 2.75rem; padding: 5px 8px; border-radius: 7px; font-size: var(--t-sm); }
+body.staff .band-chip.band-none { background: var(--bg-sunken); color: var(--fg-muted); box-shadow: inset 0 0 0 1px var(--border-strong, var(--border)); }
+body.staff .band-group-actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: var(--sp-2); max-width: 100%; }
+body.staff .band-group-actions select { flex: 0 1 auto; width: 16rem; max-width: 100%; height: 36px; margin: 0; padding-block: 0; }
+body.staff .band-group-actions :is(button, .button) { margin: 0; }
+
+/* SCRUM-182: a small thing to press inside a line of text (fold the stages, see that
+   day, open the report) is a quiet chip, never underlined text. */
+body.staff .link-button:not(.account-open), body.staff a.open-link {
+  display: inline-flex; align-items: center; gap: 4px; width: auto; padding: 3px 8px; border-radius: 6px;
+  background: transparent; color: var(--brand-strong, var(--brand)); font-size: var(--t-sm); font-weight: 600; line-height: 1.3; text-decoration: none; white-space: nowrap;
+}
+body.staff .link-button:not(.account-open):hover, body.staff a.open-link:hover { background: var(--brand-soft); color: var(--brand-strong, var(--brand)); text-decoration: none; }
+body.staff a.open-link > .icon { width: 13px; height: 13px; }
+body.staff .facts a.open-link { margin: -3px -8px; }
+body.staff .queue-outside .link-button { display: inline-flex; }
+
+/* SCRUM-182: the class picker of /teach/stats. A long class name is cut in the
+   button, never the page; the menu shows it in full width of its own. */
+body.staff .head-tools .stats-class { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+body.staff .head-tools .stats-class .c-dropdown { width: auto; min-width: 12rem; max-width: min(22rem, 100%); }
+
+/* SCRUM-182: a class page leads to its own statistics and its own review queue. */
+body.staff #page-lede:has(> .class-ways) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); max-width: none; }
+body.staff .class-ways { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); margin-left: auto; }
+@media (max-width: 560px) {
+  body.staff .class-ways { margin-left: -8px; }
+}

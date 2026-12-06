@@ -28,18 +28,14 @@ declare global {
       pronunciationList?: (d: unknown, opts?: { lessonLinks?: boolean }) => string;
       refreshBadges?: () => void;
       confirm?: (o: { title: string; message?: string; ok?: string; cancel?: string; danger?: boolean }) => Promise<boolean>;
-      prefs?: {
-        theme(): string;
-        font(): string;
-        setTheme(value: string): void;
-        setFont(value: string): void;
-      };
       push?: {
         state(): Promise<PushState>;
         enable(): Promise<boolean>;
         disable(): Promise<void>;
       };
     };
+    /** common.js draws a native select as the app's own dropdown; safe to call twice. */
+    enhanceSelect?: (select: HTMLSelectElement) => void;
     setUpRecorder?: (opts: RecorderOptions) => RecorderControl;
     setUpShadowing?: (host: HTMLElement, text: string) => Promise<void>;
     speakButton?: (text: string, label: string, rate?: number) => string;
@@ -68,5 +64,4 @@ export async function confirmSheet(title: string, message: string, ok: string): 
   return window.confirm(`${title}\n${message}`);
 }
 
-export const prefs = () => window.ui?.prefs;
 export const push = () => window.ui?.push;

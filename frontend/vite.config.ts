@@ -14,6 +14,9 @@ import { fileURLToPath } from "node:url";
 const out = fileURLToPath(new URL("../src/aicefr/api/static/app", import.meta.url));
 
 export default defineConfig({
+  // Where FastAPI serves the build: the preload hints an entry writes for its
+  // chunks are absolute, and without this they ask for /<chunk>.js and get a 404.
+  base: "/static/app/",
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   build: {
     outDir: out,

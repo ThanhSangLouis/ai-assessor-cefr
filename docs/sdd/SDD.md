@@ -278,7 +278,7 @@ flowchart LR
         UC35["UC-35 Đặt lại mật khẩu bằng mã gửi qua email"]
         UC05["UC-05 Giảng viên duyệt bài trong hàng đợi"]
         UC06["UC-06 Giảng viên sửa kết quả AI"]
-        UC20["UC-20 Giảng viên soạn lộ trình theo band và theo dõi lượt luyện"]
+        UC20["UC-20 Giảng viên soạn lộ trình theo band"]
         UC28["UC-28 Giảng viên nhờ AI soạn nháp bài học"]
         UC29["UC-29 Giảng viên quản lý ngân hàng đề theo band"]
         UC30["UC-30 Giảng viên quản lý lớp và giao lộ trình band"]
@@ -2157,7 +2157,7 @@ Router không import `main`: nó nhận một `Services` (hàm ghi kiểm toán,
 | Cookie có chữ ký | `src/aicefr/auth/google.py` (`encode_flow`, `decode_flow`) | Giá trị cookie là `<nội dung base64url>.<HMAC-SHA256>`, chữ ký trên `google-flow|<nội dung>` theo khoá của bản triển khai. `decode_flow` bỏ giá trị không phải ASCII, kiểm chữ ký bằng `hmac.compare_digest` **trước** khi giải mã, rồi mới xét hạn mười phút |
 | Khoá của bản triển khai | `src/aicefr/storage/auth_repository.py` (`secret`), bảng `server_secret` | 32 byte ngẫu nhiên tạo lần đầu cần tới bằng `INSERT OR IGNORE`, đọc lại và giữ trong bộ nhớ; mọi tiến trình dùng chung một CSDL thì dùng chung một khoá, khởi động lại không làm hỏng luồng đang dở |
 | Tên và đường dẫn cookie | `src/aicefr/api/google_api.py` (`_cookie`) | Sau TLS (`AICEFR_HTTPS_ONLY`): `__Host-aicefr_oauth`, `Secure`, `Path=/`, không `Domain` — trình duyệt không nhận cookie mang tiền tố đó từ tên miền con. Trên localhost tiền tố không dùng được, nên giữ `aicefr_oauth` ở `Path=/auth/google`. Cả hai `HttpOnly`, `SameSite=Lax` |
-| Khung cấu hình | `google_api.google_status` (`GET /api/v1/admin/google`), `frontend/src/admin/config/GoogleSetup.tsx` (D115) | Đang bật hay chưa; địa chỉ chuyển hướng tính đúng như luồng tính; Client ID (công khai, vốn nằm trong mọi địa chỉ tới Google); client secret chỉ là "đã đặt" hay "chưa"; phạm vi; tên miền giới hạn; số tài khoản đã liên kết; danh sách việc còn thiếu |
+| Trạng thái cấu hình (chỉ API; khung ở vùng Cấu hình đã bỏ ngày 05/12/2026, SCRUM-172) | `google_api.google_status` (`GET /api/v1/admin/google`) | Đang bật hay chưa; địa chỉ chuyển hướng tính đúng như luồng tính; Client ID (công khai, vốn nằm trong mọi địa chỉ tới Google); client secret chỉ là "đã đặt" hay "chưa"; phạm vi; tên miền giới hạn; số tài khoản đã liên kết; danh sách việc còn thiếu |
 
 **Bất biến 8 — không luồng nào máy chủ không viết được đi tiếp.** Cookie sai chữ ký, thiếu chữ ký hay bị sửa cho ra `None`, và lần quay về nhận mã `state` **trước** khi điểm cuối token của Google được gọi: hệ thống không đổi mã hộ một luồng lạ, nên cũng không thành cái loa gọi Google theo lệnh người ngoài. Test: `test_the_flow_cookie_is_signed_and_any_change_breaks_it`, `test_a_flow_cookie_this_server_did_not_sign_is_ignored`.
 
@@ -2306,7 +2306,7 @@ sequenceDiagram
 | Kho | `src/aicefr/storage/billing_repository.py` | bốn bảng `billing_*`; `start_trial` và `settle` trong một giao dịch có điều kiện trạng thái |
 | API và trang | `src/aicefr/api/billing_api.py` | tab quản trị, API gói cho giảng viên, địa chỉ thông báo của cổng, trang kết quả, trang cổng thử, biên nhận |
 | Chỗ áp gói | `accounts_api.py` (`_seats`), `lessons_api.py` (`AUTHORING`, `_plan_allows`), `rating_api.py` (`create_batch`), `main.py` (`cohort_stats`) | số sinh viên; soạn lộ trình; thống kê lớp và theo dõi bài học; tạo đợt chấm mù |
-| Giao diện | `static/admin_billing.js`, `templates/billing_*.html`, `static/teach_paths.js`, `static/teach_insights.js` | bảng so sánh, mua, đơn hàng, biên nhận; lời báo gói ở trang soạn bài và trang thống kê |
+| Giao diện | `static/admin_billing.js`, `templates/billing_*.html`, `static/teach_paths.js` | bảng so sánh, mua, đơn hàng, biên nhận; lời báo gói ở trang soạn bài (trang thống kê luyện tập `teach_insights.js` đã gỡ, SCRUM-182) |
 
 **Luồng mua.** Quản trị viên chọn gói, số sinh viên, thời hạn → báo giá (`quote`) → đặt đơn (đơn chờ 15 phút, thay đơn đang chờ, ghi nhật ký) → trình duyệt tới trang của cổng → cổng gọi `/api/v1/billing/notify/{cổng}` từ máy chủ của nó và đưa trình duyệt về `/billing/return/{cổng}` → cả hai đường gọi `gateway.verify` rồi `settle`; `settle` đổi trạng thái đơn và cài giấy phép trong một giao dịch có điều kiện, nên đường nào tới trước thì ghi nhận, đường sau không đổi gì → biên nhận.
 
@@ -2593,24 +2593,25 @@ Chi tiết và cơ sở giá: `docs/plan/TINH_GIA_THEO_TOKEN.md`.
 | --- | --- | --- |
 | Khung trang | `templates/admin.html` | Giữ header, thanh bên, vùng thông báo của `base.html`; chỉ có `<div id="admin-root">` và hai tệp `static/app/admin.js`, `admin.css` |
 | Kiểm quyền | `services/web/pages.py` (`_admin_gate`, `ADMIN_TABS`) | `/admin` là tab Tổng quan (sức khoẻ, số liệu, nhật ký); sáu tab còn lại ở `/admin/accounts`, `/orders`, `/ai`, `/models`, `/config`, `/erasure`, cùng một cổng: chưa đăng nhập về `/login?next=`, không phải admin về trang của mình; tên tab lạ trả 404; `/admin/ops` cũ trả 301 về `/admin` (SCRUM-165) |
-| Điều hướng tab | `frontend/src/admin/routes.ts` | Tab đọc từ đường dẫn; mở tab thì thêm một mục lịch sử (`history.pushState`), nút quay lại đi theo; link cũ `/admin#config` được đổi sang `/admin/config` |
+| Điều hướng giữa các vùng | `templates/base.html` (sáu liên kết `a[data-admin-tab]` ở nhóm Quản trị của thanh bên), `frontend/src/admin/AdminApp.tsx`, `routes.ts`, `nav.ts` | Thanh bên do máy chủ vẽ, nên mở thẳng một địa chỉ vẫn đúng mục; React bắt cú bấm vào sáu liên kết đó, đổi vùng không tải lại trang (`history.pushState`), chuyển `aria-current` và tiêu đề trang, đóng ngăn điều hướng trên điện thoại; nút quay lại đi theo; link cũ `/admin#config` được đổi sang `/admin/config`. Không còn thanh tab trong trang (SCRUM-172, 05/12/2026) |
 | Gọi API | `frontend/src/api/client.ts` | Một hàm `api.get/post/put/patch`; đường dẫn và thân yêu cầu có kiểu từ `schema.d.ts` (sinh từ `openapi.json`); 401 chuyển về `/login?next=` |
 | Kiểu phản hồi | `frontend/src/api/types.ts` (`Responses`) | Ánh xạ đường dẫn → kiểu dữ liệu trả về, vì các API quản trị trả dict |
 | Dữ liệu đã tải | `frontend/src/admin/queries.ts` (TanStack Query) | Mỗi loại dữ liệu một khoá; danh sách tài khoản tải một lần, dùng chung cho tab Tài khoản, gợi ý email ở tab Dữ liệu và tên người trong nhật ký |
-| Bảy tab | `frontend/src/admin/{ops,accounts,orders,coach,models,config,data}` (thứ tự trên thanh tab: Tổng quan, Tài khoản, Đơn hàng, AI viết lại, Mô hình, Cấu hình, Xoá dữ liệu) | Mỗi tab một thư mục; thao tác ghi là `useMutation` trong tệp hook `useX.ts`; tab chỉ dựng khi mở lần đầu và giữ trạng thái khi chuyển tab |
-| Thành phần dùng chung | `frontend/src/ui/` (`Panel`, `Sheet`, `Confirm`, `Menu`, `Icon`) | Hộp xác nhận cùng lớp `confirm-sheet` như `common.js`; ngăn chi tiết dùng `<dialog>` gốc |
+| Sáu vùng | `frontend/src/admin/{ops,accounts,orders,coach,models,config}` (thứ tự trên thanh bên: Tổng quan, Tài khoản, Đơn hàng, AI viết lại, Mô hình, Cấu hình; xoá dữ liệu nằm trong ngăn chi tiết tài khoản) | Mỗi vùng một thư mục; thao tác ghi là `useMutation` trong tệp hook `useX.ts`; vùng chỉ dựng khi mở lần đầu và giữ trạng thái khi chuyển vùng. Danh sách đơn gửi `status`, `q`, `days`, `page`, `page_size` lên `GET /api/v1/admin/credit-orders` và giữ trang cũ trên màn hình trong lúc chờ trang mới |
+| Thành phần dùng chung | `frontend/src/ui/` (`Panel`, `Sheet`, `Confirm`, `Menu`, `Select`, `Pager`, `Icon`) | Hộp xác nhận cùng lớp `confirm-sheet` như `common.js`; ngăn chi tiết dùng `<dialog>` gốc; `Pager` dùng chung cho danh sách tài khoản và danh sách đơn |
 
 **Đợt 2: bảy màn học viên (SCRUM-171, 05/12/2026).** Tiến độ, Bài đã nộp, Lớp của tôi, Nói lại đề này, Luyện lại từ, Đọc đoạn văn và Tài khoản (thiết kế SCRUM-156..161) chuyển sang cùng công nghệ, entry Vite thứ hai `student`.
 
 | Thành phần | Vị trí | Vai trò |
 | --- | --- | --- |
-| Khung trang | `templates/{my_progress,my_responses,my_classes,retell,drill,passage,account}.html` | Giữ `base.html` và CSS đã duyệt; chỉ còn `<div id="student-root" data-screen="…">` cùng dữ liệu máy chủ cần đưa (mã bài, giới hạn tệp âm thanh); trang Tài khoản đưa vai trò, mật khẩu tạm, danh sách biểu tượng và màu trong khối JSON `#account-props` |
+| Khung trang | `templates/{my_progress,my_responses,my_classes,retell,drill,passage,account}.html` | Giữ `base.html` và CSS đã duyệt; chỉ còn `<div id="student-root" data-screen="…">` cùng dữ liệu máy chủ cần đưa (mã bài, giới hạn tệp âm thanh); trang Tài khoản đưa vai trò, họ tên, mật khẩu tạm, phiên bản ảnh đại diện, danh sách biểu tượng và màu trong khối JSON `#account-props` |
 | Gắn màn | `frontend/src/student/main.tsx` | Đọc `data-screen`, tải riêng mã của màn đó (`import()`), các phần chung (`client`, React) thành chunk có băm nội dung |
 | Phần dùng chung | `frontend/src/student/stage.tsx` | Trang mang thế giới của band (`data-world`), ô trạng thái `rs-state`, dòng bài nói `rs-row`, tiêu đề thẻ |
 | Ghi âm, giọng đọc | `frontend/src/student/Recorder.tsx`, `legacy.ts` | Markup giống `_recorder.html`; hành vi vẫn ở `static/recorder.js`, `shadow.js`, dùng chung với trang bài học và trang nộp bài chưa chuyển |
+| Tài khoản | `frontend/src/student/account/` (`AccountApp`, `Profile`, `Security`, `avatar.ts`, `AppSelect`, `queries.ts`) | Một trang không chia tab (SCRUM-172): thẻ Hồ sơ (ảnh tải từ máy được cắt vuông 256 px bằng canvas trước khi gửi, hoặc biểu tượng và màu tự lưu khi chọn; họ tên, email, mã xác minh), Nhắc học của học viên (công tắc, giờ nhắc, thông báo trên thiết bị), Đổi mật khẩu (một ô mật khẩu mới, nút hiện), Google chỉ khi máy chủ mở, Hiển thị, dữ liệu của học viên. `AppSelect` để `common.js` vẽ ô chọn như các trang chưa chuyển; `avatar.ts` vẽ lại ảnh nhỏ ở thanh bên ngay khi đổi |
 | Trang in Tiến độ | `frontend/src/student/results/PrintReport.tsx` | Vẽ qua portal vào `<section id="print-report">`, con trực tiếp của `<main>` như quy tắc in của `style.css` |
 
-Bất biến của đợt 2: id, class và chữ trên màn giữ nguyên như bản JavaScript cũ, để `tests/e2e/test_student_screens_e2e.py` kiểm cùng một hợp đồng; không đổi API; bảy tệp `static/*.js` cũ và `results_stage.js` bị xoá.
+Bất biến của đợt 2: id, class và chữ trên màn giữ nguyên như bản JavaScript cũ, để `tests/e2e/test_student_screens_e2e.py` kiểm cùng một hợp đồng; không đổi API; bảy tệp `static/*.js` cũ và `results_stage.js` bị xoá. Riêng màn Tài khoản mang bố cục một trang của SCRUM-172 (làm trên bản JavaScript cùng ngày, rồi chuyển sang React khi gộp hai nhánh): không còn tab, danh sách phiên và lịch sử hoạt động; id của các ô còn lại giữ nguyên.
 
 **Bất biến.** (1) Hành vi giữ như bản JavaScript cũ: hỏi trước thao tác đổi dữ liệu, xoá dữ liệu dùng email lúc xem trước chứ không dùng ô đang gõ, mật khẩu tạm chỉ hiện một lần trên phiếu. (2) Thao tác hàng loạt gọi từng tài khoản một để nhật ký ghi tên từng người. (3) Bản build trong `static/app/` phải khớp mã nguồn: CI build lại và so sánh. (4) Trang chưa chuyển không bị ảnh hưởng: CSS của trang Quản trị gắn dưới `#admin-root`.
 
@@ -2783,7 +2784,7 @@ Base path `/api/v1`. Mọi phản hồi lỗi theo một khuôn dạng chung:
 > | Method | Đường dẫn | Vai trò | Mục đích |
 > | --- | --- | --- | --- |
 > | GET | `/api/v1/me/progress` | SV | FR-27. Kết quả của chính người học theo thời gian, kèm nhận định xu hướng. Xu hướng chỉ được nêu từ **5 bài** trở lên, và chênh lệch nhỏ hơn RMSE của chính mô hình (0,53) thì báo là "chưa kết luận được" thay vì vẽ mũi tên đi lên — ngưỡng đọc thẳng từ tệp mô hình nên huấn luyện lại là ngưỡng đi theo. |
-> | GET | `/api/v1/review/stats` | GV | FR-29. Thống kê cấp lớp. Con số quan trọng nhất là **tỷ lệ giảng viên giữ nguyên band của máy**, thứ chỉ lộ ra khi cộng dồn hàng chục quyết định. Chỉ đếm các lượt duyệt mà máy **có** đề xuất band; bài máy từ chối chấm rồi giảng viên tự chấm không phải là đồng ý hay không đồng ý với ai cả. Chưa có lượt duyệt nào thì `rate` là `null`, không phải `0.0` — hai câu hoàn toàn khác nhau. |
+> | GET | `/api/v1/review/stats` | GV | FR-29. Thống kê cấp lớp. Con số quan trọng nhất là **tỷ lệ giảng viên giữ nguyên band của máy**, thứ chỉ lộ ra khi cộng dồn hàng chục quyết định. Chỉ đếm các lượt duyệt mà máy **có** đề xuất band; bài máy từ chối chấm rồi giảng viên tự chấm không phải là đồng ý hay không đồng ý với ai cả. Chưa có lượt duyệt nào thì `rate` là `null`, không phải `0.0` — hai câu hoàn toàn khác nhau. SCRUM-182: nhận `?class_id=` để chỉ tính một lớp; lớp không được xem (của giảng viên khác, không tồn tại, hoặc đã lưu trữ đối với giảng viên) trả 404. |
 > | GET | `/my-progress` | SV | Trang HTML cho endpoint trên. |
 > | DELETE | `/api/v1/responses/{id}` | SV | FR-35. Người học tự xoá một bài của mình, xoá cả tệp ghi âm chứ không chỉ dòng dữ liệu. Bài của người khác trả **404 chứ không phải 403** — 403 tự nó xác nhận mã bài đó có thật. Bài giảng viên đã xác nhận trả 409: kết quả đã xác nhận là bản ghi của một quyết định, và nhật ký kiểm toán đứng sau nó phải còn trỏ tới một thứ có thật. |
 > | GET | `/teach/stats` | GV | Trang HTML cho endpoint trên (đổi từ `/review/stats` ở SCRUM-165; đường dẫn cũ trả 301). |
@@ -2874,7 +2875,7 @@ Ba đường dẫn cũ trả thêm dữ liệu, không đổi hành vi: `GET /ap
 | GET, POST | `/billing/sandbox/{order_id}`, `/billing/sandbox/{order_id}/pay` | Người trả, ở cổng thử | Trang cổng thử và lựa chọn kết quả; chỉ mở với mã của đơn | 404 khi không phải cổng thử hoặc sai mã |
 | GET | `/billing/orders/{order_id}/receipt` | Quản trị viên | Biên nhận để in | 303 về đăng nhập, 403, 404 khi chưa thanh toán |
 
-Năm đường dẫn cũ nay xét gói khi bật thu phí: tạo, bật lại, đổi vai trò tài khoản (`accounts_api.py`) trả 409 khi vượt số sinh viên; các thao tác ghi của soạn lộ trình (`lessons_api.py`, phụ thuộc `AUTHORING`), `/api/v1/teach/insights`, `/api/v1/review/stats` và `POST /api/v1/admin/ratings/batches` trả 403 kèm gói mở chúng.
+Năm đường dẫn cũ nay xét gói khi bật thu phí: tạo, bật lại, đổi vai trò tài khoản (`accounts_api.py`) trả 409 khi vượt số sinh viên; các thao tác ghi của soạn lộ trình (`lessons_api.py`, phụ thuộc `AUTHORING`), `/api/v1/teach/insights`, `/api/v1/review/stats` và `POST /api/v1/admin/ratings/batches` trả 403 kèm gói mở chúng. (`/api/v1/teach/insights` đã gỡ ngày 06/12/2026, SCRUM-182.)
 
 **Quản trị viên** (`accounts_api.py`, `rating_api.py`, `require_role(Role.ADMIN)`)
 
@@ -3001,7 +3002,7 @@ Bảng này là công cụ chính để hội đồng đối chiếu ngẫu nhi�
 | 89 | Cột cổng của đơn | — | `live`, `checkout_ref`, `order_by_checkout`, `set_checkout_ref` trong `src/aicefr/storage/billing_repository.py` | FR-71, FR-72 |
 | 90 | Cookie luồng Google có chữ ký | 07 | `encode_flow`, `decode_flow`, `cookie_name` trong `src/aicefr/auth/google.py`; `_cookie`, `_forget` trong `src/aicefr/api/google_api.py` | FR-74; BR-36; ADR-13 |
 | 91 | Khoá ký của máy chủ | — | bảng `server_secret`; `secret` trong `src/aicefr/storage/auth_repository.py` | FR-74 |
-| 92 | Khung cấu hình Google | — | `google_status` trong `src/aicefr/api/google_api.py`; `GoogleSetup` trong `frontend/src/admin/config/GoogleSetup.tsx`, khối `#google-setup` (D115) | FR-74 |
+| 92 | Khung cấu hình Google | — | `google_status` trong `src/aicefr/api/google_api.py` (khung `#google-setup` đã bỏ ngày 05/12/2026, SCRUM-172) | FR-74 |
 | 93 | Mẫu cấu hình | — | `.env.example`; `docs/plan/CAU_HINH_KHOA_BEN_NGOAI.md` | FR-71..FR-74 |
 
 ---

@@ -2984,8 +2984,7 @@ button.evidence:hover {
 
 /* --- word marks ---------------------------------------------------------------
    Heard, unsure, missed: the colours a learner reads after speaking. Shared by
-   the lesson feedback (lesson.js), the class view (teach_insights.js) and the
-   product page below. */
+   the lesson feedback (lesson.js) and the product page below. */
 .w { padding: 1px 3px; border-radius: var(--r-sm); }
 .w.hint { font-weight: 700; }
 .w.heard { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ok) 55%, transparent); }
@@ -4604,9 +4603,6 @@ button.window-chunk:hover { background: var(--bg-hover); }
 .path-head h1 { margin: 0; font-size: var(--t-2xl); }
 .path-head .lede { margin: 0; color: var(--fg-muted); max-width: 70ch; }
 .path-head-row { display: flex; align-items: center; gap: var(--sp-3) var(--sp-5); flex-wrap: wrap; }
-.path-switch { display: flex; align-items: center; gap: var(--sp-2); }
-.path-switch label { margin: 0; white-space: nowrap; }
-.path-switch select { width: auto; max-width: 320px; padding: var(--sp-2) var(--sp-3); }
 
 .lesson-progress-track {
   flex: 1;
@@ -4843,7 +4839,6 @@ button.window-chunk:hover { background: var(--bg-hover); }
   .step-card, .lesson-summary { padding: var(--sp-4); }
   .step-card h2, .lesson-summary h2 { font-size: var(--t-xl); }
   .read-text { font-size: 1.15rem; padding: var(--sp-3) var(--sp-4); }
-  .path-switch select { max-width: 100%; }
 }
 
 /* --- lesson path: teacher side (D025) -----------------------------------------
@@ -5053,94 +5048,18 @@ dialog.sheet.confirm-sheet h2 { margin: 0 0 var(--sp-2); font-size: var(--t-lg);
 .media-panel .step-image { margin-bottom: var(--sp-2); }
 .model-recorder { padding: var(--sp-4); background: var(--bg-sunken); border-radius: var(--r-md); }
 
-/* --- class insights -------------------------------------------------------- */
-.ins-lessons { display: grid; gap: var(--sp-2); }
-.ins-lesson { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg-elevated); }
-.ins-lesson[open] { border-color: var(--border-strong); }
-.ins-lesson > summary {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) 110px minmax(150px, 1.1fr) 90px minmax(0, 1.4fr);
-  gap: var(--sp-3);
-  align-items: center;
-  padding: var(--sp-3) var(--sp-4);
-  cursor: pointer;
-  list-style: none;
-  font-size: var(--t-md);
-}
-.ins-lesson > summary::-webkit-details-marker { display: none; }
-.ins-lesson > summary:hover { background: var(--bg-hover); }
-.ins-title { display: grid; min-width: 0; }
-.ins-title b { font-family: var(--font-display); font-size: var(--t-base); font-weight: 600; }
-.ins-num { font-variant-numeric: tabular-nums; color: var(--fg-muted); }
-.ins-num b { color: var(--fg); }
-.ins-done, .rate { display: flex; align-items: center; gap: var(--sp-2); font-variant-numeric: tabular-nums; font-size: var(--t-sm); }
-.ins-stall { font-size: var(--t-sm); color: var(--warn); }
-.ins-stall b { color: var(--fg); }
-.ins-idle { grid-column: span 3; font-size: var(--t-sm); color: var(--fg-muted); }
+/* --- bars and rates shared by the staff tables ------------------------------ */
+.rate { display: flex; align-items: center; gap: var(--sp-2); font-variant-numeric: tabular-nums; font-size: var(--t-sm); }
 .bar { flex: 1; min-width: 60px; height: 6px; border-radius: var(--r-pill); background: var(--bg-sunken); overflow: hidden; }
 .bar > span { display: block; height: 100%; background: var(--ok); border-radius: var(--r-pill); }
 .bar.low > span { background: var(--warn); }
-.ins-steps { margin: 0; }
-.ins-steps th:first-child, .ins-steps td:first-child { padding-left: var(--sp-4); }
-.ins-steps .num, .ins-recent .num { text-align: right; font-variant-numeric: tabular-nums; }
-.ins-steps .rate { max-width: 260px; }
 .nowrap { white-space: nowrap; }
-.word-picks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.word-pick {
-  margin: 0;
-  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3);
-  gap: var(--sp-2);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-pill);
-  background: var(--bg-elevated);
-  color: var(--fg);
-  font-weight: 500;
-}
-.word-pick:hover { background: var(--bg-hover); color: var(--fg); }
-.word-pick[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-fg); }
-.word-pick .count {
-  min-width: 22px;
-  padding: 0 6px;
-  border-radius: var(--r-pill);
-  background: var(--bg-sunken);
-  color: var(--fg-muted);
-  font-size: var(--t-xs);
-  font-weight: 700;
-  line-height: 20px;
-}
-.word-pick[aria-pressed="true"] .count { background: var(--brand-strong); color: var(--brand-fg); }
-.word-chips-line .chip { display: inline-block; margin: 0 var(--sp-1) var(--sp-1) 0; padding: 2px var(--sp-3); border-radius: var(--r-pill); background: var(--brand-soft); font-size: var(--t-sm); }
 
-/* An attempt opened by a teacher: the words of the text are buttons. */
-.override-words { line-height: 2.1; }
-.override-words .w {
-  display: inline;
-  margin: 0;
-  padding: 1px 3px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--fg);
-  font: inherit;
-  cursor: pointer;
-}
-.override-words .w:hover { outline: 1px solid var(--brand); color: var(--fg); background: var(--bg-hover); }
-.override-words .w.unsure { background: var(--warn-soft); }
-.override-words .w.missed { background: var(--bg-sunken); color: var(--fg-muted); }
-.teacher-key { width: 14px; height: 10px; display: inline-block; border: 1px dashed var(--accent); border-radius: 2px; }
 .signal-list.plain li { padding-left: 0; }
-.raw-transcript summary { cursor: pointer; color: var(--brand); font-weight: 600; }
-.raw-transcript p { margin-top: var(--sp-2); font-size: var(--t-md); color: var(--fg-muted); }
-.verdict-pick { margin: var(--sp-4) 0 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-md); }
-.verdict-pick legend { padding: 0 var(--sp-1); font-size: var(--t-sm); font-weight: 650; }
-.verdict-pick label { display: flex; align-items: center; gap: var(--sp-2); margin: var(--sp-1) 0; font-weight: 500; font-size: var(--t-md); }
-.verdict-pick input { width: auto; }
 
 @media (max-width: 900px) {
   .builder-layout { grid-template-columns: minmax(0, 1fr); }
   .builder-side { position: static; }
-  .ins-lesson > summary { grid-template-columns: minmax(0, 1fr) auto; }
-  .ins-lesson > summary .ins-done, .ins-lesson > summary .ins-stall { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
   .field-row, .field-row.three { grid-template-columns: minmax(0, 1fr); }
@@ -5154,7 +5073,7 @@ dialog.sheet.confirm-sheet h2 { margin: 0 0 var(--sp-2); font-size: var(--t-lg);
 /* On a phone every <button> fills the row (see "narrow screens"). Words and
    chips are buttons too, and must stay the size of their text. */
 @media (max-width: 640px) {
-  .last-try .link-button, .word-pick, .override-words .w { width: auto; }
+  .last-try .link-button { width: auto; }
 }
 
 /* --- icons, topics and the app sidebar (D027) -----------------------------------
@@ -5542,7 +5461,8 @@ body.has-sidebar {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 10px 10px 8px;
+  /* Same 8px inset as the rows below, so the name starts on the icon column. */
+  padding: 8px 8px 6px;
   min-width: 0;
   line-height: 1.25;
 }
@@ -5563,8 +5483,9 @@ body.has-sidebar {
 }
 .account-panel-divider {
   height: 1px;
+  flex: none;
   background: var(--sb-popover-divider);
-  margin: 2px 6px 5px;
+  margin: 3px 8px;
 }
 .app-sidebar .account-panel a,
 .app-sidebar .account-panel button,
@@ -5620,13 +5541,15 @@ body.has-sidebar {
 .app-sidebar .account-panel .account-panel-item.logout-btn:hover .icon {
   color: #EF4444 !important;
 }
-.theme-toggle-btn {
-  justify-content: space-between !important;
+.app-sidebar .account-panel .account-panel-item > span:not(.toggle-switch) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.theme-toggle-left {
-  display: flex;
-  align-items: center;
-  gap: 9px;
+.app-sidebar .account-panel .account-panel-item:focus-visible {
+  outline: 2px solid var(--sb-popover-accent, var(--sb-primary));
+  outline-offset: -2px;
 }
 .toggle-switch {
   display: inline-flex;
@@ -5652,7 +5575,7 @@ body.has-sidebar {
 }
 :root[data-theme="dark"] #theme-toggle .toggle-switch,
 :root:not([data-theme="light"]) #theme-toggle[aria-pressed="true"] .toggle-switch {
-  background-color: var(--sb-primary) !important;
+  background-color: var(--sb-popover-accent, var(--sb-primary)) !important;
 }
 :root[data-theme="dark"] #theme-toggle .toggle-thumb,
 :root:not([data-theme="light"]) #theme-toggle[aria-pressed="true"] .toggle-thumb {
@@ -5906,11 +5829,9 @@ h1:has(> .head-icon) { display: flex; align-items: center; gap: var(--sp-3); }
 }
 .account-grid .card { margin: 0; }
 .account-grid h2,
-.list-toolbar h2,
-.slips-head h2 { display: flex; align-items: center; gap: var(--sp-2); }
+.list-toolbar h2 { display: flex; align-items: center; gap: var(--sp-2); }
 .account-grid h2 .icon,
-.list-toolbar h2 .icon,
-.slips-head h2 .icon { color: var(--fg-muted); }
+.list-toolbar h2 .icon { color: var(--fg-muted); }
 
 .pw-rules {
   list-style: none;
@@ -5983,69 +5904,6 @@ label.check-row {
 .row-actions button:hover { background: var(--bg-hover); color: var(--brand-strong); }
 .row-actions button.danger { background: var(--danger-soft); color: var(--danger); }
 tr.row-muted td { color: var(--fg-muted); }
-
-/* One-time passwords on slips, cut along the dashes. */
-.slips-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-3);
-}
-.slips-head h2 { margin: 0; }
-.slips-head .button-row { margin: 0; }
-.slip-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-  gap: var(--sp-3);
-}
-.slip {
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--r-md);
-  padding: var(--sp-4);
-  background: var(--bg-elevated);
-  break-inside: avoid;
-}
-.slip-brand {
-  margin: 0 0 var(--sp-3);
-  font-size: var(--t-xs);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-/* The two codes stacked, each on one line: a password broken over two lines
-   is a password typed wrong. */
-.slip-codes { display: grid; gap: var(--sp-2); }
-.slip-codes > div { display: grid; gap: 2px; }
-.slip-label {
-  font-size: var(--t-xs);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
-}
-.slip-code {
-  font-family: var(--font-mono);
-  font-size: var(--t-xl);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-.slip-note, .slip-name { margin: var(--sp-3) 0 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
-.slip-name { color: var(--fg-muted); }
-
-@media print {
-  body.printing-slips main > :not(#panel-accounts),
-  body.printing-slips #panel-accounts > :not(#slips),
-  body.printing-slips .slips-head,
-  body.printing-slips .slips-warning,
-  body.printing-slips .site-footer { display: none !important; }
-  body.printing-slips #slips { border: 0; box-shadow: none; padding: 0; margin: 0; }
-  body.printing-slips .slip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10pt; }
-  body.printing-slips .slip { border: 1px dashed #000; }
-}
 
 /* Preparation before an assessed answer: sleek countdown capsule matching mockup */
 .prep {
@@ -6149,10 +6007,6 @@ tr.row-muted td { color: var(--fg-muted); }
 .band-help { display: inline-block; margin-top: var(--sp-2); font-size: var(--t-sm); }
 
 /* --- D029: profile, Google, sessions, history ---------------------------------- */
-
-/* Larger text for whoever asks for it on the account page. rem-based type
-   scales with it; spacing in px stays put, so layouts do not jump. */
-:root[data-font="large"] { font-size: 112.5%; }
 
 /* An avatar is an icon on a soft wash of one topic colour. The default sits
    at the same specificity as the colour classes and before them, so a colour
@@ -7474,6 +7328,17 @@ button.c-dropdown-trigger:hover,
   color: #10b981;
   font-weight: 750;
 }
+.c-dropdown-item[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+.c-dropdown-group {
+  padding: 8px 12px 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.c-dropdown-trigger:disabled { opacity: 0.55; cursor: not-allowed; }
 .c-dropdown-item-text {
   white-space: nowrap;
   overflow: hidden;
@@ -7536,7 +7401,6 @@ button.c-dropdown-trigger:hover,
   vertical-align: middle;
   font-variant-numeric: tabular-nums;
 }
-.ins-idle-list { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1); columns: 2 18rem; }
 
 /* A lesson row: preview stays visible, ordering and archiving open in place.
    In place, not floating: the table scrolls sideways inside its own box,

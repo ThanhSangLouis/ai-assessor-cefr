@@ -43,6 +43,13 @@ def test_an_old_address_moves_for_good_to_its_new_place(client, old, new) -> Non
     assert r.headers["location"] == new
 
 
+def test_the_path_insights_screen_is_gone_and_lands_on_class_statistics(client) -> None:
+    """SCRUM-182: the screen was removed; its address opens what shares its sidebar entry."""
+    r = client.get("/teach/insights?path=path-sample")
+    assert r.status_code == 301
+    assert r.headers["location"] == "/teach/stats"
+
+
 def test_the_query_string_comes_along(client) -> None:
     r = client.get("/report/r1?from=email&utm=x")
     assert r.headers["location"] == "/responses/r1?from=email&utm=x"

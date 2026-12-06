@@ -1,7 +1,8 @@
 """The daily study reminder by email (D079).
 
-Once a day, from `AICEFR_REMINDER_HOUR` Vietnam time, a learner gets one email
-when all of these hold: their email is verified, they left reminders on, they
+Once a day, from the hour the learner chose on the account page (SCRUM-172),
+or from `AICEFR_REMINDER_HOUR` when they chose none, Vietnam time, a learner
+gets one email when all of these hold: their email is verified, they left reminders on, they
 have not spoken on their lesson path today, and there is a reason -- a streak
 to keep or reviews whose day has come (the same rules as the reminders on the
 home screen, `practice/nudges.py`). Nobody gets two in a day: the day is taken
@@ -46,12 +47,15 @@ def send_due(
 ) -> int:
     """Send today's reminders that are due; how many went out."""
     local = now.astimezone(LOCAL_TZ)
-    if hour < 0 or local.hour < hour:
+    if hour < 0:
         return 0
     day = local.date().isoformat()
     sent = 0
     for row in auth.reminder_candidates(day):
         who = row["account_id"]
+        own = row.get("reminder_hour")
+        if local.hour < (hour if own is None else own):
+            continue  # not yet the hour this learner asked for
         if not has_mailbox(row.get("email")):
             continue  # a demo address: the email would only bounce
         try:

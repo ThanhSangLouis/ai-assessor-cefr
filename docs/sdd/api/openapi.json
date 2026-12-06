@@ -258,6 +258,87 @@
     }
    }
   },
+  "/api/v1/me/avatar": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "My Avatar",
+    "operationId": "my_avatar_api_v1_me_avatar_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Upload My Avatar",
+    "operationId": "upload_my_avatar_api_v1_me_avatar_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_my_avatar_api_v1_me_avatar_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Upload My Avatar Api V1 Me Avatar Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Remove My Avatar",
+    "operationId": "remove_my_avatar_api_v1_me_avatar_delete",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Remove My Avatar Api V1 Me Avatar Delete"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/me/contact": {
    "patch": {
     "tags": [
@@ -1390,7 +1471,7 @@
      "admin"
     ],
     "summary": "Admin Credit Orders",
-    "description": "Every run pack, newest first, how many are in each status, and the money of each day.",
+    "description": "The orders, newest first, a page at a time; the counts by status and each day's money.\n\n`status`, `q` (the order's code, the gateway's reference, or the buyer's name\nor email) and `days` (placed in the last N days, today included; 0 = ever)\nnarrow the list; `total` is how many orders match. The counts and the daily\nmoney are of every order, whatever the filter.",
     "operationId": "admin_credit_orders_api_v1_admin_credit_orders_get",
     "parameters": [
      {
@@ -1401,6 +1482,52 @@
        "type": "string",
        "default": "",
        "title": "Status"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "maxLength": 80,
+       "default": "",
+       "title": "Q"
+      }
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 3660,
+       "minimum": 0,
+       "default": 0,
+       "title": "Days"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Page Size"
       }
      }
     ],
@@ -1476,13 +1603,13 @@
    }
   },
   "/api/v1/billing/notify/{gateway}": {
-   "get": {
+   "post": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
+    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
     "parameters": [
      {
       "name": "gateway",
@@ -1515,13 +1642,13 @@
      }
     }
    },
-   "post": {
+   "get": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
+    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
     "parameters": [
      {
       "name": "gateway",
@@ -2108,7 +2235,7 @@
      "teacher"
     ],
     "summary": "Review Queue",
-    "description": "The review queue, including who is currently looking at each response.\n\nD071: a teacher's queue holds the work of their classes' students, by\nname; an administrator's holds everyone's, students in no class included.",
+    "description": "The review queue, including who is currently looking at each response.\n\nD071: a teacher's queue holds the work of their classes' students, by\nname; an administrator's holds everyone's, students in no class included.\n\nSCRUM-182: `class_id` keeps it to the members of one class. The rows are the\noldest `limit`; the header `X-Total-Count` says how many wait in all, so a\nlong queue is never read as a short one.",
     "operationId": "review_queue_api_v1_review_queue_get",
     "parameters": [
      {
@@ -2122,6 +2249,24 @@
        "default": 50,
        "title": "Limit"
       }
+     },
+     {
+      "name": "class_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem.",
+       "title": "Class Id"
+      },
+      "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem."
      }
     ],
     "responses": {
@@ -2394,17 +2539,47 @@
      "teacher"
     ],
     "summary": "Cohort Stats",
-    "description": "Class-level statistics. FR-29.\n\nTeacher-only rather than admin-only on purpose: this is the screen that\ntells a teacher whether the machine is worth trusting on their own class.",
+    "description": "Class-level statistics. FR-29.\n\nTeacher-only rather than admin-only on purpose: this is the screen that\ntells a teacher whether the machine is worth trusting on their own class.\n\nSCRUM-182: without `class_id` the numbers add up every class the account\nreads (a teacher's classes, everyone for an administrator); with it, the\nmembers of that one class.",
     "operationId": "cohort_stats_api_v1_review_stats_get",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem.",
+       "title": "Class Id"
+      },
+      "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem."
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
          "type": "object",
+         "additionalProperties": true,
          "title": "Response Cohort Stats Api V1 Review Stats Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -3988,17 +4163,63 @@
      "admin"
     ],
     "summary": "Coach Dashboard",
-    "description": "The language model's use: today against the cap, and the last 14 days.",
+    "description": "The language model's use: today against the cap, and the days asked for.\n\n`start` and `end` (provider days, both included) pick the history; without\nthem it is the last 14 days. Today's figures never depend on the range.",
     "operationId": "coach_dashboard_api_v1_admin_coach_get",
+    "parameters": [
+     {
+      "name": "start",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Start"
+      }
+     },
+     {
+      "name": "end",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "End"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
          "type": "object",
+         "additionalProperties": true,
          "title": "Response Coach Dashboard Api V1 Admin Coach Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -4012,7 +4233,7 @@
      "admin"
     ],
     "summary": "Set Coach Tier",
-    "description": "Switch the language model between the free quota and a paid daily budget (D073).\n\nThe administrator's call, made on the dashboard: who and when are kept\nwith the setting and in the audit log.",
+    "description": "Switch the language model between the free quota and a paid daily budget (D073).\n\nThe administrator's call, made on the dashboard: who and when are kept\nwith the setting and in the audit log. On the free tier `budget_usd` is\nthe overflow budget (SCRUM-172): what the paid key may spend a day once\nthe free quota is gone; left out, the one already set is kept.",
     "operationId": "set_coach_tier_api_v1_admin_coach_tier_put",
     "requestBody": {
      "content": {
@@ -4691,30 +4912,6 @@
     }
    }
   },
-  "/api/v1/teach/pronunciation": {
-   "get": {
-    "tags": [
-     "teacher"
-    ],
-    "summary": "Class Pronunciation",
-    "description": "The same patterns over every learner's attempts, for planning a lesson. FR-76.\n\nA class figure only: examples keep the word and what was heard, never the\nattempt, the date or anything else that leads back to one learner.",
-    "operationId": "class_pronunciation_api_v1_teach_pronunciation_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "type": "object",
-         "title": "Response Class Pronunciation Api V1 Teach Pronunciation Get"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/api/v1/teach/paths": {
    "get": {
     "tags": [
@@ -4829,69 +5026,6 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/teach/paths/{path_id}/export": {
-   "get": {
-    "tags": [
-     "teacher"
-    ],
-    "summary": "Teach Export",
-    "operationId": "teach_export_api_v1_teach_paths__path_id__export_get",
-    "parameters": [
-     {
-      "name": "path_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Path Id"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {}
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/teach/paths/import": {
-   "post": {
-    "tags": [
-     "teacher"
-    ],
-    "summary": "Teach Import",
-    "operationId": "teach_import_api_v1_teach_paths_import_post",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "type": "object",
-         "title": "Response Teach Import Api V1 Teach Paths Import Post"
         }
        }
       }
@@ -5593,157 +5727,6 @@
          "additionalProperties": true,
          "type": "object",
          "title": "Response Teach Preview Attempt Api V1 Teach Preview Post"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/teach/insights": {
-   "get": {
-    "tags": [
-     "teacher"
-    ],
-    "summary": "Teach Insights",
-    "description": "How the class moves through a path. Totals per lesson; no ranking of people. FR-49.",
-    "operationId": "teach_insights_api_v1_teach_insights_get",
-    "parameters": [
-     {
-      "name": "path_id",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Path Id"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Teach Insights Api V1 Teach Insights Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/teach/attempts/{attempt_id}": {
-   "get": {
-    "tags": [
-     "teacher"
-    ],
-    "summary": "Teach Attempt",
-    "operationId": "teach_attempt_api_v1_teach_attempts__attempt_id__get",
-    "parameters": [
-     {
-      "name": "attempt_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Attempt Id"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Teach Attempt Api V1 Teach Attempts  Attempt Id  Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/teach/attempts/{attempt_id}/override": {
-   "post": {
-    "tags": [
-     "teacher"
-    ],
-    "summary": "Teach Override",
-    "description": "A teacher corrects the machine on one attempt. Never a score, never blocking. FR-49.",
-    "operationId": "teach_override_api_v1_teach_attempts__attempt_id__override_post",
-    "parameters": [
-     {
-      "name": "attempt_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Attempt Id"
-      }
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/OverrideIn"
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Teach Override Api V1 Teach Attempts  Attempt Id  Override Post"
         }
        }
       }
@@ -7300,28 +7283,6 @@
     }
    }
   },
-  "/teach/insights": {
-   "get": {
-    "tags": [
-     "web"
-    ],
-    "summary": "Page Teach Insights",
-    "description": "How the class moves through a path; listen and correct the machine (D025, M18).",
-    "operationId": "page_teach_insights_teach_insights_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/teach/lessons/{lesson_id}": {
    "get": {
     "tags": [
@@ -7746,6 +7707,20 @@
      "step_id"
     ],
     "title": "Body_teach_preview_attempt_api_v1_teach_preview_post"
+   },
+   "Body_upload_my_avatar_api_v1_me_avatar_post": {
+    "properties": {
+     "image": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Image"
+     }
+    },
+    "type": "object",
+    "required": [
+     "image"
+    ],
+    "title": "Body_upload_my_avatar_api_v1_me_avatar_post"
    },
    "ClassIn": {
     "properties": {
@@ -8300,36 +8275,6 @@
      "direction"
     ],
     "title": "MoveIn"
-   },
-   "OverrideIn": {
-    "properties": {
-     "words": {
-      "additionalProperties": {
-       "$ref": "#/components/schemas/WordStatus"
-      },
-      "type": "object",
-      "title": "Words"
-     },
-     "passed": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Passed"
-     },
-     "note": {
-      "type": "string",
-      "maxLength": 500,
-      "title": "Note",
-      "default": ""
-     }
-    },
-    "type": "object",
-    "title": "OverrideIn"
    },
    "PackIn": {
     "properties": {
@@ -8958,6 +8903,13 @@
        }
       ],
       "title": "Duration S"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
      }
     },
     "type": "object",
@@ -8978,6 +8930,17 @@
      "on": {
       "type": "boolean",
       "title": "On"
+     },
+     "hour": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hour"
      }
     },
     "type": "object",
@@ -9464,7 +9427,7 @@
        {
         "type": "number",
         "maximum": 500.0,
-        "exclusiveMinimum": 0.0
+        "minimum": 0.0
        },
        {
         "type": "null"
@@ -9598,15 +9561,6 @@
      "type"
     ],
     "title": "ValidationError"
-   },
-   "WordStatus": {
-    "type": "string",
-    "enum": [
-     "heard",
-     "missed",
-     "unsure"
-    ],
-    "title": "WordStatus"
    },
    "aicefr__services__core__assessment__classes_api__CodeIn": {
     "properties": {

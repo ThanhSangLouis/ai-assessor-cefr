@@ -9,7 +9,6 @@ the plan in force from billing. Wired once at start-up through `configure`.
 
 from __future__ import annotations
 
-import json
 import logging
 from collections import defaultdict
 from collections.abc import Callable
@@ -19,7 +18,6 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
 from fastapi import Response as HttpResponse
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from aicefr.api.deps import (
@@ -1176,21 +1174,6 @@ def my_pronunciation(account: Account = STUDENT_ONLY) -> dict:
     return pronunciation_profile(rows)
 
 
-@router.get("/api/v1/teach/pronunciation", tags=["teacher"])
-def class_pronunciation(account: Account = STAFF_ONLY) -> dict:
-    """The same patterns over every learner's attempts, for planning a lesson. FR-76.
-
-    A class figure only: examples keep the word and what was heard, never the
-    attempt, the date or anything else that leads back to one learner.
-    """
-    rows = _in_view(account, svc().lessons.attempts(limit=PRONUNCIATION_WINDOW * 10))
-    out = pronunciation_profile(rows)
-    for item in out["patterns"]:
-        item["examples"] = [{"word": e["word"], "said": e["said"]} for e in item["examples"]]
-    out["learners"] = len({r.get("account_id") for r in rows if r.get("account_id")})
-    return out
-
-
 # ================================================================= teachers
 
 
@@ -1230,12 +1213,6 @@ class LessonIn(BaseModel):
     model_text: str = Field(default="", max_length=3000)
     keywords: list[str] = Field(default_factory=list, max_length=12)
     free_prompt: str = Field(default="", max_length=600)
-
-
-class OverrideIn(BaseModel):
-    words: dict[int, WordStatus] = Field(default_factory=dict)
-    passed: bool | None = None
-    note: str = Field(default="", max_length=500)
 
 
 def _audit(account: Account, action: str, target: str, detail: str = "") -> None:
@@ -1297,31 +1274,6 @@ def teach_patch_path(path_id: str, body: PathPatch, account: Account = STAFF_ONL
     return {"status": "ok"}
 
 
-@router.get("/api/v1/teach/paths/{path_id}/export", tags=["teacher"])
-def teach_export(path_id: str, account: Account = STAFF_ONLY) -> JSONResponse:
-    try:
-        data = svc().lessons.export_path(path_id)
-    except NotFound:
-        raise HTTPException(404, "không tìm thấy lộ trình") from None
-    return JSONResponse(
-        data, headers={"Content-Disposition": f'attachment; filename="path-{path_id}.json"'}
-    )
-
-
-@router.post("/api/v1/teach/paths/import", tags=["teacher"], dependencies=[AUTHORING])
-async def teach_import(request: Request, account: Account = STAFF_ONLY) -> dict:
-    raw = await request.body()
-    if len(raw) > 2 * 1024 * 1024:
-        raise HTTPException(413, "tệp lộ trình quá lớn")
-    try:
-        data = json.loads(raw)
-        pid = svc().lessons.import_path(data)
-    except (ValueError, TypeError, KeyError) as e:
-        raise HTTPException(422, f"tệp lộ trình không hợp lệ: {e}") from e
-    _audit(account, "lesson.path.import", pid)
-    return {"path_id": pid}
-
-
 def _lesson_band(unit: dict, band: Band | None) -> Band:
     """A lesson is at its unit's band (D078): a learner's band path picks lessons
     by the unit they sit in, so a lesson of another band would be met out of place."""
@@ -1361,7 +1313,9 @@ def teach_new_unit(path_id: str, body: UnitIn, account: Account = STAFF_ONLY) ->
 def teach_patch_unit(unit_id: str, body: UnitIn, account: Account = STAFF_ONLY) -> dict:
     try:
         _check_unit_band(svc().lessons.path(svc().lessons.unit(unit_id)["path_id"]), body.band)
-        svc().lessons.update_unit(unit_id, **body.model_dump())
+        # Only what the form sent: the unit dialog no longer has the practice
+        # criterion (SCRUM-172), and a unit that carries one keeps it.
+        svc().lessons.update_unit(unit_id, **body.model_dump(exclude_unset=True))
     except NotFound:
         raise HTTPException(404, "không tìm thấy chặng") from None
     return {"status": "ok"}
@@ -1649,108 +1603,17 @@ async def teach_preview_attempt(
     return await run_in_threadpool(measure_and_store)
 
 
-# ---------------------------------------------------------------- insights
-
-
-@router.get("/api/v1/teach/insights", tags=["teacher"])
-def teach_insights(
-    request: Request, path_id: str | None = None, account: Account = STAFF_ONLY
-) -> dict:
-    """How the class moves through a path. Totals per lesson; no ranking of people. FR-49."""
-    lessons_repo = svc().lessons
-    chosen = _choose_path(path_id, published_only=False)
-    if chosen is None:
-        return {"path": None, "lessons": [], "missed_words": [], "recent": []}
-    outline = lessons_repo.outline(chosen["path_id"], published_only=True)
-    order = [(item["lesson"], u) for u in outline for item in u["lessons"]]
-    ids = [ls.lesson_id for ls, _ in order]
-    rows = _in_view(account, lessons_repo.attempts(lesson_ids=ids))
-    by_lesson: dict[str, list[dict]] = {}
-    for r in rows:
-        by_lesson.setdefault(r["lesson_id"], []).append(r)
-
-    lessons_out = []
-    missed: dict[str, dict] = {}
-    for lesson, unit in order:
-        mine = by_lesson.get(lesson.lesson_id, [])
-        learners = sorted({r["account_id"] for r in mine})
-        completed = 0
-        for acc in learners:
-            st = lesson_state(lesson, _infos([r for r in mine if r["account_id"] == acc]))
-            completed += int(is_complete(lesson, st))
-        steps = []
-        for step in lesson.steps:
-            tries = [r for r in mine if r["step_id"] == step.step_id]
-            passed = sum(1 for r in tries if r["passed"])
-            steps.append(
-                {
-                    "step_id": step.step_id,
-                    "title": step.display_title,
-                    "kind": step.kind.value,
-                    "attempts": len(tries),
-                    "learners": len({r["account_id"] for r in tries}),
-                    "pass_rate": round(passed / len(tries), 3) if tries else None,
-                }
-            )
-        tried = [s for s in steps if s["attempts"] >= 3 and s["pass_rate"] is not None]
-        stall = min(tried, key=lambda s: s["pass_rate"]) if tried else None
-        lessons_out.append(
-            {
-                "lesson_id": lesson.lesson_id,
-                "title": lesson.title,
-                "unit": unit["title"],
-                "band": lesson.band.value,
-                "learners": len(learners),
-                "completed": completed,
-                "attempts": len(mine),
-                "steps": steps,
-                "stall_step": stall["title"] if stall and stall["pass_rate"] < 0.6 else None,
-            }
-        )
-        for r in mine:
-            for word in r["result"].missed_words():
-                key = word.lower()
-                entry = missed.setdefault(key, {"word": word, "count": 0, "lessons": set()})
-                entry["count"] += 1
-                entry["lessons"].add(lesson.title)
-
-    names = svc().peers.identity.display_names(account_ids=[r["account_id"] for r in rows[-60:]])
-    titles = {ls.lesson_id: ls for ls, _ in order}
-    recent = []
-    for r in reversed(rows[-60:]):
-        lesson = titles.get(r["lesson_id"])
-        step = lesson.step(r["step_id"]) if lesson else None
-        recent.append(
-            {
-                "attempt_id": r["attempt_id"],
-                "learner": names.get(r["account_id"], "?"),
-                "lesson": lesson.title if lesson else r["lesson_id"],
-                "step": step.display_title if step else r["step_id"],
-                "kind": step.kind.value if step else None,
-                "round": r["round"],
-                "passed": r["passed"],
-                "teacher_reviewed": r["result"].teacher_reviewed,
-                "created_at": r["created_at"],
-            }
-        )
-    top = sorted(missed.values(), key=lambda e: (-e["count"], e["word"]))[:20]
-    return {
-        "path": {"path_id": chosen["path_id"], "title": chosen["title"]},
-        "paths": [{"path_id": p["path_id"], "title": p["title"]} for p in lessons_repo.paths()],
-        "lessons": lessons_out,
-        "missed_words": [
-            {"word": e["word"], "count": e["count"], "lessons": sorted(e["lessons"])} for e in top
-        ],
-        "recent": recent,
-    }
-
-
-def _in_view(account: Account, rows: list[dict]) -> list[dict]:
-    """A teacher's figures count their classes' students only (D071); an admin's, everyone."""
-    if account.role is Role.ADMIN:
-        return rows
-    mine = set(svc().peers.assessment.students_of(teacher_id=account.account_id))
-    return [r for r in rows if r.get("account_id") in mine]
+# ---------------------------------------------------------------- who may read an attempt
+#
+# SCRUM-182: the teacher's side of practice attempts has no endpoint any more, by
+# the project owner's decision. `GET /api/v1/teach/insights` (class totals per
+# lesson) and `GET /api/v1/teach/pronunciation` (the class's pronunciation
+# patterns) went with their screens: both added up every class a teacher has and
+# no page read them. `GET /api/v1/teach/attempts/{attempt_id}` and
+# `POST .../override` (FR-49, a teacher's second look at one attempt) went the
+# same day: no page called them either. A review stored before that day stays on
+# its attempt and the learner still reads it (`apply_override`); nothing writes a
+# new one.
 
 
 def _may_see(account: Account, owner_id: str) -> bool:
@@ -1760,57 +1623,3 @@ def _may_see(account: Account, owner_id: str) -> bool:
     return account.role is Role.TEACHER and bool(
         svc().peers.assessment.teaches(teacher_id=account.account_id, student_id=owner_id)
     )
-
-
-@router.get("/api/v1/teach/attempts/{attempt_id}", tags=["teacher"])
-def teach_attempt(attempt_id: str, request: Request, account: Account = STAFF_ONLY) -> dict:
-    lessons_repo = svc().lessons
-    try:
-        row = lessons_repo.attempt(attempt_id)
-    except NotFound:
-        raise HTTPException(404, "không tìm thấy lượt luyện") from None
-    if not _may_see(account, row["account_id"]):
-        raise HTTPException(404, "không tìm thấy lượt luyện")
-    found = lessons_repo.published(row["lesson_id"], row["lesson_version"])
-    lesson = found[0] if found else None
-    step = lesson.step(row["step_id"]) if lesson else None
-    by = row.get("overridden_by")
-    names = svc().peers.identity.display_names(
-        account_ids=[row["account_id"], *([by] if by else [])]
-    )
-    name = names.get(row["account_id"], "?")
-    return {
-        **_attempt_view(row),
-        "learner": name,
-        "lesson": {"lesson_id": row["lesson_id"], "title": lesson.title if lesson else ""},
-        "step": _step_view(step) if step else None,
-        "overridden_by": names.get(by, "giảng viên") if by else None,
-        "overridden_at": row.get("overridden_at"),
-        "machine_passed": row["machine_passed"],
-        "override": row.get("override"),
-    }
-
-
-@router.post("/api/v1/teach/attempts/{attempt_id}/override", tags=["teacher"])
-def teach_override(attempt_id: str, body: OverrideIn, account: Account = STAFF_ONLY) -> dict:
-    """A teacher corrects the machine on one attempt. Never a score, never blocking. FR-49."""
-    lessons_repo = svc().lessons
-    try:
-        row = lessons_repo.attempt(attempt_id)
-    except NotFound:
-        raise HTTPException(404, "không tìm thấy lượt luyện") from None
-    if not _may_see(account, row["account_id"]):
-        raise HTTPException(404, "không tìm thấy lượt luyện")
-    valid = {m.index for m in row["result"].words}
-    words = {i: s.value for i, s in body.words.items() if i in valid}
-    override = {"words": words, "note": body.note}
-    if body.passed is not None:
-        override["passed"] = body.passed
-    lessons_repo.set_override(attempt_id, override, account.account_id)
-    _audit(
-        account,
-        "lesson.override",
-        attempt_id,
-        f"words={len(words)} passed={'' if body.passed is None else body.passed}",
-    )
-    return _attempt_view(lessons_repo.attempt(attempt_id))

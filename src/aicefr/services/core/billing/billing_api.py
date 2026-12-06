@@ -25,10 +25,10 @@ import hmac
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from urllib.parse import quote, urlencode
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -85,6 +85,8 @@ class Services:
     # D099: account ids -> names, from the identity service; for the
     # administrator's order list. None: the ids are shown as they are.
     display_names: Callable[[list[str]], dict[str, str]] | None = None
+    # The accounts whose name or email holds a text: how an order is found by its buyer.
+    find_accounts: Callable[[str], list[str]] | None = None
 
 
 _services: Services | None = None
@@ -220,12 +222,26 @@ def my_plan_upgrade(
 # ================================================================= the administrator's side (D099)
 
 ADMIN_DAYS = 14
-ADMIN_ORDER_LIMIT = 200
+ADMIN_PAGE_SIZE = 20
+ADMIN_PAGE_MAX = 100
 
 
 @router.get("/api/v1/admin/credit-orders", tags=["admin"])
-def admin_credit_orders(status: str = "", account: Account = ADMIN_ONLY) -> dict:
-    """Every run pack, newest first, how many are in each status, and the money of each day."""
+def admin_credit_orders(
+    status: str = "",
+    q: str = Query("", max_length=80),
+    days: int = Query(0, ge=0, le=3660),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(ADMIN_PAGE_SIZE, ge=1, le=ADMIN_PAGE_MAX),
+    account: Account = ADMIN_ONLY,
+) -> dict:
+    """The orders, newest first, a page at a time; the counts by status and each day's money.
+
+    `status`, `q` (the order's code, the gateway's reference, or the buyer's name
+    or email) and `days` (placed in the last N days, today included; 0 = ever)
+    narrow the list; `total` is how many orders match. The counts and the daily
+    money are of every order, whatever the filter.
+    """
     billing = _billing()
     if not billing.enabled:
         return {"on_sale": False}
@@ -236,13 +252,22 @@ def admin_credit_orders(status: str = "", account: Account = ADMIN_ONLY) -> dict
     first = today - timedelta(days=ADMIN_DAYS - 1)
     # A day starts at midnight in Vietnam; a day earlier in UTC covers it.
     since = (first - timedelta(days=1)).isoformat()
-    days = {(first + timedelta(days=i)).isoformat(): [0, 0] for i in range(ADMIN_DAYS)}
+    by_day = {(first + timedelta(days=i)).isoformat(): [0, 0] for i in range(ADMIN_DAYS)}
     for order in billing.store.paid_since(since):
         day = datetime.fromisoformat(order["created_at"]).astimezone(LOCAL_TZ).date().isoformat()
-        if day in days:
-            days[day][0] += 1
-            days[day][1] += int(order["amount_vnd"])
-    rows = billing.store.recent(ADMIN_ORDER_LIMIT, status or None)
+        if day in by_day:
+            by_day[day][0] += 1
+            by_day[day][1] += int(order["amount_vnd"])
+    text = q.strip()
+    finder = svc().find_accounts
+    rows, total = billing.store.page(
+        limit=page_size,
+        skip=(page - 1) * page_size,
+        status=status or None,
+        since=_day_start(today - timedelta(days=days - 1)) if days else None,
+        text=text,
+        buyer_ids=finder(text) if finder and text else None,
+    )
     lookup = svc().display_names
     ids = sorted({o["buyer_id"] for o in rows})
     names = lookup(ids) if lookup and ids else {}
@@ -250,11 +275,19 @@ def admin_credit_orders(status: str = "", account: Account = ADMIN_ONLY) -> dict
         "on_sale": billing.sells_credits,
         "live": any(g.live for g in billing.gateways.values()),
         "counts": billing.store.count_by_status(),
-        "days": [{"date": d, "paid": n, "revenue_vnd": v} for d, (n, v) in days.items()],
+        "days": [{"date": d, "paid": n, "revenue_vnd": v} for d, (n, v) in by_day.items()],
         "orders": [
             billing.order_view(o) | {"buyer": names.get(o["buyer_id"], o["buyer_id"])} for o in rows
         ],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
     }
+
+
+def _day_start(day: date) -> str:
+    """Midnight in Vietnam at the start of `day`, as orders are stamped (UTC, to the second)."""
+    return datetime.combine(day, time.min, LOCAL_TZ).astimezone(UTC).isoformat(timespec="seconds")
 
 
 @router.get("/api/v1/admin/credit-orders/{order_id}/events", tags=["admin"])

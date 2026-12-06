@@ -13,7 +13,7 @@ Chứng minh bốn lời hứa của lộ trình bài học bằng kiểm thử 
 
 1. Mỗi bước được đo bằng luật cố định trên bản chép **không gợi văn bản** cho máy nhận dạng; từ máy không nghe ra hiện là "máy chưa nghe ra", không bao giờ là "sai"; thứ không đo được thì nói "chưa đo được".
 2. Sinh viên chỉ thấy phiên bản đã xuất bản; mỗi lượt luyện ghi phiên bản bài học và phiên bản luật đo; lượt luyện không vào hàng đợi duyệt, thống kê chấm hay bản xuất nghiên cứu.
-3. Giáo viên soạn được bài từ một đoạn văn, được cảnh báo những chỗ dễ làm máy nghe nhầm, xuất bản, xem thử, theo dõi lớp và sửa nhận định của máy mà không chặn sinh viên, không tạo điểm, có nhật ký.
+3. Giáo viên soạn được bài từ một đoạn văn, được cảnh báo những chỗ dễ làm máy nghe nhầm, xuất bản, xem thử, theo dõi lớp và sửa nhận định của máy mà không chặn sinh viên, không tạo điểm, có nhật ký. *(Từ 06/12/2026, SCRUM-182: phần theo dõi lớp và sửa nhận định đã gỡ cả màn hình lẫn API; kế hoạch chỉ còn kiểm rằng API trả 404 và nhận định đã lưu từ trước vẫn hiện cho sinh viên: TC-LS-I25, TC-LS-I26, TC-LS-E10.)*
 4. Người học đi trọn luồng trên trình duyệt thật: mở lộ trình, học từng bước, nói tự do nhiều lượt, hoàn thành bài, thấy tiến độ ngày và lịch ôn.
 
 ## 2. Ba tầng kiểm thử
@@ -22,7 +22,7 @@ Chứng minh bốn lời hứa của lộ trình bài học bằng kiểm thử 
 | --- | --- | --- | --- | --- | --- |
 | 1. Unit | Logic thuần: mô hình bài học, chuẩn hoá chữ, căn chỉnh, bộ đo chín dạng bước, bộ dựng bài, bộ soát lỗi, hộp Leitner, tiến độ, lộ trình mẫu | pytest | Không CSDL, không HTTP, không âm thanh | Máy và CI | `pytest -m unit` |
 | 2. Integration | Kho dữ liệu SQLite thật trên tệp tạm + API qua `TestClient` + bộ chạy bước (QC, VAD, nhận dạng giả lập) | pytest, FastAPI TestClient | Bộ nhận dạng giả lập, sóng sin tổng hợp, VAD năng lượng cố định | Máy và CI | `pytest -m integration` |
-| 3. E2E | Người dùng thật trên trình duyệt thật: đăng nhập qua form, chọn file, nộp, đọc chữ trên màn hình; giáo viên soạn và sửa nhận định | Playwright + Chromium | Máy chủ uvicorn riêng, CSDL tạm, VAD năng lượng, bản chép giả lập là đoạn văn của bài A2 mẫu | **Chỉ trên máy**; CI tự bỏ qua | `pytest -m e2e` |
+| 3. E2E | Người dùng thật trên trình duyệt thật: đăng nhập qua form, chọn file, nộp, đọc chữ trên màn hình; giáo viên soạn bài (phần sửa nhận định gỡ ngày 06/12/2026, SCRUM-182) | Playwright + Chromium | Máy chủ uvicorn riêng, CSDL tạm, VAD năng lượng, bản chép giả lập là đoạn văn của bài A2 mẫu | **Chỉ trên máy**; CI tự bỏ qua | `pytest -m e2e` |
 
 ## 3. Dữ liệu và môi trường
 
@@ -55,7 +55,7 @@ Tiêu chí chấp nhận AC-45.1..AC-50.2 nằm ở `docs/srs/SRS.md`, mục 3.9
 | AC-47.2 | TC-LS-U28 |
 | AC-47.3 | TC-LS-I11, TC-LS-E11 |
 | AC-47.4 | TC-LS-I15 |
-| AC-47.5 | TC-LS-I18, TC-LS-I19, TC-LS-I20 |
+| AC-47.5 | TC-LS-I18 |
 | AC-48.1 | TC-LS-U03, TC-LS-I22, TC-LS-E06 |
 | AC-48.2 | TC-LS-U31, TC-LS-I23 |
 | AC-49.1 | TC-LS-I25, TC-LS-I26, TC-LS-E10 |
@@ -67,7 +67,7 @@ Những test ghi FR-4x thay vì AC kiểm hành vi của yêu cầu đó ngoài 
 
 ## 6. Danh mục test case
 
-Tổng 91 test case: 38 unit, 39 integration, 14 E2E. Theo loại: 45 ca thuận, 24 ca âm, 22 ca biên. Một số hàm có tham số nên chạy thành nhiều ca.
+Tổng 91 test case (đếm lại theo các bảng dưới đây ngày 05/12/2026): 39 unit, 39 integration, 13 E2E. Theo loại: 44 ca thuận, 23 ca âm, 23 ca biên, 1 ca hồi quy. Ngày 05/12/2026 gỡ xuất/nhập tệp JSON nên bớt TC-LS-I19, I20, I21 và TC-LS-I18 đổi thành ca âm. Một số hàm có tham số nên chạy thành nhiều ca.
 
 ### 6.1. Tầng 1 — Unit
 
@@ -136,15 +136,15 @@ Tệp: `tests/test_lessons_unit.py`.
 | TC-LS-I15 | `test_model_audio_that_does_not_match_its_text_is_flagged` | AC-47.4 | Âm | Giọng mẫu lệch văn bản: cảnh báo kèm tỷ lệ từ máy nghe ra |
 | TC-LS-I16 | `test_teacher_cannot_inject_media_keys_through_the_lesson_form` | FR-47 | Âm | Khoá giọng mẫu và ảnh chỉ đến từ tải lên, biểu mẫu không gài được |
 | TC-LS-I17 | `test_teacher_preview_attempt_stores_nothing` | FR-47 | Thuận | Lượt xem thử của giảng viên được đo rồi bỏ, không lưu gì |
-| TC-LS-I18 | `test_path_export_import_roundtrip` | AC-47.5 | Thuận | Xuất rồi nhập lại: cùng chặng, bài, bước, ở trạng thái nháp |
-| TC-LS-I19 | `test_import_rejects_a_file_that_is_not_a_path_object` | AC-47.5 | Âm | Tệp không phải lộ trình trả 422 thay vì 500 (hồi quy D025-B11) |
-| TC-LS-I20 | `test_rejected_import_leaves_no_half_built_path` | AC-47.5 | Âm | Tệp lỗi ở chặng sau không để lại lộ trình nửa chừng (hồi quy D025-B12) |
-| TC-LS-I21 | `test_import_gives_new_ids_and_drops_media_keys` | FR-47 | Biên | Tệp nhập được cấp mã bài mới và bỏ khoá media của nơi khác (hồi quy D025-B17) |
+| TC-LS-I18 | `test_paths_are_not_exported_or_imported_as_files` | AC-47.5 | Âm | Hai địa chỉ xuất và nhập tệp lộ trình đã gỡ (05/12/2026): xuất trả 404, nhập trả 404 hoặc 405 |
+| ~~TC-LS-I19~~ | ~~`test_import_rejects_a_file_that_is_not_a_path_object`~~ | — | — | Gỡ ngày 05/12/2026 cùng tính năng nhập tệp JSON |
+| ~~TC-LS-I20~~ | ~~`test_rejected_import_leaves_no_half_built_path`~~ | — | — | Gỡ ngày 05/12/2026 cùng tính năng nhập tệp JSON |
+| ~~TC-LS-I21~~ | ~~`test_import_gives_new_ids_and_drops_media_keys`~~ | — | — | Gỡ ngày 05/12/2026 cùng tính năng nhập tệp JSON |
 | TC-LS-I22 | `test_missed_words_are_scheduled_for_tomorrow` | AC-48.1 | Thuận | Từ khóa máy chưa nghe ra được hẹn ôn ngày hôm sau theo giờ Việt Nam |
 | TC-LS-I23 | `test_review_session_moves_words_through_the_leitner_boxes` | AC-48.2 | Thuận | Buổi ôn qua API chuyển từ qua các hộp Leitner |
 | TC-LS-I24 | `test_review_items_of_an_archived_lesson_are_closed` | FR-48 | Biên | Mục ôn của bài đã lưu trữ được đóng, không bị đếm mãi (hồi quy D025-B15) |
-| TC-LS-I25 | `test_teacher_override_updates_the_result_and_is_audited` | AC-49.1 | Thuận | Giáo viên đổi một từ thành nghe ra: sinh viên thấy nhận định mới, dấu đã xem lại; nhật ký có dòng |
-| TC-LS-I26 | `test_passed_steps_and_the_teacher_view_respect_overrides` | AC-49.1 | Biên | Kết luận do giáo viên sửa được tính vào bước đã đạt, cả hai chiều |
+| TC-LS-I25 | `test_a_stored_teacher_review_still_reaches_the_learner_and_no_endpoint_writes_one` | AC-49.1 | Âm | SCRUM-182: `GET /api/v1/teach/attempts/{id}` và `POST …/override` trả 404 cho giảng viên và quản trị viên, kết quả của sinh viên không đổi, nhật ký không có dòng `lesson.override`; nhận định đã lưu từ trước (đổi một từ, ghi chú) vẫn hiện cho sinh viên kèm dấu đã xem lại |
+| TC-LS-I26 | `test_passed_steps_respect_stored_teacher_reviews` | AC-49.1 | Biên | Kết luận trong nhận định giáo viên đã lưu được tính vào bước đã đạt, cả hai chiều (nhận định đặt thẳng vào kho vì API sửa đã gỡ, SCRUM-182) |
 | TC-LS-I27 | `test_teacher_word_correction_keeps_its_status_type` | FR-49 | Biên | Nhận định giáo viên sửa giữ đúng kiểu, không phát cảnh báo khi xuất (hồi quy D025-B10) |
 | TC-LS-I28 | `test_lesson_attempts_stay_out_of_queue_and_class_statistics` | AC-49.2 | Âm | Lượt luyện không vào hàng đợi duyệt, thống kê lớp hay danh sách bài nộp (D078 gỡ bản xuất nghiên cứu) |
 | TC-LS-I29 | `test_attempt_recordings_belong_to_their_learner` | FR-49 | Âm | Chỉ chủ lượt luyện và giảng viên nghe được; người khác nhận 404; chủ xoá được cả tệp |
@@ -156,7 +156,7 @@ Tệp: `tests/test_lessons_unit.py`.
 | TC-LS-I35 | `test_personal_export_and_erasure_cover_lesson_attempts` | FR-45 | Thuận | Bản xuất dữ liệu cá nhân và lệnh xoá theo người học có cả lượt luyện |
 | TC-LS-I36 | `test_daily_goal_counts_seconds_spoken` | AC-50.1 | Thuận | Hai lượt tổng 95 giây: mục tiêu ngày hiện 95 trên 180 giây |
 | TC-LS-I37 | `test_next_lesson_follows_the_weakest_criterion` | AC-50.2 | Thuận | Band B1, tiêu chí yếu nhất Range: bài nên học là bài chưa xong đầu tiên của chặng Range B1 |
-| TC-LS-I38 | `test_units_carry_their_topic_through_the_api_export_and_import` | FR-47 | Thuận | Chủ đề của chặng đi qua API, sửa được, chủ đề lạ bị từ chối, giữ nguyên khi xuất rồi nhập (D027) |
+| TC-LS-I38 | `test_units_carry_their_topic_through_the_api` | FR-47 | Thuận | Chủ đề của chặng đi qua API, sửa được, chủ đề lạ bị từ chối (D027) |
 | TC-LS-I39 | `test_an_older_sample_path_is_laid_out_by_topic_once` | FR-45 | Biên | Cơ sở dữ liệu có lộ trình mẫu kiểu cũ (chưa có chủ đề) được xếp lại theo chủ đề đúng một lần: lượt luyện giữ nguyên, chặng của giảng viên giữ nguyên, lần khởi động sau không đè thay đổi của giảng viên (D027) |
 | TC-LS-I41 | `test_saving_an_unchanged_draft_leaves_nothing_to_publish` | FR-45 | Hồi quy | D105: "có sửa đổi chưa xuất bản" tính bằng cách so bài nháp với phiên bản đang xuất bản dưới dạng `Lesson`; lưu lại bài không đổi (kể cả khi phiên bản cũ thiếu trường mặc định) không bật nhãn, sửa tên thì bật, xuất bản thì tắt |
 | TC-LS-I42 | `test_a_sample_picture_step_shows_the_shipped_art` | FR-46 | Thuận | D113: bước mô tả tranh của bài mẫu có `image_url` là tệp tĩnh `/static/art/lessons/street.svg`, có mô tả thay thế và ngân hàng từ; tệp trả 200, kiểu `image/svg` |
@@ -176,7 +176,7 @@ Tệp: `tests/test_lessons_integration.py`.
 | TC-LS-E07 | `test_phone_layout_of_the_path_and_a_lesson_has_no_sideways_scroll` | FR-45 | Biên | Màn 375 px: trang lộ trình và trang bài học không tràn ngang; dãy bước thành một hàng |
 | TC-LS-E08 | `test_teacher_builds_a_lesson_from_a_text_and_publishes_it` | AC-47.1 | Thuận | Giáo viên tạo lộ trình, chặng B1, bài từ đoạn văn: sáu bước, bước cuối nói tự do; gõ chữ số thì bộ soát lỗi báo; xuất bản v1; xem thử |
 | TC-LS-E09 | `test_students_see_the_published_version_until_the_teacher_publishes_again` | AC-45.1 | Thuận | Đổi tên bài trong bản nháp: sinh viên vẫn thấy tên cũ; xuất bản v2 thì thấy tên mới |
-| TC-LS-E10 | `test_teacher_corrects_a_word_and_the_learner_sees_the_review` | AC-49.1 | Thuận | Giáo viên mở lượt luyện, đổi nhận định một từ, ghi chú; sinh viên mở lại bài thấy "Giáo viên đã xem lại", ghi chú và từ được đánh dấu |
+| TC-LS-E10 | `test_a_stored_teacher_review_still_shows_on_the_lesson` | AC-49.1 | Thuận | Nhận định giáo viên đã lưu (đổi một từ, ghi chú) được đặt thẳng vào kho vì màn hình và API sửa đã gỡ (SCRUM-182); sinh viên mở lại bài thấy "Giáo viên đã xem lại", ghi chú và từ được đánh dấu |
 | TC-LS-E11 | `test_students_get_no_authoring_rights` | AC-47.3 | Âm | Sinh viên mở trang soạn bài: báo không có quyền; gọi API soạn bài nhận 403 |
 | TC-LS-E12 | `test_teacher_pages_fit_a_phone` | FR-47 | Biên | Màn 375 px: ba trang của giảng viên không tràn ngang |
 | TC-LS-E13 | `test_a_coin_on_the_trail_opens_its_card_and_then_the_lesson` | FR-45 | Thuận | Bấm một bài trên đường đi: hiện thẻ bài, Esc đóng thẻ, nút "Học bài" mở bài học (D027, D092) |
