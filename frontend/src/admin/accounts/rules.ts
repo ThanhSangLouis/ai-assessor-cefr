@@ -83,11 +83,6 @@ export function stateChips(a: Account): Chip[] {
   return chips;
 }
 
-/** One email per line (commas, semicolons and spaces work too), lower case, no duplicates. */
-export function parseEmails(text: string): string[] {
-  return [...new Set(text.split(/[\s,;]+/).map((v) => v.trim().toLowerCase()).filter(Boolean))];
-}
-
 /** Who exists and in what state: no password, no hash, nothing that opens an account. */
 export function accountsCsvRows(rows: Account[]): (string | number)[][] {
   return [

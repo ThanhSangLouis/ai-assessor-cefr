@@ -308,6 +308,12 @@ trên điện thoại; nút **"Duyệt bài tiếp theo"** mở bài cũ nhất 
 gắn cờ hiện bằng tên tiếng Việt dùng chung với M6, mã kỹ thuật nằm trong chú
 thích khi rê chuột. Thực tế hàng đợi hiện sắp theo thời gian nộp, cũ nhất trước.
 
+SCRUM-182 (06/12/2026): đầu trang có ô chọn lớp (từ hai lớp; quản trị viên từ một
+lớp), gọi `GET /api/v1/review/queue?class_id=…&limit=200`. Lớp đang chọn nằm trong
+địa chỉ (`?class=`) và đi theo mọi đường dẫn sang M6, nên bài kế tiếp vẫn thuộc lớp
+đó. Lý do gắn cờ đến cùng từng dòng. Khi số bài chờ (`X-Total-Count`) nhiều hơn số
+dòng tải về, câu dẫn ghi "N bài chờ, đang hiện 200 bài cũ nhất".
+
 ### M6 — Duyệt một bài  ·  `/teach/review/{id}`  · FR-30, FR-31
 
 Bố cục hai cột trong **một màn hình**, không cuộn qua lại: trái là trình phát +
@@ -368,6 +374,16 @@ Thêm 14/09/2026. Dành cho giảng viên.
 - Phân bố band và bảng theo đề, mỗi bảng kèm một câu nói rõ đọc nó thế nào là sai.
 - **Không** có bảng xếp hạng sinh viên và **không** có bảng xếp hạng giảng viên:
   màn hình xếp hạng người thì sẽ được dùng để xếp hạng người.
+- **Cập nhật 06/12/2026 (SCRUM-182):** theo yêu cầu của chủ dự án, màn hình chỉ
+  còn các ô số và phân bố band. Khối "giảng viên và máy có đồng ý với nhau không",
+  câu ghi chú dưới phân bố band và bảng theo đề đã bỏ khỏi giao diện;
+  `GET /api/v1/review/stats` vẫn trả `agreement` và `by_prompt_band`.
+- **Xem từng lớp (SCRUM-182):** đầu trang có ô chọn lớp khi tài khoản có từ hai
+  lớp trở lên (quản trị viên: từ một lớp). Mục đầu là "Tất cả lớp của tôi" (quản
+  trị viên: "Toàn hệ thống"). Chọn một lớp thì trang gọi
+  `GET /api/v1/review/stats?class_id=…`, ghi lớp vào địa chỉ (`?class=`) và đổi
+  tiêu đề khối thành tên lớp kèm số sinh viên. Giảng viên chỉ có một lớp thì không
+  có ô chọn, tiêu đề khối là tên lớp đó. Bản in ghi tên lớp đang xem.
 - D023 thêm khối **"Luyện tập của lớp"**: số lần luyện, số người có luyện, tỷ lệ
   lần luyện hoàn thành mọi mục tiêu, và bảng theo tiêu chí. Không có dòng nào theo
   từng sinh viên. Các con số về máy chấm ở trên chỉ tính bài đánh giá.
@@ -436,7 +452,7 @@ Thêm 06/10/2026 (D023). Trang chính của chế độ luyện tập, cho sinh 
 | GET, POST, PATCH | `/api/v1/admin/billing`, `/quote`, `/orders`, `/license`, `/organization` | FR-67..FR-70 (D034); quản trị viên |
 | GET | `/api/v1/billing/notify/{gateway}` | FR-69 (D034); máy chủ của cổng gọi, chữ ký là thứ xác thực |
 | GET | `/api/v1/me/pronunciation` | FR-75 (D039); sinh viên, 400 lượt gần nhất của chính mình |
-| GET | `/api/v1/teach/pronunciation` | FR-76 (D039); giảng viên và quản trị viên, bản gộp không chỉ ra ai |
+| ~~GET~~ | ~~`/api/v1/teach/pronunciation`~~ | FR-76 (D039); gỡ ngày 06/12/2026 (SCRUM-182), trả 404 |
 | GET, POST | `/api/v1/admin/studies`, `/{id}/status`, `/{id}/report`, `/{id}/export.csv` | FR-77, FR-78 (D040); quản trị viên |
 | GET, POST | `/api/v1/me/study`, `/survey`, `/withdraw` | FR-77, FR-78 (D040); sinh viên |
 | GET | `/api/v1/review/kpi` | FR-79 (D041); giảng viên và quản trị viên, theo gói như thống kê lớp |
@@ -648,14 +664,14 @@ Yêu cầu của chủ dự án ngày 06/10/2026: lộ trình luyện tập ph�
 | M15 | Ôn tập hôm nay | `/practice/review` | Sinh viên |
 | M16 | Soạn lộ trình | `/teach` | Giảng viên, quản trị |
 | M17 | Soạn một bài học | `/teach/lessons/{lesson_id}` | Giảng viên, quản trị |
-| M18 | Theo dõi luyện tập | `/teach/insights` | Giảng viên, quản trị |
+| ~~M18~~ | ~~Theo dõi luyện tập~~ *(màn hình, `GET /api/v1/teach/insights` và hai API xem, sửa một lượt luyện gỡ ngày 06/12/2026, SCRUM-182)* | ~~`/teach/insights`~~ → 301 về `/teach/stats` | — |
 
 - **M13**: thẻ "Nên học tiếp" (bài nên học kèm lý do và căn cứ), thẻ "Hôm nay" (số giây đã thực nói trên mục tiêu 180 giây, chuỗi ngày, bảy ngày gần nhất), thẻ "Ôn tập" (số mục đến hạn, nút Ôn ngay khi có), rồi mục lục lộ trình theo chặng (band, chức năng giao tiếp, tiêu chí) với từng bài: số thứ tự hoặc dấu ✓, thang bốn bậc thu nhỏ, số bước đã đạt, trạng thái bằng chữ. Chọn được lộ trình khác khi có nhiều lộ trình đã xuất bản. Không điểm, không band, không bảng xếp hạng.
 - **M14**: thanh tiến độ bước; cột trái danh sách bước kèm bậc (trên điện thoại thành một hàng số); khung chính hiện một bước: hướng dẫn, nội dung theo dạng bước, giọng mẫu, đồng hồ hiện câu hoặc đồng hồ chuẩn bị, bộ ghi âm dùng chung (nghe lại rồi mới nộp). Sau khi nộp: kết luận (Đạt / Chưa đạt / Chưa đo được), một gợi ý tự sửa, văn bản tô từng từ (máy nghe ra / chưa chắc / máy chưa nghe ra; bấm một từ để nghe lại đúng chỗ), chỗ trống, từ nghe thấy và chưa nghe thấy, các số đo, so sánh với lượt 1 ở bước nói tự do, nút Làm lại, Lượt tiếp hoặc Bước tiếp. Bước đã làm có dòng "Lần gần nhất" và nút Xem lại kết quả, kèm dấu khi giảng viên đã xem lại. Hết bài: tổng kết (bước đạt, từ sẽ quay lại trong Ôn tập, bài tiếp theo).
 - **M15**: các mục đến hạn thành một buổi ôn ngắn: ghép câu với từ cần ôn, nói lại đề tự do với một lượt.
 - **M16**: danh sách lộ trình; mỗi lộ trình có chặng (tên, band, chức năng, tiêu chí) và bài học (chưa xuất bản / đã xuất bản phiên bản N / có sửa đổi chưa xuất bản); nút Tạo lộ trình, Ghép từ bài có sẵn, Soạn bài bằng AI (khi có nhà cung cấp AI), Sửa thông tin, Xuất bản lộ trình hoặc Gỡ xuất bản, Thêm chặng, Thêm bài học (từ đoạn văn mẫu và từ khóa, hoặc chỉ từ khóa), đổi thứ tự chặng và bài, Soạn, Xem thử, Lưu trữ bài.
 - **M17**: danh sách bước (thêm, xoá, đổi thứ tự bằng nút lên/xuống; bước mới chèn trước bước nói tự do); biểu mẫu theo dạng bước; bản nháp tự lưu khi gõ (Ctrl/Cmd+S lưu ngay); khung soát lỗi cập nhật sau mỗi lần lưu, bấm một cảnh báo để tới đúng ô; ghi giọng mẫu bằng bộ ghi âm dùng chung, máy chép lại và báo tỷ lệ khớp văn bản; tải ảnh cho bước mô tả tranh; Xem như sinh viên, Xuất bản (nút "Lưu nháp" bỏ ở Đợt 20).
-- **M18**: theo bài học: số sinh viên đã học, đã hoàn thành, số lượt luyện, bước hay dừng, tỷ lệ đạt của từng bước; từ cả lớp hay bị bỏ, chọn để tạo một bài ôn (bản nháp gồm bước từ khóa và bước nói tự do); danh sách lượt luyện gần đây, mở ra để nghe, xem bản chép, đổi nhận định từng từ hoặc kết luận của bước, kèm ghi chú cho sinh viên.
+- **M18** *(gỡ ngày 06/12/2026, SCRUM-182: màn hình, `GET /api/v1/teach/insights`, `GET /api/v1/teach/attempts/{id}` và `POST …/override`; mô tả dưới đây là lịch sử. Nhận định giáo viên đã lưu từ trước vẫn hiện cho sinh viên ở M14)*: theo bài học: số sinh viên đã học, đã hoàn thành, số lượt luyện, bước hay dừng, tỷ lệ đạt của từng bước; từ cả lớp hay bị bỏ, chọn để tạo một bài ôn (bản nháp gồm bước từ khóa và bước nói tự do); danh sách lượt luyện gần đây, mở ra để nghe, xem bản chép, đổi nhận định từng từ hoặc kết luận của bước, kèm ghi chú cho sinh viên.
 
 **API mới**
 
@@ -666,11 +682,11 @@ Yêu cầu của chủ dự án ngày 06/10/2026: lộ trình luyện tập ph�
 | POST | `/api/v1/learn/lessons/{lesson_id}/steps/{step_id}/attempts` | Sinh viên đã đồng thuận: ghi âm một bước, trả kết quả đo ngay |
 | GET | `/api/v1/learn/attempts/{attempt_id}/audio` | Chủ lượt luyện hoặc giảng viên |
 | GET | `/api/v1/learn/review` · POST `/api/v1/learn/review/attempts` (trường `review_id`) | Sinh viên: buổi ôn |
-| DELETE | `/api/v1/learn/attempts/{attempt_id}` | Sinh viên: xoá một lượt luyện của chính mình |
+| ~~DELETE~~ | ~~`/api/v1/learn/attempts/{attempt_id}`~~ | Sinh viên xoá một lượt luyện của chính mình; gỡ bởi D078 (`test_a_learner_cannot_delete_an_attempt`) |
 | GET | `/api/v1/learn/media/{key}` | Người đã đăng nhập: giọng mẫu, ảnh |
 | GET, POST, PATCH, DELETE | `/api/v1/teach/paths…`, `/api/v1/teach/units…`, `/api/v1/teach/lessons…` | Giảng viên: soạn, dựng bài, xuất bản, giọng mẫu, ảnh, xuất/nhập JSON |
 | POST | `/api/v1/teach/preview` | Giảng viên: thử một bước, không lưu |
-| GET | `/api/v1/teach/insights` · GET `/api/v1/teach/attempts/{id}` · POST `/api/v1/teach/attempts/{id}/override` | Giảng viên: theo dõi, sửa nhận định |
+| ~~GET~~ | ~~`/api/v1/teach/insights`~~ · ~~`/api/v1/teach/attempts/{id}`~~ · ~~POST `/api/v1/teach/attempts/{id}/override`~~ | Giảng viên: số liệu theo bài, xem một lượt luyện, sửa nhận định; cả ba gỡ ngày 06/12/2026 (SCRUM-182), trả 404 |
 
 **Bảng dữ liệu mới:** `lesson_path`, `lesson_unit`, `lesson`, `lesson_version`, `step_attempt`, `review_item`, `lesson_media`. Lượt luyện theo bài học **không** nằm trong bảng `response`, nên tự nhiên đứng ngoài hàng đợi duyệt, thống kê chấm và bản xuất nghiên cứu.
 

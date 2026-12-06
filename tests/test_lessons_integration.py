@@ -288,9 +288,14 @@ def test_attempt_records_lesson_version_and_rules_version(m):
     draft["steps"][3]["keywords"] = ["evening", "bus", "home"]
     teacher.put(f"/api/v1/teach/lessons/{SAMPLE}", json=draft)
     assert teacher.post(f"/api/v1/teach/lessons/{SAMPLE}/publish").json() == {"version": 3}
-    seen = teacher.get(f"/api/v1/teach/attempts/{body['attempt_id']}").json()
-    assert seen["step"]["keywords"] == ["morning", "walk", "home"]
-    assert [h["text"] for h in seen["result"]["found"]] == ["morning", "walk", "home"]
+    # SCRUM-182: staff have no endpoint that reads one attempt; the store is asked.
+    kept = m.lessons.published(SAMPLE, row["lesson_version"])[0].step(row["step_id"])
+    assert kept.keywords == ["morning", "walk", "home"]
+    assert [h.text for h in m.lessons.attempt(body["attempt_id"])["result"].found] == [
+        "morning",
+        "walk",
+        "home",
+    ]
 
 
 def test_archived_lesson_is_hidden_from_learners_but_its_attempts_stay_readable(m):
@@ -303,8 +308,11 @@ def test_archived_lesson_is_hidden_from_learners_but_its_attempts_stay_readable(
     assert student.get(f"/api/v1/learn/lessons/{SAMPLE}").status_code == 404
     record(student, SAMPLE, KEYWORDS, expect=404)
     assert student.get("/api/v1/learn").json()["path"]["lessons_total"] == 45
-    seen = teacher.get(f"/api/v1/teach/attempts/{attempt_id}").json()
-    assert seen["lesson"]["title"] == "Khu phố của tôi" and seen["step"]["kind"] == "keywords"
+    # The attempt and the version it was measured against are still in the store.
+    kept = m.lessons.attempt(attempt_id)
+    lesson = m.lessons.published(SAMPLE, kept["lesson_version"])[0]
+    assert lesson.title == "Khu phố của tôi"
+    assert lesson.step(kept["step_id"]).kind is StepKind.KEYWORDS
     exported = student.get("/api/v1/me/export.json").json()["lesson_attempts"]
     assert [a["attempt_id"] for a in exported] == [attempt_id]
 
@@ -518,7 +526,6 @@ def test_lesson_endpoints_check_login_and_role(m):
         "/api/v1/learn/review",
         "/api/v1/teach/paths",
         f"/api/v1/teach/lessons/{SAMPLE}",
-        "/api/v1/teach/insights",
     ):
         assert anonymous.get(url).status_code == 401, url
 
@@ -826,36 +833,52 @@ def test_review_items_of_an_archived_lesson_are_closed(m, monkeypatch):
     assert m.lessons.open_reviews(acc) == []
 
 
-# ================================================================= teachers follow (FR-49)
+# ================================================================= teacher reviews (FR-49)
 
 
-def test_teacher_override_updates_the_result_and_is_audited(m):
+def teacher_review(m, attempt_id: str, override: dict, by: str = "GV-01") -> None:
+    """Store a teacher's review of one attempt exactly as `POST .../override` stored it.
+
+    SCRUM-182 removed that endpoint; reviews stored before then stay in the
+    database, so the tests put one there through the repository."""
+    m.lessons.set_override(attempt_id, override, by=account_id(m, by))
+
+
+def test_a_stored_teacher_review_still_reaches_the_learner_and_no_endpoint_writes_one(m):
     say(m, "I like my neighborhood because the people friendly")
     student = login_as(m, "SV-001")
     attempt = record(student, SAMPLE, REPEAT)
     are = next(w for w in attempt["result"]["words"] if w["text"] == "are")
     assert are["status"] == "missed" and are["teacher"] is None
     teacher = login_as(m, "GV-01", "teacher")
+    admin = login_as(m, "AD-01", "admin")
 
-    r = teacher.post(
-        f"/api/v1/teach/attempts/{attempt['attempt_id']}/override",
-        json={"words": {str(are["index"]): "heard"}, "note": "Em đọc rõ từ này."},
+    # SCRUM-182: neither a teacher nor an administrator can read or correct an attempt.
+    one = f"/api/v1/teach/attempts/{attempt['attempt_id']}"
+    change = {"words": {str(are["index"]): "heard"}, "note": "Em đọc rõ từ này."}
+    for staff in (teacher, admin):
+        assert staff.get(one).status_code == 404
+        assert staff.post(one + "/override", json=change).status_code in (404, 405)
+    seen = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()["latest"][REPEAT]["result"]
+    assert seen["teacher_reviewed"] is False and seen["teacher_note"] == ""
+    logged = [e for e in admin.get("/api/v1/audit").json() if e["action"] == "lesson.override"]
+    assert logged == []
+
+    # A review stored before the endpoint went is still shown, next to the machine's.
+    teacher_review(
+        m, attempt["attempt_id"], {"words": {are["index"]: "heard"}, "note": change["note"]}
     )
 
-    assert r.status_code == 200
     seen = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()["latest"][REPEAT]["result"]
     mark = next(w for w in seen["words"] if w["index"] == are["index"])
     assert mark["teacher"] == "heard" and mark["status"] == "missed"  # both views are kept
     assert seen["teacher_reviewed"] is True and seen["teacher_note"] == "Em đọc rõ từ này."
-    view = teacher.get(f"/api/v1/teach/attempts/{attempt['attempt_id']}").json()
-    assert view["overridden_by"] == email_of("GV-01")  # the name, else the email
-    assert view["override"]["words"] == {str(are["index"]): "heard"}
-    entries = audit_entries(m, attempt["attempt_id"])
-    teacher_id = account_id(m, "GV-01")
-    assert [(e["actor_id"], e["action"]) for e in entries] == [(teacher_id, "lesson.override")]
+    row = m.lessons.attempt(attempt["attempt_id"])
+    assert row["overridden_by"] == account_id(m, "GV-01")
+    assert row["override"]["words"] == {str(are["index"]): "heard"}
 
 
-def test_passed_steps_and_the_teacher_view_respect_overrides(m):
+def test_passed_steps_respect_stored_teacher_reviews(m):
     student = login_as(m, "SV-001")
     teacher = login_as(m, "GV-01", "teacher")
     first = record(student, SAMPLE, KEYWORDS)  # all three key words: passed
@@ -869,19 +892,18 @@ def test_passed_steps_and_the_teacher_view_respect_overrides(m):
     assert view["latest"][KEYWORDS]["passed"] is False  # the latest attempt...
     assert view["passed_steps"] == [KEYWORDS]  # ...does not undo an earlier pass
 
-    override = f"/api/v1/teach/attempts/{repeat['attempt_id']}/override"
-    assert teacher.post(override, json={"passed": True, "note": "Đọc đủ ý."}).json()["passed"]
-    corrected = teacher.get(f"/api/v1/teach/attempts/{repeat['attempt_id']}").json()
+    teacher_review(m, repeat["attempt_id"], {"words": {}, "note": "Đọc đủ ý.", "passed": True})
+    corrected = m.lessons.attempt(repeat["attempt_id"])
     assert corrected["passed"] is True and corrected["machine_passed"] is False
     assert corrected["override"] == {"words": {}, "note": "Đọc đủ ý.", "passed": True}
-    untouched = teacher.get(f"/api/v1/teach/attempts/{first['attempt_id']}").json()
-    assert untouched["override"] is None and untouched["machine_passed"] is True
+    untouched = m.lessons.attempt(first["attempt_id"])
+    assert untouched.get("override") is None and untouched["machine_passed"] is True
 
     view = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()
     assert view["passed_steps"] == sorted([KEYWORDS, REPEAT])
     assert view["progress"]["passed"] == 2
-    # A correction the other way takes a pass away.
-    teacher.post(f"/api/v1/teach/attempts/{first['attempt_id']}/override", json={"passed": False})
+    # A review the other way takes a pass away.
+    teacher_review(m, first["attempt_id"], {"words": {}, "note": "", "passed": False})
     view = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()
     assert view["passed_steps"] == [REPEAT] and view["progress"]["passed"] == 1
     preview = teacher.get(f"/api/v1/teach/lessons/{SAMPLE}/preview").json()
@@ -897,7 +919,7 @@ def test_teacher_word_correction_keeps_its_status_type(tmp_path):
         words=[WordMark(index=0, text="are", status=WordStatus.MISSED)],
     )
     attempt_id = repo.add_attempt("acc-1", "lesson-x", 1, machine)
-    # Stored exactly as POST .../override stores it.
+    # Stored exactly as POST .../override stored it (the endpoint went with SCRUM-182).
     repo.set_override(attempt_id, {"words": {0: WordStatus.HEARD.value}, "note": ""}, by="GV-01")
 
     result = repo.attempt(attempt_id)["result"]

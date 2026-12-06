@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
 import type { AccountDetail as Detail, Role } from "../../api/types";
 import { localTime } from "../../lib/format";
@@ -15,13 +15,9 @@ import { useErase, useErasePreview } from "./useErase";
 import { Avatar } from "./Avatar";
 import { ACTIVITY_NAMES, ROLE_NAMES, ROLES, stateChips } from "./rules";
 
-/** Where the sheet opens: at the runs to grant, or at one of the two deletions. */
-export type DetailFocus = "grant" | "erase" | "delete" | null;
-
 interface Props {
   accountId: string | null;
   myId: string;
-  focus: DetailFocus;
   onClose: () => void;
 }
 
@@ -32,7 +28,7 @@ interface Props {
  * the account off) are buttons; the two deletions sit apart, each asking for the
  * email typed again.
  */
-export function AccountDetail({ accountId, myId, focus, onClose }: Props) {
+export function AccountDetail({ accountId, myId, onClose }: Props) {
   const q = useQuery({
     queryKey: keys.account(accountId ?? ""),
     queryFn: () => api.get("/api/v1/admin/accounts/{account_id}", { slots: { account_id: accountId ?? "" } }),
@@ -71,14 +67,14 @@ export function AccountDetail({ accountId, myId, focus, onClose }: Props) {
     >
       {q.isPending && <Loading rows={5} />}
       {q.isError && <ErrorBox error={q.error} retry={() => q.refetch()} />}
-      {d && <DetailBody d={d} self={d.account_id === myId} focus={focus} onClose={onClose} />}
+      {d && <DetailBody d={d} self={d.account_id === myId} onClose={onClose} />}
     </Sheet>
   );
 }
 
 // One-click actions (temporary password, sign out, unlock, Google, turn off) live in
 // the row menu only; the sheet holds what needs typing: the form and the two deletions.
-function DetailBody({ d, self, focus, onClose }: { d: Detail; self: boolean; focus: DetailFocus; onClose: () => void }) {
+function DetailBody({ d, self, onClose }: { d: Detail; self: boolean; onClose: () => void }) {
 
   return (
     <div className="adm-detail">
@@ -112,7 +108,7 @@ function DetailBody({ d, self, focus, onClose }: { d: Detail; self: boolean; foc
       ) : (
         <>
           {/* A new role, name or email from the server starts the form afresh. */}
-          <EditForm key={`${d.role}|${d.full_name ?? ""}|${d.email}`} d={d} focusGrant={focus === "grant"} />
+          <EditForm key={`${d.role}|${d.full_name ?? ""}|${d.email}`} d={d} />
         </>
       )}
 
@@ -144,9 +140,10 @@ function DetailBody({ d, self, focus, onClose }: { d: Detail; self: boolean; foc
         </section>
       )}
 
-      <section className="adm-block">
-        <h3>Hoạt động gần đây</h3>
-        {d.activity.length ? (
+      {/* SCRUM-182: nothing to show, no block: an empty heading only made the sheet longer. */}
+      {d.activity.length > 0 && (
+        <section className="adm-block">
+          <h3>Hoạt động gần đây</h3>
           <ol className="activity-list adm-timeline">
             {d.activity.map((x, i) => (
               <li key={i} className="activity">
@@ -159,16 +156,14 @@ function DetailBody({ d, self, focus, onClose }: { d: Detail; self: boolean; foc
               </li>
             ))}
           </ol>
-        ) : (
-          <p className="muted">Chưa có hoạt động nào.</p>
-        )}
-      </section>
+        </section>
+      )}
 
       {!self && (
         <section className="adm-block adm-danger-block" aria-labelledby="danger-h">
           <h3 id="danger-h">Xoá</h3>
-          {d.email && d.role === "student" && <EraseZone d={d} open={focus === "erase"} />}
-          <DeleteZone d={d} open={focus === "delete"} onDeleted={onClose} />
+          {d.email && d.role === "student" && <EraseZone d={d} />}
+          <DeleteZone d={d} onDeleted={onClose} />
         </section>
       )}
     </div>
@@ -180,7 +175,7 @@ function DetailBody({ d, self, focus, onClose }: { d: Detail; self: boolean; foc
  * one save. The save wakes up only when a field differs from what is stored, asks
  * once with every change listed, then sends each change in turn.
  */
-function EditForm({ d, focusGrant }: { d: Detail; focusGrant: boolean }) {
+function EditForm({ d }: { d: Detail }) {
   const ask = useConfirm();
   const metering = useMetering();
   const saveContact = useSaveContact(d.account_id);
@@ -193,13 +188,6 @@ function EditForm({ d, focusGrant }: { d: Detail; focusGrant: boolean }) {
   const [runs, setRuns] = useState("");
   const [reference, setReference] = useState("");
   const [saving, setSaving] = useState(false);
-  const runsInput = useRef<HTMLInputElement>(null);
-  const grantBox = useRef<HTMLFieldSetElement>(null);
-  useEffect(() => {
-    if (!focusGrant) return;
-    grantBox.current?.scrollIntoView({ block: "center" });
-    runsInput.current?.focus();
-  }, [focusGrant]);
 
   const nameChanged = name.trim() !== (d.full_name ?? "") && name.trim() !== "";
   const emailChanged = email.trim().toLowerCase() !== (d.email ?? "").toLowerCase() && email.trim() !== "";
@@ -280,14 +268,13 @@ function EditForm({ d, focusGrant }: { d: Detail; focusGrant: boolean }) {
         </div>
       </div>
       {canGrant && (
-        <fieldset ref={grantBox} className="adm-edit-grant" id="grant-block">
+        <fieldset className="adm-edit-grant" id="grant-block">
           <legend>Tặng lượt</legend>
           <div className="adm-edit-grid adm-edit-grid-grant">
             <div className="field">
               <label htmlFor="grant-runs">Số lượt</label>
               <input
                 id="grant-runs"
-                ref={runsInput}
                 type="number"
                 min={1}
                 max={10000}
@@ -325,16 +312,12 @@ function EditForm({ d, focusGrant }: { d: Detail; focusGrant: boolean }) {
  * FR-34, FR-35: erase this learner's speaking data, here in their sheet. Opening it
  * reads what would go; the button wakes up only when the email is typed again.
  */
-function EraseZone({ d, open }: { d: Detail; open: boolean }) {
-  const [shown, setShown] = useState(open);
+function EraseZone({ d }: { d: Detail }) {
+  const [shown, setShown] = useState(false);
   const [again, setAgain] = useState("");
   const [done, setDone] = useState<string | null>(null);
-  const box = useRef<HTMLDetailsElement>(null);
   const preview = useErasePreview(shown ? d.email.toLowerCase() : "");
   const erase = useErase();
-  useEffect(() => {
-    if (open) box.current?.scrollIntoView({ block: "center" });
-  }, [open]);
   const ready = again.trim().toLowerCase() === d.email.toLowerCase();
   const c = preview.data;
 
@@ -350,7 +333,7 @@ function EraseZone({ d, open }: { d: Detail; open: boolean }) {
   }
 
   return (
-    <details ref={box} className="danger-zone adm-danger" id="erase-zone" open={open} onToggle={(e) => setShown(e.currentTarget.open)}>
+    <details className="danger-zone adm-danger" id="erase-zone" onToggle={(e) => setShown(e.currentTarget.open)}>
       <summary>
         <Icon name="trash" /> Xoá dữ liệu bài nói
       </summary>
@@ -383,15 +366,11 @@ function EraseZone({ d, open }: { d: Detail; open: boolean }) {
 }
 
 /** Deleting an account for good: the email typed again before the button wakes up. */
-function DeleteZone({ d, open, onDeleted }: { d: Detail; open: boolean; onDeleted: () => void }) {
+function DeleteZone({ d, onDeleted }: { d: Detail; onDeleted: () => void }) {
   const remove = useDeleteAccount(d.account_id);
   const [typed, setTyped] = useState("");
   const expected = (d.email || d.account_id).toLowerCase();
   const ready = typed.trim().toLowerCase() === expected;
-  const box = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    if (open) box.current?.scrollIntoView({ block: "center" });
-  }, [open]);
 
   async function handleDelete() {
     if (!ready) return;
@@ -405,7 +384,7 @@ function DeleteZone({ d, open, onDeleted }: { d: Detail; open: boolean; onDelete
   }
 
   return (
-    <details ref={box} className="danger-zone adm-danger" id="delete-zone" open={open}>
+    <details className="danger-zone adm-danger" id="delete-zone">
       <summary>
         <Icon name="alert" /> Xoá tài khoản
       </summary>

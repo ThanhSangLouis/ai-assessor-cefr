@@ -20,7 +20,6 @@ SIGNED_IN = [
     "/teach/review",
     "/teach/stats",
     "/teach",
-    "/teach/insights",
     "/teach/classes",
     "/responses/r-1",
 ]

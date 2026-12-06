@@ -36,8 +36,10 @@ describe("customProblem", () => {
 describe("bucketize and total", () => {
   const days = [
     day("2026-11-30", { requests: 3, upgrades: 2, failed: 1 }), // Monday
+    // The server's shape: `cost_usd` prices every call, the free key's too; `paid_cost_usd`
+    // is the part the paid key made, already inside `cost_usd`.
     day("2026-12-01", { requests: 5, upgrades: 4, refused_global: 2, refused_user: 1, cost_usd: 0.5 }),
-    day("2026-12-07", { requests: 1, drafts: 1, paid_cost_usd: 0.25 }), // next Monday
+    day("2026-12-07", { requests: 1, drafts: 1, cost_usd: 0.25, paid_cost_usd: 0.25 }), // next Monday
   ];
   it("sums each week into one row, Monday first", () => {
     const rows = bucketize(days, "week");
@@ -46,12 +48,16 @@ describe("bucketize and total", () => {
       ["2026-12-07", "Tuần 07/12", 1, 1, 0, 0],
     ]);
   });
+  it("counts as cost only what the paid key spent, once", () => {
+    // SCRUM-182: the free key's calls cost nothing, and the paid part is not added twice.
+    expect(bucketize(days, "day").map((r) => r.cost)).toEqual([0, 0, 0.25]);
+  });
   it("sums months and the whole range alike", () => {
     expect(bucketize(days, "month").map((r) => [r.label, r.requests])).toEqual([
       ["11/2026", 3],
       ["12/2026", 6],
     ]);
-    expect(total(bucketize(days, "day"))).toEqual({ days: 3, requests: 9, written: 7, failed: 1, refused: 3, capDays: 1, cost: 0.75 });
+    expect(total(bucketize(days, "day"))).toEqual({ days: 3, requests: 9, written: 7, failed: 1, refused: 3, capDays: 1, cost: 0.25 });
   });
 });
 

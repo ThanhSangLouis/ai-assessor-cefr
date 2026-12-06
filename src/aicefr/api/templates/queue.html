@@ -7,7 +7,13 @@
     <h1><span class="head-icon">{{ icon("inbox") }}</span>Hàng đợi duyệt</h1>
     <p class="lede" id="queue-lede">Bài máy chưa chắc chắn. Mọi lần sửa được ghi lại kèm lý do.</p>
   </div>
-  <div class="button-row head-tools">
+  <div class="button-row head-tools" id="queue-tools" data-role="{{ account.role.value if account else '' }}">
+    {#- SCRUM-182: one class at a time. Shown by queue.js only when there is
+        more than one thing to pick; the class picked is kept in the address. -#}
+    <div class="filter stats-class" id="class-filter" hidden>
+      <label class="visually-hidden" for="filter-class">Lớp</label>
+      <select id="filter-class"><option value="">Tất cả lớp</option></select>
+    </div>
     {#- Two views of the same rows: the calendar places each waiting response
         on the day and hour it arrived; the table lists them oldest first. -#}
     <div class="view-switch" role="group" aria-label="Cách xem">
@@ -46,10 +52,11 @@
     </div>
     <b class="range-label" id="range-label" aria-live="polite"></b>
     <span class="spacer"></span>
-    <div class="filter">
+    {# SCRUM-182: shown by queue.js only when the waiting responses carry a reason to pick. #}
+    <div class="filter" id="reason-filter" hidden>
       <label class="visually-hidden" for="filter-reason">Lý do gắn cờ</label>
       <select id="filter-reason">
-        <option value="">Tất cả lý do gắn cờ</option>
+        <option value="">Mọi lý do</option>
       </select>
     </div>
     <p class="result-count" id="filter-count"></p>

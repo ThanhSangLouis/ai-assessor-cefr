@@ -228,6 +228,12 @@ html:has(#admin-root) { scrollbar-gutter: stable; }
   background: var(--bg-sunken);
 }
 .adm-stat b { font-size: 1.375rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.adm-stat b { white-space: nowrap; }
+/* An amount of money stays on one line: in a narrow tile the figure gets smaller instead of
+   dropping its unit to the next line. The unit is small, so the figure leads. */
+.adm-stat { container-type: inline-size; }
+.adm-stat b:has(.adm-unit) { font-size: clamp(0.875rem, 15cqi, 1.375rem); }
+.adm-stat .adm-unit { font-size: 0.75rem; font-weight: 600; letter-spacing: 0; color: var(--fg-muted); }
 .adm-stat span { color: var(--fg-muted); font-size: 0.8125rem; }
 .adm-stat.attention { border-color: color-mix(in srgb, var(--warn) 40%, transparent); background: var(--warn-soft); }
 .adm-stat.attention b { color: var(--warn); }
@@ -377,7 +383,13 @@ body.staff #admin-root .account-open:hover { color: var(--brand); text-decoratio
 .adm-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin: 0; }
 .adm-pager > .muted { margin-right: auto; font-variant-numeric: tabular-nums; }
 .adm-pager > button { margin: 0; }
-.adm-pager-at { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* SCRUM-182: the two buttons and the page between them share one type style. */
+body.staff #admin-root .adm-pager > button, .adm-pager-at { font-family: var(--adm-font); font-size: 0.8125rem; font-weight: 600; line-height: 1.2; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+/* A row that opens in place: a chevron and the row's name, not a link. */
+body.staff #admin-root .adm-disclose { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 0; margin: 0 0 0 -6px; padding: 4px 8px 4px 4px; border: 0; border-radius: 6px; background: transparent; color: var(--fg); box-shadow: none; font-weight: 600; }
+body.staff #admin-root .adm-disclose:hover { background: var(--bg-hover); }
+.adm-disclose > .icon { width: 14px; height: 14px; color: var(--fg-muted); transition: transform var(--dur-fast, 120ms) var(--ease, ease); }
+.adm-disclose[aria-expanded="true"] > .icon { transform: rotate(90deg); }
 
 /* The row menu floats over the table (position: fixed, placed by Menu.tsx). */
 /* ui/Select.tsx: the admin's own dropdown; the list shares the row menu's surface. */
@@ -498,6 +510,19 @@ body.staff div.adm-menu-list button.adm-menu-item.danger { color: var(--danger);
 #admin-root .field > label, .adm-sheet .field > label, .adm-step-body > label { font-size: 0.8125rem; font-weight: 600; }
 #admin-root :is(.field, .adm-inline) :is(input, select, textarea),
 .adm-sheet :is(.field, .adm-inline) :is(input, select, textarea) { width: 100%; margin: 0; box-sizing: border-box; }
+/* Emails as tags (SCRUM-182): the box looks like one input; a long address takes its own row. */
+.adm-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; min-height: 40px; padding: 4px 6px; box-sizing: border-box; background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 8px; cursor: text; transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.adm-tags:hover { border-color: var(--brand); }
+.adm-tags:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 24%, transparent); }
+.adm-tag-list { display: contents; margin: 0; padding: 0; list-style: none; }
+.adm-tag { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: 28px; box-sizing: border-box; padding: 0 2px 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-sunken); font-size: 0.8125rem; font-weight: 600; }
+.adm-tag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.staff .adm-tags .adm-tag-list .adm-tag > button { display: inline-grid; place-items: center; flex: none; width: 24px; min-width: 0; height: 24px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fg-muted); box-shadow: none; cursor: pointer; }
+body.staff .adm-tags .adm-tag-list .adm-tag > button:hover { background: var(--border); color: var(--fg); }
+.adm-tag > button .icon { width: 12px; height: 12px; }
+body.staff .adm-tags input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { flex: 1 1 14rem; width: auto; min-width: min(14rem, 100%); height: 30px; margin: 0; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; box-shadow: none; }
+/* The ring is on the box (:focus-within above), not on the input inside it. */
+#admin-root .adm-tags input:is(:focus, :focus-visible), .adm-sheet .adm-tags input:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
 .adm-form-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 .adm-form-foot > :first-child { margin-right: auto; }
 .adm-form-foot > button { margin: 0; }
@@ -608,13 +633,20 @@ body.staff #admin-root .adm-row-remove:focus-visible { outline: 2px solid var(--
 /* Price fields: one unit width, so every number ends on the same vertical line. */
 #admin-root .adm-price-field .unit-input > span { width: 3.75rem; padding: 0 10px 0 6px; box-sizing: border-box; }
 /* Thresholds: one row per measure, one column per outcome. */
-.adm-qc { display: grid; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+/* Not clipped: a field's tip (.adm-tip) opens above its row, the first row included. */
+.adm-qc { display: grid; border: 1px solid var(--border); border-radius: 12px; }
 .adm-qc-row { display: grid; grid-template-columns: minmax(11rem, 1.2fr) minmax(10rem, 1fr) minmax(10rem, 1fr); align-items: center; gap: 16px; padding: 12px 16px; }
 .adm-qc-row + .adm-qc-row { border-top: 1px solid var(--rule-soft); }
-.adm-qc-head { padding-block: 10px; background: var(--bg-sunken); color: var(--fg-muted); font-size: 0.75rem; font-weight: 600; }
+.adm-qc-head { padding-block: 10px; border-radius: 11px 11px 0 0; background: var(--bg-sunken); color: var(--fg-muted); font-size: 0.75rem; font-weight: 600; }
 .adm-qc-measure { display: grid; gap: 2px; }
 .adm-qc-measure b { font-size: 0.875rem; font-weight: 600; }
-.adm-qc-cell { display: grid; grid-template-columns: minmax(0, 11rem) 4.5rem; align-items: center; gap: 10px; min-width: 0; }
+.adm-qc-cell { position: relative; display: grid; grid-template-columns: minmax(0, 11rem) 4.5rem; align-items: center; gap: 10px; min-width: 0; }
+/* SCRUM-182: what a threshold means, on hover and on keyboard focus. */
+.adm-tip { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 20; width: max-content; max-width: min(19rem, calc(100vw - 48px)); padding: 8px 10px; border-radius: 8px; background: var(--fg); color: var(--bg-elevated); font-size: 0.8125rem; font-weight: 400; line-height: 1.45; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); opacity: 0; visibility: hidden; transform: translateY(2px); transition: opacity 120ms ease, transform 120ms ease, visibility 120ms; pointer-events: none; }
+/* The last column's tip grows leftwards: it would otherwise run past the page's right edge. */
+.adm-qc-row > :last-child > .adm-qc-cell > .adm-tip { left: auto; right: 0; }
+.adm-qc-cell:hover > .adm-tip, .adm-qc-cell:focus-within > .adm-tip { opacity: 1; visibility: visible; transform: none; }
+@media (prefers-reduced-motion: reduce) { .adm-tip { transition: none; } }
 #admin-root .adm-qc-cell > .unit-input { width: auto; min-width: 0; }
 #admin-root .adm-qc-cell .unit-input > .adm-qc-sign { width: 2rem; padding: 0; text-align: center; font-size: 0.875rem; font-weight: 600; border-right: 1px solid var(--rule-soft); }
 #admin-root .adm-qc-cell.changed .unit-input { border-color: var(--brand); }
@@ -657,7 +689,13 @@ body.staff #admin-root .adm-row-remove:focus-visible { outline: 2px solid var(--
 .adm-bar.empty { background: var(--border); }
 .adm-bars small { justify-self: center; margin-top: 4px; white-space: nowrap; color: var(--fg-muted); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
 
-.adm-gauge { display: grid; gap: 8px; margin: 0; padding: 16px; border-radius: 12px; background: var(--bg-sunken); }
+.adm-gauge { display: grid; gap: 10px; align-content: center; margin: 0; padding: 18px 20px; border-radius: 12px; background: var(--bg-sunken); }
+/* What is counted on the left, how full on the right: the state reads before the number. */
+.adm-gauge-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.adm-gauge-what { color: var(--fg-muted); font-size: 0.8125rem; font-weight: 500; }
+.adm-gauge-pct { padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.adm-gauge.high .adm-gauge-pct { background: var(--warn-soft); color: var(--warn); }
+.adm-gauge.full .adm-gauge-pct { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
 .adm-gauge p { margin: 0; line-height: 1.2; }
 .adm-gauge .facts { font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 /* Every fact carries its rule; the row is pulled left by one rule and clipped there, so a
@@ -665,9 +703,9 @@ body.staff #admin-root .adm-row-remove:focus-visible { outline: 2px solid var(--
 body.staff :is(#admin-root, .adm-sheet) span.facts { row-gap: 6px; margin-left: calc(-1 * var(--sp-3) - 1px); clip-path: inset(0 0 0 calc(var(--sp-3) + 1px)); }
 body.staff :is(#admin-root, .adm-sheet) span.facts > span { padding-left: var(--sp-3); border-left: 1px solid var(--border-strong, var(--border)); }
 .adm-gauge .facts b { color: var(--fg); font-weight: 600; }
-.adm-gauge-num b { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.adm-gauge-num span { color: var(--fg-muted); font-size: 1rem; }
-.adm-meter { height: 10px; margin: 0; border-radius: 999px; background: var(--bg-hover); overflow: hidden; }
+.adm-gauge-num b { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.adm-gauge-num span { color: var(--fg-muted); font-size: 1rem; font-variant-numeric: tabular-nums; }
+.adm-meter { height: 8px; margin: 0; border-radius: 999px; background: var(--bg-hover); overflow: hidden; }
 .adm-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--ok); }
 .adm-gauge.high .adm-meter > span { background: var(--warn); }
 .adm-gauge.full .adm-meter > span { background: var(--danger); }
@@ -684,15 +722,36 @@ body.staff :is(#admin-root, .adm-sheet) span.facts > span { padding-left: var(--
 .adm-chart .cap-line { stroke: var(--danger); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .adm-chart .cap-hit { fill: var(--danger); }
 /* AI tab: the tier row keeps a label and a 40px control in every column, so switching moves nothing. */
-.adm-tier-row { display: grid; grid-template-columns: auto minmax(12rem, 16rem) auto; align-items: end; gap: 8px 16px; justify-content: start; }
+/* SCRUM-182, the AI tab's first card: today's use (wide) beside the tier (a narrow form). */
+.adm-ai-today { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(17rem, 1fr); gap: 16px; align-items: stretch; }
+.adm-ai-usage { display: grid; grid-template-rows: 1fr auto; gap: 10px; min-width: 0; }
+#admin-root .adm-ai-out { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--danger); font-size: 0.8125rem; font-weight: 500; }
+.adm-ai-out .icon { flex: none; width: 16px; height: 16px; }
+@container (max-width: 720px) { .adm-ai-today { grid-template-columns: minmax(0, 1fr); } }
+.adm-tier-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.adm-tier-col > .adm-seg { display: flex; }
+body.staff #admin-root .adm-tier-col > .adm-seg button { flex: 1 1 0; justify-content: center; }
+body.staff #admin-root .adm-tier-save { justify-content: center; }
 .adm-tier-col { display: grid; gap: 6px; min-width: 0; }
 #admin-root .adm-label { display: block; margin: 0; color: var(--fg-muted); font-size: 0.8125rem; font-weight: 600; line-height: 20px; white-space: nowrap; }
 .adm-tier-col > .adm-seg { height: var(--adm-control-h, 40px); box-sizing: border-box; align-items: stretch; }
 body.staff #admin-root .adm-tier-col > .adm-seg button { padding-block: 0; }
 #admin-root .adm-tier-limit input { width: 100%; height: var(--adm-control-h, 40px); margin: 0; box-sizing: border-box; }
+.adm-tier-approx { display: block; margin-top: 4px; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .adm-readout { display: flex; align-items: center; height: var(--adm-control-h, 40px); padding: 0 14px; border: 1px dashed var(--border); border-radius: 10px; color: var(--fg); font-variant-numeric: tabular-nums; box-sizing: border-box; }
 body.staff #admin-root .adm-tier-save { height: var(--adm-control-h, 40px); margin: 0; }
-.adm-tier { display: grid; gap: 12px; }
+.adm-tier { display: grid; gap: 14px; align-content: start; padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; }
+#admin-root .adm-ai-today > .adm-tier { margin-top: 0; }
+/* Rows that open on request: a summary line with a chevron, the content under it. */
+.adm-disclose > summary { display: flex; align-items: center; gap: 8px; width: fit-content; cursor: pointer; list-style: none; border-radius: 8px; }
+.adm-disclose > summary::-webkit-details-marker { display: none; }
+#admin-root .adm-disclose > summary h3 { margin: 0; font-size: 0.9375rem; font-weight: 700; }
+.adm-disclose > summary .icon { width: 16px; height: 16px; color: var(--fg-muted); transition: transform 140ms ease; }
+.adm-disclose[open] > summary .icon { transform: rotate(90deg); }
+.adm-disclose > summary .muted { font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.adm-disclose[open] > summary { margin-bottom: 10px; }
+.adm-disclose > summary:hover h3 { color: var(--brand); }
+@media (prefers-reduced-motion: reduce) { .adm-disclose > summary .icon { transition: none; } }
 #admin-root .adm-tier > * { margin: 0; }
 /* AI history: the filter row, the range it reads, the chart and a table that ends with its total. */
 .adm-history-bar > .adm-seg { height: var(--adm-control-h, 40px); box-sizing: border-box; align-items: stretch; }
@@ -768,28 +827,64 @@ dialog.sheet.adm-sheet { padding: 0; border: 1px solid var(--border); background
 .adm-action-list > * { margin: 0; }
 .adm-action-apart { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
 .adm-action-apart > button { margin: 0; }
-.adm-danger { margin-top: 22px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); border-radius: 12px; background: var(--danger-soft); }
-.adm-danger > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--danger); font-weight: 700; }
-.adm-danger > summary .icon { width: 16px; height: 16px; }
+/* SCRUM-182: the two deletions fold like any other row of the sheet. Red is kept for the
+   one button that deletes, which wakes up only after the email is typed again. */
+.adm-danger.danger-zone { margin-top: 22px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: transparent; }
+.adm-danger.danger-zone > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--fg); font-weight: 600; }
+.adm-danger.danger-zone > summary:hover { color: var(--brand); }
+.adm-danger > summary .icon { width: 16px; height: 16px; color: var(--fg-muted); }
 .adm-danger p { margin: 10px 0; }
 
 /* ------------------------------------------------------------------ slips */
+/* One-time passwords (D028), one slip per account. On screen a slip is a card with
+   copy buttons; on paper it is a box to cut along the dashes, two to a row. */
 #admin-root .slips-card { border-color: color-mix(in srgb, var(--brand) 40%, transparent); }
-#admin-root .slips-warning { margin: 0; }
+#admin-root .slips-warning { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 9px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--fg); font-size: 0.8125rem; }
+#admin-root .slips-warning .icon { flex: none; width: 16px; height: 16px; color: var(--warn); }
+.slip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.slip { display: grid; gap: 14px; align-content: start; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elevated); break-inside: avoid; }
+.slip-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; border-bottom: 1px dashed var(--border-strong); }
+.slip-brand { font-family: var(--font-display); font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; }
+.slip-codes { display: grid; gap: 12px; margin: 0; }
+.slip-codes > div { display: grid; gap: 4px; min-width: 0; }
+.slip-label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--fg-muted); }
+.slip-codes dd { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; }
+/* An email wraps where it must; a password never does: broken over two lines it is typed wrong. */
+.slip-code { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.slip-secret { padding: 8px 6px 8px 12px; border-radius: 8px; background: var(--bg-sunken); }
+.slip-secret .slip-code { font-family: var(--font-mono); font-size: 1.125rem; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
+body.staff #admin-root .slip-copy { display: inline-grid; place-items: center; flex: none; width: 32px; min-width: 0; height: 32px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--fg-muted); box-shadow: none; }
+body.staff #admin-root .slip-copy:hover { background: var(--bg-hover); color: var(--fg); }
+.slip-copy .icon { width: 16px; height: 16px; }
+.slip-note { margin: 0; font-size: 0.8125rem; color: var(--fg-muted); overflow-wrap: anywhere; }
+.slip-note b { color: var(--fg); font-weight: 600; }
 
 @media print {
-  body.printing-slips :is(.site-header, .app-sidebar, .app-tabbar, .site-footer, .toast-region) { display: none !important; }
+  @page { margin: 14mm; }
+  /* Only the slips reach the paper: every other part of the page, and of the card, is left out. */
+  body.printing-slips > :not(main),
+  body.printing-slips main > :not(#admin-root),
   body.printing-slips #admin-root > :not(#panel-accounts),
   body.printing-slips #panel-accounts > :not(#slips),
-  body.printing-slips #slips > :not(.slip-grid) { display: none !important; }
-  body.printing-slips #slips { border: 0; box-shadow: none; padding: 0; margin: 0; }
+  body.printing-slips #slips > :not(.slip-grid),
+  body.printing-slips .slip-copy { display: none !important; }
+  body.printing-slips, body.printing-slips main, body.printing-slips #admin-root, body.printing-slips #panel-accounts { display: block !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body.printing-slips #slips { border: 0; box-shadow: none; padding: 0; margin: 0; background: none; }
+  body.printing-slips .slip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8mm 6mm; }
+  /* Black on white, no fills: the browser leaves backgrounds out unless asked. */
+  body.printing-slips .slip { border: 1px dashed #000; border-radius: 0; padding: 6mm; background: none; color: #000; }
+  body.printing-slips .slip-top { border-bottom-color: #000; }
+  body.printing-slips .slip :is(.slip-label, .slip-note, .slip-note b) { color: #000; }
+  body.printing-slips .slip .role-tag { background: none; color: #000; box-shadow: inset 0 0 0 1px #000; }
+  body.printing-slips .slip-secret { padding: 0; background: none; }
+  body.printing-slips .slip-secret .slip-code { font-size: 15pt; }
 }
 
 /* ------------------------------------------------------------------ narrow screens */
 @media (max-width: 760px) {
   /* style.css makes every button full width on a phone; these controls keep their size. */
   body.staff #admin-root :is(.adm-seg, .adm-pager, .adm-copy, .adm-inline, .adm-action-list, .adm-action-apart, .adm-form-foot, .adm-row-end) button,
-  body.staff #admin-root :is(.sort-head, .account-open, .adm-menu-button, .icon-only),
+  body.staff #admin-root :is(.sort-head, .account-open, .adm-menu-button, .icon-only, .slip-copy),
   body.staff #admin-root .adm-select-button,
   body.staff .adm-sheet :is(.adm-sheet-head, .adm-action-list, .adm-action-apart, .adm-inline, .adm-row-end, .adm-form-foot) button { width: auto; }
   #admin-root { --adm-gap: 16px; --adm-pad: 16px; }
@@ -801,7 +896,6 @@ dialog.sheet.adm-sheet { padding: 0; border: 1px solid var(--border); background
   body.staff #admin-root .adm-toolbar .adm-seg button { flex: 1 0 auto; justify-content: center; }
   .adm-toolbar > .adm-select { flex: 1 1 100%; margin-left: 0; }
   .adm-pager > .muted { flex: 1 0 100%; }
-  .adm-tier-row { grid-template-columns: 1fr; row-gap: 16px; }
   .adm-history-bar > .adm-chart-kind { margin-left: 0; }
   .adm-dates { flex: 1 1 100%; }
   #admin-root .adm-dates input { flex: 1 1 0; width: auto; }
@@ -810,9 +904,12 @@ dialog.sheet.adm-sheet { padding: 0; border: 1px solid var(--border); background
   .adm-card-actions .adm-search { min-width: 0; flex: 1 1 100%; }
   .adm-qc-head { display: none; }
   .adm-qc-row { grid-template-columns: 1fr; gap: 8px; }
+  /* The cell is the whole row here: a tip no wider than it never pushes the page sideways. */
+  .adm-tip { max-width: 100%; }
   .adm-stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #stats-body .adm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm-stat b { font-size: 1.125rem; }
+  .adm-stat b:has(.adm-unit) { font-size: clamp(0.875rem, 14cqi, 1.125rem); }
   #admin-root dialog.sheet.adm-sheet-drawer { border-radius: 0; }
   .adm-sheet-inner { padding: 18px 16px 20px; }
   .adm-sheet-drawer .adm-sheet-head { margin: -18px -16px 14px; padding: 16px; }
@@ -850,7 +947,6 @@ body.staff #admin-root :is(.adm-edit-foot, .adm-form-foot) button.secondary:disa
 body.staff .adm-sheet .adm-edit-foot button.secondary:disabled { opacity: 0.5; }
 .adm-block-note { margin: -4px 0 10px; }
 .adm-danger-block .adm-danger { margin-top: 10px; }
-.adm-danger-block > h3 { color: var(--danger); }
 @media (max-width: 640px) {
   .adm-edit-grid, .adm-edit-grid-grant { grid-template-columns: 1fr; }
   /* The status line takes its own row; the two buttons share the next one. */
@@ -864,3 +960,11 @@ body.staff .adm-sheet .adm-edit-foot button.secondary:disabled { opacity: 0.5; }
 #admin-root .facts.cell-sub, .adm-sheet .facts.cell-sub { display: flex; }
 /* A count beside a card's title, e.g. how many slips wait to be printed. */
 .adm-card-title .adm-seg-n { font-size: 0.75rem; font-weight: 600; letter-spacing: 0; }
+
+/* SCRUM-182: what is wrong with one config field, under the field itself. */
+.adm-field-error { display: block; color: var(--danger); font-size: 0.75rem; font-weight: 500; line-height: 1.4; }
+#admin-root .unit-input:has(> input[aria-invalid="true"]) { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.adm-price-field > .adm-field-error { flex: 1 0 100%; text-align: right; }
+.adm-pack-row > .adm-field-error { grid-column: 1 / -1; grid-row: auto; }
+.adm-packs > .adm-field-error { margin: 8px 0 0; }
+.adm-qc-cell > .adm-field-error { grid-column: 1 / -1; }

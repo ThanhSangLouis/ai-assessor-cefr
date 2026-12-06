@@ -675,12 +675,11 @@ def page_teach(request: Request, account: Account | None = Depends(optional_acco
     return _page(request, "teach_paths.html", account, "teach")
 
 
-@router.get("/teach/insights", response_class=HTMLResponse, tags=["web"])
-def page_teach_insights(request: Request, account: Account | None = Depends(optional_account)):
-    """How the class moves through a path; listen and correct the machine (D025, M18)."""
-    if (gate := _login_gate(request, account)) is not None:
-        return gate
-    return _page(request, "teach_insights.html", account, "stats")
+@router.get("/teach/insights", include_in_schema=False)
+def page_teach_insights_gone() -> RedirectResponse:
+    """The path insights screen (D025, M18) was removed (SCRUM-182): its address opens the
+    class statistics, which shared its sidebar entry. Its API went the same day (FR-49)."""
+    return RedirectResponse("/teach/stats", status_code=301)
 
 
 @router.get("/teach/lessons/{lesson_id}", response_class=HTMLResponse, tags=["web"])

@@ -6,6 +6,12 @@
 // the transcript and the input fields. The player is sticky for the same
 // reason: scrolling back up to press play burns that budget.
 const ID = document.getElementById("td").dataset.responseId;
+// SCRUM-182: the class whose queue the teacher came from, if they picked one.
+const CLASS_ID = new URLSearchParams(location.search).get("class") || "";
+if (CLASS_ID) {
+  const back = document.querySelector(".crumb a");
+  if (back) back.href = `/teach/review?class=${encodeURIComponent(CLASS_ID)}`;
+}
 const player = document.getElementById("phat");
 const machineEl = document.getElementById("machine-score");
 const decisionEl = document.getElementById("decision");
@@ -424,9 +430,12 @@ async function save(agree, close = false) {
   // under 2 seconds.
   messageEl.innerHTML = '<p class="success">Đã lưu. Đang mở bài kế tiếp…</p>';
   window.toast("Đã lưu quyết định. Đang mở bài kế tiếp…", "ok");
-  const queue = await (await fetch("/api/v1/review/queue")).json();
+  // SCRUM-182: a teacher who came from one class's queue goes on in that class.
+  const inClass = CLASS_ID ? `?class=${encodeURIComponent(CLASS_ID)}` : "";
+  const answer = await fetch("/api/v1/review/queue" + (CLASS_ID ? `?class_id=${encodeURIComponent(CLASS_ID)}` : ""));
+  const queue = answer.ok ? await answer.json() : [];
   const next = queue.find((x) => x.response_id !== ID && !x.locked_by);
-  location.href = next ? `/teach/review/${next.response_id}` : "/teach/review";
+  location.href = (next ? `/teach/review/${next.response_id}` : "/teach/review") + inClass;
 }
 
 function seekTo(seconds) {

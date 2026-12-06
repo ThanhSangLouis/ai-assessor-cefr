@@ -1,5 +1,5 @@
 import type { Account } from "../../api/types";
-import { accountsCsvRows, parseEmails, roleCounts, stateChips, visibleAccounts, type ListView } from "./rules";
+import { accountsCsvRows, roleCounts, stateChips, visibleAccounts, type ListView } from "./rules";
 
 const base: Account = {
   account_id: "SV-1",
@@ -43,10 +43,6 @@ it("counts accounts per role, all included", () => {
 it("names the states a row wears", () => {
   expect(stateChips(all[2]!).map((c) => c.label)).toEqual(["Đã tắt", "Chờ đổi mật khẩu tạm"]);
   expect(stateChips(base).map((c) => c.label)).toEqual(["Đang dùng"]);
-});
-
-it("reads emails one per line or comma separated, once each", () => {
-  expect(parseEmails(" An@x.vn\nbinh@x.vn, an@x.vn ;\n\n")).toEqual(["an@x.vn", "binh@x.vn"]);
 });
 
 it("exports no password-like field", () => {

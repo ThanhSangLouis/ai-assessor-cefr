@@ -6,11 +6,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
 import { downloadJson } from "../results/download";
-import { CardTitle, messageOf, StagePage } from "../stage";
+import { messageOf, StagePage } from "../stage";
 import type { MyAccount } from "../types";
-import { DisplayCard, ProfileCard, RemindCard } from "./Profile";
+import { ProfileCard, RemindCard } from "./Profile";
 import type { AccountProps } from "./props";
 import { useDeleteAccount, useMyAccount } from "./queries";
+import { Section } from "./Section";
 import { GoogleCard, PasswordCard } from "./Security";
 
 // "#security" and "#activity" are addresses older pages and emails link to: both
@@ -44,30 +45,33 @@ function DeleteCard({ me }: { me: MyAccount | undefined }) {
   }
 
   return (
-    <div className="rs-card ac-danger" aria-labelledby="delete-h">
-      <CardTitle icon="alert" text="Xoá tài khoản" id="delete-h" />
+    <Section titleId="delete-h" icon="alert" title="Xoá tài khoản" danger>
       <p className="ac-lede">Xoá vĩnh viễn tài khoản, bài nói, bản ghi âm và tiến độ học. Không khôi phục được; lượt đã mua cũng mất.</p>
       <form id="delete-form" className="ac-form" noValidate onSubmit={handleDelete}>
-        <label htmlFor="delete-confirm" id="delete-label">
-          Gõ lại email đăng nhập để xác nhận
-        </label>
-        <input
-          id="delete-confirm"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          maxLength={254}
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-        />
-        <button type="submit" className="ac-delete ac-wide" id="delete-button" disabled={!ready || remove.isPending}>
-          Xoá vĩnh viễn
-        </button>
+        <div className="ac-field">
+          <label htmlFor="delete-confirm" id="delete-label">
+            Gõ lại email đăng nhập để xác nhận
+          </label>
+          <input
+            id="delete-confirm"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={254}
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+          />
+        </div>
+        <div className="ac-actions">
+          <button type="submit" className="ac-delete" id="delete-button" disabled={!ready || remove.isPending}>
+            Xoá vĩnh viễn
+          </button>
+        </div>
         <div id="delete-message" className="ac-message" aria-live="polite">
           {error && <p className="notice notice-danger">{error}</p>}
         </div>
       </form>
-    </div>
+    </Section>
   );
 }
 
@@ -86,16 +90,17 @@ function ExportCard() {
     }
   }
   return (
-    <div className="rs-card" aria-labelledby="export-h">
-      <CardTitle icon="download" text="Dữ liệu của tôi" id="export-h" />
+    <Section id="data" titleId="export-h" icon="download" title="Dữ liệu của tôi">
       <p className="ac-lede">
         Tải về mọi thứ hệ thống giữ về bạn: các bài đã nộp, bản chép lời, phép đo, điểm và lịch sử duyệt, kèm lời giải thích từng trường
         dùng để làm gì.
       </p>
-      <button type="button" className="rs-primary ac-wide" id="export-all" disabled={busy} onClick={handleExport}>
-        <Icon name="download" /> Tải toàn bộ dữ liệu (JSON)
-      </button>
-    </div>
+      <div className="ac-actions">
+        <button type="button" className="rs-ghost" id="export-all" disabled={busy} onClick={handleExport}>
+          <Icon name="download" /> Tải toàn bộ dữ liệu (JSON)
+        </button>
+      </div>
+    </Section>
   );
 }
 
@@ -132,30 +137,24 @@ export function AccountApp({ props }: { props: AccountProps }) {
         </div>
       )}
 
+      {/* SCRUM-182: one sheet of sections, top to bottom, in place of two columns of
+          cards; deleting the account is a sheet of its own at the foot. The display
+          card (theme, text size) is gone: the theme is the toggle in the account menu. */}
       {props.firstTime ? (
-        <div className="ac-grid ac-single">
-          <div className="ac-col">
-            <PasswordCard props={props} me={me} />
-          </div>
+        <div className="ac-sheet">
+          <PasswordCard props={props} me={me} />
         </div>
       ) : (
         <>
-          {/* Two columns of about the same height: a learner has the reminder card
-              on the first, so their display card goes to the second. */}
-          <div className="ac-grid">
-            <div className="ac-col">
-              <ProfileCard props={props} me={me} />
-              {student ? <RemindCard /> : <DisplayCard />}
-            </div>
-            <div className="ac-col">
-              <PasswordCard props={props} me={me} />
-              {props.googleEnabled && <GoogleCard me={me} />}
-              {student && <DisplayCard />}
-            </div>
+          <div className="ac-sheet">
+            <ProfileCard props={props} me={me} />
+            {student && <RemindCard />}
+            <PasswordCard props={props} me={me} />
+            {props.googleEnabled && <GoogleCard me={me} />}
+            {student && <ExportCard />}
           </div>
           {student && (
-            <div className="ac-grid" id="data">
-              <ExportCard />
+            <div className="ac-sheet ac-sheet-danger">
               <DeleteCard me={me} />
             </div>
           )}

@@ -278,7 +278,7 @@ flowchart LR
         UC35["UC-35 Đặt lại mật khẩu bằng mã gửi qua email"]
         UC05["UC-05 Giảng viên duyệt bài trong hàng đợi"]
         UC06["UC-06 Giảng viên sửa kết quả AI"]
-        UC20["UC-20 Giảng viên soạn lộ trình theo band và theo dõi lượt luyện"]
+        UC20["UC-20 Giảng viên soạn lộ trình theo band"]
         UC28["UC-28 Giảng viên nhờ AI soạn nháp bài học"]
         UC29["UC-29 Giảng viên quản lý ngân hàng đề theo band"]
         UC30["UC-30 Giảng viên quản lý lớp và giao lộ trình band"]
@@ -2306,7 +2306,7 @@ sequenceDiagram
 | Kho | `src/aicefr/storage/billing_repository.py` | bốn bảng `billing_*`; `start_trial` và `settle` trong một giao dịch có điều kiện trạng thái |
 | API và trang | `src/aicefr/api/billing_api.py` | tab quản trị, API gói cho giảng viên, địa chỉ thông báo của cổng, trang kết quả, trang cổng thử, biên nhận |
 | Chỗ áp gói | `accounts_api.py` (`_seats`), `lessons_api.py` (`AUTHORING`, `_plan_allows`), `rating_api.py` (`create_batch`), `main.py` (`cohort_stats`) | số sinh viên; soạn lộ trình; thống kê lớp và theo dõi bài học; tạo đợt chấm mù |
-| Giao diện | `static/admin_billing.js`, `templates/billing_*.html`, `static/teach_paths.js`, `static/teach_insights.js` | bảng so sánh, mua, đơn hàng, biên nhận; lời báo gói ở trang soạn bài và trang thống kê |
+| Giao diện | `static/admin_billing.js`, `templates/billing_*.html`, `static/teach_paths.js` | bảng so sánh, mua, đơn hàng, biên nhận; lời báo gói ở trang soạn bài (trang thống kê luyện tập `teach_insights.js` đã gỡ, SCRUM-182) |
 
 **Luồng mua.** Quản trị viên chọn gói, số sinh viên, thời hạn → báo giá (`quote`) → đặt đơn (đơn chờ 15 phút, thay đơn đang chờ, ghi nhật ký) → trình duyệt tới trang của cổng → cổng gọi `/api/v1/billing/notify/{cổng}` từ máy chủ của nó và đưa trình duyệt về `/billing/return/{cổng}` → cả hai đường gọi `gateway.verify` rồi `settle`; `settle` đổi trạng thái đơn và cài giấy phép trong một giao dịch có điều kiện, nên đường nào tới trước thì ghi nhận, đường sau không đổi gì → biên nhận.
 
@@ -2784,7 +2784,7 @@ Base path `/api/v1`. Mọi phản hồi lỗi theo một khuôn dạng chung:
 > | Method | Đường dẫn | Vai trò | Mục đích |
 > | --- | --- | --- | --- |
 > | GET | `/api/v1/me/progress` | SV | FR-27. Kết quả của chính người học theo thời gian, kèm nhận định xu hướng. Xu hướng chỉ được nêu từ **5 bài** trở lên, và chênh lệch nhỏ hơn RMSE của chính mô hình (0,53) thì báo là "chưa kết luận được" thay vì vẽ mũi tên đi lên — ngưỡng đọc thẳng từ tệp mô hình nên huấn luyện lại là ngưỡng đi theo. |
-> | GET | `/api/v1/review/stats` | GV | FR-29. Thống kê cấp lớp. Con số quan trọng nhất là **tỷ lệ giảng viên giữ nguyên band của máy**, thứ chỉ lộ ra khi cộng dồn hàng chục quyết định. Chỉ đếm các lượt duyệt mà máy **có** đề xuất band; bài máy từ chối chấm rồi giảng viên tự chấm không phải là đồng ý hay không đồng ý với ai cả. Chưa có lượt duyệt nào thì `rate` là `null`, không phải `0.0` — hai câu hoàn toàn khác nhau. |
+> | GET | `/api/v1/review/stats` | GV | FR-29. Thống kê cấp lớp. Con số quan trọng nhất là **tỷ lệ giảng viên giữ nguyên band của máy**, thứ chỉ lộ ra khi cộng dồn hàng chục quyết định. Chỉ đếm các lượt duyệt mà máy **có** đề xuất band; bài máy từ chối chấm rồi giảng viên tự chấm không phải là đồng ý hay không đồng ý với ai cả. Chưa có lượt duyệt nào thì `rate` là `null`, không phải `0.0` — hai câu hoàn toàn khác nhau. SCRUM-182: nhận `?class_id=` để chỉ tính một lớp; lớp không được xem (của giảng viên khác, không tồn tại, hoặc đã lưu trữ đối với giảng viên) trả 404. |
 > | GET | `/my-progress` | SV | Trang HTML cho endpoint trên. |
 > | DELETE | `/api/v1/responses/{id}` | SV | FR-35. Người học tự xoá một bài của mình, xoá cả tệp ghi âm chứ không chỉ dòng dữ liệu. Bài của người khác trả **404 chứ không phải 403** — 403 tự nó xác nhận mã bài đó có thật. Bài giảng viên đã xác nhận trả 409: kết quả đã xác nhận là bản ghi của một quyết định, và nhật ký kiểm toán đứng sau nó phải còn trỏ tới một thứ có thật. |
 > | GET | `/teach/stats` | GV | Trang HTML cho endpoint trên (đổi từ `/review/stats` ở SCRUM-165; đường dẫn cũ trả 301). |
@@ -2875,7 +2875,7 @@ Ba đường dẫn cũ trả thêm dữ liệu, không đổi hành vi: `GET /ap
 | GET, POST | `/billing/sandbox/{order_id}`, `/billing/sandbox/{order_id}/pay` | Người trả, ở cổng thử | Trang cổng thử và lựa chọn kết quả; chỉ mở với mã của đơn | 404 khi không phải cổng thử hoặc sai mã |
 | GET | `/billing/orders/{order_id}/receipt` | Quản trị viên | Biên nhận để in | 303 về đăng nhập, 403, 404 khi chưa thanh toán |
 
-Năm đường dẫn cũ nay xét gói khi bật thu phí: tạo, bật lại, đổi vai trò tài khoản (`accounts_api.py`) trả 409 khi vượt số sinh viên; các thao tác ghi của soạn lộ trình (`lessons_api.py`, phụ thuộc `AUTHORING`), `/api/v1/teach/insights`, `/api/v1/review/stats` và `POST /api/v1/admin/ratings/batches` trả 403 kèm gói mở chúng.
+Năm đường dẫn cũ nay xét gói khi bật thu phí: tạo, bật lại, đổi vai trò tài khoản (`accounts_api.py`) trả 409 khi vượt số sinh viên; các thao tác ghi của soạn lộ trình (`lessons_api.py`, phụ thuộc `AUTHORING`), `/api/v1/teach/insights`, `/api/v1/review/stats` và `POST /api/v1/admin/ratings/batches` trả 403 kèm gói mở chúng. (`/api/v1/teach/insights` đã gỡ ngày 06/12/2026, SCRUM-182.)
 
 **Quản trị viên** (`accounts_api.py`, `rating_api.py`, `require_role(Role.ADMIN)`)
 

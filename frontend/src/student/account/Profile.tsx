@@ -6,12 +6,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
-import { prefs, push } from "../legacy";
-import { CardTitle, messageOf } from "../stage";
+import { push } from "../legacy";
+import { messageOf } from "../stage";
 import type { MyAccount, MyEmail } from "../types";
 import { AppSelect } from "./AppSelect";
 import { AVATAR_SOURCE_LIMIT, avatarUrl, paintShellAvatar, paintShellName, squareJpeg } from "./avatar";
 import type { AccountProps } from "./props";
+import { Section } from "./Section";
 import {
   keys,
   useMyEmail,
@@ -202,32 +203,40 @@ function Contact({ me, loading = false }: { me: MyAccount; loading?: boolean }) 
         : "Email chưa xác minh.";
   return (
     <form id="contact-form" className="ac-form" noValidate onSubmit={handleSave}>
-      <label htmlFor="contact-name">Họ và tên</label>
-      <input id="contact-name" disabled={loading} autoComplete="name" maxLength={80} required value={name} onChange={(e) => setName(e.target.value)} />
-      <label htmlFor="contact-email">Email đăng nhập</label>
-      <input
-        id="contact-email"
-        disabled={loading}
-        type="email"
-        autoComplete="email"
-        maxLength={254}
-        required
-        autoCapitalize="none"
-        spellCheck={false}
-        aria-describedby="contact-email-state"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <p className="ac-hint" id="contact-email-state">
-        {state}
-      </p>
-      <div id="contact-password-row" hidden={!moving}>
-        <label htmlFor="contact-password">Mật khẩu hiện tại (để đổi email)</label>
-        <input id="contact-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <div className="ac-fields">
+        <div className="ac-field">
+          <label htmlFor="contact-name">Họ và tên</label>
+          <input id="contact-name" disabled={loading} autoComplete="name" maxLength={80} required value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="ac-field">
+          <label htmlFor="contact-email">Email đăng nhập</label>
+          <input
+            id="contact-email"
+            disabled={loading}
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            required
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-describedby="contact-email-state"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <p className="ac-hint" id="contact-email-state">
+            {state}
+          </p>
+        </div>
+        <div className="ac-field" id="contact-password-row" hidden={!moving}>
+          <label htmlFor="contact-password">Mật khẩu hiện tại (để đổi email)</label>
+          <input id="contact-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
       </div>
-      <button type="submit" className="rs-primary ac-wide" id="contact-save" disabled={loading || save.isPending}>
-        Lưu
-      </button>
+      <div className="ac-actions">
+        <button type="submit" className="rs-primary" id="contact-save" disabled={loading || save.isPending}>
+          Lưu thay đổi
+        </button>
+      </div>
       <div id="contact-message" className="ac-message" aria-live="polite">
         {error && <p className="error">{error}</p>}
       </div>
@@ -286,14 +295,13 @@ function VerifyEmail({ d }: { d: MyEmail | undefined }) {
 export function ProfileCard({ props, me }: { props: AccountProps; me: MyAccount | undefined }) {
   const { data: email } = useMyEmail(true);
   return (
-    <div className="rs-card" id="contact" aria-labelledby="contact-h">
-      <CardTitle icon="user" text="Hồ sơ" id="contact-h" />
+    <Section id="contact" titleId="contact-h" icon="user" title="Hồ sơ">
       <Avatar props={props} me={me} />
       {/* Disabled until the account has loaded, so nothing typed is overwritten by
           it; then drawn once and kept in step by its own save. */}
       {me ? <Contact key="ready" me={me} /> : <Contact key="loading" me={{}} loading />}
       <VerifyEmail d={email} />
-    </div>
+    </Section>
   );
 }
 
@@ -387,8 +395,7 @@ export function RemindCard() {
   }
 
   return (
-    <div className="rs-card" id="remind-card" aria-labelledby="remind-h" hidden={!(row || need || pushOn)}>
-      <CardTitle icon="bell" text="Nhắc học" id="remind-h" />
+    <Section id="remind-card" titleId="remind-h" icon="bell" title="Nhắc học" hidden={!(row || need || pushOn)}>
       <div className="ac-setting" id="reminder-row" hidden={!row}>
         <label className="ac-switch" htmlFor="reminders">
           <input
@@ -426,49 +433,6 @@ export function RemindCard() {
         Xác minh email ở phần Hồ sơ để bật email nhắc học.
       </p>
       <PushRow current={pushState} />
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- display (this browser only)
-export function DisplayCard() {
-  const p = prefs();
-  const [theme, setTheme] = useState(() => p?.theme() ?? "system");
-  const [font, setFont] = useState(() => p?.font() ?? "normal");
-  return (
-    <div className="rs-card" aria-labelledby="display-h">
-      <CardTitle icon="eye" text="Hiển thị trên máy này" id="display-h" />
-      <div className="ac-two">
-        <div className="ac-form">
-          <label htmlFor="pref-theme">Giao diện</label>
-          <AppSelect
-            id="pref-theme"
-            value={theme}
-            onChange={(e) => {
-              setTheme(e.target.value);
-              p?.setTheme(e.target.value);
-            }}
-          >
-            <option value="system">Theo hệ thống</option>
-            <option value="light">Sáng</option>
-            <option value="dark">Tối</option>
-          </AppSelect>
-        </div>
-        <div className="ac-form">
-          <label htmlFor="pref-font">Cỡ chữ</label>
-          <AppSelect
-            id="pref-font"
-            value={font}
-            onChange={(e) => {
-              setFont(e.target.value);
-              p?.setFont(e.target.value);
-            }}
-          >
-            <option value="normal">Vừa</option>
-            <option value="large">Lớn</option>
-          </AppSelect>
-        </div>
-      </div>
-    </div>
+    </Section>
   );
 }

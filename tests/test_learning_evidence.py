@@ -8,8 +8,6 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
 from dbutil import store
 from test_lessons_integration import (  # noqa: F401  (the fixture `m` is used by name)
@@ -73,19 +71,16 @@ def test_learner_profile_counts_errors_against_opportunities(m):
     assert body["patterns"][0]["pattern"] == "final_consonant"
 
 
-def test_class_profile_is_for_staff_and_names_nobody(m):
+def test_the_class_wide_practice_figures_have_no_endpoint(m):
+    # SCRUM-182: the class figures of FR-76 and FR-49 went with their screens (they
+    # added up every class a teacher has); a learner's own profile is untouched.
     say(m, MISHEARD)
-    for name in ("SV-001", "SV-002"):
-        record(login_as(m, name), SAMPLE, REPEAT)
-    teacher = login_as(m, "GV-09", "teacher")
-
-    body = teacher.get("/api/v1/teach/pronunciation").json()
-    assert body["learners"] == 2
-    final = next(p for p in body["patterns"] if p["pattern"] == "final_consonant")
-    assert final["errors"] == 2
-    assert all(set(e) == {"word", "said"} for e in final["examples"])
-    assert "SV-001" not in json.dumps(body) and account_id(m, "SV-001") not in json.dumps(body)
-    assert login_as(m, "SV-003").get("/api/v1/teach/pronunciation").status_code == 403
+    student = login_as(m, "SV-001")
+    record(student, SAMPLE, REPEAT)
+    for who in (login_as(m, "GV-09", "teacher"), login_as(m, "QT-01", "admin")):
+        assert who.get("/api/v1/teach/pronunciation").status_code == 404
+        assert who.get("/api/v1/teach/insights").status_code == 404
+    assert student.get("/api/v1/me/pronunciation").json()["steps"] > 0
 
 
 # ================================================================= D041

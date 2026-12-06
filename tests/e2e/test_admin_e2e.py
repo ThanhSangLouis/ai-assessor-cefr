@@ -28,7 +28,7 @@ import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -350,14 +350,36 @@ def test_each_tab_has_its_own_address_and_the_back_button_follows(page):
 
 
 def test_creating_accounts_checks_what_was_typed(page):
-    """TC-AD-E03: nothing typed is refused; duplicates count once; Huỷ closes the sheet."""
+    """TC-AD-E03: nothing typed is refused; emails become tags, once each; Huỷ closes the sheet."""
     page.get_by_role("button", name="Thêm tài khoản").click()
     sheet = page.locator("#acc-create-dialog")
     expect(sheet).to_be_visible()
+    box = sheet.get_by_label("Email", exact=True)
+    expect(box).to_be_focused()
     sheet.get_by_role("button", name="Tạo tài khoản").click()
     toast(page, "Hãy nhập ít nhất một email.")
-    sheet.get_by_label("Email", exact=True).fill("a@x.vn\nB@x.vn, a@x.vn")
+
+    # A space or a comma closes an address: it leaves the box and becomes a tag.
+    box.fill("a@x.vn, B@x.vn a@x.vn ")
+    tags = sheet.locator(".adm-tag")
+    expect(tags).to_have_text(["a@x.vn", "b@x.vn"])
+    expect(box).to_have_value("")
     expect(page.locator("#acc-preview")).to_have_text("Sẽ tạo 2 tài khoản")
+    # An address still in the box counts; what is not an email stops the form.
+    box.fill("c@x.vn")
+    expect(page.locator("#acc-preview")).to_have_text("Sẽ tạo 3 tài khoản")
+    box.fill("khong-phai")
+    sheet.get_by_role("button", name="Tạo tài khoản").click()
+    toast(page, '"khong-phai" chưa phải email.')
+    expect(sheet).to_be_visible()
+
+    # Backspace in the empty box takes the last tag back; the cross removes one by name.
+    box.fill("")
+    box.press("Backspace")
+    expect(tags).to_have_text(["a@x.vn"])
+    sheet.get_by_role("button", name="Bỏ a@x.vn").click()
+    expect(tags).to_have_count(0)
+    expect(page.locator("#acc-preview")).to_have_text("")
     sheet.get_by_role("button", name="Huỷ").click()
     expect(sheet).to_be_hidden()
 
@@ -527,14 +549,19 @@ def test_an_administrator_is_not_offered_actions_on_their_own_account(page):
 # ---------------------------------------------------------------- erasure, config, orders, ai, ops
 
 
-def test_the_row_menu_opens_the_erase_step_in_the_account_sheet(page, admin_server):
-    """TC-AD-E09: "Xoá dữ liệu bài nói…" opens the sheet at its erase step, which shows
-    what would go; erasing needs this learner's email typed again, not anyone else's."""
+def test_the_erase_step_lives_in_the_account_sheet_with_one_way_in(page, admin_server):
+    """TC-AD-E09: what the sheet edits (role, runs, the two deletions) has one way in,
+    "Xem và sửa"; the erase step there shows what would go, and erasing needs this
+    learner's email typed again, not anyone else's."""
     learner = admin_server.account("student")
     find(page, learner)
     row(page, learner).get_by_role("button", name=f"Thao tác với {learner}").click()
-    page.get_by_role("menuitem", name="Xoá dữ liệu bài nói…").click()
+    for gone in ("Đổi vai trò", "Tặng lượt", "Xoá dữ liệu bài nói…", "Xoá tài khoản…"):
+        expect(page.get_by_role("menuitem", name=gone)).to_have_count(0)
+    page.get_by_role("menuitem", name="Xem và sửa").click()
     zone = page.locator("#account-dialog #erase-zone")
+    expect(zone).not_to_have_attribute("open", "")
+    zone.locator("summary").click()
     expect(zone).to_have_attribute("open", "")
     expect(zone.locator("#preview-body")).to_contain_text("Bài nói")
     erase = zone.locator("#erase-button")
@@ -549,18 +576,252 @@ def test_the_row_menu_opens_the_erase_step_in_the_account_sheet(page, admin_serv
     expect(zone.locator("#erase-email-again")).to_have_value("")
 
 
-def test_the_row_menu_opens_the_delete_step_and_staff_have_no_erase_step(page, admin_server):
-    """TC-AD-E10: "Xoá tài khoản…" opens the sheet at its delete step; a teacher's sheet
-    has no speaking data to erase, so it has no erase step."""
+def test_the_account_sheet_holds_the_delete_step_and_staff_have_no_erase_step(page, admin_server):
+    """TC-AD-E10: the delete step lives in the sheet, closed until asked for; a teacher's
+    sheet has no speaking data to erase, so it has no erase step."""
     teacher = admin_server.account("teacher")
     find(page, teacher)
-    row(page, teacher).get_by_role("button", name=f"Thao tác với {teacher}").click()
-    expect(page.get_by_role("menuitem", name="Xoá dữ liệu bài nói…")).to_have_count(0)
-    page.get_by_role("menuitem", name="Xoá tài khoản…").click()
+    menu(page, teacher, "Xem và sửa")
     drawer = page.locator("#account-dialog")
-    expect(drawer.locator("#delete-zone")).to_have_attribute("open", "")
     expect(drawer.locator("#erase-zone")).to_have_count(0)
+    drawer.locator("#delete-zone summary").click()
+    expect(drawer.locator("#delete-zone")).to_have_attribute("open", "")
     expect(drawer.get_by_role("button", name="Xoá vĩnh viễn")).to_be_disabled()
+
+
+def test_classes_pick_teachers_and_students_as_tags(page, admin_server):
+    """TC-AD-E18: on /teach/classes an administrator picks people instead of typing
+    emails: the search lists only accounts of the wanted role, a pick becomes a tag,
+    and a full email typed becomes a tag too. People already in the class are not offered."""
+    teacher, other_teacher = admin_server.account("teacher"), admin_server.account("teacher")
+    learner = admin_server.account("student")
+    page.goto("/teach/classes")
+    page.get_by_label("Tên lớp").fill(f"Lớp E2E {next(_counter)}")
+    pick = page.get_by_role("combobox", name="Giảng viên")
+    # A student is not a teacher: the search does not offer them.
+    pick.fill(learner)
+    expect(page.locator("#new-teachers-list")).to_contain_text("Không có giảng viên nào khớp")
+    pick.fill(teacher.split("@")[0])
+    page.get_by_role("option", name=teacher).click()
+    expect(page.locator("#new-teachers-tags .people-tag")).to_have_text([teacher])
+    page.get_by_role("button", name="Tạo lớp", exact=True).click()
+    page.wait_for_url(re.compile(r"/teach/classes/[^/]+$"))
+    teachers = page.locator('section[aria-labelledby="teachers-h"]')
+    expect(teachers.locator(".assign-row")).to_have_count(1)
+    expect(teachers).to_contain_text(teacher)
+
+    # The teacher who already teaches the class is not offered again.
+    more = page.get_by_role("combobox", name="Phân công giảng viên")
+    more.click()
+    expect(page.get_by_role("option", name=other_teacher)).to_be_visible()
+    expect(page.get_by_role("option", name=teacher)).to_have_count(0)
+    page.get_by_role("option", name=other_teacher).click()
+    page.get_by_role("button", name="Phân công", exact=True).click()
+    toast(page, "Đã phân công 1 giảng viên.")
+    expect(teachers.locator(".assign-row")).to_have_count(2)
+
+    # A student by search, and an unknown email typed in full: both are tags.
+    members = page.get_by_role("combobox", name="Thêm sinh viên")
+    members.fill(learner.split("@")[0])
+    members.press("Enter")
+    members.type("khong-co@truong.edu.vn,")
+    expect(page.locator("#add-members-tags .people-tag")).to_have_text(
+        [learner, "khong-co@truong.edu.vn"]
+    )
+    # Backspace on the empty box takes the last tag back.
+    members.press("Backspace")
+    expect(page.locator("#add-members-tags .people-tag")).to_have_count(1)
+    page.get_by_role("button", name="Thêm", exact=True).click()
+    toast(page, "Đã thêm 1")
+    expect(page.locator('section[aria-labelledby="members-h"] tbody tr')).to_have_text(
+        [re.compile(re.escape(learner))]
+    )
+
+    # SCRUM-182: a student who chose no band is a group too, and gets a path from
+    # here; the question is the app's own sheet, not the browser's grey box.
+    group = page.locator('.band-group[data-target="none"]')
+    expect(group).to_contain_text("1 sinh viên chưa chọn band")
+    hint = page.locator("#bands-h + .hint")
+    hint.focus()
+    expect(hint.locator(".hint-tip")).to_be_visible()
+    group.locator("select").select_option(index=1)
+    group.get_by_role("button", name="Giao", exact=True).click()
+    sheet = page.locator("dialog.confirm-sheet")
+    expect(sheet).to_contain_text("Giao lộ trình cho 1 sinh viên?")
+    sheet.get_by_role("button", name="Giao lộ trình").click()
+    toast(page, "cho 1 sinh viên.")
+    expect(page.locator('section[aria-labelledby="members-h"] tbody tr')).to_contain_text(
+        "giảng viên giao"
+    )
+    expect(page.locator('.band-group[data-target="none"]')).to_have_count(0)
+
+    # The class opens from its whole row in the list, and the page leads back.
+    page.locator("a.back-link").click()
+    page.wait_for_url(lambda url: urlparse(url).path == "/teach/classes")
+    row = page.locator("a.open-row").first
+    expect(row.locator(".open-row-count")).to_contain_text("sinh viên")
+    row.click()
+    page.wait_for_url(re.compile(r"/teach/classes/[^/]+$"))
+
+
+def test_a_teacher_invites_students_by_email_tags(browser, admin_server):  # noqa: F811
+    """TC-AD-E19: a teacher has no directory of accounts. Their box takes emails only:
+    each full email is a tag, and a name left untyped as an email is refused."""
+    teacher, learner = admin_server.account("teacher"), admin_server.account("student")
+    ctx = browser.new_context(
+        base_url=admin_server.base_url, locale="vi-VN", service_workers="block"
+    )
+    ctx.set_default_timeout(15_000)
+    page = ctx.new_page()
+    asked: list[str] = []
+    page.on("request", lambda r: asked.append(urlparse(r.url).path))
+    page.goto("/login?next=/teach/classes")
+    page.get_by_label("Email", exact=True).fill(teacher)
+    page.get_by_label("Mật khẩu", exact=True).fill(PASSWORD)
+    page.get_by_role("button", name="Đăng nhập", exact=True).click()
+    page.wait_for_url(lambda url: urlparse(url).path == "/teach/classes")
+    expect(page.get_by_role("combobox", name="Giảng viên")).to_have_count(0)
+    page.get_by_label("Tên lớp").fill(f"Lớp GV {next(_counter)}")
+    page.get_by_role("button", name="Tạo lớp", exact=True).click()
+    page.wait_for_url(re.compile(r"/teach/classes/[^/]+$"))
+    box = page.get_by_role("combobox", name="Mời sinh viên theo email")
+    box.fill("nguyen van a")
+    page.get_by_role("button", name="Gửi lời mời", exact=True).click()
+    toast(page, "Hãy nhập đủ email của từng sinh viên.")
+    box.fill(learner)
+    box.press("Enter")
+    expect(page.locator("#add-members-tags .people-tag")).to_have_text([learner])
+    page.get_by_role("button", name="Gửi lời mời", exact=True).click()
+    toast(page, "Đã gửi 1 lời mời")
+    # The accounts list is the administrator's: a teacher's page never asks for it.
+    assert "/api/v1/admin/accounts" not in asked
+    ctx.close()
+
+
+def test_class_statistics_are_read_one_class_at_a_time(browser, admin_server):  # noqa: F811
+    """TC-AD-E21: on /teach/stats a teacher of one class has nothing to pick and reads
+    that class by name; with a second class a picker appears, the class picked is in
+    the address, and a reload opens the same class."""
+    teacher = admin_server.account("teacher")
+    ctx = browser.new_context(
+        base_url=admin_server.base_url, locale="vi-VN", service_workers="block"
+    )
+    ctx.set_default_timeout(15_000)
+    page = ctx.new_page()
+    problems = Problems()
+    problems.watch(page)
+    page.goto("/login?next=/teach/stats")
+    page.get_by_label("Email", exact=True).fill(teacher)
+    page.get_by_label("Mật khẩu", exact=True).fill(PASSWORD)
+    page.get_by_role("button", name="Đăng nhập", exact=True).click()
+    page.wait_for_url(lambda url: urlparse(url).path == "/teach/stats")
+
+    first, second = f"Lớp thống kê {next(_counter)}", f"Lớp thống kê {next(_counter)}"
+    assert ctx.request.post("/api/v1/classes", data={"name": first}).ok
+    page.reload()
+    head = page.locator("#stats-panel .card-head")
+    expect(head).to_contain_text(first)
+    expect(head).to_contain_text("0 sinh viên")
+    expect(page.locator("#class-filter")).to_be_hidden()
+
+    made = ctx.request.post("/api/v1/classes", data={"name": second})
+    assert made.ok
+    page.reload()
+    expect(head).to_contain_text("Tất cả lớp của tôi")
+    expect(head).to_contain_text("2 lớp")
+    picker = page.locator("#class-filter .c-dropdown-trigger")
+    picker.click()
+    page.locator("#class-filter .c-dropdown-item", has_text=second).click()
+    expect(head).to_contain_text(second)
+    assert parse_qs(urlparse(page.url).query)["class"] == [made.json()["class_id"]]
+    page.reload()
+    expect(head).to_contain_text(second)
+    expect(picker).to_contain_text(second)
+
+    # A phone: the picker and the print button fold, the page does not scroll sideways.
+    page.set_viewport_size({"width": 375, "height": 800})
+    assert page.evaluate("document.documentElement.scrollWidth - window.innerWidth") <= 0
+    seen = problems.seen
+    ctx.close()
+    assert not seen, "lỗi trên trình duyệt hoặc API thất bại:\n" + "\n".join(seen)
+
+
+def test_the_review_queue_is_read_one_class_at_a_time(page, admin_server):
+    """TC-AD-E22: on /teach/review the class picked narrows the queue, stays in the
+    address and goes with every way into a response; a class with nothing waiting says
+    so by name; a class page leads to its own statistics and its own queue."""
+    from aicefr.storage.db import now_iso
+    from aicefr.storage.repository import Repository
+
+    def make(name: str, *emails: str) -> dict:
+        made = page.request.post("/api/v1/classes", data={"name": name})
+        assert made.ok, made.text()
+        cid = made.json()["class_id"]
+        if emails:
+            added = page.request.post(
+                f"/api/v1/classes/{cid}/members", data={"people": list(emails)}
+            )
+            assert added.ok, added.text()
+        return page.request.get(f"/api/v1/classes/{cid}").json()
+
+    n = next(_counter)
+    busy = make(f"Lớp hàng đợi {n} A", admin_server.account("student"))
+    make(f"Lớp hàng đợi {n} B", admin_server.account("student"))
+    quiet = make(f"Lớp hàng đợi {n} C")
+    # Two responses wait in class A: written to the store, as scoring would leave them.
+    owner = busy["members"][0]["account_id"]
+    waiting = [f"e2e-queue-{n}-{i}" for i in (1, 2)]
+    Repository(admin_server.db_path).col("response").insert_many(
+        [
+            {
+                "response_id": rid,
+                "account_id": owner,
+                "task_id": "P3",
+                "status": "REVIEW_REQUIRED",
+                "created_at": now_iso(),
+                "reasons": ["ASR_LOW_CONFIDENCE"],
+            }
+            for rid in waiting
+        ]
+    )
+
+    page.goto("/teach/review")
+    picker = page.locator("#class-filter .c-dropdown-trigger")
+    picker.click()
+    page.locator("#class-filter .c-dropdown-item", has_text=busy["name"]).click()
+    own = f"?class={busy['class_id']}"
+    expect(page.locator("#queue-count")).to_have_text("2")
+    assert urlparse(page.url).query == own.lstrip("?")
+    expect(page.locator("#next-review")).to_have_attribute(
+        "href", f"/teach/review/{waiting[0]}{own}"
+    )
+    page.get_by_role("button", name="Bảng", exact=True).click()
+    page.get_by_role("radio", name="Tháng", exact=True).click()
+    expect(page.locator("#ds tbody tr")).to_have_count(2)
+    # The reason each row carries fills the filter: no request per response.
+    expect(page.locator("#reason-filter")).to_be_visible()
+    expect(page.locator("#filter-reason option")).to_have_count(2)
+    expect(page.locator(f'#ds a[href="/teach/review/{waiting[1]}{own}"]').first).to_be_visible()
+    page.reload()
+    expect(picker).to_contain_text(busy["name"])
+    expect(page.locator("#queue-count")).to_have_text("2")
+
+    picker.click()
+    page.locator("#class-filter .c-dropdown-item", has_text=quiet["name"]).click()
+    expect(page.locator("#ds .empty-state")).to_contain_text(
+        f"Lớp {quiet['name']} không có bài nào chờ duyệt."
+    )
+    expect(picker).to_be_visible()
+
+    page.goto(f"/teach/classes/{busy['class_id']}")
+    ways = page.locator(".class-ways a")
+    expect(ways).to_have_count(2)
+    expect(ways.nth(0)).to_have_attribute("href", f"/teach/stats{own}")
+    expect(ways.nth(1)).to_have_attribute("href", f"/teach/review{own}")
+    ways.nth(1).click()
+    page.wait_for_url(lambda url: urlparse(url).path == "/teach/review")
+    expect(page.locator("#queue-count")).to_have_text("2")
+    Repository(admin_server.db_path).col("response").delete_many({"response_id": {"$in": waiting}})
 
 
 def test_prices_save_as_a_new_version_and_packs_can_be_added(page):
@@ -586,6 +847,61 @@ def test_prices_save_as_a_new_version_and_packs_can_be_added(page):
         page.locator("#price-free_runs").fill(before)
         page.get_by_role("button", name="Lưu giá mới").click()
         toast(page, "Đã lưu giá mới.")
+
+
+def test_config_fields_say_what_is_wrong_and_keep_what_was_typed(page):
+    """TC-AD-E20 (SCRUM-182): every field of the thresholds and of the prices is
+    checked before the server is asked; a stopped save keeps what was typed."""
+    open_tab(page, "Cấu hình", "config")
+    asked: list[str] = []
+    page.on("request", lambda r: asked.append(r.method) if r.method in ("POST", "PUT") else None)
+    review, reject = page.locator("#cfg-review_duration_s"), page.locator("#cfg-min_duration_s")
+    before = review.input_value()
+
+    # Out of its range, empty, and under the REJECT level: each says so under itself.
+    page.locator("#cfg-max_silence_ratio").fill("5")
+    expect(page.locator("#err-max_silence_ratio")).to_have_text("Từ 0 đến 1.")
+    page.locator("#cfg-min_snr_db").fill("")
+    expect(page.locator("#err-min_snr_db")).to_have_text("Chưa nhập số.")
+    review.fill(str(float(reject.input_value()) - 1))
+    expect(page.locator("#err-review_duration_s")).to_have_text(
+        "Không được nhỏ hơn ngưỡng từ chối."
+    )
+    typed = review.input_value()
+    page.get_by_role("button", name="Lưu ngưỡng mới").click()
+    expect(page.locator("dialog.confirm-sheet[open]")).to_have_count(0)
+    expect(page.locator("#panel-config .adm-thresholds .adm-form-foot")).to_contain_text(
+        "3 ô chưa hợp lệ"
+    )
+    expect(review).to_have_value(typed)  # not wiped by the stopped save
+    expect(review).to_be_focused()  # the first field that is wrong
+
+    # The question names the measure, and "Huỷ" keeps the value too.
+    page.get_by_role("button", name="Hoàn tác").first.click()
+    expect(review).to_have_value(before)
+    wanted = str(int(float(before)) + 1)
+    review.fill(wanted)
+    page.get_by_role("button", name="Lưu ngưỡng mới").click()
+    sheet = page.locator("dialog.confirm-sheet")
+    expect(sheet).to_contain_text("Thời lượng quá ngắn, chuyển duyệt")
+    sheet.get_by_role("button", name="Huỷ").click()
+    expect(review).to_have_value(wanted)
+    page.get_by_role("button", name="Hoàn tác").first.click()
+
+    # Prices: an emptied price is not a free run, a fraction is not a run.
+    first = page.locator("#price-first_minute_runs")
+    kept = first.input_value()
+    first.fill("")
+    expect(page.locator("#err-first_minute_runs")).to_have_text("Chưa nhập số.")
+    page.locator("#price-upgrade_runs").fill("1.5")
+    expect(page.locator("#err-upgrade_runs")).to_have_text("Phải là số nguyên.")
+    page.get_by_role("button", name="Lưu giá mới").click()
+    toast(page, "Còn 2 ô chưa hợp lệ.")
+    expect(first).to_be_focused()
+    expect(page.locator("#price-upgrade_runs")).to_have_value("1.5")
+    assert asked == [], asked  # nothing was sent
+    page.get_by_role("button", name="Hoàn tác").last.click()
+    expect(first).to_have_value(kept)
 
 
 def place_orders(browser, server: AdminServer, count: int) -> tuple[str, list[str]]:  # noqa: F811

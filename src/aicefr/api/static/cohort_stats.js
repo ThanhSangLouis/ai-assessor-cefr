@@ -1,53 +1,118 @@
 // Thống kê cấp lớp cho giảng viên. FR-29.
 //
-// Con số quan trọng nhất trên màn hình này không nói về sinh viên mà nói về
-// chính cái máy: tỷ lệ giảng viên GIỮ NGUYÊN band mà mô hình đề xuất. Không màn
-// hình chấm từng bài nào cho thấy được điều đó, vì nó chỉ lộ ra khi cộng dồn
-// hàng chục quyết định. Một lớp mà giảng viên sửa một phần ba số band là một
-// lớp đang nói cho bạn biết mô hình chưa dùng được — và đó là thứ phải đọc được
-// trước khi ai đó trích điểm của máy vào bảng điểm học phần.
+// SCRUM-182: màn hình chỉ còn hai khối, số bài của lớp và phân bố band. Khối
+// "giảng viên và máy có đồng ý với nhau không" và bảng "theo band của đề" đã bỏ
+// khỏi giao diện theo yêu cầu của chủ dự án; API `/api/v1/review/stats` vẫn trả
+// `agreement` và `by_prompt_band` cho báo cáo nghiên cứu.
 //
-// Chỉ tính những lần duyệt mà máy CÓ đề xuất band. Bài máy từ chối chấm rồi
-// giảng viên tự chấm không phải là "đồng ý" hay "không đồng ý" với ai cả; đếm
-// vào sẽ làm đẹp cho mô hình bằng chính những ca nó không trả lời.
+// SCRUM-182: một giảng viên dạy nhiều lớp thì xem từng lớp. Ô chọn lớp gọi lại
+// API với `?class_id=`; không chọn là cộng mọi lớp tài khoản được xem (giảng
+// viên: các lớp mình dạy; quản trị viên: toàn hệ thống). Lớp đang xem nằm trong
+// địa chỉ (`?class=`) để tải lại hay gửi link vẫn đúng lớp.
 const panel = document.getElementById("stats-panel");
+const picker = document.getElementById("stats-class");
+const pickerBox = document.getElementById("class-filter");
+const isAdmin = panel.dataset.role === "admin";
 
 const BAND_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const SKELETON = panel.innerHTML;
 
-fetch("/api/v1/review/stats")
-  .then((r) => (window.redirectToLoginIfExpired(r) ? null : r.json()))
-  .then((d) => {
-    if (d === null) return;
-    window.clearBusy(panel);
-    if (d.detail) {
-      panel.innerHTML =
-        '<div class="empty-state"><div class="empty-mark" aria-hidden="true">∅</div>' +
-        "<h2>Không xem được thống kê</h2><p>" +
-        window.escapeHtml(d.detail) +
-        "</p></div>";
-      return;
-    }
-    panel.innerHTML = build(d);
-    window.wrapTables(panel);
+let classes = []; // the classes this account may read statistics of
+let asked = 0; // the newest request wins: a slow answer for another class is dropped
+
+const picked = () => classes.find((c) => c.class_id === picker.value) || null;
+
+// What the numbers on screen are about, in words: the heading and the print stamp.
+function scopeName() {
+  const one = picked();
+  if (one) return one.name;
+  if (isAdmin) return "Toàn hệ thống";
+  return classes.length === 1 ? classes[0].name : "Tất cả lớp của tôi";
+}
+
+function scopeNote() {
+  const one = picked() || (!isAdmin && classes.length === 1 ? classes[0] : null);
+  if (one) return `${one.members} sinh viên${one.archived ? " · đã lưu trữ" : ""}`;
+  // An administrator's total also counts learners who are in no class at all.
+  return !isAdmin && classes.length ? `${classes.length} lớp` : "";
+}
+
+function fail(title, text, mark) {
+  panel.innerHTML =
+    `<div class="empty-state"><div class="empty-mark" aria-hidden="true">${mark}</div>` +
+    `<h2>${title}</h2><p>${window.escapeHtml(text)}</p></div>`;
+}
+
+function load() {
+  const mine = ++asked;
+  const classId = picker.value;
+  panel.setAttribute("aria-busy", "true");
+  panel.innerHTML = SKELETON;
+  fetch("/api/v1/review/stats" + (classId ? `?class_id=${encodeURIComponent(classId)}` : ""))
+    .then((r) => (window.redirectToLoginIfExpired(r) ? null : r.json()))
+    .then((d) => {
+      if (d === null || mine !== asked) return;
+      window.clearBusy(panel);
+      if (d.detail) return fail("Không xem được thống kê", String(d.detail), "∅");
+      panel.innerHTML = build(d);
+      window.wrapTables(panel);
+    })
+    .catch(() => {
+      if (mine !== asked) return;
+      window.clearBusy(panel);
+      fail("Không kết nối được máy chủ", "Hãy tải lại trang sau ít phút.", "⚠");
+    });
+}
+
+// A teacher reads the classes still running (D108); an administrator, every class.
+function fillClasses(rows) {
+  classes = rows
+    .filter((c) => isAdmin || !c.archived)
+    .sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
+  picker.options[0].textContent = isAdmin ? "Toàn hệ thống" : "Tất cả lớp của tôi";
+  for (const c of classes) {
+    const o = document.createElement("option");
+    o.value = c.class_id;
+    o.textContent = c.archived ? `${c.name} (đã lưu trữ)` : c.name;
+    picker.appendChild(o);
+  }
+  // One class is no choice for its teacher: "all" and that class are the same numbers.
+  pickerBox.hidden = classes.length < (isAdmin ? 1 : 2);
+  const wanted = new URLSearchParams(location.search).get("class");
+  if (!pickerBox.hidden && classes.some((c) => c.class_id === wanted)) picker.value = wanted;
+}
+
+picker.addEventListener("change", () => {
+  const classId = picker.value;
+  history.replaceState(null, "", classId ? `?class=${encodeURIComponent(classId)}` : location.pathname);
+  load();
+});
+
+fetch("/api/v1/classes")
+  .then((r) => (window.redirectToLoginIfExpired(r) ? null : r.ok ? r.json() : []))
+  .then((rows) => {
+    if (rows === null) return;
+    fillClasses(Array.isArray(rows) ? rows : []);
+    load();
   })
-  .catch(() => {
-    window.clearBusy(panel);
-    panel.innerHTML =
-      '<div class="empty-state"><div class="empty-mark" aria-hidden="true">⚠</div>' +
-      "<h2>Không kết nối được máy chủ</h2><p>Hãy tải lại trang sau ít phút.</p></div>";
-  });
+  // The numbers still show without the list of classes: every class, added up.
+  .catch(load);
 
 function build(d) {
+  const note = scopeNote();
+  let h =
+    `<div class="card-head"><h2>${window.escapeHtml(scopeName())}` +
+    (note ? ` <span class="count">${window.escapeHtml(note)}</span>` : "") +
+    "</h2></div>";
+
   if (!d.responses) {
     return (
+      h +
       '<div class="empty-state"><div class="empty-mark" aria-hidden="true">◎</div>' +
       "<h2>Chưa có bài nào được chấm</h2>" +
       "<p>Thống kê xuất hiện khi lớp bắt đầu nộp bài.</p></div>"
     );
   }
-
-  const ag = d.agreement || {};
-  let h = '<div class="card-head"><h2>Toàn lớp</h2></div>';
 
   h += '<div class="stat-grid">';
   h += `<div class="stat"><b>${d.responses}</b><span>bài đã nộp</span></div>`;
@@ -57,36 +122,6 @@ function build(d) {
     "<span>bài đang chờ duyệt</span></div>";
   h += `<div class="stat"><b>${d.teacher_verified}</b><span>bài đã xác nhận</span></div>`;
   h += "</div>";
-
-  // How often teachers keep the machine's band: a measurement of the model
-  // for the study, read by administrators only (D068).
-  if (!document.body.classList.contains("role-admin")) {
-    // nothing: a teacher reads the class, not the model
-  } else if (!ag.decisions) {
-    h += '<h2 style="margin-top:var(--sp-6)">Giảng viên và máy có đồng ý với nhau không</h2>';
-    h +=
-      '<div class="notice notice-info">Chưa có lượt duyệt nào để so sánh. ' +
-      "Con số này chỉ có nghĩa sau vài chục quyết định.</div>";
-  } else {
-    h += '<h2 style="margin-top:var(--sp-6)">Giảng viên và máy có đồng ý với nhau không</h2>';
-    const rate = ag.rate == null ? null : Math.round(ag.rate * 100);
-    const weak = rate != null && rate < 70;
-    h += '<div class="stat-grid">';
-    h += `<div class="stat"><b>${ag.decisions}</b><span>lượt duyệt có band của máy</span></div>`;
-    h += `<div class="stat"><b>${ag.band_kept}</b><span>lần giữ nguyên band</span></div>`;
-    h += `<div class="stat${weak ? " attention" : ""}"><b>${ag.band_changed}</b>` +
-      "<span>lần giảng viên đổi band</span></div>";
-    h += `<div class="stat${weak ? " attention" : ""}"><b>${rate}%</b><span>tỷ lệ đồng ý</span></div>`;
-    h += "</div>";
-    h +=
-      `<div class="notice ${weak ? "notice-warn" : "notice-info"}">` +
-      (weak
-        ? "<b>Giảng viên đang sửa nhiều.</b> Dưới 70% đồng ý nghĩa là band của máy chưa đủ " +
-          "ổn định để dùng như một kết quả; hãy tiếp tục coi nó là gợi ý và duyệt từng bài."
-        : "<b>Đây là số đo về mô hình, không phải về giảng viên.</b> Tỷ lệ đồng ý cao không " +
-          "có nghĩa mô hình đúng — có thể giảng viên đang tin máy quá mức.") +
-      "</div>";
-  }
 
   h += '<h2 style="margin-top:var(--sp-6)">Phân bố band</h2>';
   const bands = d.by_band || {};
@@ -103,25 +138,6 @@ function build(d) {
       `<span class="band-bar-n"><b>${n}</b><span>${Math.round((n / total) * 100)}%</span></span></div>`;
   }
   h += "</div>";
-  h +=
-    '<p class="muted">Band <b>máy ước lượng</b>, chưa phải trình độ thật của lớp.</p>';
-
-  // D078: by the band of the prompt answered, where the class landed.
-  h += '<h2 style="margin-top:var(--sp-6)">Theo band của đề</h2>';
-  h += '<div class="table-scroll" tabindex="0" role="region" aria-label="Theo band của đề">' +
-    "<table><thead><tr><th>Đề band</th><th>Số bài</th><th>Người nộp</th>" +
-    "<th>Đạt đúng band</th><th>Thấp hơn</th><th>Cao hơn</th><th>Chờ duyệt</th></tr></thead><tbody>";
-  for (const t of d.by_prompt_band || []) {
-    const share = (k) => (t.n ? ` <span class="muted">${Math.round((k / t.n) * 100)}%</span>` : "");
-    h +=
-      `<tr><td><span class="band-chip" data-band="${window.escapeHtml(t.band)}">${window.escapeHtml(t.band)}</span></td><td>${t.n}</td><td>${t.learners}</td>` +
-      `<td><b>${t.at}</b>${share(t.at)}</td><td>${t.below}${share(t.below)}</td>` +
-      `<td>${t.above}${share(t.above)}</td><td>${t.waiting}</td></tr>`;
-  }
-  h += "</tbody></table></div>";
-  h +=
-    '<p class="muted">Bài làm đề band nào thì so với chính band đó. Nhiều bài "thấp hơn" ' +
-    "nghĩa là đề đang khó so với lớp.</p>";
   return h;
 }
 
@@ -131,7 +147,9 @@ const printButton = document.getElementById("print-stats");
 const printStamp = document.getElementById("print-stamp");
 if (printButton) {
   printButton.addEventListener("click", () => {
-    if (printStamp) printStamp.textContent = `SpeakUp, số liệu lúc ${window.ui.localTime(new Date().toISOString())}`;
+    if (printStamp) {
+      printStamp.textContent = `SpeakUp, ${scopeName()}, số liệu lúc ${window.ui.localTime(new Date().toISOString())}`;
+    }
     window.print();
   });
 }

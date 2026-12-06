@@ -56,12 +56,11 @@
       return;
     }
     el.innerHTML = `<table class="bank-table"><thead><tr><th scope="col">Đề bài</th>
-      <th scope="col">Từ khóa</th><th scope="col">Bản</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead><tbody>${rows
+      <th scope="col">Từ khóa</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead><tbody>${rows
       .map(
         (t) => `<tr class="${t.active ? "" : "off"}">
           <td class="bank-text" title="${escapeHtml(t.prompt_text)}">${escapeHtml(t.prompt_text)}</td>
           <td class="num">${(t.topic_keywords || []).length}</td>
-          <td class="num">${escapeHtml(t.prompt_version)}</td>
           <td><div class="bank-actions">
             <button type="button" class="secondary small" data-edit="${escapeHtml(t.task_id)}">Sửa</button>
             <button type="button" class="secondary small" data-toggle="${escapeHtml(t.task_id)}">${t.active ? "Tắt" : "Bật"}</button>
