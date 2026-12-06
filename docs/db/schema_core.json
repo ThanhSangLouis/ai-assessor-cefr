@@ -74,6 +74,15 @@
       "unique": true
     }
   ],
+  "avatar": [
+    {
+      "name": "u_account_id",
+      "keys": [
+        "account_id"
+      ],
+      "unique": true
+    }
+  ],
   "classroom": [
     {
       "name": "i_invited",

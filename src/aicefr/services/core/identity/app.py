@@ -13,8 +13,8 @@ import threading
 from datetime import UTC, datetime
 
 from aicefr.config import Settings
-from aicefr.contracts import CLASS_INVITED, CLASS_JOINED, ORDER_SETTLED
-from aicefr.notify import classes, payments, reminders
+from aicefr.contracts import CLASS_INVITED, CLASS_JOINED, COACH_QUOTA, ORDER_SETTLED
+from aicefr.notify import classes, coach, payments, reminders
 from aicefr.notify.email import sender_from
 from aicefr.platform.bus import MessageBus
 from aicefr.platform.callers import SessionCallers
@@ -76,6 +76,13 @@ def build(settings: Settings, peers: Peers, bus: MessageBus) -> Parts:
             CLASS_JOINED,
             "identity-class-email",
             lambda payload: classes.on_joined(payload, auth, sender, site),
+        )
+        # SCRUM-172: the administrators hear when the language model's daily
+        # caps near; the assessment service, which counts requests, announces it.
+        bus.subscribe(
+            COACH_QUOTA,
+            "identity-coach-email",
+            lambda payload: coach.on_quota(payload, auth, sender, site),
         )
     stop = threading.Event()
 

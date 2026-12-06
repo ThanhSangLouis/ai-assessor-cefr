@@ -137,7 +137,7 @@ function windowSummary(a) {
   const total = ws[ws.length - 1].end_s || 0;
   for (const w of ws) {
     const width = total ? ((w.end_s - w.start_s) / total) * 100 : 100 / ws.length;
-    const label = w.overall_0_6 == null ? "không chấm được" : `${w.overall_0_6.toFixed(2)} · ${w.band}`;
+    const label = w.overall_0_6 == null ? "không chấm được" : `${w.overall_0_6.toFixed(2)} (${w.band})`;
     // Bấm được: nhảy thẳng tới đầu đoạn trong bản ghi. Giảng viên nhìn thấy
     // một đoạn lệch điểm thì thứ họ muốn làm ngay là nghe đúng đoạn đó.
     h +=
@@ -173,7 +173,7 @@ function renderMachineScore(d, a) {
     if (iv) {
       h +=
         '<p class="interval-line">Khoảng tin cậy ' + Math.round(iv.coverage * 100) + "%: <b>" +
-        iv.low.toFixed(2) + " – " + iv.high.toFixed(2) + "</b> · band có thể: <b>" +
+        iv.low.toFixed(2) + " – " + iv.high.toFixed(2) + "</b>, band có thể: <b>" +
         (iv.band_set || []).map((b) => escapeHtml(b)).join(", ") + "</b></p>";
     }
   } else {
@@ -346,7 +346,6 @@ function renderDecisionForm(a, noResult) {
     <div class="button-row">
       <button type="button" id="save-button"${disabled}>Lưu quyết định</button>
       ${noResult ? `<button type="button" id="close-button" class="secondary"${disabled}>Đóng — không chấm được</button>` : ""}
-      <span class="muted"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> để lưu nhanh</span>
     </div>
     <div id="tb" aria-live="polite"></div>`;
   if (!hasLock) return;
@@ -439,10 +438,7 @@ function seekTo(seconds) {
 // typing the letter "l" would seek the audio instead of typing the letter.
 document.addEventListener("keydown", (e) => {
   const isTyping = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
-  if (isTyping) {
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) save(false);
-    return;
-  }
+  if (isTyping) return;
   if (e.key === " ") {
     // A focused button, link or the player itself already uses the space bar.
     if (e.target.closest && e.target.closest("button, a, summary, audio")) return;

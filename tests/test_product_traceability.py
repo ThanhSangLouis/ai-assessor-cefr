@@ -102,6 +102,7 @@ PLANS = [
         3,
     ),
     Plan(
+        # AC-74.7 (the Google card of the config area) went with SCRUM-172.
         "D036",
         ROOT / "docs" / "test" / "TEST_PLAN_D036.md",
         {
@@ -110,7 +111,7 @@ PLANS = [
             "TC-GG-E": ROOT / "tests" / "e2e" / "test_google_setup_e2e.py",
         },
         "74",
-        8,
+        7,
     ),
     Plan(
         "D039-D042",
@@ -223,7 +224,7 @@ PLANS = [
             "TC-PG-E": ROOT / "tests" / "e2e" / "test_d099_payos_e2e.py",
         },
         "102",
-        6,
+        7,
     ),
     Plan(
         "D101",

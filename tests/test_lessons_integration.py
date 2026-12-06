@@ -488,7 +488,6 @@ def test_last_free_round_result_carries_the_comparison_with_round_one(m):
 
 def test_students_cannot_edit_paths(m):
     student = login_as(m, "SV-001")
-    exported = login_as(m, "GV-01", "teacher").get(f"/api/v1/teach/paths/{SAMPLE_PATH_ID}/export")
     lesson_json = m.lessons.draft(SAMPLE)[0].model_dump(mode="json")
 
     answers = [
@@ -502,8 +501,6 @@ def test_students_cannot_edit_paths(m):
         student.put(f"/api/v1/teach/lessons/{SAMPLE}", json={**lesson_json, "title": "Bài sửa"}),
         student.post(f"/api/v1/teach/lessons/{SAMPLE}/publish"),
         student.delete(f"/api/v1/teach/lessons/{SAMPLE}"),
-        student.post("/api/v1/teach/paths/import", content=exported.content),
-        student.get(f"/api/v1/teach/paths/{SAMPLE_PATH_ID}/export"),
     ]
 
     assert [r.status_code for r in answers] == [403] * len(answers)
@@ -665,105 +662,16 @@ def test_teacher_preview_attempt_stores_nothing(m):
     assert denied.status_code == 403
 
 
-def _shape(m, path_id: str) -> list:
-    """Units, lessons and steps of a path, without ids or media."""
-    return [
-        (
-            u["title"],
-            u["function"],
-            u["band"],
-            u["criterion"],
-            u["topic"],
-            [
-                (
-                    item["lesson"].title,
-                    item["lesson"].band,
-                    item["lesson"].criterion,
-                    item["lesson"].model_text,
-                    item["lesson"].keywords,
-                    [
-                        (s.kind, s.text, s.hint_words, s.answers, s.keywords, s.markers, s.rounds)
-                        for s in item["lesson"].steps
-                    ],
-                )
-                for item in u["lessons"]
-            ],
-        )
-        for u in m.lessons.outline(path_id, published_only=False)
-    ]
-
-
-def test_path_export_import_roundtrip(m):
-    teacher = login_as(m, "GV-01", "teacher")
-    say(m, REPEAT_TEXT)
-    teacher.post(
-        f"/api/v1/teach/lessons/{SAMPLE}/steps/{REPEAT}/model-audio",
-        files={"audio": ("model.wav", wav(3.0), "audio/wav")},
-    )
-
-    exported = teacher.get(f"/api/v1/teach/paths/{SAMPLE_PATH_ID}/export")
-    assert exported.status_code == 200
-    assert "attachment" in exported.headers["content-disposition"]
-    data = exported.json()
-    steps = [s for u in data["units"] for ls in u["lessons"] for s in ls["steps"]]
-    assert all(s["model_audio"] is None and "step_id" not in s for s in steps)  # no media, no ids
-
-    new_id = teacher.post("/api/v1/teach/paths/import", content=exported.content).json()["path_id"]
-
-    assert new_id != SAMPLE_PATH_ID and m.lessons.path(new_id)["status"] == "draft"
-    assert _shape(m, new_id) == _shape(m, SAMPLE_PATH_ID)
-    imported = [i for u in m.lessons.outline(new_id, published_only=False) for i in u["lessons"]]
-    original = [i for u in m.lessons.outline(SAMPLE_PATH_ID) for i in u["lessons"]]
-    assert len(imported) == 46
-    assert all(i["published_version"] == 0 for i in imported)  # drafts, nothing published
-    assert not {i["lesson"].lesson_id for i in imported} & {i["lesson"].lesson_id for i in original}
-    learner_paths = login_as(m, "SV-001").get("/api/v1/learn").json()["paths"]
-    assert [p["path_id"] for p in learner_paths] == [SAMPLE_PATH_ID]
-
-
-def test_import_rejects_a_file_that_is_not_a_path_object(m):
+def test_paths_are_not_exported_or_imported_as_files(m):
+    """SCRUM-172: the JSON export and import of a path are gone, for staff too."""
     teacher = login_as(m, "GV-01", "teacher", raise_errors=False)
-    for body in ([1, 2, 3], {"format": "aicefr-lesson-path", "title": "X", "units": ["oops"]}):
-        r = teacher.post("/api/v1/teach/paths/import", content=json.dumps(body).encode())
-        assert r.status_code == 422, (body, r.status_code)
-
-
-def test_rejected_import_leaves_no_half_built_path(m):
-    teacher = login_as(m, "GV-01", "teacher")
-    data = {
-        "format": "aicefr-lesson-path",
-        "title": "Lộ trình nhập lỗi",
-        "units": [
-            {"title": "Chặng 1", "band": "B1", "lessons": []},
-            {"title": "Chặng 2", "band": "D1", "lessons": []},
-        ],
-    }
-
-    r = teacher.post("/api/v1/teach/paths/import", content=json.dumps(data).encode())
-
-    assert r.status_code == 422
+    assert teacher.get(f"/api/v1/teach/paths/{SAMPLE_PATH_ID}/export").status_code == 404
+    body = json.dumps({"format": "aicefr-lesson-path", "title": "X", "units": []}).encode()
+    assert teacher.post("/api/v1/teach/paths/import", content=body).status_code in (404, 405)
     assert [p["path_id"] for p in m.lessons.paths()] == [SAMPLE_PATH_ID]
 
 
-def test_import_gives_new_ids_and_drops_media_keys(m):
-    teacher = login_as(m, "GV-01", "teacher")
-    exported = teacher.get(f"/api/v1/teach/paths/{SAMPLE_PATH_ID}/export").json()
-    first = exported["units"][0]["lessons"][0]
-    first["lesson_id"] = SAMPLE  # an id this installation already has
-    first["steps"][0]["model_audio"] = "m-someone-elses-recording"
-    first["steps"][0]["image"] = "m-someone-elses-picture"
-
-    r = teacher.post("/api/v1/teach/paths/import", content=json.dumps(exported).encode())
-
-    assert r.status_code == 200, r.text
-    outline = m.lessons.outline(r.json()["path_id"], published_only=False)
-    imported = outline[0]["lessons"][0]["lesson"]
-    assert imported.lesson_id != SAMPLE
-    assert imported.steps[0].model_audio is None and imported.steps[0].image is None
-    assert m.lessons.draft(SAMPLE)[0].title == "Khu phố của tôi"  # the original is untouched
-
-
-def test_units_carry_their_topic_through_the_api_export_and_import(m):
+def test_units_carry_their_topic_through_the_api(m):
     teacher = login_as(m, "GV-01", "teacher")
     pid = teacher.post("/api/v1/teach/paths", json={"title": "Lộ trình chủ đề"}).json()["path_id"]
     uid = teacher.post(
@@ -777,12 +685,6 @@ def test_units_carry_their_topic_through_the_api_export_and_import(m):
     assert m.lessons.unit(uid)["topic"] == "environment"
     unknown = {"title": "Sao chiếu mệnh", "topic": "astrology"}
     assert teacher.post(f"/api/v1/teach/paths/{pid}/units", json=unknown).status_code == 422
-
-    exported = teacher.get(f"/api/v1/teach/paths/{pid}/export").json()
-    assert exported["units"][0]["topic"] == "environment"
-    copy = teacher.post("/api/v1/teach/paths/import", content=json.dumps(exported).encode())
-    copied = m.lessons.outline(copy.json()["path_id"], published_only=False)
-    assert [u["topic"] for u in copied] == ["environment"]
 
     # Every unit of the sample path tells the learner what it is about.
     home = login_as(m, "SV-001").get("/api/v1/learn").json()

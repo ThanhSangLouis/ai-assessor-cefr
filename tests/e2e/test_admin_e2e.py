@@ -2,7 +2,7 @@
 
 Every page an administrator reaches from the sidebar, and every action of the seven
 admin tabs, walked in a real browser against a real server: the row menu, the bulk
-bar, the account drawer (profile, role, runs, delete), the Data tab's two-step erase,
+bar, the account drawer (profile, role, runs, erase, delete),
 prices, orders, the language-model tab and the operations tab. Each test also fails
 on any browser error or any failed API call it caused, so a feature that "looks fine"
 but logs an error is caught too. Test case ids (TC-AD-Exx) are listed in
@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import itertools
 import os
+import re
 import subprocess
 import sys
 import time
@@ -213,9 +214,58 @@ def menu(page: Page, email: str, item: str) -> None:
     page.get_by_role("menuitem", name=item).click()
 
 
+def area_link(page: Page, key: str):
+    """The sidebar entry of one admin area (the six areas live under "Quản trị")."""
+    href = "/admin" if key == "overview" else f"/admin/{key}"
+    return page.locator(f'#app-sidebar a[data-admin-tab][href="{href}"]')
+
+
+def expect_area(page: Page, name: str, key: str) -> None:
+    expect(area_link(page, key)).to_have_attribute("aria-current", "page")
+    expect(page.locator("#app-sidebar a[data-admin-tab][aria-current]")).to_have_count(1)
+    expect(page.locator("#admin-root h1")).to_have_text(name)
+    expect(page.locator(f"#panel-{key}")).to_be_visible()
+
+
+AREAS = (
+    ("Tổng quan", "overview"),
+    ("Tài khoản", "accounts"),
+    ("Đơn hàng", "orders"),
+    ("AI viết lại", "ai"),
+    ("Mô hình", "models"),
+    ("Cấu hình", "config"),
+)
+
+# Fields, rows and controls whose right edge passes the inner edge of the card or the
+# group (fieldset) they sit in. Tables that scroll in their own box are left out.
+LEAVES_ITS_FRAME = """(() => {
+  const out = [];
+  const scrolls = el => {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement)
+      if (/(auto|scroll)/.test(getComputedStyle(p).overflowX)) return true;
+    return false;
+  };
+  const picked = 'input, button, select, .unit-input, .adm-select, li, .adm-price-field';
+  for (const el of document.querySelectorAll(`#admin-root :is(${picked})`)) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || scrolls(el) || el.closest('.visually-hidden, [hidden], .adm-bars')) continue;
+    const frame = el.parentElement.closest('fieldset, .adm-card');
+    if (!frame) continue;
+    const f = frame.getBoundingClientRect(), s = getComputedStyle(frame);
+    const right = f.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight);
+    if (r.right > right + 1) {
+      out.push((el.id || el.className || el.tagName) + ' +' + Math.round(r.right - right));
+    }
+  }
+  return out;
+})()"""
+
+
 def open_tab(page: Page, name: str, key: str) -> None:
-    page.get_by_role("tab", name=name).click()
-    expect(page.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
+    link = area_link(page, key)
+    expect(link).to_have_text(name)
+    link.click()
+    expect_area(page, name, key)
     expected = "/admin" if key == "overview" else f"/admin/{key}"
     assert page.evaluate("location.pathname") == expected
 
@@ -244,47 +294,56 @@ def test_every_page_an_administrator_reaches_loads_without_errors(page):
 
 
 def test_every_admin_tab_loads_its_data(page):
-    """TC-AD-E02: the seven tabs open at /admin/<tab> and fill their panel without an error."""
+    """TC-AD-E02: the six sidebar areas open at /admin/<area> without a page load and fill
+    their panel without an error."""
     tabs = [
         ("Mô hình", "models", ".models-table tbody tr"),
         ("Cấu hình", "config", "#cfg-min_duration_s"),
         ("Đơn hàng", "orders", "#panel-orders .adm-stat"),
-        ("Xoá dữ liệu", "erasure", "#erase-email"),
         ("AI viết lại", "ai", "#panel-ai .adm-gauge"),
-        ("Tổng quan", "overview", "#panel-overview .audit-table tbody tr"),
+        ("Tổng quan", "overview", "#stats-body .adm-stat"),
         ("Tài khoản", "accounts", "#accounts-body tr"),
     ]
     for name, key, ready in tabs:
         open_tab(page, name, key)
         expect(page.locator(ready).first).to_be_visible()
         expect(page.locator(f"#panel-{key} .adm-error")).to_have_count(0)
-    # The config tab holds three cards; every one of them loaded.
+    # The config area holds two cards, both loaded; the Google sign-in card is gone.
     open_tab(page, "Cấu hình", "config")
-    for card in ("#config-body", "#prices", "#google-setup"):
+    for card in ("#config-body", "#prices"):
         expect(page.locator(f"{card} .skeleton")).to_have_count(0)
-    # Arrow keys move between tabs (the ARIA tabs pattern), and a reload keeps the tab.
-    page.get_by_role("tab", name="Tài khoản").press("ArrowRight")
-    expect(page.get_by_role("tab", name="Đơn hàng")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#google-setup")).to_have_count(0)
+    # The areas are sidebar links, not a tab bar; the page names the open one.
+    expect(page.get_by_role("tab")).to_have_count(0)
+    expect(page).to_have_title("Cấu hình · Quản trị · SpeakUp")
+    # Moving between areas keeps the page (no reload), and a reload keeps the area.
+    page.evaluate("window.__same_page = true")
+    open_tab(page, "Đơn hàng", "orders")
+    assert page.evaluate("window.__same_page === true")
     page.reload()
-    expect(page.get_by_role("tab", name="Đơn hàng")).to_have_attribute("aria-selected", "true")
+    expect_area(page, "Đơn hàng", "orders")
 
 
 def test_each_tab_has_its_own_address_and_the_back_button_follows(page):
-    """TC-AD-E16: /admin/<tab> opens that tab; back and forward step through the tabs
-    opened; an old #hash link lands on its tab under the new address."""
+    """TC-AD-E16: /admin/<area> opens that area; back and forward step through the areas
+    opened; an old #hash link lands on its area under the new address."""
     page.goto("/admin/config")
-    expect(page.get_by_role("tab", name="Cấu hình")).to_have_attribute("aria-selected", "true")
+    expect_area(page, "Cấu hình", "config")
     expect(page.locator("#cfg-min_duration_s")).to_be_visible()
     open_tab(page, "Tổng quan", "overview")
     page.go_back()
-    expect(page.get_by_role("tab", name="Cấu hình")).to_have_attribute("aria-selected", "true")
+    expect_area(page, "Cấu hình", "config")
     assert page.evaluate("location.pathname") == "/admin/config"
     page.go_forward()
-    expect(page.get_by_role("tab", name="Tổng quan")).to_have_attribute("aria-selected", "true")
+    expect_area(page, "Tổng quan", "overview")
 
+    # Erasing moved into the account sheet: the old tab's links land on Tài khoản.
     page.goto("/admin#erase")
-    expect(page.get_by_role("tab", name="Xoá dữ liệu")).to_have_attribute("aria-selected", "true")
-    assert page.evaluate("location.pathname + location.hash") == "/admin/erasure"
+    expect_area(page, "Tài khoản", "accounts")
+    assert page.evaluate("location.pathname + location.hash") == "/admin/accounts"
+    page.goto("/admin/erasure")
+    expect_area(page, "Tài khoản", "accounts")
+    assert page.evaluate("location.pathname") == "/admin/accounts"
 
 
 # ---------------------------------------------------------------- accounts
@@ -361,10 +420,17 @@ def test_the_bulk_bar_acts_on_every_ticked_account(page, admin_server):
         expect(row(page, e)).to_contain_text("Đang dùng")
 
     tick_both()
-    bar.get_by_label("Vai trò mới").select_option("teacher")
+    choose(page, bar.get_by_label("Vai trò mới"), "Giảng viên")
     confirm(page, "Đổi vai trò")
     for e in (a, b):
         expect(row(page, e)).to_contain_text("Giảng viên")
+
+
+def choose(page: Page, trigger, option: str) -> None:
+    """Pick an option of the admin's own dropdown (ui/Select.tsx), as a person does."""
+    trigger.click()
+    page.get_by_role("listbox").get_by_role("option", name=option).click()
+    expect(page.get_by_role("listbox")).to_have_count(0)
 
 
 def test_the_list_filters_sorts_and_downloads(page, admin_server):
@@ -377,7 +443,7 @@ def test_the_list_filters_sorts_and_downloads(page, admin_server):
     assert roles and set(roles) == {"Giảng viên"}
     find(page, teacher)
     expect(page.locator("#accounts-body tbody tr")).to_have_count(1)
-    page.get_by_label("Lọc theo trạng thái").select_option("disabled")
+    choose(page, page.get_by_label("Lọc theo trạng thái"), "Đã tắt")
     expect(page.locator("#accounts-body")).to_contain_text("Không có tài khoản nào khớp")
     page.get_by_role("button", name="Bỏ lọc").click()
     expect(page.get_by_label("Tìm theo tên, email hoặc mã")).to_have_value("")
@@ -397,33 +463,44 @@ def test_the_list_filters_sorts_and_downloads(page, admin_server):
 
 
 def test_the_account_drawer_edits_the_profile_grants_runs_and_deletes(page, admin_server):
-    """TC-AD-E07: name saved, runs granted once per reason, deleted after its email is typed."""
+    """TC-AD-E07: one save button, awake only after a change, saves the name and the
+    granted runs together; runs are granted once per reason; deleted after its email is typed."""
     learner = admin_server.account("student")
     find(page, learner)
     page.get_by_role("button", name=f"Xem chi tiết {learner}").click()
     drawer = page.locator("#account-dialog")
     expect(drawer.get_by_role("heading", name=learner)).to_be_visible()
+    # One-click actions live in the row menu only, not again in the sheet.
+    expect(drawer.get_by_role("button", name="Cấp mật khẩu tạm")).to_have_count(0)
 
+    save = drawer.get_by_role("button", name="Lưu thay đổi")
+    expect(save).to_be_disabled()
     drawer.get_by_label("Họ và tên").fill("Nguyễn Kiểm Thử")
-    drawer.get_by_role("button", name="Lưu họ tên và email").click()
-    toast(page, "Đã lưu họ tên và email.")
-    expect(drawer.get_by_role("heading", name="Nguyễn Kiểm Thử")).to_be_visible()
+    expect(save).to_be_enabled()
+    drawer.get_by_role("button", name="Hoàn tác").click()
+    expect(save).to_be_disabled()
 
     reason = f"E2E bù lượt {next(_counter)}"
+    drawer.get_by_label("Họ và tên").fill("Nguyễn Kiểm Thử")
     drawer.get_by_label("Số lượt").fill("3")
     drawer.get_by_label("Lý do hoặc số chứng từ").fill(reason)
-    drawer.get_by_role("button", name="Tặng lượt").click()
-    confirm(page, "Tặng lượt")
-    toast(page, "Đã tặng 3 lượt")
+    save.click()
+    expect(page.locator("dialog.confirm-sheet")).to_contain_text("Lưu 2 thay đổi")
+    confirm(page, "Lưu thay đổi")
+    toast(page, "Đã lưu hồ sơ, 3 lượt")
+    expect(drawer.get_by_role("heading", name="Nguyễn Kiểm Thử")).to_be_visible()
+    expect(save).to_be_disabled()
+
+    drawer.get_by_label("Số lượt").fill("3")
     drawer.get_by_label("Lý do hoặc số chứng từ").fill(reason)
-    drawer.get_by_role("button", name="Tặng lượt").click()
-    confirm(page, "Tặng lượt")
-    toast(page, "đã được cộng trước đó")
+    save.click()
+    confirm(page, "Lưu thay đổi")
+    toast(page, "đã cộng trước đó")
 
     drawer.locator("summary").filter(has_text="Xoá tài khoản").click()
     remove = drawer.get_by_role("button", name="Xoá vĩnh viễn")
     expect(remove).to_be_disabled()
-    drawer.get_by_label("Gõ lại email").fill(learner)
+    drawer.locator("#delete-confirm").fill(learner)
     expect(remove).to_be_enabled()
     remove.click()
     expect(drawer).to_be_hidden()
@@ -450,36 +527,40 @@ def test_an_administrator_is_not_offered_actions_on_their_own_account(page):
 # ---------------------------------------------------------------- erasure, config, orders, ai, ops
 
 
-def test_the_drawer_hands_over_to_the_two_step_erase(page, admin_server):
-    """TC-AD-E09: the drawer's link fills the Data tab; erasing needs the email typed again."""
+def test_the_row_menu_opens_the_erase_step_in_the_account_sheet(page, admin_server):
+    """TC-AD-E09: "Xoá dữ liệu bài nói…" opens the sheet at its erase step, which shows
+    what would go; erasing needs this learner's email typed again, not anyone else's."""
     learner = admin_server.account("student")
     find(page, learner)
-    page.get_by_role("button", name=f"Xem chi tiết {learner}").click()
-    page.locator("#account-dialog").get_by_role("button", name="Xoá dữ liệu bài nói…").click()
-    expect(page.get_by_role("tab", name="Xoá dữ liệu")).to_have_attribute("aria-selected", "true")
-    expect(page.locator("#erase-email")).to_have_value(learner)
-
-    page.get_by_role("button", name="Xem trước").click()
-    expect(page.locator("#preview-body")).to_contain_text("bài nói")
-    erase = page.locator("#erase-button")
+    row(page, learner).get_by_role("button", name=f"Thao tác với {learner}").click()
+    page.get_by_role("menuitem", name="Xoá dữ liệu bài nói…").click()
+    zone = page.locator("#account-dialog #erase-zone")
+    expect(zone).to_have_attribute("open", "")
+    expect(zone.locator("#preview-body")).to_contain_text("Bài nói")
+    erase = zone.locator("#erase-button")
     expect(erase).to_be_disabled()
-    page.locator("#erase-email-again").fill("nguoi-khac@x.vn")
+    zone.locator("#erase-email-again").fill("nguoi-khac@x.vn")
     expect(erase).to_be_disabled()
-    page.locator("#erase-email-again").fill(learner)
+    zone.locator("#erase-email-again").fill(learner)
     expect(erase).to_be_enabled()
     erase.click()
-    expect(page.locator("#erase-message")).to_contain_text(f"Đã xoá dữ liệu của {learner}")
-    expect(page.locator("#erase-email")).to_have_value("")
+    expect(zone.locator("#erase-message")).to_contain_text("Đã xoá")
+    toast(page, "Đã xoá dữ liệu bài nói")
+    expect(zone.locator("#erase-email-again")).to_have_value("")
 
 
-def test_an_unknown_email_is_refused_before_any_erase(page):
-    """TC-AD-E10: a preview for nobody says so and never opens the confirm step."""
-    page.problems.allowed.add(("/api/v1/admin/erase", 404))
-    open_tab(page, "Xoá dữ liệu", "erasure")
-    page.locator("#erase-email").fill("khong-ai@x.vn")
-    page.get_by_role("button", name="Xem trước").click()
-    expect(page.locator("#preview-body .adm-error")).to_be_visible()
-    expect(page.locator("#erase-email-again")).to_have_count(0)
+def test_the_row_menu_opens_the_delete_step_and_staff_have_no_erase_step(page, admin_server):
+    """TC-AD-E10: "Xoá tài khoản…" opens the sheet at its delete step; a teacher's sheet
+    has no speaking data to erase, so it has no erase step."""
+    teacher = admin_server.account("teacher")
+    find(page, teacher)
+    row(page, teacher).get_by_role("button", name=f"Thao tác với {teacher}").click()
+    expect(page.get_by_role("menuitem", name="Xoá dữ liệu bài nói…")).to_have_count(0)
+    page.get_by_role("menuitem", name="Xoá tài khoản…").click()
+    drawer = page.locator("#account-dialog")
+    expect(drawer.locator("#delete-zone")).to_have_attribute("open", "")
+    expect(drawer.locator("#erase-zone")).to_have_count(0)
+    expect(drawer.get_by_role("button", name="Xoá vĩnh viễn")).to_be_disabled()
 
 
 def test_prices_save_as_a_new_version_and_packs_can_be_added(page):
@@ -507,16 +588,74 @@ def test_prices_save_as_a_new_version_and_packs_can_be_added(page):
         toast(page, "Đã lưu giá mới.")
 
 
-def test_orders_filter_by_status(page):
-    """TC-AD-E12: the revenue tiles show, and a status chip filters the list."""
+def place_orders(browser, server: AdminServer, count: int) -> tuple[str, list[str]]:  # noqa: F811
+    """Learners order run packs through the real API, as the buy page does. An account may
+    hold five waiting orders, so several learners share the count. Returns the text that
+    finds exactly these buyers, and the order codes, oldest first."""
+    tag = f"ORD{next(_counter)}"
+    codes: list[str] = []
+    while len(codes) < count:
+        ctx = browser.new_context(base_url=server.base_url)
+        try:
+            signed_in = ctx.request.post(
+                "/api/v1/auth/login",
+                data={"identifier": server.account("student", tag), "password": PASSWORD},
+            )
+            assert signed_in.ok, signed_in.text()
+            runs = ctx.request.get("/api/v1/me/credit-packs").json()["packs"][0]["runs"]
+            for _ in range(min(5, count - len(codes))):
+                placed = ctx.request.post("/api/v1/me/credit-orders", data={"runs": runs})
+                assert placed.ok, placed.text()
+                codes.append(placed.json()["order"]["order_id"])
+        finally:
+            ctx.close()
+    return f"AD{tag}-", codes
+
+
+def test_orders_filter_search_and_page(page, browser, admin_server):  # noqa: F811
+    """TC-AD-E12: the revenue tiles show; the order list filters by status and by period,
+    finds an order by its code or its buyer, and reads a page at a time."""
+    buyers, codes = place_orders(browser, admin_server, 23)
     open_tab(page, "Đơn hàng", "orders")
     expect(page.locator("#panel-orders .adm-stat")).to_have_count(4)
-    chip = page.get_by_role("group", name="Lọc theo trạng thái").get_by_role(
-        "button", name="Đã trả"
+    rows = page.locator("#orders-body .order-table > tbody > tr:has(td:nth-child(6))")
+    pager = page.get_by_role("navigation", name="Trang danh sách đơn")
+    search = page.get_by_label("Tìm theo mã đơn hoặc người mua")
+    status = page.locator("#panel-orders").get_by_label("Lọc theo trạng thái")
+
+    # The 23 orders of these buyers: 20 on the first page, 3 on the second.
+    search.fill(buyers)
+    expect(pager).to_contain_text("1–20 trong 23")
+    expect(rows).to_have_count(20)
+    expect(rows.first).to_contain_text(codes[-1])  # newest first
+    pager.get_by_role("button", name="Trang sau").click()
+    expect(pager).to_contain_text("21–23 trong 23")
+    expect(rows).to_have_count(3)
+    expect(pager.get_by_role("button", name="Trang sau")).to_be_disabled()
+
+    # A code, in any case, finds its order; the list is back on page 1.
+    search.fill(codes[0].lower())
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_contain_text(codes[0])
+
+    # Status: these orders still wait for payment, so "paid" has none and offers a way back.
+    search.fill(buyers)
+    expect(pager).to_contain_text("1–20 trong 23")
+    choose(page, status, "Đã thanh toán")
+    expect(page.locator("#orders-body")).to_contain_text("Không có đơn nào khớp.")
+    page.get_by_role("button", name="Bỏ lọc").click()
+    expect(search).to_have_value("")
+    search.fill(buyers)
+    choose(page, status, "Chờ thanh toán")
+    expect(pager).to_contain_text("1–20 trong 23")
+
+    # Period: all of them were placed today.
+    today = page.get_by_role("group", name="Lọc theo thời gian").get_by_role(
+        "button", name="Hôm nay"
     )
-    chip.click()
-    expect(chip).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#panel-orders .order-table")).to_be_visible()
+    today.click()
+    expect(today).to_have_attribute("aria-pressed", "true")
+    expect(pager).to_contain_text("1–20 trong 23")
 
 
 def test_the_language_model_tab_refreshes(page):
@@ -527,29 +666,49 @@ def test_the_language_model_tab_refreshes(page):
         page.get_by_role("button", name="Làm mới").click()
 
 
-def test_operations_show_health_figures_and_a_filtered_audit_log(page, admin_server):
-    """TC-AD-E14: the health line, the submission figures, and the audit filter."""
+def test_overview_shows_figures_and_area_cards(page, admin_server):
+    """TC-AD-E14: the overview holds the submission figures and one card each for
+    accounts, the AI rewrite and sales; system status and audit log are gone (SCRUM-172)."""
     open_tab(page, "Tổng quan", "overview")
-    expect(page.locator("#health-body")).to_be_visible()
-    expect(page.locator("#stats-body .adm-stat").first).to_be_visible()
-    rows = page.locator("#panel-overview .audit-table tbody tr")
-    expect(rows.first).to_be_visible()
-    page.get_by_label("Lọc nhật ký").fill("Đăng nhập")
-    for text in rows.all_inner_texts():
-        assert "Đăng nhập" in text, text
-    page.get_by_label("Lọc nhật ký").fill("zzz-khong-khop")
-    expect(page.locator("#audit-body")).to_contain_text("Không có dòng nào khớp")
-    # The header's health pill opens this tab from any other.
-    open_tab(page, "Tài khoản", "accounts")
-    page.locator(".adm-health").click()
-    expect(page.get_by_role("tab", name="Tổng quan")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#stats-body .adm-stat")).to_have_count(4)
+    # One card per watched area under the figures; the tab bar, not the cards, opens each area.
+    for card in ("#overview-accounts", "#overview-coach", "#overview-orders"):
+        expect(page.locator(f"{card} .adm-error")).to_have_count(0)
+    expect(page.locator("#overview-accounts .adm-stat").first).to_be_visible()
+    for card in ("#overview-accounts", "#overview-coach", "#overview-orders"):
+        expect(page.locator(f"{card} button")).to_have_count(0)
+    expect(page.locator("#health-body")).to_have_count(0)
+    expect(page.locator("#audit-body")).to_have_count(0)
 
 
 def test_the_admin_screen_fits_a_phone(page):
     """TC-AD-E15: at 375 px the page never scrolls sideways; wide tables scroll in their box."""
     page.set_viewport_size({"width": 375, "height": 812})
-    for name, key in (("Tài khoản", "accounts"), ("Cấu hình", "config"), ("Tổng quan", "overview")):
+    for name, key in AREAS:
         page.goto("/admin" if key == "overview" else f"/admin/{key}")
-        expect(page.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
+        expect(page.locator("#admin-root h1")).to_have_text(name)
         page.wait_for_load_state("networkidle")
         assert page.evaluate("document.scrollingElement.scrollWidth <= window.innerWidth"), key
+        # No control leaves its frame: a field wider than its group shows as a cut edge.
+        assert page.evaluate(LEAVES_ITS_FRAME) == [], key
+    # The areas sit in the drawer on a phone; picking one closes it and opens the area.
+    page.get_by_role("button", name="Mở menu điều hướng").click()
+    area_link(page, "orders").click()
+    expect(page.locator("#admin-root h1")).to_have_text("Đơn hàng")
+    expect(page.locator("body")).not_to_have_class(re.compile(r"\bdrawer-open\b"))
+
+
+def test_the_price_sheets_fold_with_their_frame(page):
+    """TC-AD-E17: at every width from a small phone to a wide desktop no price field, plan
+    row or pack row leaves its group, and no figure is cut inside its input."""
+    for width in (320, 375, 472, 700, 820, 1024, 1280, 1440):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.goto("/admin/config")
+        expect(page.locator("#price-free_runs")).to_be_visible()
+        assert page.evaluate(LEAVES_ITS_FRAME) == [], width
+        cut = page.evaluate(
+            """[...document.querySelectorAll('#prices input, #config-body input')]
+                 .filter(i => i.scrollWidth > i.clientWidth + 1).map(i => i.id || i.ariaLabel)"""
+        )
+        assert cut == [], (width, cut)
+        assert page.evaluate("document.scrollingElement.scrollWidth <= window.innerWidth"), width

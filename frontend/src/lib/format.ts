@@ -31,17 +31,21 @@ export const dayMonth = (day: string): string => `${day.slice(8, 10)}/${day.slic
 export const vnClock = (iso: string): string =>
   new Date(iso).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hour12: false });
 
-/** "05/12 14:03" in Vietnam's time, for orders. */
-export const vnShort = (iso: string | null | undefined): string =>
-  iso
-    ? new Date(iso).toLocaleString("vi-VN", {
-        timeZone: "Asia/Ho_Chi_Minh",
-        day: "2-digit",
-        month: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "";
+const VN_SHORT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+/** "05/12 14:03" in Vietnam's time, for orders: the day first, as every other date on the screen. */
+export const vnShort = (iso: string | null | undefined): string => {
+  if (!iso) return "";
+  const part = Object.fromEntries(VN_SHORT.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${part.day}/${part.month} ${part.hour}:${part.minute}`;
+};
 
 /** Rows as CSV text. The byte-order mark makes Excel read UTF-8, so Vietnamese survives. */
 export function toCsv(rows: (string | number | null | undefined)[][]): string {

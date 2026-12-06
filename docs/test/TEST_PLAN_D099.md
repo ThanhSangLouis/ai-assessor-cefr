@@ -33,6 +33,7 @@
 | AC-102.4 | TC-PG-I06 |
 | AC-102.5 | TC-PG-I07 |
 | AC-102.6 | TC-PG-I08 |
+| AC-102.7 | TC-PG-I09 |
 
 ## 4. Test case
 
@@ -49,6 +50,7 @@
 | TC-PG-I06 | `test_the_administrator_sees_every_order_and_the_money_of_each_day` | AC-102.4 | Đơn mới nhất trước, người mua `SV-001`, `{paid: 1, pending: 1}`, 14 ngày với hôm nay 1 đơn 49.000 đ; lọc `paid`; sự kiện `created`, `return`; trạng thái lạ 422 |
 | TC-PG-I07 | `test_only_the_administrator_reads_the_orders` | AC-102.5 | Sinh viên và giảng viên: 403 cho danh sách và sự kiện |
 | TC-PG-I08 | `test_the_terms_are_open_and_linked_from_the_buy_page` | AC-102.6 | 200 không cần đăng nhập; có "Không hoàn tiền" và không có "Hoàn tiền" (D102), email liên hệ, "không phải hoá đơn VAT"; `/credits` có liên kết |
+| TC-PG-I09 | `test_the_administrator_finds_orders_and_reads_them_a_page_at_a_time` | AC-102.7 | 3 đơn, `page_size=2`: trang 1 hai đơn mới nhất, trang 2 một đơn, `total=3`; tìm theo mã đơn viết thường và theo email người mua viết hoa; `.*` không khớp gì; đơn lùi 3 ngày không còn trong `days=1`, còn trong `days=7`; `page=0`, `page_size=0`, `page_size=101`, `days=-1` nhận 422 |
 | TC-PG-E01 | `test_a_learner_pays_through_payos_and_gets_a_receipt` | FR-102 | Nhãn "Không hết hạn" và liên kết điều khoản; trang payOS giả hiện 49000; quay về "Thanh toán thành công", "10 lượt"; biên nhận 49.000; Lượt của tôi có "Đã thanh toán" và 10 lượt đã mua |
 
 ## 5. Kết quả
@@ -56,7 +58,7 @@
 | Lệnh | Kết quả |
 | --- | --- |
 | `pytest tests/test_d099_payment_safety_unit.py` | 3 passed |
-| `pytest tests/test_d099_payment_safety.py` (MongoDB thật) | 8 passed |
+| `pytest tests/test_d099_payment_safety.py` (MongoDB thật) | 9 passed (05/12/2026, thêm TC-PG-I09) |
 | `pytest -m e2e tests/e2e/test_d099_payos_e2e.py` | 1 passed |
 
 **Giới hạn (`NOT_RUN`):** chưa đối soát với payOS thật trong kiểm thử (payOS không có môi trường thử). Vòng đối soát chỉ chạy khi `AICEFR_JOB_MODE` khác `inline`, tức trên production. D102 (08/11/2026) bỏ hoàn tiền theo chủ dự án; mốc 30 phút trên trang điều khoản vẫn là mặc định.

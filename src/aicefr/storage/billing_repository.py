@@ -21,6 +21,7 @@ left as it was.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from dataclasses import fields as dc_fields
 from pathlib import Path
@@ -178,16 +179,45 @@ class BillingRepository(MongoStore):
 
     def recent(self, limit: int = 200, status: str | None = None) -> list[dict]:
         """Every account's run packs, newest first: the administrator's order list (D099)."""
+        return self.page(limit=limit, status=status)[0]
+
+    def page(
+        self,
+        *,
+        limit: int,
+        skip: int = 0,
+        status: str | None = None,
+        since: str | None = None,
+        text: str = "",
+        buyer_ids: list[str] | None = None,
+    ) -> tuple[list[dict], int]:
+        """One page of the administrator's order list, newest first, and how many match.
+
+        `text` is looked for in the order's code and the gateway's reference;
+        `buyer_ids` are the accounts whose name or email matched the same text,
+        so either one finds the order. `since` keeps orders placed from then on.
+        """
         query: dict = {}
         if status:
             query["status"] = status
+        if since:
+            query["created_at"] = {"$gte": since}
+        if text or buyer_ids:
+            either: list[dict] = []
+            if text:
+                like = {"$regex": re.escape(text), "$options": "i"}
+                either += [{"order_id": like}, {"reference": like}]
+            if buyer_ids:
+                either.append({"buyer_id": {"$in": buyer_ids}})
+            query["$or"] = either
         rows = list(
             self.col("order")
             .find(query, NO_EVENTS)
             .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
+            .skip(skip)
             .limit(limit)
         )
-        return self._views(rows)
+        return self._views(rows), self.col("order").count_documents(query)
 
     def count_by_status(self) -> dict[str, int]:
         """How many run packs are in each status, all time (D099)."""

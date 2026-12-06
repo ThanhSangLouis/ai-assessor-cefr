@@ -150,7 +150,12 @@ def test_a_profile_takes_only_listed_avatars_and_goals(m):
     )
     assert r.status_code == 200, r.text
     profile = c.get("/api/v1/me/account").json()["profile"]
-    assert profile == {"avatar_icon": "leaf", "avatar_color": "education", "daily_goal_s": 300}
+    assert profile == {
+        "avatar_icon": "leaf",
+        "avatar_color": "education",
+        "avatar_image": None,
+        "daily_goal_s": 300,
+    }
     for bad in ({"avatar_icon": "<svg>"}, {"avatar_color": "red"}, {"daily_goal_s": 90}):
         assert c.patch("/api/v1/me/profile", json=bad).status_code == 422, bad
     entry = audit(m, "account.profile")[0]
@@ -172,16 +177,103 @@ def test_the_sidebar_draws_the_chosen_avatar(m):
     assert "#i-plane" in page
 
 
-def test_the_account_page_has_three_parts_for_a_student_and_two_for_staff(m):
-    """D068: the history sits under security; the daily goal on the practice page."""
+def test_the_account_page_is_one_page_and_only_a_student_has_the_data_part(m):
+    """SCRUM-172: no tabs, no session list, no history; the daily goal on the practice page."""
     c = login_as(m, "SV-001")
-    # SCRUM-161: the tabs are drawn by React from the role in the page's props; which
-    # tabs each role gets is checked in a browser (test_student_screens_e2e).
+    # SCRUM-161: the page is drawn by React from the role in the page's props; which
+    # parts each role gets is checked in a browser (test_student_screens_e2e).
     student = c.get("/account").text
     assert '"role": "student"' in student and 'data-screen="account"' in student
     assert 'data-goals="60,120,180,300,600"' in c.get("/practice").text
     teacher = login_as(m, "GV-01", "teacher").get("/account").text
     assert '"role": "teacher"' in teacher
+    # The API docs are not a row of the account menu any more.
+    assert 'href="/docs"' not in login_as(m, "QT-01", "admin").get("/account").text
+
+
+# ================================================================= the uploaded avatar (SCRUM-172)
+
+# The smallest files a browser would call an image of each kind: the server
+# reads the first bytes, as it does for a lesson's picture, and no more.
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+WEBP = b"RIFF\x40\x00\x00\x00WEBPVP8 " + b"\x00" * 64
+
+
+def _upload(c, data: bytes, name: str = "me.jpg", kind: str = "image/jpeg"):
+    return c.post("/api/v1/me/avatar", files={"image": (name, data, kind)})
+
+
+def test_a_person_uploads_a_photo_and_only_they_get_it_back(m):
+    c = login_as(m, "SV-001")
+    assert c.get("/api/v1/me/avatar").status_code == 404
+    r = _upload(c, JPEG)
+    assert r.status_code == 200, r.text
+    version = r.json()["avatar_image"]
+    repo = m.app.state.auth_repo
+    account_id = c.get("/api/v1/me").json()["account_id"]
+    # On the account document (read with every session) is the version only;
+    # the bytes are in their own collection.
+    assert repo.get(account_id)["avatar_image"] == version
+    assert repo.col("avatar").count_documents({"account_id": account_id}) == 1
+    assert c.get("/api/v1/me/account").json()["profile"]["avatar_image"] == version
+
+    back = c.get(f"/api/v1/me/avatar?v={version}")
+    assert back.status_code == 200 and back.content == JPEG
+    assert back.headers["content-type"] == "image/jpeg"
+    assert back.headers["x-content-type-options"] == "nosniff"
+    assert "private" in back.headers["cache-control"]
+    # Every page draws it in the sidebar; the account page is handed the version
+    # too, for the profile card React draws.
+    assert f'src="/api/v1/me/avatar?v={version}"' in c.get("/practice").text
+    account_page = c.get("/account").text
+    assert f'src="/api/v1/me/avatar?v={version}"' in account_page
+    assert f'"avatarImage": "{version}"' in account_page
+    # Somebody else asks the same address and gets their own: nothing.
+    other = login_as(m, "SV-002")
+    assert other.get(f"/api/v1/me/avatar?v={version}").status_code == 404
+    assert "/api/v1/me/avatar" not in other.get("/practice").text
+    assert TestClient(m.app).get("/api/v1/me/avatar").status_code == 401
+    assert audit(m, "account.profile")[0].detail == "avatar_image"
+
+    # A second photo replaces the first; the address changes with it.
+    newer = _upload(c, PNG, "me.png", "image/png").json()["avatar_image"]
+    assert newer != version
+    assert repo.col("avatar").count_documents({"account_id": account_id}) == 1
+    assert c.get("/api/v1/me/avatar").headers["content-type"] == "image/png"
+
+    # Removing it brings the icon back.
+    assert c.delete("/api/v1/me/avatar").json() == {"avatar_image": None}
+    assert repo.get(account_id)["avatar_image"] is None
+    assert repo.col("avatar").count_documents({"account_id": account_id}) == 0
+    assert c.get("/api/v1/me/avatar").status_code == 404
+    assert "/api/v1/me/avatar" not in c.get("/practice").text
+
+
+def test_an_avatar_is_a_small_picture_and_nothing_else(m):
+    c = login_as(m, "SV-001")
+    assert _upload(c, WEBP, "me.webp", "image/webp").status_code == 200
+    held = c.get("/api/v1/me/avatar").content
+    refused = {
+        "svg": (b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", 415),
+        "html named png": (b"<!doctype html><script>alert(1)</script>", 415),
+        "gif": (b"GIF89a" + b"\x00" * 64, 415),
+        "empty": (b"", 415),
+        "too large": (JPEG + b"\x00" * (256 * 1024), 413),
+    }
+    for name, (data, status) in refused.items():
+        # The claimed type is a lie in each case: the server reads the bytes.
+        assert _upload(c, data, "me.png", "image/png").status_code == status, name
+    assert c.get("/api/v1/me/avatar").content == held  # a refusal changes nothing
+
+
+def test_deleting_the_account_deletes_the_photo(m):
+    c = login_as(m, "SV-001")
+    _upload(c, JPEG)
+    repo = m.app.state.auth_repo
+    account_id = c.get("/api/v1/me").json()["account_id"]
+    assert repo.delete_account(account_id)
+    assert repo.col("avatar").count_documents({}) == 0
 
 
 # ================================================================= sessions (FR-57)

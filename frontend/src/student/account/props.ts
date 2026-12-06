@@ -5,8 +5,12 @@ export interface AccountProps {
   role: "student" | "teacher" | "admin";
   roleName: string;
   displayName: string;
+  /** The name the person gave; empty until they give one (D071). */
+  fullName: string | null;
   avatarIcon: string | null;
   avatarColor: string | null;
+  /** The version of the uploaded photo, null when the avatar is an icon (SCRUM-172). */
+  avatarImage: string | null;
   /** On a temporary password (D028): only the password form until it is changed. */
   firstTime: boolean;
   minLength: number;

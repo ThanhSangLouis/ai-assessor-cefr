@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from fastapi import Response as HttpResponse
 from pydantic import BaseModel, Field
 
@@ -44,6 +44,7 @@ from aicefr.storage.auth_repository import (
     AVATAR_COLORS,
     AVATAR_ICONS,
     DAILY_GOALS,
+    MAX_AVATAR_BYTES,
     Account,
     AccountLocked,
     AuthRepository,
@@ -144,6 +145,7 @@ def my_account(
         "profile": {
             "avatar_icon": account.avatar_icon,
             "avatar_color": account.avatar_color,
+            "avatar_image": account.avatar_image,
             "daily_goal_s": account.daily_goal_s,
         },
         "choices": {
@@ -193,6 +195,72 @@ def change_my_profile(
         "avatar_color": row["avatar_color"],
         "daily_goal_s": row["daily_goal_s"],
     }
+
+
+# ---------------------------------------------------------------- the uploaded avatar
+# SCRUM-172. The page crops the photo to a small square and sends that; the
+# server takes the three formats a browser draws without help, by their first
+# bytes and not by the name or the type the upload claims (an SVG or an HTML
+# file renamed .png is refused), and gives the photo back only to its owner.
+
+
+def _image_kind(head: bytes) -> str | None:
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if head[:3] == b"\xff\xd8\xff":
+        return "jpg"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+@router.post("/api/v1/me/avatar", tags=["auth"])
+async def upload_my_avatar(
+    image: UploadFile,
+    account: Account = Depends(require_login),
+    auth: AuthRepository = Depends(get_auth_repo),
+) -> dict:
+    data = b""
+    while chunk := await image.read(64 * 1024):
+        data += chunk
+        if len(data) > MAX_AVATAR_BYTES:
+            raise HTTPException(413, "ảnh đại diện vượt quá 256 KB")
+    kind = _image_kind(data[:16])
+    if kind is None:
+        raise HTTPException(415, "chỉ nhận ảnh png, jpg hoặc webp")
+    version = auth.set_avatar_image(account.account_id, kind, data)
+    svc().audit(account.account_id, "account.profile", account.account_id, "avatar_image")
+    return {"avatar_image": version}
+
+
+@router.get("/api/v1/me/avatar", tags=["auth"])
+def my_avatar(
+    account: Account = Depends(require_login),
+    auth: AuthRepository = Depends(get_auth_repo),
+) -> HttpResponse:
+    found = auth.avatar_image(account.account_id)
+    if found is None:
+        raise HTTPException(404, "tài khoản chưa có ảnh đại diện")
+    return HttpResponse(
+        found["data"],
+        media_type=found["content_type"],
+        headers={
+            # The page asks for it by version (`?v=`), so a kept copy is never stale.
+            "Cache-Control": "private, max-age=31536000, immutable",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+        },
+    )
+
+
+@router.delete("/api/v1/me/avatar", tags=["auth"])
+def remove_my_avatar(
+    account: Account = Depends(require_login),
+    auth: AuthRepository = Depends(get_auth_repo),
+) -> dict:
+    if auth.clear_avatar_image(account.account_id):
+        svc().audit(account.account_id, "account.profile", account.account_id, "avatar_image")
+    return {"avatar_image": None}
 
 
 class ContactChange(BaseModel):

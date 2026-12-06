@@ -537,9 +537,9 @@ class BillingService:
         kind = order.get("kind") or "pack"
         if kind == "plan":
             name, days = self._plan_name(order.get("tier")), order.get("days") or 30
-            return f"Gói {name} · {order['runs']} bài / {days} ngày"
+            return f"Gói {name} · {order['runs']} lượt / {days} ngày"
         if kind == "plan_upgrade":
-            return f"Nâng lên gói {self._plan_name(order.get('tier'))} · thêm {order['runs']} bài"
+            return f"Nâng lên gói {self._plan_name(order.get('tier'))} · thêm {order['runs']} lượt"
         return f"Gói {order['runs']} lượt"
 
     def order_view(self, order: dict) -> dict:

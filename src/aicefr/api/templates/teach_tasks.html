@@ -29,23 +29,48 @@
   </div>
 </section>
 
-<dialog class="sheet wide" id="task-dialog" aria-labelledby="task-dialog-h">
-  <form id="task-form" class="stack" method="dialog" novalidate>
-    <h2 id="task-dialog-h">Thêm đề</h2>
-    <label for="task-band">Band</label>
-    <select id="task-band" name="band">
-      {%- for b in ["A1", "A2", "B1", "B2", "C1", "C2"] %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
-    </select>
-    <label for="task-text">Đề bài <span class="muted">(tiếng Việt; học viên nói tiếng Anh 40–60 giây, nêu quan điểm hoặc kể một quá trình)</span></label>
-    <textarea id="task-text" name="prompt_text" rows="3" maxlength="600" required
-              placeholder="Ví dụ: Bạn thích sống ở thành phố hay nông thôn? Vì sao?"></textarea>
-    <label for="task-keywords">Từ khóa tiếng Anh <span class="muted">(cách nhau bằng dấu phẩy)</span></label>
-    <input id="task-keywords" name="topic_keywords" maxlength="600" lang="en" autocomplete="off"
-           placeholder="city, countryside, village, quiet, traffic, nature">
-    <p class="field-hint">Bài nói không chạm từ nào sẽ bị gắn cờ lạc đề. Đổi lời đề sẽ tạo phiên bản mới; báo cáo cũ giữ lời đề cũ.</p>
-    <div class="button-row">
-      <button type="submit" id="task-save">Lưu</button>
+<dialog class="sheet form-sheet" id="task-dialog" aria-labelledby="task-dialog-h">
+  <form id="task-form" class="sheet-form" method="dialog" novalidate>
+    <div class="sheet-top">
+      <div>
+        <h2 id="task-dialog-h">Thêm đề</h2>
+        <p>Học viên nói tiếng Anh 40–60 giây.</p>
+      </div>
+      <button type="button" class="icon-only sheet-close" id="task-cancel-x" aria-label="Đóng">{{ icon("x") }}</button>
+    </div>
+    <div class="sheet-body">
+      <fieldset class="f">
+        <legend>Band</legend>
+        <div class="seg" id="task-band">
+          {%- for b in ["A1", "A2", "B1", "B2", "C1", "C2"] %}
+          <label><input type="radio" name="band" value="{{ b }}"><span>{{ b }}</span></label>
+          {%- endfor %}
+        </div>
+      </fieldset>
+      <div class="f">
+        <label for="task-text">Đề bài</label>
+        <textarea id="task-text" name="prompt_text" rows="4" maxlength="600" required
+                  placeholder="Ví dụ: Bạn thích sống ở thành phố hay nông thôn? Vì sao?"></textarea>
+        <div class="f-foot">
+          <p class="f-hint">Viết bằng tiếng Việt: nêu quan điểm hoặc kể một quá trình.</p>
+          <span class="f-count" id="task-text-count" aria-hidden="true">0/600</span>
+        </div>
+      </div>
+      <div class="f">
+        <label for="task-keywords">Từ khóa tiếng Anh</label>
+        <input id="task-keywords" name="topic_keywords" maxlength="600" lang="en" autocomplete="off"
+               placeholder="city, countryside, village, quiet, traffic, nature">
+        <div class="f-foot">
+          <p class="f-hint">Cách nhau bằng dấu phẩy. Bài nói không chạm từ nào sẽ bị gắn cờ lạc đề.</p>
+          <span class="f-count" id="task-keywords-count" aria-hidden="true">0 từ</span>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      {#- Shown while editing: a new wording is a new version. -#}
+      <p class="sheet-foot-note" id="task-version-note" hidden>Đổi lời đề sẽ tạo phiên bản mới.</p>
       <button type="button" class="secondary" id="task-cancel">Huỷ</button>
+      <button type="submit" id="task-save">Lưu đề</button>
     </div>
   </form>
 </dialog>
