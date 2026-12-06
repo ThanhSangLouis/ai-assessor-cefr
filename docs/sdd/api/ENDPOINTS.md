@@ -2,12 +2,12 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **194 thao tác**, trong đó **159** dưới `/api/` và 35 trang HTML hoặc đường dẫn khác.
+Tổng: **189 thao tác**, trong đó **155** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
 | `student` | 52 |
-| `teacher` | 46 |
+| `teacher` | 42 |
 | `admin` | 32 |
 | `auth` | 23 |
 | `me` | 4 |
@@ -15,8 +15,8 @@ Tổng: **194 thao tác**, trong đó **159** dưới `/api/` và 35 trang HTML 
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 161 |
-| `web` | 33 |
+| `core` | 157 |
+| `web` | 32 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
 | --- | --- | --- | --- | --- |
@@ -153,9 +153,6 @@ Tổng: **194 thao tác**, trong đó **159** dưới `/api/` và 35 trang HTML 
 | POST | `/api/v1/review/{response_id}/lock` | teacher | core | Lock Review |
 | GET | `/api/v1/stats` | admin | core | Stats Summary |
 | GET | `/api/v1/tasks` | student | core | List Tasks |
-| GET | `/api/v1/teach/attempts/{attempt_id}` | teacher | core | Teach Attempt |
-| POST | `/api/v1/teach/attempts/{attempt_id}/override` | teacher | core | Teach Override |
-| GET | `/api/v1/teach/insights` | teacher | core | Teach Insights |
 | GET | `/api/v1/teach/lessons/draft` | teacher | core | Lesson Draft Offer |
 | POST | `/api/v1/teach/lessons/draft` | teacher | core | Write Lesson Draft |
 | DELETE | `/api/v1/teach/lessons/{lesson_id}` | teacher | core | Teach Archive Lesson |
@@ -174,7 +171,6 @@ Tổng: **194 thao tác**, trong đó **159** dưới `/api/` và 35 trang HTML 
 | POST | `/api/v1/teach/paths/{path_id}/assign` | teacher | core | Assign Path |
 | POST | `/api/v1/teach/paths/{path_id}/units` | teacher | core | Teach New Unit |
 | POST | `/api/v1/teach/preview` | teacher | core | Teach Preview Attempt |
-| GET | `/api/v1/teach/pronunciation` | teacher | core | Class Pronunciation |
 | GET | `/api/v1/teach/tasks` | teacher | core | Assessment Prompts |
 | POST | `/api/v1/teach/tasks` | teacher | core | Add Prompt |
 | PATCH | `/api/v1/teach/tasks/{task_id}` | teacher | core | Edit Prompt |
@@ -208,7 +204,6 @@ Tổng: **194 thao tác**, trong đó **159** dưới `/api/` và 35 trang HTML 
 | GET | `/teach` | web | web | Page Teach |
 | GET | `/teach/classes` | web | web | Page Classes |
 | GET | `/teach/classes/{class_id}` | web | web | Page Class |
-| GET | `/teach/insights` | web | web | Page Teach Insights |
 | GET | `/teach/lessons/{lesson_id}` | web | web | Page Teach Lesson |
 | GET | `/teach/review` | web | web | Page Queue |
 | GET | `/teach/review/{response_id}` | web | web | Page Review One |

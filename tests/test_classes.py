@@ -250,3 +250,84 @@ def test_staff_have_no_my_classes_page(m):
     gone = teacher.get("/my-classes", follow_redirects=False)
     assert (gone.status_code, gone.headers["location"]) == (303, "/teach/classes")
     assert login_as(m, "SV-001").get("/my-classes").status_code == 200
+
+
+def test_class_statistics_narrow_to_one_class_the_account_may_read(m):
+    # SCRUM-182: a teacher of several classes reads one class at a time (FR-29).
+    teacher = login_as(m, "GV-01", "teacher")
+    other = login_as(m, "GV-02", "teacher")
+    admin = login_as(m, "QT-01", "admin")
+    first, second = login_as(m, "SV-001"), login_as(m, "SV-002")
+    submit_assessment(first)
+    submit_assessment(first)
+    submit_assessment(second)
+    one = join(teacher, first, "SV-001")
+    two = join(teacher, second, "SV-002")
+    empty = make_class(teacher, "Lớp chưa có ai")["class_id"]
+
+    def stats(client, class_id: str | None = None):
+        return client.get("/api/v1/review/stats", params={"class_id": class_id} if class_id else {})
+
+    both = stats(teacher).json()
+    assert (both["responses"], both["speakers"]) == (3, 2)
+    assert (stats(teacher, one).json()["responses"], stats(teacher, one).json()["speakers"]) == (
+        2,
+        1,
+    )
+    assert stats(teacher, two).json()["responses"] == 1
+    assert stats(teacher, empty).json()["responses"] == 0  # no member is nobody, not everybody
+
+    # Another teacher's class and a class that does not exist read the same.
+    assert stats(other, one).status_code == 404
+    assert stats(teacher, "khong-co-lop-nay").status_code == 404
+    assert stats(first, one).status_code == 403
+    assert stats(admin, one).json()["responses"] == 2
+
+    # D108: an archived class gives its teachers nothing; an administrator still reads it.
+    teacher.post(f"/api/v1/classes/{two}/archive")
+    assert stats(teacher, two).status_code == 404
+    assert stats(teacher).json()["responses"] == 2
+    assert stats(admin, two).json()["responses"] == 1
+
+
+def test_the_review_queue_narrows_to_one_class_and_says_how_many_wait(m):
+    # SCRUM-182: a teacher of several classes reviews one class at a time, and a
+    # queue cut at `limit` still says how many responses wait in all.
+    teacher = login_as(m, "GV-01", "teacher")
+    other = login_as(m, "GV-02", "teacher")
+    admin = login_as(m, "QT-01", "admin")
+    first, second = login_as(m, "SV-001"), login_as(m, "SV-002")
+    mine = {submit_assessment(first), submit_assessment(first)}
+    theirs = {submit_assessment(second)}
+    one = join(teacher, first, "SV-001")
+    two = join(teacher, second, "SV-002")
+
+    def queue(client, **params):
+        return client.get("/api/v1/review/queue", params=params)
+
+    def ids(answer):
+        return {r["response_id"] for r in answer.json()}
+
+    assert ids(queue(teacher)) == mine | theirs
+    assert ids(queue(teacher, class_id=one)) == mine
+    assert ids(queue(teacher, class_id=two)) == theirs
+    assert queue(other, class_id=one).status_code == 404
+    assert queue(teacher, class_id="khong-co-lop-nay").status_code == 404
+    assert ids(queue(admin, class_id=one)) == mine
+
+    # The oldest `limit` responses, and the whole count beside them.
+    cut = queue(teacher, limit=1)
+    assert len(cut.json()) == 1 and cut.headers["X-Total-Count"] == "3"
+    assert queue(teacher, class_id=one, limit=1).headers["X-Total-Count"] == "2"
+
+    # Each row carries why it was flagged: the page asks nothing more per response.
+    flagged = queue(teacher).json()
+    for item in flagged:
+        detail = teacher.get(f"/api/v1/responses/{item['response_id']}").json()
+        assert item["reasons"] == detail["reasons"]
+    assert all(item["reasons"] for item in flagged)  # a response waits for a reason
+
+    # D108: an archived class gives its teachers nothing.
+    teacher.post(f"/api/v1/classes/{two}/archive")
+    assert queue(teacher, class_id=two).status_code == 404
+    assert ids(queue(teacher)) == mine

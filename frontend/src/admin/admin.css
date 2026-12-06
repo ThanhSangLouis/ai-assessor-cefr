@@ -383,7 +383,13 @@ body.staff #admin-root .account-open:hover { color: var(--brand); text-decoratio
 .adm-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin: 0; }
 .adm-pager > .muted { margin-right: auto; font-variant-numeric: tabular-nums; }
 .adm-pager > button { margin: 0; }
-.adm-pager-at { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* SCRUM-182: the two buttons and the page between them share one type style. */
+body.staff #admin-root .adm-pager > button, .adm-pager-at { font-family: var(--adm-font); font-size: 0.8125rem; font-weight: 600; line-height: 1.2; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+/* A row that opens in place: a chevron and the row's name, not a link. */
+body.staff #admin-root .adm-disclose { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 0; margin: 0 0 0 -6px; padding: 4px 8px 4px 4px; border: 0; border-radius: 6px; background: transparent; color: var(--fg); box-shadow: none; font-weight: 600; }
+body.staff #admin-root .adm-disclose:hover { background: var(--bg-hover); }
+.adm-disclose > .icon { width: 14px; height: 14px; color: var(--fg-muted); transition: transform var(--dur-fast, 120ms) var(--ease, ease); }
+.adm-disclose[aria-expanded="true"] > .icon { transform: rotate(90deg); }
 
 /* The row menu floats over the table (position: fixed, placed by Menu.tsx). */
 /* ui/Select.tsx: the admin's own dropdown; the list shares the row menu's surface. */
@@ -504,6 +510,19 @@ body.staff div.adm-menu-list button.adm-menu-item.danger { color: var(--danger);
 #admin-root .field > label, .adm-sheet .field > label, .adm-step-body > label { font-size: 0.8125rem; font-weight: 600; }
 #admin-root :is(.field, .adm-inline) :is(input, select, textarea),
 .adm-sheet :is(.field, .adm-inline) :is(input, select, textarea) { width: 100%; margin: 0; box-sizing: border-box; }
+/* Emails as tags (SCRUM-182): the box looks like one input; a long address takes its own row. */
+.adm-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; min-height: 40px; padding: 4px 6px; box-sizing: border-box; background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 8px; cursor: text; transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.adm-tags:hover { border-color: var(--brand); }
+.adm-tags:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 24%, transparent); }
+.adm-tag-list { display: contents; margin: 0; padding: 0; list-style: none; }
+.adm-tag { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: 28px; box-sizing: border-box; padding: 0 2px 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-sunken); font-size: 0.8125rem; font-weight: 600; }
+.adm-tag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.staff .adm-tags .adm-tag-list .adm-tag > button { display: inline-grid; place-items: center; flex: none; width: 24px; min-width: 0; height: 24px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--fg-muted); box-shadow: none; cursor: pointer; }
+body.staff .adm-tags .adm-tag-list .adm-tag > button:hover { background: var(--border); color: var(--fg); }
+.adm-tag > button .icon { width: 12px; height: 12px; }
+body.staff .adm-tags input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { flex: 1 1 14rem; width: auto; min-width: min(14rem, 100%); height: 30px; margin: 0; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; box-shadow: none; }
+/* The ring is on the box (:focus-within above), not on the input inside it. */
+#admin-root .adm-tags input:is(:focus, :focus-visible), .adm-sheet .adm-tags input:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
 .adm-form-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 .adm-form-foot > :first-child { margin-right: auto; }
 .adm-form-foot > button { margin: 0; }
@@ -817,22 +836,55 @@ dialog.sheet.adm-sheet { padding: 0; border: 1px solid var(--border); background
 .adm-danger p { margin: 10px 0; }
 
 /* ------------------------------------------------------------------ slips */
+/* One-time passwords (D028), one slip per account. On screen a slip is a card with
+   copy buttons; on paper it is a box to cut along the dashes, two to a row. */
 #admin-root .slips-card { border-color: color-mix(in srgb, var(--brand) 40%, transparent); }
-#admin-root .slips-warning { margin: 0; }
+#admin-root .slips-warning { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 9px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--fg); font-size: 0.8125rem; }
+#admin-root .slips-warning .icon { flex: none; width: 16px; height: 16px; color: var(--warn); }
+.slip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.slip { display: grid; gap: 14px; align-content: start; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elevated); break-inside: avoid; }
+.slip-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; border-bottom: 1px dashed var(--border-strong); }
+.slip-brand { font-family: var(--font-display); font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; }
+.slip-codes { display: grid; gap: 12px; margin: 0; }
+.slip-codes > div { display: grid; gap: 4px; min-width: 0; }
+.slip-label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--fg-muted); }
+.slip-codes dd { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; }
+/* An email wraps where it must; a password never does: broken over two lines it is typed wrong. */
+.slip-code { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.slip-secret { padding: 8px 6px 8px 12px; border-radius: 8px; background: var(--bg-sunken); }
+.slip-secret .slip-code { font-family: var(--font-mono); font-size: 1.125rem; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
+body.staff #admin-root .slip-copy { display: inline-grid; place-items: center; flex: none; width: 32px; min-width: 0; height: 32px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--fg-muted); box-shadow: none; }
+body.staff #admin-root .slip-copy:hover { background: var(--bg-hover); color: var(--fg); }
+.slip-copy .icon { width: 16px; height: 16px; }
+.slip-note { margin: 0; font-size: 0.8125rem; color: var(--fg-muted); overflow-wrap: anywhere; }
+.slip-note b { color: var(--fg); font-weight: 600; }
 
 @media print {
-  body.printing-slips :is(.site-header, .app-sidebar, .app-tabbar, .site-footer, .toast-region) { display: none !important; }
+  @page { margin: 14mm; }
+  /* Only the slips reach the paper: every other part of the page, and of the card, is left out. */
+  body.printing-slips > :not(main),
+  body.printing-slips main > :not(#admin-root),
   body.printing-slips #admin-root > :not(#panel-accounts),
   body.printing-slips #panel-accounts > :not(#slips),
-  body.printing-slips #slips > :not(.slip-grid) { display: none !important; }
-  body.printing-slips #slips { border: 0; box-shadow: none; padding: 0; margin: 0; }
+  body.printing-slips #slips > :not(.slip-grid),
+  body.printing-slips .slip-copy { display: none !important; }
+  body.printing-slips, body.printing-slips main, body.printing-slips #admin-root, body.printing-slips #panel-accounts { display: block !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body.printing-slips #slips { border: 0; box-shadow: none; padding: 0; margin: 0; background: none; }
+  body.printing-slips .slip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8mm 6mm; }
+  /* Black on white, no fills: the browser leaves backgrounds out unless asked. */
+  body.printing-slips .slip { border: 1px dashed #000; border-radius: 0; padding: 6mm; background: none; color: #000; }
+  body.printing-slips .slip-top { border-bottom-color: #000; }
+  body.printing-slips .slip :is(.slip-label, .slip-note, .slip-note b) { color: #000; }
+  body.printing-slips .slip .role-tag { background: none; color: #000; box-shadow: inset 0 0 0 1px #000; }
+  body.printing-slips .slip-secret { padding: 0; background: none; }
+  body.printing-slips .slip-secret .slip-code { font-size: 15pt; }
 }
 
 /* ------------------------------------------------------------------ narrow screens */
 @media (max-width: 760px) {
   /* style.css makes every button full width on a phone; these controls keep their size. */
   body.staff #admin-root :is(.adm-seg, .adm-pager, .adm-copy, .adm-inline, .adm-action-list, .adm-action-apart, .adm-form-foot, .adm-row-end) button,
-  body.staff #admin-root :is(.sort-head, .account-open, .adm-menu-button, .icon-only),
+  body.staff #admin-root :is(.sort-head, .account-open, .adm-menu-button, .icon-only, .slip-copy),
   body.staff #admin-root .adm-select-button,
   body.staff .adm-sheet :is(.adm-sheet-head, .adm-action-list, .adm-action-apart, .adm-inline, .adm-row-end, .adm-form-foot) button { width: auto; }
   #admin-root { --adm-gap: 16px; --adm-pad: 16px; }
@@ -908,3 +960,11 @@ body.staff .adm-sheet .adm-edit-foot button.secondary:disabled { opacity: 0.5; }
 #admin-root .facts.cell-sub, .adm-sheet .facts.cell-sub { display: flex; }
 /* A count beside a card's title, e.g. how many slips wait to be printed. */
 .adm-card-title .adm-seg-n { font-size: 0.75rem; font-weight: 600; letter-spacing: 0; }
+
+/* SCRUM-182: what is wrong with one config field, under the field itself. */
+.adm-field-error { display: block; color: var(--danger); font-size: 0.75rem; font-weight: 500; line-height: 1.4; }
+#admin-root .unit-input:has(> input[aria-invalid="true"]) { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.adm-price-field > .adm-field-error { flex: 1 0 100%; text-align: right; }
+.adm-pack-row > .adm-field-error { grid-column: 1 / -1; grid-row: auto; }
+.adm-packs > .adm-field-error { margin: 8px 0 0; }
+.adm-qc-cell > .adm-field-error { grid-column: 1 / -1; }

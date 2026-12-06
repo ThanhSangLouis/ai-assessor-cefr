@@ -13,7 +13,7 @@ Chứng minh bốn lời hứa của lộ trình bài học bằng kiểm thử 
 
 1. Mỗi bước được đo bằng luật cố định trên bản chép **không gợi văn bản** cho máy nhận dạng; từ máy không nghe ra hiện là "máy chưa nghe ra", không bao giờ là "sai"; thứ không đo được thì nói "chưa đo được".
 2. Sinh viên chỉ thấy phiên bản đã xuất bản; mỗi lượt luyện ghi phiên bản bài học và phiên bản luật đo; lượt luyện không vào hàng đợi duyệt, thống kê chấm hay bản xuất nghiên cứu.
-3. Giáo viên soạn được bài từ một đoạn văn, được cảnh báo những chỗ dễ làm máy nghe nhầm, xuất bản, xem thử, theo dõi lớp và sửa nhận định của máy mà không chặn sinh viên, không tạo điểm, có nhật ký.
+3. Giáo viên soạn được bài từ một đoạn văn, được cảnh báo những chỗ dễ làm máy nghe nhầm, xuất bản, xem thử, theo dõi lớp và sửa nhận định của máy mà không chặn sinh viên, không tạo điểm, có nhật ký. *(Từ 06/12/2026, SCRUM-182: phần theo dõi lớp và sửa nhận định đã gỡ cả màn hình lẫn API; kế hoạch chỉ còn kiểm rằng API trả 404 và nhận định đã lưu từ trước vẫn hiện cho sinh viên: TC-LS-I25, TC-LS-I26, TC-LS-E10.)*
 4. Người học đi trọn luồng trên trình duyệt thật: mở lộ trình, học từng bước, nói tự do nhiều lượt, hoàn thành bài, thấy tiến độ ngày và lịch ôn.
 
 ## 2. Ba tầng kiểm thử
@@ -22,7 +22,7 @@ Chứng minh bốn lời hứa của lộ trình bài học bằng kiểm thử 
 | --- | --- | --- | --- | --- | --- |
 | 1. Unit | Logic thuần: mô hình bài học, chuẩn hoá chữ, căn chỉnh, bộ đo chín dạng bước, bộ dựng bài, bộ soát lỗi, hộp Leitner, tiến độ, lộ trình mẫu | pytest | Không CSDL, không HTTP, không âm thanh | Máy và CI | `pytest -m unit` |
 | 2. Integration | Kho dữ liệu SQLite thật trên tệp tạm + API qua `TestClient` + bộ chạy bước (QC, VAD, nhận dạng giả lập) | pytest, FastAPI TestClient | Bộ nhận dạng giả lập, sóng sin tổng hợp, VAD năng lượng cố định | Máy và CI | `pytest -m integration` |
-| 3. E2E | Người dùng thật trên trình duyệt thật: đăng nhập qua form, chọn file, nộp, đọc chữ trên màn hình; giáo viên soạn và sửa nhận định | Playwright + Chromium | Máy chủ uvicorn riêng, CSDL tạm, VAD năng lượng, bản chép giả lập là đoạn văn của bài A2 mẫu | **Chỉ trên máy**; CI tự bỏ qua | `pytest -m e2e` |
+| 3. E2E | Người dùng thật trên trình duyệt thật: đăng nhập qua form, chọn file, nộp, đọc chữ trên màn hình; giáo viên soạn bài (phần sửa nhận định gỡ ngày 06/12/2026, SCRUM-182) | Playwright + Chromium | Máy chủ uvicorn riêng, CSDL tạm, VAD năng lượng, bản chép giả lập là đoạn văn của bài A2 mẫu | **Chỉ trên máy**; CI tự bỏ qua | `pytest -m e2e` |
 
 ## 3. Dữ liệu và môi trường
 
@@ -143,8 +143,8 @@ Tệp: `tests/test_lessons_unit.py`.
 | TC-LS-I22 | `test_missed_words_are_scheduled_for_tomorrow` | AC-48.1 | Thuận | Từ khóa máy chưa nghe ra được hẹn ôn ngày hôm sau theo giờ Việt Nam |
 | TC-LS-I23 | `test_review_session_moves_words_through_the_leitner_boxes` | AC-48.2 | Thuận | Buổi ôn qua API chuyển từ qua các hộp Leitner |
 | TC-LS-I24 | `test_review_items_of_an_archived_lesson_are_closed` | FR-48 | Biên | Mục ôn của bài đã lưu trữ được đóng, không bị đếm mãi (hồi quy D025-B15) |
-| TC-LS-I25 | `test_teacher_override_updates_the_result_and_is_audited` | AC-49.1 | Thuận | Giáo viên đổi một từ thành nghe ra: sinh viên thấy nhận định mới, dấu đã xem lại; nhật ký có dòng |
-| TC-LS-I26 | `test_passed_steps_and_the_teacher_view_respect_overrides` | AC-49.1 | Biên | Kết luận do giáo viên sửa được tính vào bước đã đạt, cả hai chiều |
+| TC-LS-I25 | `test_a_stored_teacher_review_still_reaches_the_learner_and_no_endpoint_writes_one` | AC-49.1 | Âm | SCRUM-182: `GET /api/v1/teach/attempts/{id}` và `POST …/override` trả 404 cho giảng viên và quản trị viên, kết quả của sinh viên không đổi, nhật ký không có dòng `lesson.override`; nhận định đã lưu từ trước (đổi một từ, ghi chú) vẫn hiện cho sinh viên kèm dấu đã xem lại |
+| TC-LS-I26 | `test_passed_steps_respect_stored_teacher_reviews` | AC-49.1 | Biên | Kết luận trong nhận định giáo viên đã lưu được tính vào bước đã đạt, cả hai chiều (nhận định đặt thẳng vào kho vì API sửa đã gỡ, SCRUM-182) |
 | TC-LS-I27 | `test_teacher_word_correction_keeps_its_status_type` | FR-49 | Biên | Nhận định giáo viên sửa giữ đúng kiểu, không phát cảnh báo khi xuất (hồi quy D025-B10) |
 | TC-LS-I28 | `test_lesson_attempts_stay_out_of_queue_and_class_statistics` | AC-49.2 | Âm | Lượt luyện không vào hàng đợi duyệt, thống kê lớp hay danh sách bài nộp (D078 gỡ bản xuất nghiên cứu) |
 | TC-LS-I29 | `test_attempt_recordings_belong_to_their_learner` | FR-49 | Âm | Chỉ chủ lượt luyện và giảng viên nghe được; người khác nhận 404; chủ xoá được cả tệp |
@@ -176,7 +176,7 @@ Tệp: `tests/test_lessons_integration.py`.
 | TC-LS-E07 | `test_phone_layout_of_the_path_and_a_lesson_has_no_sideways_scroll` | FR-45 | Biên | Màn 375 px: trang lộ trình và trang bài học không tràn ngang; dãy bước thành một hàng |
 | TC-LS-E08 | `test_teacher_builds_a_lesson_from_a_text_and_publishes_it` | AC-47.1 | Thuận | Giáo viên tạo lộ trình, chặng B1, bài từ đoạn văn: sáu bước, bước cuối nói tự do; gõ chữ số thì bộ soát lỗi báo; xuất bản v1; xem thử |
 | TC-LS-E09 | `test_students_see_the_published_version_until_the_teacher_publishes_again` | AC-45.1 | Thuận | Đổi tên bài trong bản nháp: sinh viên vẫn thấy tên cũ; xuất bản v2 thì thấy tên mới |
-| TC-LS-E10 | `test_teacher_corrects_a_word_and_the_learner_sees_the_review` | AC-49.1 | Thuận | Giáo viên mở lượt luyện, đổi nhận định một từ, ghi chú; sinh viên mở lại bài thấy "Giáo viên đã xem lại", ghi chú và từ được đánh dấu |
+| TC-LS-E10 | `test_a_stored_teacher_review_still_shows_on_the_lesson` | AC-49.1 | Thuận | Nhận định giáo viên đã lưu (đổi một từ, ghi chú) được đặt thẳng vào kho vì màn hình và API sửa đã gỡ (SCRUM-182); sinh viên mở lại bài thấy "Giáo viên đã xem lại", ghi chú và từ được đánh dấu |
 | TC-LS-E11 | `test_students_get_no_authoring_rights` | AC-47.3 | Âm | Sinh viên mở trang soạn bài: báo không có quyền; gọi API soạn bài nhận 403 |
 | TC-LS-E12 | `test_teacher_pages_fit_a_phone` | FR-47 | Biên | Màn 375 px: ba trang của giảng viên không tràn ngang |
 | TC-LS-E13 | `test_a_coin_on_the_trail_opens_its_card_and_then_the_lesson` | FR-45 | Thuận | Bấm một bài trên đường đi: hiện thẻ bài, Esc đóng thẻ, nút "Học bài" mở bài học (D027, D092) |

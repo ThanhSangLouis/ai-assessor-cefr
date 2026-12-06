@@ -43,7 +43,7 @@
 | TC-RX-E05 | Kích hoạt mô hình rồi huỷ | Mô hình đang chấm không đổi |
 | TC-AD-E01 | Admin mở mọi trang trên thanh bên và menu tài khoản | 200, có nội dung, không cuộn ngang, không lỗi |
 | TC-AD-E02 | Mở 6 vùng từ thanh bên, tải lại trang | Mỗi vùng có dữ liệu, không hộp lỗi; chuyển vùng không tải lại trang; mục đang mở có `aria-current`, tiêu đề trang là tên vùng; không còn thanh tab và khung Google; tải lại giữ vùng theo địa chỉ |
-| TC-AD-E03 | Tạo tài khoản: để trống, email trùng, Huỷ | Báo thiếu email; trùng đếm một lần; đóng được |
+| TC-AD-E03 | Tạo tài khoản: để trống, gõ email cách nhau bằng dấu cách hoặc dấu phẩy, email trùng, chữ không phải email, Backspace, nút bỏ tag, Huỷ | Ngăn mở là con trỏ ở ô Email; báo thiếu email; mỗi email thành một tag, trùng chỉ một tag; chữ không phải email bị báo và ngăn không đóng; Backspace ở ô trống bỏ tag cuối; đóng được |
 | TC-AD-E04 | Menu dòng: cấp mật khẩu tạm, đăng xuất mọi thiết bị, tắt, bật | Hỏi trước; dòng đổi trạng thái; có phiếu |
 | TC-AD-E05 | Chọn 2 dòng: tải CSV, tắt, bật, đổi vai trò | Cả hai dòng đổi; CSV không có mật khẩu |
 | TC-AD-E06 | Lọc vai trò, trạng thái, tìm, sắp xếp, tải CSV | Đúng dòng; `aria-sort` đổi; CSV có BOM |
@@ -58,8 +58,11 @@
 | TC-AD-E15 | Màn 375 px, cả 6 vùng | Không cuộn ngang; không ô nhập, nút hay dòng nào vượt khung chứa; mở ngăn điều hướng, chọn Đơn hàng thì ngăn đóng và vùng mở |
 | TC-AD-E17 | Cấu hình ở 320, 375, 472, 700, 820, 1024, 1280, 1440 px | Không ô giá, dòng gói tháng hay gói lượt nào vượt nhóm của nó; không con số nào bị cắt trong ô nhập; không cuộn ngang |
 | TC-AD-E16 | Mở thẳng `/admin/config`, chuyển vùng, nút quay lại / tiến tới, link cũ `/admin#erase`, `/admin/erasure` | Đúng vùng; lịch sử theo vùng; link cũ về vùng Tài khoản `/admin/accounts` |
-| TC-AD-E18 | `/teach/classes`, quản trị viên: chọn giảng viên và sinh viên bằng ô tag (SCRUM-182) | Gõ tên hoặc email ra gợi ý đúng vai trò; sinh viên không hiện trong ô giảng viên; người đã ở trong lớp không hiện lại; email gõ đủ thành tag; Backspace bỏ tag cuối; tạo lớp, phân công, thêm sinh viên đều chạy |
+| TC-AD-E18 | `/teach/classes`, quản trị viên: chọn giảng viên và sinh viên bằng ô tag (SCRUM-182) | Gõ tên hoặc email ra gợi ý đúng vai trò; sinh viên không hiện trong ô giảng viên; người đã ở trong lớp không hiện lại; email gõ đủ thành tag; Backspace bỏ tag cuối; tạo lớp, phân công, thêm sinh viên đều chạy; sinh viên chưa chọn band thành một nhóm, giao lộ trình cho nhóm qua hộp xác nhận của ứng dụng; dấu ⓘ hiện lời giải thích khi focus; lớp mở bằng cả hàng, có nút quay lại danh sách |
 | TC-AD-E19 | `/teach/classes`, giảng viên: mời sinh viên bằng tag email | Không có danh bạ, trang không gọi `/api/v1/admin/accounts`; chữ không phải email bị từ chối; email gõ đủ thành tag và gửi được lời mời |
+| TC-AD-E20 | `/admin/config`: kiểm tra từng ô ngưỡng và ô giá trước khi gửi (SCRUM-182) | Ô ngoài khoảng, ô trống, ngưỡng chuyển duyệt thấp hơn ngưỡng từ chối, giá trống, giá lẻ đều báo ngay dưới ô; bấm lưu không gửi gì lên máy chủ, số vừa gõ còn nguyên, con trỏ về ô sai đầu tiên; hộp xác nhận gọi tên tiêu chí bằng tiếng Việt |
+| TC-AD-E21 | `/teach/stats`: xem thống kê từng lớp (SCRUM-182) | Giảng viên một lớp: không có ô chọn, tiêu đề khối là tên lớp. Có lớp thứ hai: ô chọn hiện, mục đầu "Tất cả lớp của tôi", chọn một lớp thì tiêu đề đổi, địa chỉ có `?class=`, tải lại vẫn đúng lớp; màn 375 px không tràn ngang |
+| TC-AD-E22 | `/teach/review`: duyệt bài từng lớp (SCRUM-182) | Giảng viên hai lớp: ô chọn lớp hiện; chọn một lớp thì địa chỉ có `?class=`, chỉ còn bài của lớp đó, "Duyệt bài tiếp theo" và đường về hàng đợi ở trang duyệt giữ lớp; lớp không có bài chờ ghi rõ tên lớp; trang lớp có hai lối tắt sang thống kê và hàng đợi của lớp |
 | TC-AD-A01 | Admin gọi mọi API `STAFF_ONLY` | Không 401, không câu từ chối vai trò |
 | TC-AD-A02 | `/admin/<tab>` qua cùng cổng admin; tên tab lạ | 7 trang chỉ admin vào; tên lạ 404; `/admin/study` vẫn 301 |
 | TC-AD-A03 | `/admin/ops` cũ (SCRUM-165) | 301 về `/admin`, mở tab Tổng quan |

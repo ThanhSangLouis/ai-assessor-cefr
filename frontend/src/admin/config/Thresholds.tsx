@@ -7,11 +7,13 @@ import { useConfirm } from "../../ui/Confirm";
 import { Badge, ErrorBox, Loading, Panel } from "../../ui/Panel";
 import { SubmitButton } from "../../ui/SubmitButton";
 import { keys } from "../queries";
+import { checkThresholds, typed } from "./rules";
 import { useSaveThresholds } from "./useConfigMutations";
 
 // FR-08: the editable thresholds as a grid, one row per measure and one column per
 // outcome, so every input lines up with the ones it is compared to. Each cell names
-// the key it edits and the sign the check uses; the server judges ranges and order.
+// the key it edits and the sign the check uses. Ranges and order are checked here
+// (rules.ts), so each field says what is wrong with it, and again by the server.
 // SCRUM-182: `tip` is what the field means, in a sentence, shown on hover and focus.
 type Cell = [key: string, group: string, sub: string, sign: string, tip: string] | null;
 const MATRIX: [measure: string, unit: string, review: Cell, reject: Cell][] = [
@@ -77,18 +79,28 @@ function ThresholdForm({ data }: { data: QcConfig }) {
   const initial = () => Object.fromEntries(cells.map(([key, group, sub]) => [key, current(data, group, sub)]));
   const [values, setValues] = useState<Record<string, string>>(initial);
 
-  const changes = Object.fromEntries(
-    cells.filter(([key, group, sub]) => values[key] !== "" && values[key] !== current(data, group, sub)).map(([key]) => [key, Number(values[key])]),
-  );
-  const dirty = Object.keys(changes).length > 0;
+  // "10.0" is the 10 in force: only another number, or an emptied field, is an edit.
+  const edited = new Set(cells.filter(([key, group, sub]) => typed(values[key] ?? "") !== typed(current(data, group, sub))).map(([key]) => key));
+  const errors = checkThresholds(values, Object.fromEntries(cells.map(([key]) => [key, fields[key]!])), edited);
+  const wrong = Object.keys(errors).length;
+  const changes = Object.fromEntries([...edited].map((key) => [key, Number(values[key])]));
+  const dirty = edited.size > 0;
+  const label = (key: string) => {
+    const row = MATRIX.find(([, , review, reject]) => review?.[0] === key || reject?.[0] === key)!;
+    return `${row[0]}, ${row[2]?.[0] === key ? "chuyển duyệt" : "từ chối"}`;
+  };
 
   // React 19 Action: the form's submit runs it; it returns the error to show, if any,
   // and the submit button reads its pending state (SubmitButton, useFormStatus).
   const [error, handleSave] = useActionState(async (): Promise<string> => {
     if (!dirty) return "";
+    if (wrong) {
+      document.getElementById(`cfg-${cells.find(([key]) => errors[key])![0]}`)?.focus();
+      return "";
+    }
     const list = Object.entries(changes)
-      .map(([k, v]) => `${k} = ${v}`)
-      .join(", ");
+      .map(([k, v]) => `${label(k)}: ${v}`)
+      .join("; ");
     const sure = await ask({ title: "Lưu ngưỡng mới?", message: `${list}. Bài nộp từ bây giờ được kiểm tra theo ngưỡng này.`, ok: "Lưu ngưỡng" });
     if (!sure) return "";
     try {
@@ -108,8 +120,9 @@ function ThresholdForm({ data }: { data: QcConfig }) {
     const [key, , , sign, tip] = cell;
     const range = fields[key]!;
     const changed = key in changes;
+    const says = errors[key];
     return (
-      <div className={`adm-qc-cell${changed ? " changed" : ""}`}>
+      <div className={`adm-qc-cell${changed ? " changed" : ""}${says ? " invalid" : ""}`}>
         <label className="unit-input">
           <span className="adm-qc-sign" aria-hidden="true">
             {sign}
@@ -122,14 +135,21 @@ function ThresholdForm({ data }: { data: QcConfig }) {
             min={range.min}
             max={range.max}
             aria-label={`${measure}: ${outcome} khi ${sign} giá trị này`}
-            aria-describedby={`tip-${key}`}
+            aria-describedby={says ? `err-${key} tip-${key}` : `tip-${key}`}
+            aria-invalid={says ? true : undefined}
             value={values[key] ?? ""}
             onChange={(e) => setValues((v) => ({ ...v, [key]: e.target.value }))}
           />
         </label>
-        <span className="cell-sub">
-          {range.min} – {range.max}
-        </span>
+        {says ? (
+          <span className="adm-field-error" id={`err-${key}`}>
+            {says}
+          </span>
+        ) : (
+          <span className="cell-sub">
+            {range.min} – {range.max}
+          </span>
+        )}
         <span className="adm-tip" role="tooltip" id={`tip-${key}`}>
           {tip}
         </span>
@@ -138,7 +158,7 @@ function ThresholdForm({ data }: { data: QcConfig }) {
   };
 
   return (
-    <form className="adm-thresholds" action={handleSave} onReset={() => setValues(initial())}>
+    <form className="adm-thresholds" action={handleSave} noValidate>
       <div className="adm-qc" role="table" aria-label="Ngưỡng kiểm tra bài nộp">
         <div className="adm-qc-row adm-qc-head" role="row">
           <span role="columnheader">Tiêu chí</span>
@@ -157,10 +177,12 @@ function ThresholdForm({ data }: { data: QcConfig }) {
         ))}
       </div>
       <div className="adm-form-foot">
-        <span className={error ? "error" : "muted"} aria-live="polite">
-          {error || (dirty ? `${Object.keys(changes).length} ngưỡng chưa lưu` : "Chưa có thay đổi")}
+        <span className={error || wrong ? "error" : "muted"} aria-live="polite">
+          {wrong ? `${wrong} ô chưa hợp lệ` : error || (dirty ? `${edited.size} ngưỡng chưa lưu` : "Chưa có thay đổi")}
         </span>
-        <button type="reset" className="secondary" disabled={!dirty}>
+        {/* A plain button, not type="reset": React resets a form once its action ends, and an
+            onReset would then undo what was typed each time a save stops at an invalid field. */}
+        <button type="button" className="secondary" disabled={!dirty} onClick={() => setValues(initial())}>
           Hoàn tác
         </button>
         <SubmitButton disabled={!dirty}>Lưu ngưỡng mới</SubmitButton>

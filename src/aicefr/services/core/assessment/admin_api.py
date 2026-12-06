@@ -201,6 +201,9 @@ def update_config(changes: dict[str, float], account: Account = ADMIN_ONLY) -> d
     unknown = sorted(set(changes) - set(QC_EDITABLE))
     if unknown:
         raise HTTPException(422, f"không sửa được ở đây: {unknown}")
+    # SCRUM-182: nothing to change is not a new version; it would only add an audit line.
+    if not changes:
+        raise HTTPException(422, "chưa có ngưỡng nào thay đổi")
 
     current, _ = active_qc()
     merged = {k: getattr(current, k) for k in QC_EDITABLE}

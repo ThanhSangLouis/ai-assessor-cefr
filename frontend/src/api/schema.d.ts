@@ -786,7 +786,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        get: operations["billing_notify_api_v1_billing_notify__gateway__get"];
+        get: operations["billing_notify_api_v1_billing_notify__gateway__post"];
         put?: never;
         /**
          * Billing Notify
@@ -795,7 +795,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        post: operations["billing_notify_api_v1_billing_notify__gateway__get"];
+        post: operations["billing_notify_api_v1_billing_notify__gateway__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1111,6 +1111,10 @@ export interface paths {
          *
          *     D071: a teacher's queue holds the work of their classes' students, by
          *     name; an administrator's holds everyone's, students in no class included.
+         *
+         *     SCRUM-182: `class_id` keeps it to the members of one class. The rows are the
+         *     oldest `limit`; the header `X-Total-Count` says how many wait in all, so a
+         *     long queue is never read as a short one.
          */
         get: operations["review_queue_api_v1_review_queue_get"];
         put?: never;
@@ -1218,6 +1222,10 @@ export interface paths {
          *
          *     Teacher-only rather than admin-only on purpose: this is the screen that
          *     tells a teacher whether the machine is worth trusting on their own class.
+         *
+         *     SCRUM-182: without `class_id` the numbers add up every class the account
+         *     reads (a teacher's classes, everyone for an administrator); with it, the
+         *     members of that one class.
          */
         get: operations["cohort_stats_api_v1_review_stats_get"];
         put?: never;
@@ -2209,29 +2217,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/teach/pronunciation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Class Pronunciation
-         * @description The same patterns over every learner's attempts, for planning a lesson. FR-76.
-         *
-         *     A class figure only: examples keep the word and what was heard, never the
-         *     attempt, the date or anything else that leads back to one learner.
-         */
-        get: operations["class_pronunciation_api_v1_teach_pronunciation_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/teach/paths": {
         parameters: {
             query?: never;
@@ -2463,63 +2448,6 @@ export interface paths {
          * @description A teacher tries a draft step. The recording is measured and thrown away.
          */
         post: operations["teach_preview_attempt_api_v1_teach_preview_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/teach/insights": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Teach Insights
-         * @description How the class moves through a path. Totals per lesson; no ranking of people. FR-49.
-         */
-        get: operations["teach_insights_api_v1_teach_insights_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/teach/attempts/{attempt_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Teach Attempt */
-        get: operations["teach_attempt_api_v1_teach_attempts__attempt_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/teach/attempts/{attempt_id}/override": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Teach Override
-         * @description A teacher corrects the machine on one attempt. Never a score, never blocking. FR-49.
-         */
-        post: operations["teach_override_api_v1_teach_attempts__attempt_id__override_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3441,26 +3369,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/teach/insights": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Page Teach Insights
-         * @description How the class moves through a path; listen and correct the machine (D025, M18).
-         */
-        get: operations["page_teach_insights_teach_insights_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/teach/lessons/{lesson_id}": {
         parameters: {
             query?: never;
@@ -3872,20 +3780,6 @@ export interface components {
             /** Direction */
             direction: number;
         };
-        /** OverrideIn */
-        OverrideIn: {
-            /** Words */
-            words?: {
-                [key: string]: components["schemas"]["WordStatus"];
-            };
-            /** Passed */
-            passed?: boolean | null;
-            /**
-             * Note
-             * @default
-             */
-            note: string;
-        };
         /** PackIn */
         PackIn: {
             /** Runs */
@@ -4087,6 +3981,8 @@ export interface components {
             student_name?: string | null;
             /** Duration S */
             duration_s?: number | null;
+            /** Reasons */
+            reasons?: string[];
         };
         /** RemindersIn */
         RemindersIn: {
@@ -4343,11 +4239,6 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
-        /**
-         * WordStatus
-         * @enum {string}
-         */
-        WordStatus: "heard" | "missed" | "unsure";
         /** CodeIn */
         aicefr__services__core__assessment__classes_api__CodeIn: {
             /** Code */
@@ -5602,7 +5493,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__get: {
+    billing_notify_api_v1_billing_notify__gateway__post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5633,7 +5524,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__get: {
+    billing_notify_api_v1_billing_notify__gateway__post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6072,6 +5963,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                /** @description Chỉ một lớp; bỏ trống là mọi lớp được xem. */
+                class_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -6268,7 +6161,10 @@ export interface operations {
     };
     cohort_stats_api_v1_review_stats_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Chỉ một lớp; bỏ trống là mọi lớp được xem. */
+                class_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6284,6 +6180,15 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -8035,28 +7940,6 @@ export interface operations {
             };
         };
     };
-    class_pronunciation_api_v1_teach_pronunciation_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
     teach_paths_api_v1_teach_paths_get: {
         parameters: {
             query?: never;
@@ -8624,109 +8507,6 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_teach_preview_attempt_api_v1_teach_preview_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    teach_insights_api_v1_teach_insights_get: {
-        parameters: {
-            query?: {
-                path_id?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    teach_attempt_api_v1_teach_attempts__attempt_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                attempt_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    teach_override_api_v1_teach_attempts__attempt_id__override_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                attempt_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OverrideIn"];
             };
         };
         responses: {
@@ -9990,26 +9770,6 @@ export interface operations {
         };
     };
     page_teach_teach_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/html": string;
-                };
-            };
-        };
-    };
-    page_teach_insights_teach_insights_get: {
         parameters: {
             query?: never;
             header?: never;

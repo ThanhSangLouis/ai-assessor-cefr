@@ -220,6 +220,10 @@ function wirePicker(id, { role, skip = [], free = true }) {
 }
 
 const BAND_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"];
+// SCRUM-182: a sentence that explains a card sits behind an info mark beside its
+// heading, shown on hover and on keyboard focus, so the card itself stays short.
+const hint = (text) =>
+  `<span class="hint" tabindex="0" role="note" aria-label="${escapeHtml(text)}">${window.ui.icon("info")}<span class="hint-tip" aria-hidden="true">${escapeHtml(text)}</span></span>`;
 const post = (url, body) =>
   window.apiJson(url, {
     method: "POST",
@@ -249,28 +253,42 @@ function groupsOf(c) {
   return BAND_ORDER.filter((b) => groups[b]).map((b) => groups[b]);
 }
 
+// SCRUM-182: the students who chose no band are a group too, so a teacher can
+// give them a path (the assign API takes any member of the class); before, the
+// card had nothing to do until a student chose.
+const NO_BAND = "none";
+function groupRow(key, badge, title, people, compose) {
+  return `<div class="band-group" data-target="${escapeHtml(key)}">
+    ${badge}
+    <div class="who"><b>${people.length} sinh viên</b> ${title}
+      <div class="muted small">${people.map((p) => escapeHtml(p.name)).join(", ")}</div></div>
+    <div class="band-group-actions">
+      <label class="visually-hidden" for="assign-${escapeHtml(key)}">Lộ trình giao cho nhóm này</label>
+      <select id="assign-${escapeHtml(key)}" data-paths><option value="">Chọn lộ trình…</option></select>
+      <button class="button small" data-assign="${escapeHtml(key)}">Giao</button>
+      ${compose}
+    </div>
+  </div>`;
+}
+
 function bandGroups(c) {
-  const groups = groupsOf(c);
-  const none = c.members.filter((m) => !m.bands).length;
   if (!c.members.length) return "";
-  const rows = groups
-    .map(
-      (g) => `<div class="band-group" data-target="${escapeHtml(g.target)}">
-        <span class="band-badge">${escapeHtml(g.target)}</span>
-        <div class="who"><b>${g.people.length} sinh viên</b> nhắm tới ${escapeHtml(g.target)}, đang từ ${escapeHtml(g.from)}
-          <div class="muted small">${g.people.map((p) => escapeHtml(p.name)).join(", ")}</div></div>
-        <a class="button secondary small" href="/teach?compose=1&band_from=${encodeURIComponent(g.from)}&band_to=${encodeURIComponent(g.target)}">Soạn lộ trình cho nhóm</a>
-        <label class="visually-hidden" for="assign-${escapeHtml(g.target)}">Lộ trình giao cho nhóm ${escapeHtml(g.target)}</label>
-        <select id="assign-${escapeHtml(g.target)}" data-paths><option value="">Chọn lộ trình đã xuất bản…</option></select>
-        <button class="button small" data-assign="${escapeHtml(g.target)}">Giao cho nhóm</button>
-      </div>`,
-    )
-    .join("");
+  const rows = groupsOf(c).map((g) =>
+    groupRow(
+      g.target,
+      `<span class="band-chip" data-band="${escapeHtml(g.target)}">${escapeHtml(g.target)}</span>`,
+      g.from === g.target ? `đang học ${escapeHtml(g.target)}` : `đi từ ${escapeHtml(g.from)} tới ${escapeHtml(g.target)}`,
+      g.people,
+      `<a class="button secondary small" href="/teach?compose=1&band_from=${encodeURIComponent(g.from)}&band_to=${encodeURIComponent(g.target)}">Soạn mới</a>`,
+    ),
+  );
+  const none = c.members.filter((m) => !m.bands);
+  if (none.length) rows.push(groupRow(NO_BAND, '<span class="band-chip band-none" aria-hidden="true">?</span>', "chưa chọn band", none, ""));
   return `<section class="card" aria-labelledby="bands-h">
-    <div class="card-head"><h2 id="bands-h">Nhóm theo band mục tiêu</h2></div>
-    <p class="muted">Sinh viên tự chọn band trên trang Lộ trình. Giao lộ trình cho một nhóm sẽ thay lộ trình riêng của từng người trong nhóm.</p>
-    ${groups.length ? `<div class="band-groups">${rows}</div>` : '<p class="muted">Chưa sinh viên nào chọn band.</p>'}
-    ${none ? `<p class="muted small">${none} sinh viên chưa chọn band.</p>` : ""}
+    <div class="card-head"><h2 id="bands-h">Nhóm theo band mục tiêu</h2>${hint(
+      "Mỗi sinh viên tự chọn band đang học và band muốn đạt ở trang Lộ trình. Lớp gom sinh viên theo band muốn đạt để bạn giao một lộ trình cho cả nhóm. Lộ trình được giao thay lộ trình riêng của từng người trong nhóm.",
+    )}</div>
+    <div class="band-groups">${rows.join("")}</div>
   </section>`;
 }
 
@@ -281,7 +299,7 @@ async function wireGroups(c) {
   const published = (paths || []).filter((p) => p.status === "published");
   const opts = published.map((p) => `<option value="${escapeHtml(p.path_id)}">${escapeHtml(p.title)} (${escapeHtml(p.band_from)}–${escapeHtml(p.band_to)})</option>`).join("");
   selects.forEach((s) => s.insertAdjacentHTML("beforeend", opts));
-  const groups = groupsOf(c);
+  const groups = [...groupsOf(c), { target: NO_BAND, people: c.members.filter((m) => !m.bands) }];
   root.querySelectorAll("button[data-assign]").forEach((b) =>
     b.addEventListener("click", async () => {
       const g = groups.find((x) => x.target === b.dataset.assign);
@@ -290,7 +308,14 @@ async function wireGroups(c) {
         window.toast("Hãy chọn một lộ trình đã xuất bản.", "error");
         return;
       }
-      if (!window.confirm(`Giao lộ trình này cho ${g.people.length} sinh viên nhóm ${g.target}? Lộ trình riêng của họ sẽ được thay.`)) return;
+      const picked = document.getElementById(`assign-${b.dataset.assign}`).selectedOptions[0].textContent;
+      const sure = await window.ui.confirm({
+        title: `Giao lộ trình cho ${g.people.length} sinh viên?`,
+        message: `“${picked}” sẽ thay lộ trình riêng của ${g.people.map((x) => x.name).join(", ")}.`,
+        ok: "Giao lộ trình",
+        icon: "layers",
+      });
+      if (!sure) return;
       const d = await post(`/api/v1/teach/paths/${encodeURIComponent(pathId)}/assign`, { account_ids: g.people.map((p) => p.account_id) });
       if (d) {
         window.toast(`Đã giao “${d.path_title}” cho ${d.assigned} sinh viên.`, "ok");
@@ -320,11 +345,14 @@ async function listView() {
       <div class="card-head"><h2 id="list-h">${isAdmin ? "Tất cả lớp" : "Lớp của tôi"}</h2></div>
       ${
         classes.length
-          ? `<ul class="plain-list">${classes
+          ? `<ul class="open-rows">${classes
               .map(
-                (c) => `<li class="assign-row"><div><a href="/teach/classes/${encodeURIComponent(c.class_id)}"><b>${escapeHtml(c.name)}</b></a>
-                  <div class="muted small">${c.members} sinh viên${c.archived ? ' <span class="badge state-off">Đã lưu trữ</span>' : ""}</div>
-                  <div class="muted small">Giảng viên: ${teacherNames(c) || "chưa phân công"}</div></div></li>`,
+                (c) => `<li><a class="open-row" href="/teach/classes/${encodeURIComponent(c.class_id)}">
+                  <span class="open-row-mark">${window.ui.icon("users")}</span>
+                  <span class="open-row-main"><b>${escapeHtml(c.name)}</b>${c.archived ? ' <span class="badge state-off">Đã lưu trữ</span>' : ""}
+                    <span class="open-row-meta">${teacherNames(c) || "Chưa phân công giảng viên"}</span></span>
+                  <span class="open-row-count"><b>${c.members}</b> sinh viên</span>
+                  ${window.ui.icon("chevron-right")}</a></li>`,
               )
               .join("")}</ul>`
           : '<p class="muted">Chưa có lớp nào.</p>'
@@ -347,39 +375,46 @@ async function detailView() {
   const c = await window.apiJson(`/api/v1/classes/${encodeURIComponent(classId)}`);
   if (!c) return;
   document.getElementById("page-title").textContent = c.name;
+  // SCRUM-182: from a class to its own numbers and its own waiting responses.
+  // D108: an archived class gives its teachers neither, so the links go with it.
+  const own = `?class=${encodeURIComponent(c.class_id)}`;
+  const ways = c.archived
+    ? ""
+    : `<span class="class-ways"><a class="open-link" href="/teach/stats${own}">${window.ui.icon("chart")}Thống kê lớp này</a>` +
+      `<a class="open-link" href="/teach/review${own}">${window.ui.icon("inbox")}Bài chờ duyệt của lớp</a></span>`;
   document.getElementById("page-lede").innerHTML =
-    `${c.archived ? "Lớp đã lưu trữ. " : ""}<a href="/teach/classes">Tất cả lớp</a>`;
+    `<a class="back-link" href="/teach/classes">${window.ui.icon("chevron-left")}${isAdmin ? "Tất cả lớp" : "Lớp của tôi"}</a>${ways}`;
   // D108: an archived class gives its teachers no access to its members' work.
   const state = c.archived
     ? `<section class="card class-state" aria-labelledby="state-h">
-      <div class="card-head"><h2 id="state-h">Lớp đã lưu trữ</h2></div>
-      <p class="muted">Giảng viên của lớp không xem và không duyệt được bài của sinh viên trong lớp. Kết quả và lịch sử duyệt vẫn giữ nguyên.</p>
-      <button class="button" type="button" id="class-restore">Khôi phục lớp</button>
+      <div class="card-head"><h2 id="state-h">Lớp đã lưu trữ</h2>${hint(
+        "Giảng viên của lớp không xem và không duyệt được bài của sinh viên trong lớp. Kết quả và lịch sử duyệt vẫn giữ nguyên.",
+      )}<button class="button head-action" type="button" id="class-restore">Khôi phục lớp</button></div>
     </section>`
     : "";
   const archive = c.archived
     ? ""
     : `<section class="card class-state" aria-labelledby="archive-h">
-      <div class="card-head"><h2 id="archive-h">Kết thúc lớp</h2></div>
-      <p class="muted">Lưu trữ khi lớp đã học xong: giảng viên không còn xem bài của sinh viên trong lớp. Kết quả vẫn giữ, khôi phục được bất cứ lúc nào.</p>
-      <button class="button secondary" type="button" id="class-archive">Lưu trữ lớp</button>
+      <div class="card-head"><h2 id="archive-h">Kết thúc lớp</h2>${hint(
+        "Lưu trữ khi lớp đã học xong: giảng viên không còn xem bài của sinh viên trong lớp. Kết quả vẫn giữ, khôi phục được bất cứ lúc nào.",
+      )}<button class="button secondary head-action" type="button" id="class-archive">${window.ui.icon("archive")}Lưu trữ lớp</button></div>
     </section>`;
   // D109: the join code, while the class runs.
   const code = c.archived
     ? ""
     : `<section class="card join-code-card" aria-labelledby="code-h">
-      <div class="card-head"><h2 id="code-h">Mã vào lớp</h2></div>
+      <div class="card-head"><h2 id="code-h">Mã vào lớp</h2>${hint("Sinh viên nhập mã này ở trang Lớp của tôi để tự vào lớp.")}${
+        c.join_code ? "" : '<button class="button secondary head-action" type="button" id="code-new">Bật mã vào lớp</button>'
+      }</div>
       ${
         c.join_code
           ? `<p class="join-code" aria-label="Mã vào lớp ${escapeHtml(c.join_code.split("").join(" "))}">${escapeHtml(c.join_code)}</p>
-        <p class="muted small">Sinh viên nhập mã ở trang Lớp của tôi để tự vào lớp.</p>
         <div class="button-row">
           <button class="button secondary small" type="button" id="code-copy">Sao chép</button>
           <button class="button secondary small" type="button" id="code-new">Đổi mã</button>
           <button class="button secondary small" type="button" id="code-off">Tắt mã</button>
         </div>`
-          : `<p class="muted">Đang tắt. Bật để sinh viên tự vào lớp bằng mã.</p>
-        <button class="button secondary" type="button" id="code-new">Bật mã vào lớp</button>`
+          : '<p class="muted">Đang tắt.</p>'
       }
     </section>`;
   const invited = c.invited || [];
@@ -394,12 +429,11 @@ async function detailView() {
     : "";
   root.innerHTML = `${state}${code}
     <section class="card" aria-labelledby="members-h">
-      <div class="card-head"><h2 id="members-h">Sinh viên (${c.members.length})</h2></div>
+      <div class="card-head"><h2 id="members-h">Sinh viên (${c.members.length})</h2>${isAdmin ? "" : hint("Sinh viên chấp nhận lời mời thì mới vào lớp.")}</div>
       <form id="members-form" class="inline-form">
         ${pickerMarkup("add-members", isAdmin ? "Thêm sinh viên" : "Mời sinh viên theo email", isAdmin ? "Tìm theo tên hoặc email, hoặc dán danh sách email" : "Nhập hoặc dán email")}
         <button class="button secondary" type="submit">${isAdmin ? "Thêm" : "Gửi lời mời"}</button>
       </form>
-      ${isAdmin ? "" : '<p class="muted small">Sinh viên chấp nhận lời mời thì mới vào lớp.</p>'}
       ${invitedList}
       ${
         c.members.length
@@ -442,7 +476,16 @@ async function detailView() {
   wirePicker("add-members", { role: "student", skip: [...c.members, ...invited].map((m) => m.account_id) });
   if (isAdmin) wirePicker("add-teachers", { role: "teacher", free: false, skip: c.teachers.map((t) => t.account_id) });
   const setArchived = (on) => async () => {
-    if (on && !window.confirm("Lưu trữ lớp này? Giảng viên của lớp sẽ không còn xem bài của sinh viên trong lớp.")) return;
+    if (
+      on &&
+      !(await window.ui.confirm({
+        title: "Lưu trữ lớp này?",
+        message: "Giảng viên của lớp sẽ không còn xem bài của sinh viên trong lớp. Khôi phục được bất cứ lúc nào.",
+        ok: "Lưu trữ lớp",
+        icon: "archive",
+      }))
+    )
+      return;
     const r = await post(`/api/v1/classes/${encodeURIComponent(classId)}/${on ? "archive" : "restore"}`, {});
     if (r) {
       window.toast(on ? "Đã lưu trữ lớp." : "Đã khôi phục lớp.", "ok");
@@ -452,7 +495,7 @@ async function detailView() {
   document.getElementById("class-archive")?.addEventListener("click", setArchived(true));
   document.getElementById("class-restore")?.addEventListener("click", setArchived(false));
   const setCode = (on) => async () => {
-    if (on && c.join_code && !window.confirm("Đổi mã? Mã cũ sẽ không dùng được nữa.")) return;
+    if (on && c.join_code && !(await window.ui.confirm({ title: "Đổi mã vào lớp?", message: "Mã cũ sẽ không dùng được nữa.", ok: "Đổi mã", icon: "key" }))) return;
     const url = `/api/v1/classes/${encodeURIComponent(classId)}/code`;
     const r = on ? await post(url, {}) : await window.apiJson(url, { method: "DELETE" });
     if (r) detailView();

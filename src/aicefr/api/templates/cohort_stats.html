@@ -1,22 +1,26 @@
 {% extends "base.html" %}
-{% from "_subnav.html" import subnav %}
 {% from "_icons.html" import icon %}
 {% block title %}Thống kê lớp · SpeakUp{% endblock %}
 {% block content %}
-{{ subnav('Thống kê', [['/teach/stats', 'Cả lớp', 'stats'], ['/teach/insights', 'Theo lộ trình', 'insights']], 'stats') }}
 <div class="page-head page-head-row">
   <div>
     <h1><span class="head-icon">{{ icon("chart") }}</span>Thống kê lớp</h1>
     <p class="lede">Bức tranh chung của cả lớp. Không xếp hạng sinh viên hay giảng viên.</p>
   </div>
   <div class="button-row head-tools">
+    {#- SCRUM-182: one class at a time. Shown by cohort_stats.js only when there
+        is more than one thing to pick: a teacher of one class has no choice to make. -#}
+    <div class="filter stats-class" id="class-filter" hidden>
+      <label class="visually-hidden" for="stats-class">Lớp</label>
+      <select id="stats-class"><option value="">Tất cả lớp</option></select>
+    </div>
     <button type="button" class="secondary" id="print-stats">{{ icon("printer") }}In hoặc lưu PDF</button>
   </div>
 </div>
 {#- Only on paper: when the numbers were read. Filled by cohort_stats.js. -#}
 <p class="print-only" id="print-stamp"></p>
 
-<div class="card" id="stats-panel" aria-busy="true" aria-live="polite">
+<div class="card" id="stats-panel" data-role="{{ account.role.value if account else '' }}" aria-busy="true" aria-live="polite">
   <div class="skeleton skeleton-title"></div>
   <div class="skeleton skeleton-block"></div>
   <div class="skeleton skeleton-line"></div>

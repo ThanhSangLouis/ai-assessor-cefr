@@ -1603,13 +1603,13 @@
    }
   },
   "/api/v1/billing/notify/{gateway}": {
-   "get": {
+   "post": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
+    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
     "parameters": [
      {
       "name": "gateway",
@@ -1642,13 +1642,13 @@
      }
     }
    },
-   "post": {
+   "get": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
+    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
     "parameters": [
      {
       "name": "gateway",
@@ -2235,7 +2235,7 @@
      "teacher"
     ],
     "summary": "Review Queue",
-    "description": "The review queue, including who is currently looking at each response.\n\nD071: a teacher's queue holds the work of their classes' students, by\nname; an administrator's holds everyone's, students in no class included.",
+    "description": "The review queue, including who is currently looking at each response.\n\nD071: a teacher's queue holds the work of their classes' students, by\nname; an administrator's holds everyone's, students in no class included.\n\nSCRUM-182: `class_id` keeps it to the members of one class. The rows are the\noldest `limit`; the header `X-Total-Count` says how many wait in all, so a\nlong queue is never read as a short one.",
     "operationId": "review_queue_api_v1_review_queue_get",
     "parameters": [
      {
@@ -2249,6 +2249,24 @@
        "default": 50,
        "title": "Limit"
       }
+     },
+     {
+      "name": "class_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem.",
+       "title": "Class Id"
+      },
+      "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem."
      }
     ],
     "responses": {
@@ -2521,17 +2539,47 @@
      "teacher"
     ],
     "summary": "Cohort Stats",
-    "description": "Class-level statistics. FR-29.\n\nTeacher-only rather than admin-only on purpose: this is the screen that\ntells a teacher whether the machine is worth trusting on their own class.",
+    "description": "Class-level statistics. FR-29.\n\nTeacher-only rather than admin-only on purpose: this is the screen that\ntells a teacher whether the machine is worth trusting on their own class.\n\nSCRUM-182: without `class_id` the numbers add up every class the account\nreads (a teacher's classes, everyone for an administrator); with it, the\nmembers of that one class.",
     "operationId": "cohort_stats_api_v1_review_stats_get",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem.",
+       "title": "Class Id"
+      },
+      "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem."
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
          "type": "object",
+         "additionalProperties": true,
          "title": "Response Cohort Stats Api V1 Review Stats Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -4864,30 +4912,6 @@
     }
    }
   },
-  "/api/v1/teach/pronunciation": {
-   "get": {
-    "tags": [
-     "teacher"
-    ],
-    "summary": "Class Pronunciation",
-    "description": "The same patterns over every learner's attempts, for planning a lesson. FR-76.\n\nA class figure only: examples keep the word and what was heard, never the\nattempt, the date or anything else that leads back to one learner.",
-    "operationId": "class_pronunciation_api_v1_teach_pronunciation_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "type": "object",
-         "title": "Response Class Pronunciation Api V1 Teach Pronunciation Get"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/api/v1/teach/paths": {
    "get": {
     "tags": [
@@ -5703,157 +5727,6 @@
          "additionalProperties": true,
          "type": "object",
          "title": "Response Teach Preview Attempt Api V1 Teach Preview Post"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/teach/insights": {
-   "get": {
-    "tags": [
-     "teacher"
-    ],
-    "summary": "Teach Insights",
-    "description": "How the class moves through a path. Totals per lesson; no ranking of people. FR-49.",
-    "operationId": "teach_insights_api_v1_teach_insights_get",
-    "parameters": [
-     {
-      "name": "path_id",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Path Id"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Teach Insights Api V1 Teach Insights Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/teach/attempts/{attempt_id}": {
-   "get": {
-    "tags": [
-     "teacher"
-    ],
-    "summary": "Teach Attempt",
-    "operationId": "teach_attempt_api_v1_teach_attempts__attempt_id__get",
-    "parameters": [
-     {
-      "name": "attempt_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Attempt Id"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Teach Attempt Api V1 Teach Attempts  Attempt Id  Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/teach/attempts/{attempt_id}/override": {
-   "post": {
-    "tags": [
-     "teacher"
-    ],
-    "summary": "Teach Override",
-    "description": "A teacher corrects the machine on one attempt. Never a score, never blocking. FR-49.",
-    "operationId": "teach_override_api_v1_teach_attempts__attempt_id__override_post",
-    "parameters": [
-     {
-      "name": "attempt_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Attempt Id"
-      }
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/OverrideIn"
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Teach Override Api V1 Teach Attempts  Attempt Id  Override Post"
         }
        }
       }
@@ -7410,28 +7283,6 @@
     }
    }
   },
-  "/teach/insights": {
-   "get": {
-    "tags": [
-     "web"
-    ],
-    "summary": "Page Teach Insights",
-    "description": "How the class moves through a path; listen and correct the machine (D025, M18).",
-    "operationId": "page_teach_insights_teach_insights_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/teach/lessons/{lesson_id}": {
    "get": {
     "tags": [
@@ -8425,36 +8276,6 @@
     ],
     "title": "MoveIn"
    },
-   "OverrideIn": {
-    "properties": {
-     "words": {
-      "additionalProperties": {
-       "$ref": "#/components/schemas/WordStatus"
-      },
-      "type": "object",
-      "title": "Words"
-     },
-     "passed": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Passed"
-     },
-     "note": {
-      "type": "string",
-      "maxLength": 500,
-      "title": "Note",
-      "default": ""
-     }
-    },
-    "type": "object",
-    "title": "OverrideIn"
-   },
    "PackIn": {
     "properties": {
      "runs": {
@@ -9082,6 +8903,13 @@
        }
       ],
       "title": "Duration S"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
      }
     },
     "type": "object",
@@ -9733,15 +9561,6 @@
      "type"
     ],
     "title": "ValidationError"
-   },
-   "WordStatus": {
-    "type": "string",
-    "enum": [
-     "heard",
-     "missed",
-     "unsure"
-    ],
-    "title": "WordStatus"
    },
    "aicefr__services__core__assessment__classes_api__CodeIn": {
     "properties": {

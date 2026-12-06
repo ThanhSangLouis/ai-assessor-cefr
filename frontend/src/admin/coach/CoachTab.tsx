@@ -336,7 +336,6 @@ function History({ d }: { d: Coach }) {
               </table>
             </div>
           </details>
-          <TopErrors days={q.data.days} />
         </>
       )}
     </Panel>
@@ -453,28 +452,6 @@ function TrendChart({ rows, kind, range, today, cap }: { rows: Row[]; kind: "bar
           </span>
         )}
       </div>
-    </div>
-  );
-}
-
-function TopErrors({ days }: { days: Coach["days"] }) {
-  const errors: Record<string, number> = {};
-  days.forEach((x) => Object.entries(x.errors ?? {}).forEach(([k, n]) => (errors[k] = (errors[k] ?? 0) + n)));
-  const top = Object.entries(errors)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
-  if (!top.length) return null;
-  return (
-    <div className="adm-block">
-      <h3>Lỗi thường gặp</h3>
-      <ul className="adm-list">
-        {top.map(([k, n]) => (
-          <li key={k}>
-            <span>{k}</span>
-            <b>{int(n)}</b>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

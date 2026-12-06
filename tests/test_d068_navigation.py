@@ -2,9 +2,9 @@
 
 A student's history and progress share one entry, "Kết quả"; "Bài được giao"
 appears once the student is in a class and "Chấm mù" once a blind sheet waits.
-The class statistics and the path insights share "Thống kê", and the two
-measurements made for the study (teacher time, teacher-machine agreement) are
-read by administrators only.
+"Thống kê" is the class statistics (the path insights screen that shared the
+entry was removed, SCRUM-182), and the two measurements made for the study
+(teacher time, teacher-machine agreement) are read by administrators only.
 """
 
 from __future__ import annotations
@@ -74,10 +74,12 @@ def test_the_study_measurements_are_for_administrators_only(m):
     admin = login_as(m, "QT-N05", "admin")
     # D078: the teacher-time card is gone for everyone.
     assert all('id="teacher-time"' not in c.get("/teach/stats").text for c in (teacher, admin))
+    # SCRUM-182: the path insights screen is gone, so "Thống kê" is one page with no sub-tabs.
     for c in (teacher, admin):
-        insights = c.get("/teach/insights").text
-        assert 'href="/teach/insights" aria-current="page"' in insights
-        assert 'href="/teach/stats" aria-current="page"' in insights  # sidebar: Thống kê
+        stats = c.get("/teach/stats").text
+        assert 'href="/teach/stats" aria-current="page"' in stats  # sidebar: Thống kê
+        assert "/teach/insights" not in stats
+        assert 'class="subnav"' not in stats
 
 
 def test_the_feedback_study_screen_is_gone(m):
@@ -86,3 +88,18 @@ def test_the_feedback_study_screen_is_gone(m):
     gone = admin.get("/admin/study", follow_redirects=False)
     assert (gone.status_code, gone.headers["location"]) == (301, "/")
     assert "Thực nghiệm phản hồi" not in admin.get("/admin").text
+
+
+def test_class_statistics_show_only_the_counts_and_the_band_spread() -> None:
+    """SCRUM-182: the agreement block, the note under the bands and the table by
+    prompt band left the screen; the review queue hides a filter with no choice."""
+    from pathlib import Path
+
+    static = Path(__file__).resolve().parents[1] / "src" / "aicefr" / "api" / "static"
+    stats = (static / "cohort_stats.js").read_text(encoding="utf-8")
+    code = "\n".join(line for line in stats.splitlines() if not line.lstrip().startswith("//"))
+    for gone in ("đồng ý với nhau", "Theo band của đề", "máy ước lượng", "d.agreement"):
+        assert gone not in code, gone
+    assert "Phân bố band" in code
+    queue = (static / "queue.js").read_text(encoding="utf-8")
+    assert 'getElementById("reason-filter").hidden = seen.size === 0' in queue

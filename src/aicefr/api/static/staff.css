@@ -201,7 +201,7 @@ body.staff .cell-sub { color: var(--fg-muted); }
    So do the rows of the account menu, and the account page (`.rs-page`), which
    staff share with students: without its own fill a primary button there is
    dark text on nothing. */
-body.staff :is(button, .button):not(.rec-mark, .tabs button, .view-switch button, .subnav a, .word-pick, .chips button, .reason-chips button, .evidence, .link-button, .toast-close, .account-button, .account-panel-item, .header-button, .icon-only, .tt-cell, .rs-page button, .rs-page .button) {
+body.staff :is(button, .button):not(.rec-mark, .tabs button, .view-switch button, .subnav a, .chips button, .reason-chips button, .evidence, .link-button, .toast-close, .account-button, .account-panel-item, .header-button, .icon-only, .tt-cell, .rs-page button, .rs-page .button) {
   border-radius: 8px;
   box-shadow: none;
   background-image: none;
@@ -481,7 +481,7 @@ body.staff .report .evidence { border-radius: 8px; }
 }
 
 /* The page head's tools: a view switch beside the primary action. */
-body.staff .page-head-row > .head-tools { flex: none; display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+body.staff .page-head-row > .head-tools { flex: none; display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; max-width: 100%; }
 body.staff .page-head-row > .head-tools > * { margin-top: 0; }
 
 /* The pinned player carries the ruled strip on its own line. */
@@ -665,23 +665,23 @@ body.staff #accounts-body .sort-head {
 body.staff #accounts-body .sort-head:hover, body.staff #accounts-body .sort-head.on { color: var(--fg); }
 body.staff #accounts-body .sort-head .icon { width: 13px; height: 13px; color: var(--brand); }
 
-/* A role as a quiet tag: the same three words everywhere, a tint per role so
-   a column of them reads at a glance without competing with the band colours. */
+/* A role as a tag: the same three words everywhere, one hue per role (SCRUM-182) so a
+   column of them reads at a glance. The hues come from the band scale, which already
+   has a light and a dark value; a role never sits beside a band. */
 body.staff .role-tag {
+  --role: var(--band-a1);
   display: inline-block;
   padding: 1px 8px;
   border-radius: 5px;
   font-size: var(--t-sm);
   font-weight: 650;
   white-space: nowrap;
-  background: var(--bg-sunken);
-  color: var(--fg);
-  box-shadow: inset 0 0 0 1px var(--border);
+  background: color-mix(in srgb, var(--role) 13%, var(--bg-elevated));
+  color: color-mix(in srgb, var(--role) 72%, var(--fg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--role) 34%, var(--border));
 }
-body.staff .role-tag[data-role="teacher"] { background: color-mix(in srgb, var(--rail) 10%, var(--bg-elevated)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rail) 30%, var(--border)); }
-body.staff .role-tag[data-role="admin"] { background: var(--rail); color: #ffffff; box-shadow: inset 0 0 0 1px var(--rail-raise); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.staff .role-tag[data-role="admin"] { background: var(--rail-raise); box-shadow: inset 0 0 0 1px #3c4862; } }
-:root[data-theme="dark"] body.staff .role-tag[data-role="admin"] { background: var(--rail-raise); box-shadow: inset 0 0 0 1px #3c4862; }
+body.staff .role-tag[data-role="teacher"] { --role: var(--band-c2); }
+body.staff .role-tag[data-role="admin"] { --role: var(--brand); }
 
 body.staff #accounts-body .empty-state { display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-5); text-align: center; }
 body.staff #accounts-body .empty-state p { margin: 0; color: var(--fg-muted); }
@@ -1216,4 +1216,99 @@ body.staff #lesson-where { display: flex; align-items: center; gap: var(--sp-2);
 body.staff .today-tag { margin-left: 6px; font-style: normal; font-size: var(--t-xs); font-weight: 600; color: var(--brand); white-space: nowrap; }
 body.staff .tt-len { margin-left: 6px; font-size: inherit; opacity: 0.75; }
 body.staff .band-bar-n { display: inline-flex; justify-content: flex-end; align-items: baseline; gap: var(--sp-2); }
-body.staff .ins-title .facts { font-weight: 400; }
+
+/* ------------------------------------------------------------------ rows that open (SCRUM-182)
+   A thing to open is a whole row: a mark, its name, one line under it, a figure
+   and a chevron. Never an underlined name inside a list. */
+body.staff .open-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+body.staff .open-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  color: var(--fg);
+  text-decoration: none;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+body.staff .open-row:hover { border-color: var(--brand); background: var(--brand-soft); }
+body.staff .open-row:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+body.staff .open-row-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--bg-sunken); color: var(--fg-muted); }
+body.staff .open-row:hover .open-row-mark { background: var(--bg-elevated); color: var(--brand); }
+body.staff .open-row-mark .icon { width: 18px; height: 18px; }
+body.staff .open-row-main { min-width: 0; }
+body.staff .open-row-main > b { font-weight: 600; overflow-wrap: anywhere; }
+body.staff .open-row-meta { display: block; margin-top: 2px; color: var(--fg-muted); font-size: var(--t-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.staff .open-row-count { color: var(--fg-muted); font-size: var(--t-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
+body.staff .open-row-count > b { color: var(--fg); font-size: var(--t-md); font-weight: 600; }
+body.staff .open-row > .icon { width: 16px; height: 16px; color: var(--fg-muted); transition: transform 120ms ease; }
+body.staff .open-row:hover > .icon { color: var(--brand); transform: translateX(2px); }
+@media (max-width: 560px) {
+  body.staff .open-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  body.staff .open-row-count { grid-column: 2; grid-row: 2; }
+  body.staff .open-row > .icon { grid-row: 1 / span 2; grid-column: 3; }
+  body.staff .open-row-mark { grid-row: 1 / span 2; }
+}
+
+/* The way back to the list a page belongs to. */
+body.staff .back-link { display: inline-flex; align-items: center; gap: 4px; margin-left: -8px; padding: 4px 10px 4px 6px; border-radius: 7px; color: var(--fg-muted); font-size: var(--t-sm); font-weight: 600; text-decoration: none; }
+body.staff .back-link:hover { background: var(--bg-hover); color: var(--fg); }
+body.staff .back-link .icon { width: 14px; height: 14px; }
+
+/* A sentence of explanation behind an info mark, on hover and on focus. */
+body.staff .hint { position: relative; display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; color: var(--fg-muted); cursor: help; }
+body.staff .hint:hover, body.staff .hint:focus-visible { background: var(--bg-hover); color: var(--fg); }
+body.staff .hint:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+body.staff .hint > .icon { width: 16px; height: 16px; }
+body.staff .hint-tip {
+  position: absolute; left: 50%; top: calc(100% + 8px); z-index: 30; width: max-content; max-width: min(22rem, calc(100vw - 48px));
+  padding: 8px 10px; border-radius: 8px; background: var(--fg); color: var(--bg-elevated);
+  font-family: var(--font-sans, inherit); font-size: 0.8125rem; font-weight: 400; line-height: 1.45; text-align: left; white-space: normal;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); opacity: 0; visibility: hidden; transform: translate(-50%, -2px);
+  transition: opacity 120ms ease, transform 120ms ease, visibility 120ms; pointer-events: none;
+}
+body.staff .hint:hover > .hint-tip, body.staff .hint:focus > .hint-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { body.staff .hint-tip, body.staff .open-row, body.staff .open-row > .icon { transition: none; } }
+/* In a card head the tip hangs from the head's left edge, so it never leaves the card. */
+body.staff .card-head:has(> .hint) { position: relative; }
+body.staff .card-head > .hint { position: static; }
+body.staff .card-head > .hint > .hint-tip { left: 0; top: calc(100% + 4px); max-width: min(24rem, 100%); transform: translateY(-2px); }
+body.staff .card-head > .hint:hover > .hint-tip, body.staff .card-head > .hint:focus > .hint-tip { transform: none; }
+body.staff .card-head > h2:has(+ .hint) { margin-right: 0; }
+body.staff .card-head > .hint { margin-right: auto; }
+body.staff .card-head > .head-action { margin: 0; }
+body.staff .class-state > .card-head:last-child, body.staff .join-code-card > .card-head:last-child { margin-bottom: 0; }
+
+/* D074: a group of the class, the path to give it, and the two things to do. */
+body.staff .band-group { gap: var(--sp-3) var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: 10px; }
+body.staff .band-group > .band-chip { min-width: 2.75rem; padding: 5px 8px; border-radius: 7px; font-size: var(--t-sm); }
+body.staff .band-chip.band-none { background: var(--bg-sunken); color: var(--fg-muted); box-shadow: inset 0 0 0 1px var(--border-strong, var(--border)); }
+body.staff .band-group-actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: var(--sp-2); max-width: 100%; }
+body.staff .band-group-actions select { flex: 0 1 auto; width: 16rem; max-width: 100%; height: 36px; margin: 0; padding-block: 0; }
+body.staff .band-group-actions :is(button, .button) { margin: 0; }
+
+/* SCRUM-182: a small thing to press inside a line of text (fold the stages, see that
+   day, open the report) is a quiet chip, never underlined text. */
+body.staff .link-button:not(.account-open), body.staff a.open-link {
+  display: inline-flex; align-items: center; gap: 4px; width: auto; padding: 3px 8px; border-radius: 6px;
+  background: transparent; color: var(--brand-strong, var(--brand)); font-size: var(--t-sm); font-weight: 600; line-height: 1.3; text-decoration: none; white-space: nowrap;
+}
+body.staff .link-button:not(.account-open):hover, body.staff a.open-link:hover { background: var(--brand-soft); color: var(--brand-strong, var(--brand)); text-decoration: none; }
+body.staff a.open-link > .icon { width: 13px; height: 13px; }
+body.staff .facts a.open-link { margin: -3px -8px; }
+body.staff .queue-outside .link-button { display: inline-flex; }
+
+/* SCRUM-182: the class picker of /teach/stats. A long class name is cut in the
+   button, never the page; the menu shows it in full width of its own. */
+body.staff .head-tools .stats-class { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+body.staff .head-tools .stats-class .c-dropdown { width: auto; min-width: 12rem; max-width: min(22rem, 100%); }
+
+/* SCRUM-182: a class page leads to its own statistics and its own review queue. */
+body.staff #page-lede:has(> .class-ways) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); max-width: none; }
+body.staff .class-ways { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); margin-left: auto; }
+@media (max-width: 560px) {
+  body.staff .class-ways { margin-left: -8px; }
+}

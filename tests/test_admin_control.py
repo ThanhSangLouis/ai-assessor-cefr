@@ -212,6 +212,29 @@ def test_thu_tu_nguong_thoi_luong_sai_bi_tu_choi(app) -> None:
     assert "thứ tự" in r.json()["detail"]
 
 
+def test_luu_nguong_khong_co_thay_doi_khong_tao_phien_ban(app) -> None:
+    """SCRUM-182: an empty save is refused; the version in force stays the same."""
+    admin = login_as(app, "QT-01", "admin")
+    before = admin.get("/api/v1/admin/config").json()["qc_config_version"]
+    assert admin.post("/api/v1/admin/config", json={}).status_code == 422
+    assert admin.get("/api/v1/admin/config").json()["qc_config_version"] == before
+
+
+def test_nguong_meo_tieng_im_lang_va_nhieu_sai_thu_tu_bi_tu_choi(app) -> None:
+    """SCRUM-182: every measure keeps REVIEW before REJECT, not only the duration."""
+    admin = login_as(app, "QT-01", "admin")
+    cfg = admin.get("/api/v1/admin/config").json()
+    wrong = [
+        {"review_clipping_ratio": 1.0, "max_clipping_ratio": 0.5},
+        {"review_silence_ratio": 1.0, "max_silence_ratio": 0.5},
+        {"min_snr_db": 30.0, "review_snr_db": 10.0},
+        {"max_duration_s": 10.0, "review_duration_s": 20.0},
+    ]
+    for changes in wrong:
+        assert admin.post("/api/v1/admin/config", json=changes).status_code == 422, changes
+    assert admin.get("/api/v1/admin/config").json()["qc_config_version"] == cfg["qc_config_version"]
+
+
 def test_khong_sua_duoc_truong_ngoai_danh_sach(app) -> None:
     admin = login_as(app, "QT-01", "admin")
     assert admin.post("/api/v1/admin/config", json={"silence_dbfs": -10.0}).status_code == 422

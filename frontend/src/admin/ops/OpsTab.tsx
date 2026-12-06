@@ -179,6 +179,9 @@ function StatsPanel() {
   const failed = Number(d?.by_status?.FAILED ?? 0);
   const byBand = d?.by_band ?? {};
   const most = Math.max(1, ...BANDS.map((b) => Number(byBand[b] ?? 0)));
+  // SCRUM-182: every answer the machine gave a band, waiting for a teacher or not, so the
+  // bars add up to this and not to "Đã chấm xong".
+  const banded = BANDS.reduce((sum, b) => sum + Number(byBand[b] ?? 0), 0);
   return (
     <Panel id="stats-body" icon="inbox" title="Bài nộp" titleId="stats-h">
       {q.isPending && <Loading rows={3} />}
@@ -208,7 +211,10 @@ function StatsPanel() {
               )}
             </div>
             <div className="adm-block">
-              <h3>Theo band CEFR</h3>
+              <h3>
+                Theo band CEFR <span className="adm-seg-n">{int(banded)}</span>
+              </h3>
+              {banded > 0 && <p className="muted adm-block-note">Bài máy đã cho band, gồm cả bài chờ giảng viên duyệt.</p>}
               {Object.keys(byBand).length ? (
                 // One A1–C2 scale, every band in its band colour, even the ones no answer reached yet.
                 <div className="adm-band-bars">

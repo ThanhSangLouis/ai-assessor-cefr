@@ -22,6 +22,21 @@ const outsideEl = document.getElementById("outside-note");
 const filterCountEl = document.getElementById("filter-count");
 const queueCountEl = document.getElementById("queue-count");
 const nextEl = document.getElementById("next-review");
+const classFilterEl = document.getElementById("filter-class");
+const classBoxEl = document.getElementById("class-filter");
+const isAdmin = document.getElementById("queue-tools").dataset.role === "admin";
+
+// SCRUM-182: the page asks for the oldest PAGE responses; the server says how
+// many wait in all, so a longer queue is told as one.
+const PAGE = 200;
+let classes = []; // the classes this account reviews
+let total = 0; // responses waiting, of which `rows` are the oldest
+
+// The review page of a response, keeping the class picked: "next" stays in it.
+function reviewHref(responseId) {
+  const picked = classFilterEl.value;
+  return `/teach/review/${encodeURIComponent(responseId)}` + (picked ? `?class=${encodeURIComponent(picked)}` : "");
+}
 
 let rows = [];
 let titles = {};
@@ -72,7 +87,7 @@ function reasonCell(r) {
 }
 
 function actionCell(r) {
-  const href = `/teach/review/${encodeURIComponent(r.response_id)}`;
+  const href = reviewHref(r.response_id);
   if (r.locked_by) {
     return (
       `<a class="button small secondary" href="${href}">Xem</a>` +
@@ -104,7 +119,7 @@ function renderRows(visible) {
       `<span class="cell-sub">${title}</span>` +
       `<span class="cell-sub">${window.ui.facts([
         `<span title="${escapeHtml(window.ui.localTime(r.created_at))}">${waited(r.created_at)}</span>`,
-        `<a href="/responses/${encodeURIComponent(r.response_id)}">Xem báo cáo</a>`,
+        `<a class="open-link" href="/responses/${encodeURIComponent(r.response_id)}">Xem báo cáo${window.ui.icon("chevron-right")}</a>`,
       ])}</span></td>` +
       `<td>${resultCell(r)}</td>` +
       `<td>${reasonCell(r)}</td>` +
@@ -200,7 +215,7 @@ function blockHtml(r, top, height, now) {
   ].join("");
   const label = `${who}, ${titles[r.task_id] || "đề"}, ${waited(r.created_at)}${r.locked_by ? `, ${r.locked_by} đang duyệt` : ""}`;
   return (
-    `<a class="${cls}" data-band="${escapeHtml(band)}" href="/teach/review/${encodeURIComponent(r.response_id)}"` +
+    `<a class="${cls}" data-band="${escapeHtml(band)}" href="${reviewHref(r.response_id)}"` +
     ` style="top:${top}px;height:${height}px" aria-label="${escapeHtml(label)}">${lines}</a>`
   );
 }
@@ -427,7 +442,7 @@ function apply() {
 function paintNext() {
   const free = rows.find((r) => !r.locked_by);
   if (free) {
-    nextEl.href = `/teach/review/${encodeURIComponent(free.response_id)}`;
+    nextEl.href = reviewHref(free.response_id);
     nextEl.removeAttribute("aria-disabled");
   } else {
     nextEl.href = "/teach/review";
@@ -458,38 +473,15 @@ function fillOptions(select, values, nameOf) {
   select.value = keep;
 }
 
-// The queue endpoint does not carry the flag reasons, so they are fetched from
-// each response's own detail endpoint. The queue only ever holds flagged
-// responses, so this is a short list; the fetches are still capped so a large
-// backlog cannot fire hundreds of requests at once.
-const MAX_ENRICH = 60;
-const BATCH = 6;
-
-async function loadReasons() {
-  const targets = rows.slice(0, MAX_ENRICH);
-  if (targets.length < rows.length) {
-    rows.slice(MAX_ENRICH).forEach((r) => {
-      r.reasons = [];
-    });
-  }
-  for (let i = 0; i < targets.length; i += BATCH) {
-    const slice = targets.slice(i, i + BATCH);
-    await Promise.all(
-      slice.map(async (r) => {
-        try {
-          const res = await fetch(`/api/v1/responses/${encodeURIComponent(r.response_id)}`);
-          const d = res.ok ? await res.json() : {};
-          r.reasons = Array.isArray(d.reasons) ? d.reasons : [];
-        } catch (err) {
-          r.reasons = [];
-        }
-      })
-    );
-    const seen = new Set();
-    rows.forEach((r) => (r.reasons || []).forEach((c) => seen.add(c)));
-    fillOptions(reasonFilterEl, seen, window.ui.reasonName);
-    apply();
-  }
+// SCRUM-182: each row carries its flag reasons, so the filter lists the
+// reasons on screen without asking for every response in turn.
+function paintReasons() {
+  const seen = new Set();
+  rows.forEach((r) => (r.reasons || []).forEach((c) => seen.add(c)));
+  fillOptions(reasonFilterEl, seen, window.ui.reasonName);
+  if (!seen.has(reasonFilterEl.value)) reasonFilterEl.value = "";
+  // A filter whose only choice is "Mọi lý do" filters nothing.
+  document.getElementById("reason-filter").hidden = seen.size === 0;
 }
 
 // The prompt's band ("Đề B1") makes a row readable at a glance (D078).
@@ -505,13 +497,51 @@ function loadTitles() {
     .catch(() => {});
 }
 
+const LEDE = document.getElementById("queue-lede").textContent;
+
+function queueUrl() {
+  const picked = classFilterEl.value;
+  return `/api/v1/review/queue?limit=${PAGE}` + (picked ? `&class_id=${encodeURIComponent(picked)}` : "");
+}
+
+// A teacher reviews the classes still running (D108); an administrator, every class.
+function loadClasses() {
+  return fetch("/api/v1/classes")
+    .then((r) => (r.ok ? r.json() : []))
+    .then((list) => {
+      classes = (Array.isArray(list) ? list : [])
+        .filter((c) => isAdmin || !c.archived)
+        .sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
+      classFilterEl.options[0].textContent = isAdmin ? "Toàn hệ thống" : "Tất cả lớp của tôi";
+      classes.forEach((c) => {
+        const o = document.createElement("option");
+        o.value = c.class_id;
+        o.textContent = c.archived ? `${c.name} (đã lưu trữ)` : c.name;
+        classFilterEl.appendChild(o);
+      });
+      // One class is no choice for its teacher: every waiting response is that class's.
+      classBoxEl.hidden = classes.length < (isAdmin ? 1 : 2);
+      const wanted = new URLSearchParams(location.search).get("class");
+      if (!classBoxEl.hidden && classes.some((c) => c.class_id === wanted)) classFilterEl.value = wanted;
+    })
+    .catch(() => {});
+}
+
+classFilterEl.addEventListener("change", () => {
+  const picked = classFilterEl.value;
+  history.replaceState(null, "", picked ? `?class=${encodeURIComponent(picked)}` : location.pathname);
+  reasonFilterEl.value = "";
+  load();
+});
+
 // `quiet`: a refresh the teacher did not ask for (D086) keeps the list on screen
 // until the new one is in, instead of flashing a placeholder.
 function load(quiet = false) {
   if (!quiet) window.showSkeleton(listEl, "table");
   Promise.all([
-    fetch("/api/v1/review/queue").then((r) => {
+    fetch(queueUrl()).then((r) => {
       if (window.redirectToLoginIfExpired(r)) return null;
+      total = Number(r.headers.get("X-Total-Count")) || 0;
       if (r.status === 403) {
         window.clearBusy(listEl);
         listEl.innerHTML =
@@ -526,31 +556,40 @@ function load(quiet = false) {
     .then(([data]) => {
       if (data === null) return;
       window.clearBusy(listEl);
-      // Reasons already fetched stay shown while they are fetched again.
-      const known = new Map(rows.map((r) => [r.response_id, r.reasons]));
-      data.forEach((r) => {
-        if (known.has(r.response_id)) r.reasons = known.get(r.response_id);
-      });
+      if (!Array.isArray(data)) {
+        // The class in the address is not one this account reviews any more.
+        listEl.innerHTML = `<p class="error">${escapeHtml(String(data.detail || "Không tải được hàng đợi."))}</p>`;
+        return;
+      }
       rows = data;
-      queueCountEl.textContent = String(rows.length);
+      total = Math.max(total, rows.length);
+      queueCountEl.textContent = String(total);
       const lede = document.getElementById("queue-lede");
-      if (lede && rows.length) {
-        lede.textContent = `${rows.length} bài chờ, lâu nhất ${waited(rows[0].created_at).replace("chờ ", "")}. Mọi lần sửa được ghi lại kèm lý do.`;
+      if (lede) {
+        const cut = total > rows.length ? `, đang hiện ${rows.length} bài cũ nhất` : "";
+        lede.textContent = rows.length
+          ? `${total} bài chờ${cut}, lâu nhất ${waited(rows[0].created_at).replace("chờ ", "")}. Mọi lần sửa được ghi lại kèm lý do.`
+          : LEDE;
       }
       paintNext();
       if (!rows.length) {
+        const one = classes.find((c) => c.class_id === classFilterEl.value);
         filtersEl.hidden = true;
         listEl.innerHTML =
           '<div class="empty-state"><div class="empty-mark" aria-hidden="true">✓</div>' +
           "<h2>Hàng đợi trống</h2>" +
-          "<p>Không có bài nào chờ duyệt. Bài mới sẽ tự xuất hiện ở đây khi hệ thống " +
-          "gắn cờ vì không đủ chắc chắn.</p>" +
-          '<div class="button-row"><a class="button secondary" href="/teach/stats">Xem thống kê lớp</a></div></div>';
+          (one
+            ? `<p>Lớp ${escapeHtml(one.name)} không có bài nào chờ duyệt.</p>`
+            : "<p>Không có bài nào chờ duyệt. Bài mới sẽ tự xuất hiện ở đây khi hệ thống " +
+              "gắn cờ vì không đủ chắc chắn.</p>") +
+          `<div class="button-row"><a class="button secondary" href="/teach/stats${
+            one ? `?class=${encodeURIComponent(one.class_id)}` : ""
+          }">Xem thống kê lớp</a></div></div>`;
         return;
       }
       filtersEl.hidden = false;
+      paintReasons();
       apply();
-      loadReasons();
     })
     .catch(() => {
       window.clearBusy(listEl);
@@ -571,4 +610,4 @@ document.addEventListener("live:queue.changed", () => {
   liveRefresh = setTimeout(() => load(true), 800);
 });
 
-load();
+loadClasses().then(() => load());

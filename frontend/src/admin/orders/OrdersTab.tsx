@@ -181,8 +181,15 @@ function OrderRow({ o }: { o: Order }) {
     <Fragment>
       <tr>
         <td>
-          <button type="button" className="link-button adm-mono" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-            {o.order_id}
+          <button
+            type="button"
+            className="adm-disclose"
+            aria-expanded={open}
+            title="Tin cổng thanh toán gửi về đơn này"
+            onClick={() => setOpen((v) => !v)}
+          >
+            <Icon name="chevron-right" />
+            <span className="adm-mono">{o.order_id}</span>
           </button>
         </td>
         <td>{o.buyer}</td>
@@ -215,9 +222,10 @@ function OrderEvents({ id }: { id: string }) {
   if (q.isPending) return <Loading rows={1} />;
   if (q.isError) return <p className="muted">Không đọc được.</p>;
   const events = q.data.events;
-  if (!events.length) return <p className="muted">Chưa có sự kiện.</p>;
+  // SCRUM-182: an order nobody paid yet has heard nothing from the gateway; say that, not "no events".
+  if (!events.length) return <p className="muted">Cổng thanh toán chưa gửi tin nào về đơn này.</p>;
   return (
-    <ol className="adm-timeline">
+    <ol className="adm-timeline" aria-label="Tin từ cổng thanh toán">
       {events.map((e, i) => {
         const x = e.detail ?? {};
         const facts = [x.outcome, x.code, x.reference, x.via, x.amount != null ? dong(x.amount) : ""].filter(Boolean) as string[];
