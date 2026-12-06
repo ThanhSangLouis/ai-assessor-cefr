@@ -1,6 +1,15 @@
 # frontend — màn hình React (D115)
 
-Các màn hình đã chuyển sang React + TypeScript. Hiện có một màn: **trang Quản trị** (`/admin`).
+Các màn hình đã chuyển sang React + TypeScript:
+
+- **Trang Quản trị** (`/admin`, entry `admin`, SCRUM-164).
+- **Bảy màn học viên** (entry `student`, SCRUM-171): Tiến độ (`/my-progress`), Bài đã nộp (`/my-responses`),
+  Lớp của tôi (`/my-classes`), Nói lại đề này (`/responses/{id}/retell`), Luyện lại từ (`/responses/{id}/drill`),
+  Đọc đoạn văn (`/practice/passage`), Tài khoản (`/account`). Template chỉ còn `<div id="student-root" data-screen="…">`;
+  `student/main.tsx` gắn đúng màn, mã của từng màn tải riêng. Giao diện giữ nguyên CSS đã duyệt
+  (`results_stage.css`, `practice_stage.css`, `classes_stage.css`, `account_stage.css`). Bộ ghi âm (`recorder.js`)
+  và giọng đọc (`shadow.js`) vẫn dùng chung với các trang chưa chuyển; React gọi qua `student/legacy.ts`.
+
 Các trang khác vẫn là template Jinja và JavaScript thuần trong `src/aicefr/api/`.
 
 ## Công nghệ
@@ -52,4 +61,6 @@ src/
   ui/         Panel, Sheet, Confirm, Menu, Icon, SubmitButton
   admin/      AdminApp.tsx (7 tab), routes.ts (/admin/<tab>), queries.ts, admin.css
     accounts/ models/ config/ orders/ data/ coach/ ops/
+  student/    main.tsx (gắn màn theo data-screen), stage.tsx (phần dùng chung), Recorder.tsx, legacy.ts, types.ts
+    results/ classes/ practice/ account/
 ```

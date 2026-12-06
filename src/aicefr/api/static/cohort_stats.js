@@ -100,7 +100,7 @@ function build(d) {
     h +=
       `<div class="band-bar" data-band="${b}"><span class="band-chip">${b}</span>` +
       `<span class="band-bar-track"><span class="band-bar-fill" style="width:${((n / most) * 100).toFixed(1)}%"></span></span>` +
-      `<span class="band-bar-n"><b>${n}</b> · ${Math.round((n / total) * 100)}%</span></div>`;
+      `<span class="band-bar-n"><b>${n}</b><span>${Math.round((n / total) * 100)}%</span></span></div>`;
   }
   h += "</div>";
   h +=
@@ -125,23 +125,13 @@ function build(d) {
   return h;
 }
 
+// The page prints as it stands: the same numbers, read from the server when the
+// page opened. The stamp says when, because paper outlives the screen.
 const printButton = document.getElementById("print-stats");
-if (printButton) printButton.addEventListener("click", () => window.print());
-
-// D039: the class's pronunciation patterns, counts only.
-const classPron = document.getElementById("class-pronunciation");
-const classPronBody = document.getElementById("class-pronunciation-body");
-if (classPron) {
-  fetch("/api/v1/teach/pronunciation")
-    .then((r) => (window.redirectToLoginIfExpired(r) ? null : r.ok ? r.json() : Promise.reject(r.status)))
-    .then((d) => {
-      if (!d) return;
-      window.clearBusy(classPron);
-      const who = d.learners ? `<p class="muted">${d.learners} sinh viên, ${d.steps} bước đã đo.</p>` : "";
-      classPronBody.innerHTML = who + window.ui.pronunciationList(d);
-    })
-    .catch(() => {
-      window.clearBusy(classPron);
-      classPronBody.innerHTML = '<p class="error">Không tải được phần phát âm.</p>';
-    });
+const printStamp = document.getElementById("print-stamp");
+if (printButton) {
+  printButton.addEventListener("click", () => {
+    if (printStamp) printStamp.textContent = `SpeakUp, số liệu lúc ${window.ui.localTime(new Date().toISOString())}`;
+    window.print();
+  });
 }

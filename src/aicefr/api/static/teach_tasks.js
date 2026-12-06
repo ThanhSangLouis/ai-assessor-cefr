@@ -62,10 +62,10 @@
           <td class="bank-text" title="${escapeHtml(t.prompt_text)}">${escapeHtml(t.prompt_text)}</td>
           <td class="num">${(t.topic_keywords || []).length}</td>
           <td class="num">${escapeHtml(t.prompt_version)}</td>
-          <td class="bank-actions">
-            <button type="button" class="icon-only" data-edit="${escapeHtml(t.task_id)}" aria-label="Sửa đề" title="Sửa">${icon("pencil")}</button>
+          <td><div class="bank-actions">
+            <button type="button" class="secondary small" data-edit="${escapeHtml(t.task_id)}">Sửa</button>
             <button type="button" class="secondary small" data-toggle="${escapeHtml(t.task_id)}">${t.active ? "Tắt" : "Bật"}</button>
-          </td></tr>`,
+          </div></td></tr>`,
       )
       .join("")}</tbody></table>`;
     el.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => open(b.dataset.edit)));
@@ -80,14 +80,24 @@
     );
   }
 
+  // The two counters under the fields: characters of the prompt, key words.
+  function counts() {
+    const f = $("task-form");
+    $("task-text-count").textContent = `${f.prompt_text.value.length}/600`;
+    const words = f.topic_keywords.value.split(",").filter((w) => w.trim()).length;
+    $("task-keywords-count").textContent = `${words} từ`;
+  }
+
   function open(taskId) {
     editing = tasks.find((t) => t.task_id === taskId) || null;
     const f = $("task-form");
     f.reset();
     $("task-dialog-h").textContent = editing ? "Sửa đề" : "Thêm đề";
+    $("task-version-note").hidden = !editing;
     f.band.value = editing ? editing.band : band;
     f.prompt_text.value = editing ? editing.prompt_text : "";
     f.topic_keywords.value = editing ? (editing.topic_keywords || []).join(", ") : "";
+    counts();
     $("task-dialog").showModal();
     f.prompt_text.focus();
   }
@@ -115,6 +125,8 @@
     load();
   });
   $("task-cancel").addEventListener("click", () => $("task-dialog").close());
+  $("task-cancel-x").addEventListener("click", () => $("task-dialog").close());
+  $("task-form").addEventListener("input", counts);
   $("bank-add").addEventListener("click", () => open(null));
   $("bank-search").addEventListener("input", paint);
   $("bank-state").addEventListener("change", paint);

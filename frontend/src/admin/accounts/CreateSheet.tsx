@@ -40,9 +40,6 @@ export function CreateSheet({ open, onClose, onCreated }: CreateSheetProps) {
 
   return (
     <Sheet id="acc-create-dialog" open={open} onClose={onClose} title="Thêm tài khoản" titleId="acc-create-h">
-      <p className="muted">
-        Mỗi dòng một email. Mật khẩu tạm <b>chỉ hiện một lần</b>, trên phiếu in ra sau khi tạo.
-      </p>
       <form className="adm-form" action={handleSubmit} noValidate>
         <div className="field">
           <label htmlFor="acc-role">Vai trò</label>

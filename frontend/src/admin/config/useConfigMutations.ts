@@ -1,4 +1,4 @@
-// The writes of the config tab (CODING_CONVENTION 3.4): each a useMutation; each
+// The writes of the config tab (CODING_CONVENTION_RULES 3.4): each a useMutation; each
 // save makes a new version on the server, which the cache then holds.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type BodyOf } from "../../api/client";

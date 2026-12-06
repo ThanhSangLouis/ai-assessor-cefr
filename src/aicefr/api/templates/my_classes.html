@@ -1,62 +1,14 @@
 {% extends "base.html" %}
-{% from "_icons.html" import icon %}
 {% block title %}Lớp của tôi · SpeakUp{% endblock %}
 {% block content %}
-{#- D109. A student joins a class only by their own act: by the code the
-    teacher gives out, or by accepting an invitation. The teachers of a class
-    see its members' recordings and results; leaving ends that.
-    SCRUM-157: the approved design (docs/design/student/my-classes); the ids
-    below are the contract with my_classes.js. -#}
+{#- SCRUM-156..161 in React (frontend/src/student, after D115): the page keeps the
+    shell (header, rail, toasts, the login check in pages.py) and the approved
+    stylesheets; the screen itself is drawn by static/app/student.js into the root
+    below, with the same ids and classes the design and the E2E tests use. -#}
 <link rel="stylesheet" href="{{ asset('results_stage.css') }}">
 <link rel="stylesheet" href="{{ asset('classes_stage.css') }}">
-<div class="rs-page cl-page" id="rs-page" data-world="forest">
-<header class="rs-hero">
-  <div class="rs-hero-copy">
-    <h1>Lớp của tôi</h1>
-    <p>Giảng viên của lớp xem và duyệt được bài nói của bạn.</p>
-  </div>
-</header>
-<p class="cl-consent">{{ icon("shield") }}<span>Giảng viên của lớp xem và duyệt được bài nói của bạn.</span></p>
-
-<div id="cl-session" hidden></div>
-<div id="cl-body">
-<section class="rs-card" id="invites-card" aria-labelledby="invites-h" hidden>
-  <div class="cl-head">
-    <h2 id="invites-h" class="rs-title">{{ icon("inbox") }}<span>Lời mời vào lớp</span></h2>
-    <span class="cl-count" id="invites-total"></span>
-  </div>
-  <div id="invites"></div>
-</section>
-
-<section class="rs-card cl-join" aria-labelledby="join-h">
-  <div class="cl-join-intro"><span class="cl-key" aria-hidden="true">{{ icon("key") }}</span><h2 id="join-h">Vào lớp bằng mã</h2></div>
-  <form id="join-form" autocomplete="off" novalidate>
-    <label for="code">Mã lớp giảng viên đưa</label>
-    <div class="cl-input-row">
-      <input id="code" name="code" maxlength="12" required placeholder="VD: K7M2QX" autocapitalize="characters"
-             spellcheck="false" inputmode="text" aria-describedby="join-feedback">
-      <button class="rs-primary" type="submit" id="join-submit">Vào lớp</button>
-    </div>
-    <p id="join-feedback" class="cl-feedback" role="status"></p>
-  </form>
-</section>
-
-<section class="rs-card" aria-labelledby="mine-h">
-  <h2 id="mine-h" class="rs-title" tabindex="-1">{{ icon("layers") }}<span>Các lớp đã tham gia</span></h2>
-  <div id="mine" aria-live="polite" aria-busy="true"><div class="rs-skeleton-list"><span></span><span></span></div></div>
-</section>
+<div id="student-root" data-screen="my-classes" aria-busy="true">
+  <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>
 </div>
-</div>
-
-<dialog id="leave-dialog" class="cl-dialog" aria-labelledby="leave-title" aria-describedby="leave-description">
-  <div class="cl-dialog-mark" aria-hidden="true">{{ icon("logout") }}</div>
-  <h2 id="leave-title">Rời lớp?</h2>
-  <p id="leave-description">Giảng viên của lớp sẽ không còn xem và duyệt bài của bạn. Muốn quay lại, bạn cần mã lớp hoặc lời mời.</p>
-  <p id="leave-error" class="cl-feedback error" role="alert"></p>
-  <div class="cl-dialog-actions">
-    <button type="button" class="rs-ghost" id="stay">Ở lại</button>
-    <button type="button" class="cl-danger" id="confirm-leave">Rời lớp</button>
-  </div>
-</dialog>
 {% endblock %}
-{% block scripts %}<script src="{{ asset('student_stage.js') }}"></script><script src="{{ asset('results_stage.js') }}"></script><script src="{{ asset('my_classes.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('app/student.js') }}"></script>{% endblock %}

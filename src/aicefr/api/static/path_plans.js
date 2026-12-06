@@ -59,7 +59,7 @@
     const parts = [item.band, `${Number(item.steps)} bước`];
     if (item.topic && TOPICS[item.topic]) parts.push(TOPICS[item.topic][0]);
     if (item.criterion) parts.push(criterionName(item.criterion));
-    return parts.map((p) => escapeHtml(p)).join(" · ");
+    return parts.map((p) => escapeHtml(p));
   }
 
   function reasons(item) {
@@ -93,9 +93,9 @@
       '<li class="plan-item">' +
       '<label class="plan-keep">' +
       `<input type="checkbox" name="keep" value="${escapeHtml(item.lesson_id)}" checked>` +
-      `<span><b>${escapeHtml(item.title)}</b> <span class="muted">· từ “${escapeHtml(item.from_path)}”</span></span>` +
+      `<span><b>${escapeHtml(item.title)}</b> <span class="muted">từ “${escapeHtml(item.from_path)}”</span></span>` +
       "</label>" +
-      `<p class="muted plan-meta">${meta(item)} · độ phù hợp ${Math.round(Number(item.relevance) * 100)}%</p>` +
+      `<p class="muted plan-meta">${window.ui.facts([...meta(item), `độ phù hợp ${Math.round(Number(item.relevance) * 100)}%`])}</p>` +
       reasons(item) +
       "</li>";
 

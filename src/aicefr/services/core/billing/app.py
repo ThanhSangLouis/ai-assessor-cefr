@@ -26,6 +26,16 @@ logger = logging.getLogger(__name__)
 RECONCILE_TICK_S = 120.0
 
 
+def _accounts_like(accounts: list[dict], text: str) -> list[str]:
+    """The ids of the accounts whose name or email holds `text`, whatever the case."""
+    needle = text.casefold()
+    return [
+        a["account_id"]
+        for a in accounts
+        if needle in f"{a.get('full_name') or ''}\n{a.get('email') or ''}".casefold()
+    ]
+
+
 def build(settings: Settings, peers: Peers, bus: MessageBus) -> Parts:
     store = BillingRepository(settings.store("core"))
     audit_log = AuditLog(settings.store("core"), "billing")
@@ -91,6 +101,9 @@ def build(settings: Settings, peers: Peers, bus: MessageBus) -> Parts:
         billing_api.Services(
             billing=service,
             display_names=lambda ids: peers.identity.display_names(account_ids=ids),
+            find_accounts=lambda text: _accounts_like(
+                peers.identity.accounts(enabled_only=False), text
+            ),
         )
     )
     return Parts(

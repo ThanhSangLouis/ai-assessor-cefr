@@ -56,6 +56,13 @@ export function visibleAccounts(all: Account[], v: ListView): Account[] {
     .sort((x, y) => (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0) * v.dir);
 }
 
+/** How many accounts each state filter keeps; "" counts them all. */
+export function stateCounts(all: Account[]): Record<StateKey, number> {
+  const counts = { "": all.length } as Record<StateKey, number>;
+  for (const k of Object.keys(STATE_TEST) as Exclude<StateKey, "">[]) counts[k] = all.filter(STATE_TEST[k]).length;
+  return counts;
+}
+
 export function roleCounts(all: Account[]): Record<Role | "", number> {
   const counts: Record<Role | "", number> = { "": all.length, student: 0, teacher: 0, admin: 0 };
   all.forEach((a) => (counts[a.role] += 1));

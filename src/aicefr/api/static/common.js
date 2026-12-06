@@ -59,6 +59,11 @@ function currentTheme() {
   return readStoredTheme() || (systemPrefersDark() ? "dark" : "light");
 }
 
+// Paper is white: a dark page would print its light ink on it. The light tokens
+// apply while the page prints, and the reader's own theme comes back after.
+window.addEventListener("beforeprint", () => document.documentElement.setAttribute("data-theme", "light"));
+window.addEventListener("afterprint", () => document.documentElement.setAttribute("data-theme", currentTheme()));
+
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   const button = document.getElementById("theme-toggle");
@@ -333,6 +338,12 @@ if (mainEl && "MutationObserver" in window) {
     },
     topicOf: (u) => (u.topic && window.ui.TOPICS[u.topic] ? u.topic : "none"),
     practiceName: (c) => (c && window.ui.PRACTICE_NAMES[c]) || "",
+    // Short facts side by side, a thin rule between them (staff.css `.facts`).
+    // Each item is HTML: escape what a person typed before passing it in.
+    facts: (items, cls = "") =>
+      `<span class="facts${cls ? ` ${cls}` : ""}">` +
+      items.filter(Boolean).map((x) => `<span>${x}</span>`).join("") +
+      "</span>",
     // "2026-10-06" or an ISO time -> "06/10/2026"; `empty` when there is none.
     dmy: (iso, empty = "") => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : empty),
     // D039: the pronunciation patterns of Vietnamese learners, as the server names them.
@@ -798,7 +809,8 @@ window.apiJson = async function (url, options = {}) {
 
 // ---------------------------------------------------------------- custom dropdowns
 window.enhanceSelect = function (select) {
-  if (!select || select.getAttribute("data-enhanced") === "true") return;
+  // A select kept only as a value for scripts (`hidden`) gets no button.
+  if (!select || select.hidden || select.getAttribute("data-enhanced") === "true") return;
   select.setAttribute("data-enhanced", "true");
 
   const wrap = document.createElement("div");
@@ -826,44 +838,85 @@ window.enhanceSelect = function (select) {
   menu.className = "c-dropdown-menu";
   menu.setAttribute("role", "listbox");
 
+  function close() {
+    wrap.classList.remove("is-open");
+    trigger.setAttribute("aria-expanded", "false");
+  }
+
+  function itemOf(opt) {
+    const item = document.createElement("div");
+    item.className = "c-dropdown-item" + (opt.selected ? " is-selected" : "");
+    item.setAttribute("role", "option");
+    item.setAttribute("data-value", opt.value);
+    if (opt.disabled) item.setAttribute("aria-disabled", "true");
+
+    const text = document.createElement("span");
+    text.className = "c-dropdown-item-text";
+    text.textContent = opt.text;
+
+    const check = document.createElement("span");
+    check.className = "c-dropdown-check";
+    check.innerHTML =
+      '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>';
+
+    item.appendChild(text);
+    item.appendChild(check);
+
+    item.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (opt.disabled) return;
+      if (select.value !== opt.value) {
+        select.value = opt.value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      sync();
+      close();
+      trigger.focus();
+    });
+    return item;
+  }
+
+  // The menu mirrors the select as it stands: its groups, and without the
+  // options a script has hidden (a unit's bands outside its path's).
   function sync() {
     menu.innerHTML = "";
-    const options = Array.from(select.options);
-    const selected = select.options[select.selectedIndex] || options[0];
+    const selected = select.options[select.selectedIndex] || select.options[0];
     label.textContent = selected ? selected.text : "";
-
-    options.forEach((opt) => {
-      const item = document.createElement("div");
-      item.className = "c-dropdown-item" + (opt.selected ? " is-selected" : "");
-      item.setAttribute("role", "option");
-      item.setAttribute("data-value", opt.value);
-
-      const text = document.createElement("span");
-      text.className = "c-dropdown-item-text";
-      text.textContent = opt.text;
-
-      const check = document.createElement("span");
-      check.className = "c-dropdown-check";
-      check.innerHTML =
-        '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>';
-
-      item.appendChild(text);
-      item.appendChild(check);
-
-      item.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (select.value !== opt.value) {
-          select.value = opt.value;
-          select.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-        sync();
-        wrap.classList.remove("is-open");
-        trigger.setAttribute("aria-expanded", "false");
-        trigger.focus();
-      });
-
-      menu.appendChild(item);
+    trigger.disabled = select.disabled;
+    Array.from(select.children).forEach((node) => {
+      if (node.tagName === "OPTGROUP") {
+        const head = document.createElement("div");
+        head.className = "c-dropdown-group";
+        head.textContent = node.label;
+        menu.appendChild(head);
+        Array.from(node.children).forEach((opt) => {
+          if (!opt.hidden) menu.appendChild(itemOf(opt));
+        });
+      } else if (node.tagName === "OPTION" && !node.hidden) {
+        menu.appendChild(itemOf(node));
+      }
     });
+  }
+
+  // Inside a dialog the menu is placed against the window: the sheet scrolls
+  // and clips, and a menu cut in half cannot be read.
+  const floats = Boolean(select.closest("dialog"));
+  function place() {
+    const rect = trigger.getBoundingClientRect();
+    const up = window.innerHeight - rect.bottom < 260 && rect.top > 260;
+    wrap.classList.toggle("drop-up", up);
+    if (!floats) return;
+    Object.assign(menu.style, {
+      position: "fixed",
+      left: `${Math.round(rect.left)}px`,
+      minWidth: `${Math.round(rect.width)}px`,
+      top: up ? "auto" : `${Math.round(rect.bottom + 6)}px`,
+      bottom: up ? `${Math.round(window.innerHeight - rect.top + 6)}px` : "auto",
+    });
+  }
+  if (floats) {
+    select.closest("dialog").addEventListener("scroll", (e) => !menu.contains(e.target) && close(), true);
+    window.addEventListener("resize", close);
   }
 
   trigger.addEventListener("click", (e) => {
@@ -874,14 +927,10 @@ window.enhanceSelect = function (select) {
       d.querySelector(".c-dropdown-trigger")?.setAttribute("aria-expanded", "false");
     });
     if (!isOpen) {
+      sync();
+      place();
       wrap.classList.add("is-open");
       trigger.setAttribute("aria-expanded", "true");
-      const rect = trigger.getBoundingClientRect();
-      if (window.innerHeight - rect.bottom < 210 && rect.top > 210) {
-        wrap.classList.add("drop-up");
-      } else {
-        wrap.classList.remove("drop-up");
-      }
     }
   });
 
@@ -889,13 +938,32 @@ window.enhanceSelect = function (select) {
     if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       trigger.click();
-    } else if (e.key === "Escape") {
-      wrap.classList.remove("is-open");
-      trigger.setAttribute("aria-expanded", "false");
+    } else if (e.key === "Escape" && wrap.classList.contains("is-open")) {
+      // Esc closes the menu, not the dialog around it.
+      e.preventDefault();
+      e.stopPropagation();
+      close();
     }
   });
 
   select.addEventListener("change", sync);
+  // A script that sets the value, rebuilds the options or resets the form does
+  // not fire "change": the button would keep saying the old choice.
+  for (const key of ["value", "selectedIndex"]) {
+    const native = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, key);
+    Object.defineProperty(select, key, {
+      configurable: true,
+      get: () => native.get.call(select),
+      set: (v) => {
+        native.set.call(select, v);
+        sync();
+      },
+    });
+  }
+  if ("MutationObserver" in window) {
+    new MutationObserver(sync).observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden"] });
+  }
+  if (select.form) select.form.addEventListener("reset", () => setTimeout(sync, 0));
 
   select.classList.add("c-select-hidden");
   select.parentNode.insertBefore(wrap, select);

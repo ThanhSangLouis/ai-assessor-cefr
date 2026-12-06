@@ -55,7 +55,9 @@ def test_an_administrator_hands_out_an_account_and_its_first_login_sets_a_passwo
 ):
     admin = context.new_page()
     login(admin, live_server, live_server.account("admin"), "/admin/accounts")
-    expect(admin.get_by_role("tab", name="Tài khoản")).to_have_attribute("aria-selected", "true")
+    expect(admin.locator('#app-sidebar a[href="/admin/accounts"]')).to_have_attribute(
+        "aria-current", "page"
+    )
     # Adding accounts opens in a sheet above the list.
     admin.get_by_role("button", name="Thêm tài khoản").click()
     expect(admin.locator("#acc-create-dialog")).to_be_visible()
@@ -92,8 +94,7 @@ def test_an_administrator_hands_out_an_account_and_its_first_login_sets_a_passwo
         page.get_by_label("Mật khẩu hiện tại").fill(temporary)
         page.get_by_label("Mật khẩu mới", exact=True).fill(NEW_PASSWORD)
         expect(page.locator('#pw-rules [data-rule="length"]')).to_have_class("met")
-        page.get_by_label("Nhập lại mật khẩu mới").fill(NEW_PASSWORD)
-        page.get_by_role("button", name="Lưu mật khẩu mới").click()
+        page.get_by_role("button", name="Đổi mật khẩu").click()
         page.wait_for_url(lambda url: urlparse(url).path == "/teach/review")
     finally:
         ctx.close()

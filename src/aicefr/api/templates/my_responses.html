@@ -1,40 +1,13 @@
 {% extends "base.html" %}
-{% from "_subnav.html" import subnav %}
-{% from "_icons.html" import icon %}
 {% block title %}Bài của tôi · SpeakUp{% endblock %}
 {% block content %}
-{#- SCRUM-156: the approved results design, tab "Bài đã nộp". The ids below are
-    the contract with my_responses.js. -#}
+{#- SCRUM-156..161 in React (frontend/src/student, after D115): the page keeps the
+    shell (header, rail, toasts, the login check in pages.py) and the approved
+    stylesheets; the screen itself is drawn by static/app/student.js into the root
+    below, with the same ids and classes the design and the E2E tests use. -#}
 <link rel="stylesheet" href="{{ asset('results_stage.css') }}">
-<div class="rs-page" id="rs-page" data-world="forest">
-<p class="rs-crumb"><span aria-hidden="true">‹</span>Kết quả</p>
-{{ subnav('Kết quả', [['/my-progress', 'Tiến độ', 'progress'], ['/my-responses', 'Bài đã nộp', 'mine']], 'mine') }}
-<header class="rs-hero">
-  <div class="rs-hero-copy">
-    <h1>Bài của tôi</h1>
-    <p>Điểm chưa được giảng viên xác nhận là ước lượng.</p>
-  </div>
-</header>
-<div class="rs-actions">
-  <a class="rs-primary" href="/">Nộp bài mới <span aria-hidden="true">↗</span></a>
-</div>
-
-<section class="rs-card" aria-labelledby="list-h">
-  <h2 id="list-h" class="rs-title">{{ icon("folder") }}<span>Lịch sử nộp bài</span></h2>
-  <p class="rs-muted rs-count" id="list-count"></p>
-  <div id="list" aria-busy="true" aria-live="polite">
-    <div class="rs-skeleton-list"><span></span><span></span><span></span></div>
-  </div>
-</section>
-
-<section class="rs-card" aria-labelledby="export-h">
-  <h2 id="export-h" class="rs-title">{{ icon("chart") }}<span>Hồ sơ năng lực</span></h2>
-  <div class="rs-export">
-    <p class="rs-muted">Chỉ gồm các kết quả giảng viên đã xác nhận.</p>
-    <button id="export" type="button" class="rs-ghost">{{ icon("download") }}<span>Tải hồ sơ năng lực (JSON)</span></button>
-  </div>
-  <div id="export-note" aria-live="polite"></div>
-</section>
+<div id="student-root" data-screen="my-responses" aria-busy="true">
+  <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ asset('student_stage.js') }}"></script><script src="{{ asset('results_stage.js') }}"></script><script src="{{ asset('my_responses.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('app/student.js') }}"></script>{% endblock %}

@@ -1,70 +1,17 @@
 {% extends "base.html" %}
-{% from "_subnav.html" import subnav %}
-{% from "_icons.html" import icon %}
 {% block title %}Tiến độ của tôi · SpeakUp{% endblock %}
 {% block content %}
-{#- SCRUM-156: the approved results design (docs/design/student/results-spacious).
-    The page wears the banner of the learner's world (results_stage.js); the ids
-    below are the contract with my_progress.js. -#}
+{#- SCRUM-156..161 in React (frontend/src/student, after D115): the page keeps the
+    shell (header, rail, toasts, the login check in pages.py) and the approved
+    stylesheets; the screen itself is drawn by static/app/student.js into the root
+    below, with the same ids and classes the design and the E2E tests use. -#}
 <link rel="stylesheet" href="{{ asset('results_stage.css') }}">
-<div class="rs-page" id="rs-page" data-world="forest">
-<p class="rs-crumb"><span aria-hidden="true">‹</span>Kết quả</p>
-{{ subnav('Kết quả', [['/my-progress', 'Tiến độ', 'progress'], ['/my-responses', 'Bài đã nộp', 'mine']], 'progress') }}
-<header class="rs-hero">
-  <div class="rs-hero-copy"><h1>Tiến độ của tôi</h1></div>
-</header>
-<div class="rs-actions">
-  <button type="button" class="rs-ghost" id="print-progress">{{ icon("printer") }}<span>In báo cáo</span></button>
-  <a class="rs-ghost" href="/api/v1/me/profile.json" download
-     title="Hồ sơ năng lực dạng JSON, để mang sang hệ thống khác">{{ icon("download") }}<span>Tải JSON</span></a>
+<div id="student-root" data-screen="my-progress" data-name="{{ account.display_name if account else "" }}" aria-busy="true">
+  <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>
 </div>
-
-<section class="rs-card" id="progress-panel" aria-labelledby="progress-h" aria-busy="true" aria-live="polite">
-  <h2 id="progress-h" class="rs-title">{{ icon("trend") }}<span>Kết quả theo thời gian</span></h2>
-  <div class="rs-skeleton-metrics"><span></span><span></span><span></span></div>
-  <div class="rs-skeleton-chart"></div>
-</section>
-
-<section class="rs-card" id="progress-rows" aria-labelledby="rows-h" hidden>
-  <h2 id="rows-h" class="rs-title">{{ icon("file-check") }}<span>Từng bài</span></h2>
-  <div id="progress-rows-body"></div>
-</section>
-
-<section class="rs-card" id="achievements" aria-labelledby="ach-title" aria-busy="true">
-  <h2 id="ach-title" class="rs-title">{{ icon("trophy") }}<span>Thành tựu</span></h2>
-  <div class="rs-skeleton-list"><span></span><span></span><span></span></div>
-</section>
-
-<div class="rs-details">
-  <section class="rs-card rs-detail" id="pronunciation" aria-labelledby="pron-title" aria-busy="true">
-    <h2 id="pron-title" class="rs-title">{{ icon("volume") }}<span>Phát âm cần chú ý</span></h2>
-    <div class="rs-detail-body" id="pronunciation-body"><div class="rs-skeleton-list"><span></span><span></span></div></div>
-  </section>
-
-  {#- D089. Words said again from a recording but not yet clear twice in a row. -#}
-  <section class="rs-card rs-detail" id="drill-words-card" aria-labelledby="drill-words-title" hidden>
-    <h2 id="drill-words-title" class="rs-title">{{ icon("book-open") }}<span>Từ cần luyện</span></h2>
-    <div class="rs-detail-body" id="drill-words-body"></div>
-  </section>
-
-  {#- D070. The habits the next-band targets name, one small chart each. -#}
-  <section class="rs-card rs-wide" id="habits" aria-labelledby="habits-h" hidden>
-    <h2 id="habits-h" class="rs-title">{{ icon("chart") }}<span>Thói quen nói qua các bài</span></h2>
-    <p class="rs-muted">Đề dài ngắn khác nhau; xem nhiều bài cùng nhau, đừng so hai bài lẻ.</p>
-    <div class="rs-habit-grid" id="habits-body"></div>
-  </section>
-
-  {#- D056. What I said when listening back to my own recordings. -#}
-  <section class="rs-card rs-wide" id="replay-notes" aria-labelledby="replay-notes-h" hidden>
-    <h2 id="replay-notes-h" class="rs-title">{{ icon("pencil") }}<span>Ghi chú khi nghe lại</span></h2>
-    <div id="replay-notes-body"></div>
-  </section>
-</div>
-</div>
-
-{#- The page printed: a one-page summary built from what the page loaded
-    (my_progress.js, printReport), in place of the screen's cards. It stays a
-    child of <main>: the print sheet hides every other child. -#}
-<section class="print-report" id="print-report" aria-hidden="true" data-name="{{ account.display_name if account else "" }}"></section>
+{#- The page printed: a one-page summary React draws from what the page loaded,
+    in place of the screen's cards. It stays a child of <main>: the print sheet
+    (style.css) hides every other child. -#}
+<section class="print-report" id="print-report" aria-hidden="true"></section>
 {% endblock %}
-{% block scripts %}<script src="{{ asset('student_stage.js') }}"></script><script src="{{ asset('results_stage.js') }}"></script><script src="{{ asset('my_progress.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('app/student.js') }}"></script>{% endblock %}

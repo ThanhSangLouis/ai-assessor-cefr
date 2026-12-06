@@ -66,7 +66,7 @@ function lessonsSection(d) {
       const ratio = l.learners ? l.completed / l.learners : 0;
       return (
         '<details class="ins-lesson"><summary>' +
-        `<span class="ins-title"><b>${escapeHtml(l.title)}</b><span class="muted">${escapeHtml(l.unit)} · ${escapeHtml(l.band)}</span></span>` +
+        `<span class="ins-title"><b>${escapeHtml(l.title)}</b>${window.ui.facts([escapeHtml(l.unit), escapeHtml(l.band)], "muted")}</span>` +
         (l.learners
           ? `<span class="ins-num"><b>${Number(l.learners)}</b> người học</span>` +
             `<span class="ins-done">${bar(ratio)}<span>${Number(l.completed)}/${Number(l.learners)} hoàn thành</span></span>` +
@@ -84,7 +84,7 @@ function lessonsSection(d) {
     '<section class="card" aria-labelledby="ins-lessons-h">' +
     '<div class="card-head"><h2 id="ins-lessons-h">Theo bài học</h2>' +
     (attempts
-      ? `<span class="muted">${attempts} lượt luyện · ${done} lượt hoàn thành bài · ${active}/${d.lessons.length} bài đã có người học</span>`
+      ? window.ui.facts([`${attempts} lượt luyện`, `${done} lượt hoàn thành bài`, `${active}/${d.lessons.length} bài đã có người học`], "muted")
       : "") +
     "</div>" +
     (rows
@@ -94,7 +94,7 @@ function lessonsSection(d) {
     (idle.length
       ? `<details class="fold"><summary>${idle.length} bài chưa ai học</summary><ul class="ins-idle-list">` +
         idle
-          .map((l) => `<li>${escapeHtml(l.title)} <span class="muted">${escapeHtml(l.unit)} · ${escapeHtml(l.band)}</span></li>`)
+          .map((l) => `<li>${escapeHtml(l.title)} ${window.ui.facts([escapeHtml(l.unit), escapeHtml(l.band)], "muted")}</li>`)
           .join("") +
         "</ul></details>"
       : "") +
@@ -134,7 +134,7 @@ function recentSection(d) {
       (a) =>
         `<tr><td class="nowrap">${escapeHtml(window.ui.localTime(a.created_at))}</td>` +
         `<td><code>${escapeHtml(a.learner)}</code></td>` +
-        `<td>${escapeHtml(a.lesson)}<div class="muted">${escapeHtml(a.step)}${a.round ? ` · lượt ${Number(a.round)}` : ""}</div></td>` +
+        `<td>${escapeHtml(a.lesson)}<div class="muted">${window.ui.facts([escapeHtml(a.step), a.round ? `lượt ${Number(a.round)}` : ""])}</div></td>` +
         `<td>${a.passed ? '<span class="badge state-on">Đạt</span>' : '<span class="badge state-warn">Chưa đạt</span>'}</td>` +
         `<td>${a.teacher_reviewed ? '<span class="badge">Đã xem lại</span>' : '<span class="muted">—</span>'}</td>` +
         `<td><button type="button" class="small secondary" data-attempt="${escapeHtml(a.attempt_id)}">${window.ui.icon("headphones")}<span>Nghe và xem lại</span></button></td></tr>`
@@ -226,7 +226,7 @@ root.addEventListener("click", (e) => {
       return;
     }
     $("words-unit").innerHTML = units
-      .map((u) => `<option value="${escapeHtml(u.unit_id)}">${escapeHtml(u.title)}${u.band ? ` · ${escapeHtml(u.band)}` : ""}</option>`)
+      .map((u) => `<option value="${escapeHtml(u.unit_id)}">${escapeHtml(u.title)}${u.band ? ` (${escapeHtml(u.band)})` : ""}</option>`)
       .join("");
     $("words-picked").innerHTML = [...picked].map((w) => `<span class="chip" lang="en">${escapeHtml(w)}</span>`).join(" ");
     $("words-dialog").showModal();
@@ -293,22 +293,25 @@ async function openAttempt(id) {
   const verdict = has("passed") ? (ov.passed ? "pass" : "fail") : "keep";
   const signals = (res.signals || [])
     .filter((s) => s.text)
-    .map((s) => `<li>${s.met === true ? "✓" : s.met === false ? "✗" : "·"} ${escapeHtml(s.text)}</li>`)
+    .map((s) => `<li>${s.met === true ? "✓" : s.met === false ? "✗" : "○"} ${escapeHtml(s.text)}</li>`)
     .join("");
   const found = (res.found || []).map((f) => escapeHtml(f.text)).join(", ");
   const missing = (res.missing || []).map((w) => escapeHtml(w)).join(", ");
   $("attempt-body").innerHTML =
     '<div class="sheet-head"><div>' +
-    `<p class="eyebrow">${escapeHtml(d.lesson.title)}${d.step ? ` · ${escapeHtml(d.step.display_title)}` : ""}${d.round ? ` · lượt ${Number(d.round)}` : ""}</p>` +
+    `<p class="eyebrow">${window.ui.facts([escapeHtml(d.lesson.title), d.step ? escapeHtml(d.step.display_title) : "", d.round ? `lượt ${Number(d.round)}` : ""])}</p>` +
     `<h2 id="attempt-h">Lượt luyện của <code>${escapeHtml(d.learner)}</code></h2>` +
-    `<p class="muted">${escapeHtml(window.ui.localTime(d.created_at))} · máy nhận định: ${d.machine_passed ? "Đạt" : "Chưa đạt"}` +
-    `${d.overridden_by ? ` · đã sửa bởi ${escapeHtml(d.overridden_by)}` : ""}</p></div>` +
+    `<p class="muted">${window.ui.facts([
+      escapeHtml(window.ui.localTime(d.created_at)),
+      `máy nhận định: ${d.machine_passed ? "Đạt" : "Chưa đạt"}`,
+      d.overridden_by ? `đã sửa bởi ${escapeHtml(d.overridden_by)}` : "",
+    ])}</p></div>` +
     '<button type="button" class="small secondary" data-close="attempt-dialog">Đóng</button></div>' +
     (d.audio_url
       ? `<audio controls preload="metadata" src="${escapeHtml(d.audio_url)}"></audio>`
       : '<p class="muted">Bản ghi âm không còn.</p>') +
     (res.words.length
-      ? '<p class="eyebrow">Từng từ của văn bản · bấm một từ để đổi nhận định</p>' +
+      ? '<p class="eyebrow">Từng từ của văn bản. Bấm một từ để đổi nhận định</p>' +
         `<p class="read-text marked override-words" lang="en" id="override-words">${wordButtons()}</p>` +
         '<ul class="specimen-legend"><li><span class="dot heard" aria-hidden="true"></span>Máy nghe ra</li>' +
         '<li><span class="dot unsure" aria-hidden="true"></span>Chưa chắc</li>' +

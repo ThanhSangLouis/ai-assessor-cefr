@@ -1,30 +1,38 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
-import type { AccountDetail as Detail, Role, Slip } from "../../api/types";
+import type { AccountDetail as Detail, Role } from "../../api/types";
 import { localTime } from "../../lib/format";
 import { notify } from "../../lib/shell";
 import { useConfirm } from "../../ui/Confirm";
 import { Icon } from "../../ui/Icon";
-import { Badge, ErrorBox, Loading } from "../../ui/Panel";
+import { Badge, ErrorBox, Facts, Loading, Stat } from "../../ui/Panel";
+import { Select } from "../../ui/Select";
 import { Sheet } from "../../ui/Sheet";
-import { useNav } from "../nav";
 import { keys, nameOf, useMetering } from "../queries";
-import { useAccountAction, type ActionKey } from "./useAccountAction";
 import { useChangeRole, useDeleteAccount, useGrantRuns, useSaveContact } from "./useAccountMutations";
+import { useErase, useErasePreview } from "./useErase";
 import { Avatar } from "./Avatar";
 import { ACTIVITY_NAMES, ROLE_NAMES, ROLES, stateChips } from "./rules";
+
+/** Where the sheet opens: at the runs to grant, or at one of the two deletions. */
+export type DetailFocus = "grant" | "erase" | "delete" | null;
 
 interface Props {
   accountId: string | null;
   myId: string;
-  focusGrant: boolean;
+  focus: DetailFocus;
   onClose: () => void;
-  onSlip: (slips: Slip[], role: Role) => void;
 }
 
-/** One account in detail (D029): state, profile, role, security, runs, sessions, history. */
-export function AccountDetail({ accountId, myId, focusGrant, onClose, onSlip }: Props) {
+/**
+ * One account in detail (D029). What an administrator edits (name, email, role and
+ * runs to grant) is one form with one save at its end, awake only when something
+ * changed. Actions that happen at once (a temporary password, signing out, turning
+ * the account off) are buttons; the two deletions sit apart, each asking for the
+ * email typed again.
+ */
+export function AccountDetail({ accountId, myId, focus, onClose }: Props) {
   const q = useQuery({
     queryKey: keys.account(accountId ?? ""),
     queryFn: () => api.get("/api/v1/admin/accounts/{account_id}", { slots: { account_id: accountId ?? "" } }),
@@ -63,37 +71,14 @@ export function AccountDetail({ accountId, myId, focusGrant, onClose, onSlip }: 
     >
       {q.isPending && <Loading rows={5} />}
       {q.isError && <ErrorBox error={q.error} retry={() => q.refetch()} />}
-      {d && <DetailBody d={d} self={d.account_id === myId} focusGrant={focusGrant} onClose={onClose} onSlip={onSlip} />}
+      {d && <DetailBody d={d} self={d.account_id === myId} focus={focus} onClose={onClose} />}
     </Sheet>
   );
 }
 
-function DetailBody({
-  d,
-  self,
-  focusGrant,
-  onClose,
-  onSlip,
-}: {
-  d: Detail;
-  self: boolean;
-  focusGrant: boolean;
-  onClose: () => void;
-  onSlip: Props["onSlip"];
-}) {
-  const nav = useNav();
-  const metering = useMetering();
-  const { run, busy } = useAccountAction(onSlip);
-  const handleAction = async (key: ActionKey) => {
-    const ok = await run(key, d);
-    // A new one-time password lands on a slip under the sheet: close it so the slip is in view.
-    if (ok && key === "reset") onClose();
-  };
-  const action = (key: ActionKey, icon: string, label: string, extra = "") => (
-    <button type="button" className={`secondary ${extra}`.trim()} disabled={busy === `${key}:${d.account_id}`} onClick={() => handleAction(key)}>
-      <Icon name={icon} /> {label}
-    </button>
-  );
+// One-click actions (temporary password, sign out, unlock, Google, turn off) live in
+// the row menu only; the sheet holds what needs typing: the form and the two deletions.
+function DetailBody({ d, self, focus, onClose }: { d: Detail; self: boolean; focus: DetailFocus; onClose: () => void }) {
 
   return (
     <div className="adm-detail">
@@ -121,37 +106,13 @@ function DetailBody({
       </dl>
 
       {self ? (
-        <p className="muted">Đây là tài khoản của bạn: đổi mật khẩu, phiên và Google ở trang Tài khoản.</p>
+        <p className="muted">
+          Đây là tài khoản của bạn. <a href="/account">Mở trang Tài khoản</a>
+        </p>
       ) : (
         <>
           {/* A new role, name or email from the server starts the form afresh. */}
-          <ProfileBlock key={`${d.role}|${d.full_name ?? ""}|${d.email}`} d={d} />
-          <section className="adm-block" aria-labelledby="security-h">
-            <h3 id="security-h">Đăng nhập và bảo mật</h3>
-            <div className="adm-action-list">
-              {action("reset", "key", "Cấp mật khẩu tạm")}
-              {action("revoke", "logout", "Đăng xuất mọi thiết bị")}
-              {d.google_linked && action("unlinkGoogle", "x", "Gỡ liên kết Google")}
-              {d.locked_until && action("unlock", "unlock", "Gỡ khoá")}
-              {d.email && (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => {
-                    onClose();
-                    nav.eraseFor(d.email);
-                  }}
-                >
-                  <Icon name="trash" /> Xoá dữ liệu bài nói…
-                </button>
-              )}
-            </div>
-            <div className="adm-action-apart">
-              {d.disabled ? action("enable", "check", "Bật lại tài khoản") : action("disable", "power", "Tắt tài khoản", "danger")}
-            </div>
-          </section>
-          {metering && d.role === "student" && <GrantBlock d={d} focus={focusGrant} />}
-          <DeleteZone d={d} onDeleted={onClose} />
+          <EditForm key={`${d.role}|${d.full_name ?? ""}|${d.email}`} d={d} focusGrant={focus === "grant"} />
         </>
       )}
 
@@ -171,7 +132,7 @@ function DetailBody({
               <tbody>
                 {d.sessions.map((s, i) => (
                   <tr key={i}>
-                    <td>{s.device || "Không rõ"}</td>
+                    <td>{(s.device || "Không rõ").replace(" · ", ", ")}</td>
                     <td>{s.method === "google" ? "Google" : "Mật khẩu"}</td>
                     <td>{localTime(s.created_at)}</td>
                     <td>{localTime(s.expires_at)}</td>
@@ -190,10 +151,11 @@ function DetailBody({
             {d.activity.map((x, i) => (
               <li key={i} className="activity">
                 <b>{ACTIVITY_NAMES[x.action] ?? x.action}</b>
-                <span className="cell-sub">
-                  {x.actor_id} · {localTime(x.created_at)}
-                  {x.detail ? ` · ${x.detail}` : ""}
-                </span>
+                <Facts className="cell-sub">
+                  <span>{x.actor_id}</span>
+                  <span>{localTime(x.created_at)}</span>
+                  {x.detail && <span>{x.detail}</span>}
+                </Facts>
               </li>
             ))}
           </ol>
@@ -201,51 +163,109 @@ function DetailBody({
           <p className="muted">Chưa có hoạt động nào.</p>
         )}
       </section>
+
+      {!self && (
+        <section className="adm-block adm-danger-block" aria-labelledby="danger-h">
+          <h3 id="danger-h">Xoá</h3>
+          {d.email && d.role === "student" && <EraseZone d={d} open={focus === "erase"} />}
+          <DeleteZone d={d} open={focus === "delete"} onDeleted={onClose} />
+        </section>
+      )}
     </div>
   );
 }
 
-function ProfileBlock({ d }: { d: Detail }) {
+/**
+ * Name, email, role and (learners, when runs are counted) runs to grant: one form,
+ * one save. The save wakes up only when a field differs from what is stored, asks
+ * once with every change listed, then sends each change in turn.
+ */
+function EditForm({ d, focusGrant }: { d: Detail; focusGrant: boolean }) {
   const ask = useConfirm();
+  const metering = useMetering();
   const saveContact = useSaveContact(d.account_id);
   const changeRole = useChangeRole(d.account_id);
+  const grant = useGrantRuns();
+  const canGrant = metering && d.role === "student";
   const [name, setName] = useState(d.full_name ?? "");
   const [email, setEmail] = useState(d.email ?? "");
   const [role, setRole] = useState<Role>(d.role);
+  const [runs, setRuns] = useState("");
+  const [reference, setReference] = useState("");
+  const [saving, setSaving] = useState(false);
+  const runsInput = useRef<HTMLInputElement>(null);
+  const grantBox = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    if (!focusGrant) return;
+    grantBox.current?.scrollIntoView({ block: "center" });
+    runsInput.current?.focus();
+  }, [focusGrant]);
 
-  async function handleSaveContact() {
-    const body: { full_name?: string; email?: string } = {};
-    if (name.trim()) body.full_name = name.trim();
-    if (email.trim()) body.email = email.trim();
-    if (!Object.keys(body).length) return;
-    try {
-      await saveContact.mutateAsync(body);
-      notify("Đã lưu họ tên và email.", "ok");
-    } catch (e) {
-      notify(e instanceof Error ? e.message : "Chưa lưu được.", "error");
-    }
+  const nameChanged = name.trim() !== (d.full_name ?? "") && name.trim() !== "";
+  const emailChanged = email.trim().toLowerCase() !== (d.email ?? "").toLowerCase() && email.trim() !== "";
+  const roleChanged = role !== d.role;
+  const grantAsked = canGrant && (runs.trim() !== "" || reference.trim() !== "");
+  const dirty = nameChanged || emailChanged || roleChanged || grantAsked;
+
+  function reset() {
+    setName(d.full_name ?? "");
+    setEmail(d.email ?? "");
+    setRole(d.role);
+    setRuns("");
+    setReference("");
   }
 
-  async function handleChangeRole() {
-    if (role === d.role) return;
-    const sure = await ask({
-      title: "Đổi vai trò?",
-      message: `Đổi vai trò của ${nameOf(d)} thành ${ROLE_NAMES[role]}. Quyền đổi ngay ở lần bấm tiếp theo của họ.`,
-      ok: "Đổi vai trò",
-    });
+  async function handleSave() {
+    const n = Number(runs);
+    if (grantAsked) {
+      if (!Number.isInteger(n) || n < 1 || n > 10000) return notify("Số lượt tặng phải là số nguyên từ 1 đến 10.000.", "error");
+      if (!reference.trim()) return notify("Ghi lý do hoặc số chứng từ cho lượt tặng.", "error");
+    }
+    const list = [
+      nameChanged && `họ tên: ${name.trim()}`,
+      emailChanged && `email: ${email.trim()}`,
+      roleChanged && `vai trò: ${ROLE_NAMES[d.role]} → ${ROLE_NAMES[role]} (quyền đổi ngay ở lần bấm tiếp theo của họ)`,
+      grantAsked && `tặng ${n} lượt, lý do: ${reference.trim()}`,
+    ].filter(Boolean) as string[];
+    const sure = await ask({ title: `Lưu ${list.length} thay đổi cho ${nameOf(d)}?`, message: list.map((x) => `• ${x}`).join("\n"), ok: "Lưu thay đổi" });
     if (!sure) return;
+    setSaving(true);
+    const done: string[] = [];
     try {
-      await changeRole.mutateAsync(role);
-      notify(`Đã đổi vai trò của ${nameOf(d)}.`, "ok");
+      if (nameChanged || emailChanged) {
+        await saveContact.mutateAsync({ ...(nameChanged ? { full_name: name.trim() } : {}), ...(emailChanged ? { email: email.trim() } : {}) });
+        done.push("hồ sơ");
+      }
+      if (roleChanged) {
+        await changeRole.mutateAsync(role);
+        done.push("vai trò");
+      }
+      if (grantAsked) {
+        const r = await grant.mutateAsync({ email: d.email, runs: n, reference: reference.trim() });
+        done.push(r.credited ? `${n} lượt (ví còn ${r.wallet_runs})` : `lượt: lý do này đã cộng trước đó, không cộng thêm`);
+        setRuns("");
+        setReference("");
+      }
+      notify(`Đã lưu ${done.join(", ")}.`, "ok");
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Không đổi được vai trò.", "error", true);
+      const why = e instanceof Error ? e.message : "Chưa lưu được.";
+      notify(done.length ? `Đã lưu ${done.join(", ")}; phần còn lại lỗi: ${why}` : why, "error", true);
+    } finally {
+      setSaving(false);
     }
   }
 
   return (
-    <section className="adm-block" aria-labelledby="profile-h">
-      <h3 id="profile-h">Hồ sơ</h3>
-      <div className="adm-grid-2">
+    <form
+      className="adm-block adm-edit"
+      aria-labelledby="profile-h"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void handleSave();
+      }}
+    >
+      <h3 id="profile-h">Thông tin tài khoản</h3>
+      <div className="adm-edit-grid">
         <div className="field">
           <label htmlFor="contact-name">Họ và tên</label>
           <input id="contact-name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
@@ -254,108 +274,124 @@ function ProfileBlock({ d }: { d: Detail }) {
           <label htmlFor="contact-email">Email đăng nhập</label>
           <input id="contact-email" type="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
-      </div>
-      <div className="adm-row-end">
-        <button type="button" className="secondary" onClick={handleSaveContact} disabled={saveContact.isPending}>
-          Lưu họ tên và email
-        </button>
-      </div>
-      <div className="adm-inline">
         <div className="field">
-          <label htmlFor="role-select">Vai trò</label>
-          <select id="role-select" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_NAMES[r]}
-              </option>
-            ))}
-          </select>
+          <span className="adm-label">Vai trò</span>
+          <Select<Role> label="Vai trò" value={role} onChange={setRole} options={ROLES.map((r) => ({ value: r, label: ROLE_NAMES[r] }))} />
         </div>
-        <button type="button" className="secondary" onClick={handleChangeRole} disabled={role === d.role || changeRole.isPending}>
-          Đổi vai trò
+      </div>
+      {canGrant && (
+        <fieldset ref={grantBox} className="adm-edit-grant" id="grant-block">
+          <legend>Tặng lượt</legend>
+          <div className="adm-edit-grid adm-edit-grid-grant">
+            <div className="field">
+              <label htmlFor="grant-runs">Số lượt</label>
+              <input
+                id="grant-runs"
+                ref={runsInput}
+                type="number"
+                min={1}
+                max={10000}
+                step={1}
+                inputMode="numeric"
+                placeholder="0"
+                value={runs}
+                onChange={(e) => setRuns(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="grant-ref">Lý do hoặc số chứng từ</label>
+              <input id="grant-ref" maxLength={80} placeholder="Ví dụ: Bù lượt lỗi ngày 29/11" autoComplete="off" value={reference} onChange={(e) => setReference(e.target.value)} />
+            </div>
+          </div>
+          <p className="cell-sub">Mỗi lý do chỉ cộng một lần.</p>
+        </fieldset>
+      )}
+      <div className="adm-edit-foot">
+        <span className="muted" aria-live="polite">
+          {dirty ? "Có thay đổi chưa lưu" : "Chưa có thay đổi"}
+        </span>
+        <button type="button" className="secondary" disabled={!dirty || saving} onClick={reset}>
+          Hoàn tác
+        </button>
+        <button type="submit" disabled={!dirty || saving} aria-busy={saving || undefined}>
+          <Icon name="check" /> {saving ? "Đang lưu…" : "Lưu thay đổi"}
         </button>
       </div>
-    </section>
+    </form>
   );
 }
 
-/** D049: runs an administrator credits by hand, once per reference. Learners only. */
-function GrantBlock({ d, focus }: { d: Detail; focus: boolean }) {
-  const ask = useConfirm();
-  const [runs, setRuns] = useState("5");
-  const [reference, setReference] = useState("");
-  const grant = useGrantRuns();
-  const refInput = useRef<HTMLInputElement>(null);
-  const block = useRef<HTMLElement>(null);
+/**
+ * FR-34, FR-35: erase this learner's speaking data, here in their sheet. Opening it
+ * reads what would go; the button wakes up only when the email is typed again.
+ */
+function EraseZone({ d, open }: { d: Detail; open: boolean }) {
+  const [shown, setShown] = useState(open);
+  const [again, setAgain] = useState("");
+  const [done, setDone] = useState<string | null>(null);
+  const box = useRef<HTMLDetailsElement>(null);
+  const preview = useErasePreview(shown ? d.email.toLowerCase() : "");
+  const erase = useErase();
   useEffect(() => {
-    if (!focus) return;
-    block.current?.scrollIntoView({ block: "center" });
-    refInput.current?.focus();
-  }, [focus]);
+    if (open) box.current?.scrollIntoView({ block: "center" });
+  }, [open]);
+  const ready = again.trim().toLowerCase() === d.email.toLowerCase();
+  const c = preview.data;
 
-  async function handleGrant() {
-    const n = Number(runs);
-    if (!Number.isInteger(n) || n < 1 || n > 10000) {
-      notify("Số lượt phải là số nguyên từ 1 đến 10.000.", "error");
-      return;
-    }
-    const why = reference.trim();
-    if (!why) {
-      notify("Ghi lý do hoặc số chứng từ để sau này đối chiếu.", "error");
-      refInput.current?.focus();
-      return;
-    }
-    const sure = await ask({ title: `Tặng ${n} lượt?`, message: `Cộng ${n} lượt vào ví của ${nameOf(d)}. Lý do: ${why}.`, ok: "Tặng lượt", icon: "gift" });
-    if (!sure) return;
+  async function handleErase() {
     try {
-      const r = await grant.mutateAsync({ email: d.email, runs: n, reference: why });
-      notify(
-        r.credited
-          ? `Đã tặng ${n} lượt. Ví của ${nameOf(d)} còn ${r.wallet_runs} lượt.`
-          : `Lý do này đã được cộng trước đó, không cộng thêm. Ví còn ${r.wallet_runs} lượt.`,
-        r.credited ? "ok" : "error",
-      );
-      setReference("");
+      const r = await erase.mutateAsync({ email: d.email.toLowerCase(), confirm_email: again.trim() });
+      notify("Đã xoá dữ liệu bài nói của người học.", "ok", true);
+      setDone(`Đã xoá ${r.responses ?? 0} bài nói, ${r.audio_files ?? 0} tệp ghi âm, ${r.review_actions ?? 0} lần duyệt. ${r.cutoff_note || "Dữ liệu đã dùng huấn luyện các mô hình phát hành trước đó không bị gỡ khỏi mô hình."}`);
+      setAgain("");
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Không tặng được lượt.", "error", true);
+      notify(e instanceof Error ? `${e.message} Chưa xoá gì cả.` : "Chưa xoá gì cả.", "error", true);
     }
   }
 
   return (
-    <section ref={block} className="adm-block" id="grant-block" aria-labelledby="grant-h">
-      <h3 id="grant-h">Tặng lượt</h3>
+    <details ref={box} className="danger-zone adm-danger" id="erase-zone" open={open} onToggle={(e) => setShown(e.currentTarget.open)}>
+      <summary>
+        <Icon name="trash" /> Xoá dữ liệu bài nói
+      </summary>
+      <p>Xoá vĩnh viễn bài nói, bản ghi âm và các lần duyệt của người học này; tài khoản vẫn giữ. Không hoàn tác được.</p>
+      <div id="preview-body" aria-live="polite">
+        {preview.isPending && shown && <Loading rows={1} />}
+        {preview.isError && <ErrorBox error={preview.error} />}
+        {c && (
+          <div className="adm-stats adm-stats-3" aria-label="Sẽ xoá">
+            <Stat value={c.responses ?? 0} label="Bài nói" />
+            <Stat value={c.audio_files ?? 0} label="Tệp ghi âm" />
+            <Stat value={c.review_actions ?? 0} label="Lần duyệt" />
+          </div>
+        )}
+      </div>
+      {done && <div className="notice notice-ok" id="erase-message">{done}</div>}
       <div className="adm-inline">
-        <div className="field adm-field-narrow">
-          <label htmlFor="grant-runs">Số lượt</label>
-          <input id="grant-runs" type="number" min={1} max={10000} step={1} inputMode="numeric" value={runs} onChange={(e) => setRuns(e.target.value)} />
-        </div>
         <div className="field adm-grow">
-          <label htmlFor="grant-ref">Lý do hoặc số chứng từ</label>
-          <input
-            id="grant-ref"
-            ref={refInput}
-            maxLength={80}
-            placeholder="Ví dụ: Bù lượt lỗi ngày 29/11"
-            autoComplete="off"
-            value={reference}
-            onChange={(e) => setReference(e.target.value)}
-          />
+          <label htmlFor="erase-email-again">
+            Gõ lại email <b>{d.email}</b> để xác nhận
+          </label>
+          <input id="erase-email-again" type="email" autoComplete="off" spellCheck={false} value={again} onChange={(e) => setAgain(e.target.value)} />
         </div>
-        <button type="button" onClick={handleGrant} disabled={grant.isPending}>
-          <Icon name="gift" /> Tặng lượt
+        <button id="erase-button" type="button" className="danger" disabled={!ready || erase.isPending || !c} onClick={handleErase}>
+          {erase.isPending ? "Đang xoá…" : "Xoá dữ liệu"}
         </button>
       </div>
-      <p className="cell-sub">Mỗi lý do chỉ cộng một lần.</p>
-    </section>
+    </details>
   );
 }
 
 /** Deleting an account for good: the email typed again before the button wakes up. */
-function DeleteZone({ d, onDeleted }: { d: Detail; onDeleted: () => void }) {
+function DeleteZone({ d, open, onDeleted }: { d: Detail; open: boolean; onDeleted: () => void }) {
   const remove = useDeleteAccount(d.account_id);
   const [typed, setTyped] = useState("");
   const expected = (d.email || d.account_id).toLowerCase();
   const ready = typed.trim().toLowerCase() === expected;
+  const box = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (open) box.current?.scrollIntoView({ block: "center" });
+  }, [open]);
 
   async function handleDelete() {
     if (!ready) return;
@@ -369,7 +405,7 @@ function DeleteZone({ d, onDeleted }: { d: Detail; onDeleted: () => void }) {
   }
 
   return (
-    <details className="danger-zone adm-danger">
+    <details ref={box} className="danger-zone adm-danger" id="delete-zone" open={open}>
       <summary>
         <Icon name="alert" /> Xoá tài khoản
       </summary>

@@ -64,7 +64,7 @@ export const ACTIONS: Record<ActionKey, ActionSpec> = {
 };
 
 /**
- * Runs an action on one account (CODING_CONVENTION 3.4: a write is a useMutation,
+ * Runs an action on one account (CODING_CONVENTION_RULES 3.4: a write is a useMutation,
  * started from an event handler). Asks first when the action needs it, then
  * refreshes the list and the account's own sheet. A new one-time password goes to
  * `onSlip`, to be printed.
