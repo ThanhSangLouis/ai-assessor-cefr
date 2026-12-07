@@ -40,6 +40,10 @@ export interface Level {
   max: number;
   days: number;
   near_boundary: boolean;
+  /** SCRUM-187: scored responses in the window a teacher has yet to settle. */
+  waiting?: number;
+  /** SCRUM-187: responses left out because their task has a newer one. */
+  repeats?: number;
 }
 
 export interface Progress {

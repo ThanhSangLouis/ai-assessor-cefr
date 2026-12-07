@@ -245,11 +245,45 @@ function bandText(b) {
 // D119: the learner's current level is the mean of their most recent scored
 // responses, turned into ONE band. A level close to a band threshold is the
 // one a teacher should listen to; a learner without enough responses has none.
-function levelCell(level) {
+//
+// SCRUM-187: the level opens onto the responses it was read from, so the
+// teacher can listen to them and confirm or correct each one.
+function levelCell(m) {
+  const level = m.level;
   if (!level) return '<span class="muted">chưa đủ bài</span>';
   const band = escapeHtml(level.band);
   const chip = `<span class="band-chip" data-band="${band}">${band}</span>`;
-  return level.near_boundary ? `${chip} <span class="badge is-near">Sát ngưỡng</span>` : chip;
+  const near = level.near_boundary ? ' <span class="badge is-near">Sát ngưỡng</span>' : "";
+  const n = (level.responses || []).length;
+  const id = escapeHtml(m.account_id);
+  const open = n
+    ? ` <button type="button" class="button secondary small level-open" data-level="${id}" aria-expanded="false" aria-controls="level-${id}">Xem ${n} bài</button>`
+    : "";
+  return `<div class="level-cell">${chip}${near}${open}</div>`;
+}
+
+const comma = (v) => Number(v).toFixed(2).replace(".", ",");
+
+// The row under a student: the responses their level was read from, newest first.
+function levelRows(m) {
+  const list = (m.level && m.level.responses) || [];
+  if (!list.length) return "";
+  const from = `?roster=${encodeURIComponent(classId)}`;
+  const items = list
+    .map((r) => {
+      const band = escapeHtml(r.band);
+      const state = r.teacher_verified ? '<span class="badge ok">Đã xác nhận</span>' : '<span class="badge">Máy chấm</span>';
+      return `<li class="level-response">
+        <a href="/teach/review/${encodeURIComponent(r.response_id)}${from}">${escapeHtml(r.task_title || "Đề")}</a>
+        <span class="muted small">${escapeHtml(window.ui.localTime(r.created_at))}</span>
+        <span class="band-chip" data-band="${band}">${band}</span>
+        <span class="muted small">${comma(r.overall_0_6)} / 6</span>
+        ${state}
+      </li>`;
+    })
+    .join("");
+  return `<tr class="level-detail" id="level-${escapeHtml(m.account_id)}" hidden><td colspan="4">
+    <ul class="plain-list" aria-label="Các bài tính vào trình độ của ${escapeHtml(m.name)}">${items}</ul></td></tr>`;
 }
 
 function groupsOf(c) {
@@ -450,9 +484,9 @@ async function detailView() {
           ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Danh sách sinh viên"><table><thead><tr><th>Sinh viên</th><th>Trình độ hiện tại</th><th>Học theo band</th><th></th></tr></thead><tbody>${c.members
               .map(
                 (m) => `<tr><td>${escapeHtml(m.name)}${m.email && m.email !== m.name ? `<span class="cell-sub">${escapeHtml(m.email)}</span>` : ""}</td>
-                  <td>${levelCell(m.level)}</td>
+                  <td>${levelCell(m)}</td>
                   <td>${bandText(m.bands)}</td>
-                  <td><button class="button secondary small" data-remove="${escapeHtml(m.account_id)}">Xoá khỏi lớp</button></td></tr>`,
+                  <td><button class="button secondary small" data-remove="${escapeHtml(m.account_id)}">Xoá khỏi lớp</button></td></tr>${levelRows(m)}`,
               )
               .join("")}</tbody></table></div>`
           : '<p class="muted">Chưa có ai.</p>'
@@ -519,6 +553,14 @@ async function detailView() {
       .then(() => window.toast("Đã sao chép mã.", "ok"))
       .catch(() => {});
   });
+  root.querySelectorAll("button[data-level]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const row = document.getElementById(`level-${b.dataset.level}`);
+      if (!row) return;
+      row.hidden = !row.hidden;
+      b.setAttribute("aria-expanded", String(!row.hidden));
+    }),
+  );
   root.querySelectorAll("button[data-withdraw]").forEach((b) =>
     b.addEventListener("click", async () => {
       const r = await window.apiJson(

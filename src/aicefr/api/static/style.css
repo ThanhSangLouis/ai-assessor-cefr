@@ -1597,6 +1597,11 @@ button.small, .button.small { padding: var(--sp-1) var(--sp-3); font-size: var(-
 .QUEUED, .RUNNING { background: var(--brand-soft); color: var(--brand); }
 /* D119: a current level that sits close to a band threshold. */
 .badge.is-near { background: var(--warn-soft); color: var(--warn); }
+/* SCRUM-187: the level opens onto the responses it was read from. */
+.level-cell { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+tr.level-detail > td { padding-top: 0; background: var(--bg-sunken); }
+.level-response { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-2) 0; }
+.level-response a { font-weight: 600; margin-right: auto; }
 
 /* --- notices ----------------------------------------------------------- */
 .notice {
