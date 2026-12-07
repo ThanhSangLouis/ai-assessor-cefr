@@ -23,6 +23,7 @@ from aicefr.report.level import (
     LEVEL_MAX_RESULTS,
     LEVEL_MIN_RESULTS,
     LEVEL_WINDOW_DAYS,
+    UNTRUSTED,
     current_level,
 )
 from aicefr.review.router import REVIEW_TRIGGERS
@@ -130,6 +131,66 @@ def test_a_response_without_a_score_is_not_a_measurement() -> None:
 
 
 # ---------------------------------------------------------------- through the application
+
+
+# SCRUM-187: what the level says about itself, and the one decision that leaves no score
+
+
+def test_a_band_a_teacher_moved_without_a_score_is_no_measurement() -> None:
+    """The machine said 3.0 (B1); the teacher said B2 and gave no number. The
+    machine's number is the one thing known to be wrong, so it does not go
+    into a mean."""
+    rows = [_row(3.0, "T1"), _row(3.0, "T2")]
+    moved = _row(3.0, "T3", teacher_verified=True, overall_band="B2")
+    assert current_level([*rows, moved], TH, NOW)["status"] == "chua_du"
+
+    # A band that agrees with the score, and a decision stored before bands
+    # were kept beside it, both still count.
+    kept = _row(3.0, "T3", teacher_verified=True, overall_band="B1")
+    assert current_level([*rows, kept], TH, NOW)["count"] == 3
+    bare = _row(3.0, "T3", teacher_verified=True)
+    assert current_level([*rows, bare], TH, NOW)["count"] == 3
+
+
+def test_the_level_says_what_waits_for_a_teacher_and_what_was_answered_again() -> None:
+    flag = sorted(UNTRUSTED)[0]
+    rows = [
+        _row(3.0, "T1", 1),
+        _row(3.2, "T1", 2),
+        _row(3.4, "T1", 3),
+        _row(3.0, "T2", 4, reasons=[flag]),
+        _row(3.0, "T3", 5, qc_review=True),
+        # Settled, old, or without a score: none of these waits for anybody.
+        _row(3.0, "T4", 6, reasons=[flag], teacher_verified=True, overall_band="B1"),
+        _row(3.0, "T5", LEVEL_WINDOW_DAYS + 1, reasons=[flag]),
+        _row(None, "T6", 7, reasons=[flag]),
+    ]
+    lv = current_level(rows, TH, NOW)
+    assert (lv["status"], lv["count"]) == ("chua_du", 2)
+    assert lv["waiting"] == 2
+    assert lv["repeats"] == 2
+
+
+def test_the_level_names_the_responses_it_was_read_from_newest_first() -> None:
+    rows = [
+        _row(3.0, "T1", 3),
+        _row(4.0, "T2", 1, teacher_verified=True, overall_band="B2"),
+        _row(3.5, "T3", 2),
+    ]
+    lv = current_level(rows, TH, NOW)
+    assert [r["task_id"] for r in lv["responses"]] == ["T2", "T3", "T1"]
+    assert [r["response_id"] for r in lv["responses"]] == lv["response_ids"]
+    assert lv["responses"][0] == {
+        "response_id": "r-T2-1",
+        "task_id": "T2",
+        "created_at": rows[1]["created_at"],
+        "overall_0_6": 4.0,
+        "band": "B2",
+        "teacher_verified": True,
+    }
+    # A row without a stored band gets the band of its score.
+    assert lv["responses"][1]["band"] == "B1"
+    assert (lv["waiting"], lv["repeats"]) == (0, 0)
 
 
 @pytest.fixture
@@ -240,7 +301,8 @@ def test_the_class_roster_shows_each_level_and_marks_the_ones_near_a_boundary(m)
     _answers(near, [3.7, 3.7, 3.7])
 
     members = {r["email"]: r for r in teacher.get(f"/api/v1/classes/{cid}").json()["members"]}
-    assert members[email_of("SV-001")]["level"] == {
+    level = members[email_of("SV-001")]["level"]
+    assert {k: level[k] for k in ("band", "score", "near_boundary", "count")} == {
         "band": "B1",
         "score": 3.23,
         "near_boundary": False,
@@ -291,8 +353,140 @@ def test_level_rows_ask_once_for_a_whole_class(m) -> None:
         "task_id",
         "created_at",
         "overall_0_6",
+        "overall_band",
         "teacher_verified",
         "reasons",
         "qc_review",
     }
     assert repo.level_rows([], since) == {}
+
+
+# ------------------------------------------------- SCRUM-187: a teacher looks, and decides
+
+
+def _class_of(m, *students: str):
+    """A teacher, their class, and its members by student code."""
+    teacher = login_as(m, "GV-01", "teacher")
+    admin = login_as(m, "QT-01", "admin")
+    clients = [login_as(m, code) for code in students]
+    cid = make_class(teacher)["class_id"]
+    people = [email_of(code) for code in students]
+    assert admin.post(f"/api/v1/classes/{cid}/members", json={"people": people}).status_code == 200
+    return teacher, cid, clients
+
+
+def _level_of(teacher, cid: str, code: str) -> dict | None:
+    members = teacher.get(f"/api/v1/classes/{cid}").json()["members"]
+    return next(r for r in members if r["email"] == email_of(code))["level"]
+
+
+@pytest.mark.integration
+def test_the_roster_names_the_responses_a_level_was_read_from(m) -> None:
+    teacher, cid, [student] = _class_of(m, "SV-001")
+    ids = _answers(student, [3.7, 3.7])
+    # One on a task the bank holds, so the roster can say which prompt it was.
+    real = submit_assessment(student)
+    _settle(real, 3.7, "P3")
+
+    level = _level_of(teacher, cid, "SV-001")
+    assert level["near_boundary"] is True
+    rows = level["responses"]
+    assert [r["response_id"] for r in rows] == [real, *reversed(ids)]
+    assert rows[0]["task_title"] == svc().tasks.get("P3").title
+    assert rows[1]["task_title"] is None  # a task the bank no longer holds
+    assert {(r["overall_0_6"], r["band"], r["teacher_verified"]) for r in rows} == {
+        (3.7, "B1", False)
+    }
+
+
+@pytest.mark.integration
+def test_a_teacher_confirms_or_corrects_a_completed_response(m) -> None:
+    """The responses behind a level are COMPLETED: listening has to be able to end in a decision."""
+    teacher, cid, [student] = _class_of(m, "SV-001")
+    first, second, third = _answers(student, [3.7, 3.7, 3.7])
+    assert store()["response"].find_one({"response_id": first})["status"] == "COMPLETED"
+
+    # Agreeing: the score stays, the result is the teacher's from now on.
+    r = teacher.post(f"/api/v1/review/{first}", json={"reason": "đã nghe lại, đúng mức"})
+    assert r.status_code == 200, r.text
+    doc = store()["response"].find_one({"response_id": first})
+    assert doc["status"] == "COMPLETED"
+    assert doc["assessment"]["teacher_verified"] is True
+    assert doc["assessment"]["overall_0_6"] == 3.7
+    assert doc["account_id"] == account_id(m, "SV-001")  # the owner is kept
+
+    # Correcting: the band follows the score, and the level reads the new score.
+    r = teacher.post(
+        f"/api/v1/review/{second}", json={"new_score": 4.3, "reason": "máy chấm thấp hơn thực tế"}
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["assessment"]["overall_band"] == "B2"
+    level = _level_of(teacher, cid, "SV-001")
+    assert level["score"] == pytest.approx((3.7 + 4.3 + 3.7) / 3, abs=0.005)
+    state = {r["response_id"]: r["teacher_verified"] for r in level["responses"]}
+    assert state == {first: True, second: True, third: False}
+
+    [decision] = teacher.get(f"/api/v1/responses/{second}/history").json()
+    assert (decision["old_score"], decision["new_score"]) == (3.7, 4.3)
+    assert (decision["old_band"], decision["new_band"]) == ("B1", "B2")
+
+    # Decided once: a second decision is refused and changes nothing.
+    again = teacher.post(
+        f"/api/v1/review/{second}", json={"new_score": 2.0, "reason": "đổi ý lần nữa"}
+    )
+    assert again.status_code == 409, again.text
+    assert store()["response"].find_one({"response_id": second})["assessment"]["overall_0_6"] == 4.3
+    assert len(teacher.get(f"/api/v1/responses/{second}/history").json()) == 1
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("status", ["REJECTED", "FAILED", "QUEUED", "RUNNING"])
+def test_only_a_waiting_or_a_machine_only_result_takes_a_decision(m, status: str) -> None:
+    teacher, _cid, [student] = _class_of(m, "SV-001")
+    rid = submit_assessment(student)
+    _settle(rid, 3.2, "T1", status=status)
+    r = teacher.post(f"/api/v1/review/{rid}", json={"reason": "thử duyệt bài không chờ duyệt"})
+    assert r.status_code == 409, r.text
+    doc = store()["response"].find_one({"response_id": rid})
+    assert doc["status"] == status and not doc["assessment"]["teacher_verified"]
+
+
+@pytest.mark.integration
+def test_a_completed_response_outside_the_teachers_classes_is_not_theirs_to_decide(m) -> None:
+    teacher, _cid, _ = _class_of(m, "SV-001")
+    stranger = login_as(m, "SV-002")
+    [rid] = _answers(stranger, [3.2])
+    r = teacher.post(f"/api/v1/review/{rid}", json={"reason": "bài của lớp khác"})
+    assert r.status_code == 404
+    assert not store()["response"].find_one({"response_id": rid})["assessment"]["teacher_verified"]
+
+
+@pytest.mark.integration
+def test_a_band_moved_without_a_score_takes_the_response_out_of_the_level(m) -> None:
+    teacher, cid, [student] = _class_of(m, "SV-001")
+    first, _second, _third = _answers(student, [3.0, 3.0, 3.0])
+    assert _level_of(teacher, cid, "SV-001")["count"] == 3
+
+    r = teacher.post(
+        f"/api/v1/review/{first}", json={"new_band": "B2", "reason": "nghe lại thấy B2"}
+    )
+    assert r.status_code == 200, r.text
+    stored = store()["response"].find_one({"response_id": first})["assessment"]
+    assert (stored["overall_0_6"], stored["overall_band"]) == (3.0, "B2")
+    # Two measurements left: no level, rather than one built on a number the teacher overruled.
+    assert _level_of(teacher, cid, "SV-001") is None
+    lv = student.get("/api/v1/me/progress").json()["level"]
+    assert (lv["status"], lv["count"], lv["waiting"]) == ("chua_du", 2, 0)
+
+
+@pytest.mark.integration
+def test_the_progress_page_says_what_waits_and_what_was_answered_again(m) -> None:
+    c = login_as(m, "SV-001")
+    for score in (3.0, 3.1, 3.2):
+        _settle(submit_assessment(c), score, "T1")
+    _settle(
+        submit_assessment(c), 3.0, "T2", reasons=["ASR_LOW_CONFIDENCE"], status="REVIEW_REQUIRED"
+    )
+    lv = c.get("/api/v1/me/progress").json()["level"]
+    assert (lv["status"], lv["count"], lv["needed"]) == ("chua_du", 1, 3)
+    assert (lv["waiting"], lv["repeats"]) == (1, 2)

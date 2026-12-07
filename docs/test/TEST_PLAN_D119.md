@@ -40,6 +40,11 @@
 | AC-106.8 | TC-LV-S01, TC-LV-S02, TC-LV-S03, TC-LV-S04 |
 | AC-106.9 | TC-LV-E01 |
 | AC-106.10 | TC-LV-F01 |
+| AC-106.11 (D120) | TC-LV-U13, TC-LV-I07, TC-LV-E02 |
+| AC-106.12 (D120) | TC-LV-I08, TC-LV-R04, TC-LV-E02 |
+| AC-106.13 (D120) | TC-LV-I09, TC-LV-I10 |
+| AC-106.14 (D120) | TC-LV-U11, TC-LV-I11, TC-LV-E02 |
+| AC-106.15 (D120) | TC-LV-U12, TC-LV-I12, TC-LV-F01 |
 
 ## 4. Test case
 
@@ -69,7 +74,18 @@
 | TC-LV-S03 | `test_without_a_calibration_there_is_no_interval_and_no_boundary_flag` | AC-106.8 | Không hiệu chuẩn: không có khoảng, không có mã |
 | TC-LV-S04 | `test_wide_interval_is_reported_but_does_not_flag_the_response` | AC-106.8 | Fusion: khoảng rộng vẫn đi kèm kết quả, không gắn mã |
 | TC-LV-E01 | `test_the_report_marks_the_estimated_band_among_the_six` | AC-106.9 | Bục band: một khối tô đậm, năm khối mờ; không có `.interval-line` |
-| TC-LV-F01 | `frontend/src/student/results/level.test.ts` (4 trường hợp) | AC-106.10 | Đủ bài: band và "Trung bình N bài gần nhất"; chưa đủ: "—" và số bài còn thiếu, ít nhất 1 |
+| TC-LV-F01 | `frontend/src/student/results/level.test.ts` (5 trường hợp) | AC-106.10, AC-106.15 | Đủ bài: band và "Trung bình N bài gần nhất"; chưa đủ: "—" và số **đề** còn thiếu, ít nhất 1; nối thêm lý do khi có đề làm lại hoặc bài chờ giảng viên |
+| TC-LV-U11 | `test_a_band_a_teacher_moved_without_a_score_is_no_measurement` | AC-106.14 | Bài đã xác nhận có band khác band của điểm: không tính; band khớp hoặc không lưu band: tính |
+| TC-LV-U12 | `test_the_level_says_what_waits_for_a_teacher_and_what_was_answered_again` | AC-106.15 | `waiting` chỉ đếm bài có điểm, trong cửa sổ, chưa xác nhận; `repeats` đếm bài cùng đề cũ hơn |
+| TC-LV-U13 | `test_the_level_names_the_responses_it_was_read_from_newest_first` | AC-106.11 | `responses` mới nhất trước, đủ sáu trường, band lấy theo điểm khi bài không lưu band |
+| TC-LV-I07 | `test_the_roster_names_the_responses_a_level_was_read_from` | AC-106.11 | `GET /api/v1/classes/{id}`: `level.responses` có `task_title` của đề còn trong ngân hàng, `null` với đề không còn |
+| TC-LV-I08 | `test_a_teacher_confirms_or_corrects_a_completed_response` | AC-106.12 | Đồng ý: giữ điểm, bật `teacher_verified`, giữ chủ bài. Sửa điểm: band theo điểm, trình độ đọc điểm mới, một dòng lịch sử. Lần hai: 409, không đổi gì |
+| TC-LV-I09 | `test_only_a_waiting_or_a_machine_only_result_takes_a_decision` | AC-106.13 | `REJECTED`, `FAILED`, `QUEUED`, `RUNNING`: 409, bài không đổi |
+| TC-LV-I10 | `test_a_completed_response_outside_the_teachers_classes_is_not_theirs_to_decide` | AC-106.13 | Bài của học viên ngoài lớp: 404, bài không đổi |
+| TC-LV-I11 | `test_a_band_moved_without_a_score_takes_the_response_out_of_the_level` | AC-106.14 | Giảng viên gửi chỉ band B2 cho bài 3,0: lưu điểm 3,0 và band B2; trình độ còn 2 bài nên không nêu |
+| TC-LV-I12 | `test_the_progress_page_says_what_waits_and_what_was_answered_again` | AC-106.15 | `GET /api/v1/me/progress`: một đề làm 3 lần và một bài chờ duyệt cho `count = 1`, `repeats = 2`, `waiting = 1` |
+| TC-LV-R04 | `tests/test_review_medium.py::test_two_concurrent_decisions_on_a_completed_result_cannot_both_win` | AC-106.12 | 30 bài `COMPLETED`, hai giảng viên cùng quyết định: đúng 30 quyết định được ghi, mỗi bài một dòng lịch sử |
+| TC-LV-E02 | `tests/e2e/test_ui_depth_e2e.py::test_a_teacher_opens_the_responses_behind_a_level_and_confirms_one` | AC-106.11, AC-106.12, AC-106.14 | Danh sách lớp: nhãn band, "Sát ngưỡng", nút "Xem 3 bài" mở 3 bài "Máy chấm"; bài mở ở trang duyệt có đường về lớp; chọn band khác thì hiện dòng nhắc, nhập điểm thì ẩn; lưu xong về lớp, trình độ thành B2, một bài "Đã xác nhận"; mở lại bài đó chỉ đọc |
 
 ## 5. Kết quả
 
@@ -81,6 +97,20 @@
 | `AICEFR_TEST_MONGO=mongodb://localhost:27019 pytest tests/e2e` (Playwright, cả bộ) | 99 passed, 0 failed (07/12/2026) |
 | `cd frontend && npm run typecheck && npm run lint && npm run test` | Không lỗi kiểu, không lỗi lint, 51 test passed (07/12/2026) |
 | `ruff check src tests`, `ruff format --check src tests` | Không lỗi (07/12/2026) |
+
+### 5.1. Bổ sung D120 (SCRUM-187, 07/12/2026)
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pytest tests/test_d119_level.py tests/test_review_medium.py` (MongoDB trong bộ nhớ) | 51 passed; chạy 3 lần liên tiếp vì có hai test chạy đua |
+| `AICEFR_TEST_MONGO=mongodb://localhost:27019 pytest tests/test_ui_traceability.py tests/test_d119_level.py tests/test_review_medium.py tests/test_review_fixes.py tests/test_classes.py tests/test_progress_and_stats.py tests/test_auth.py` (MongoDB 7 thật) | 156 passed, 0 failed |
+| Các test mới chạy trên mã trước thay đổi (`PYTHONPATH` trỏ vào mã production) | 8 test mới đều FAILED, đúng như mong đợi |
+| `AICEFR_TEST_MONGO=mongodb://localhost:27019 pytest -m e2e tests/e2e/test_ui_depth_e2e.py -k "level_and_confirms or estimated_band"` (Playwright) | 2 passed |
+| `cd frontend && npm run typecheck && npm run lint && npm run test` | Không lỗi kiểu, không lỗi lint, 52 test passed |
+| `ruff check src tests tools scripts`, `ruff format --check src tests tools` | Không lỗi |
+| Xem trên trình duyệt ở localhost (cơ sở dữ liệu `aicefr_level`) | Danh sách lớp: nút "Xem 3 bài" mở ba bài; trang duyệt mở từ lớp có đường về "← Lớp", ô quyết định bật cho bài `COMPLETED`, dòng nhắc hiện khi chọn band khác mà chưa nhập điểm. Không lưu quyết định nào vào cơ sở dữ liệu này |
+
+Chưa chạy ở đợt này: cả bộ `pytest --ignore=tests/e2e` và cả bộ E2E (để CI chạy).
 
 ## 6. Chạy thật ở localhost (07/12/2026)
 

@@ -138,6 +138,35 @@ def test_two_concurrent_decisions_cannot_both_win(tmp_path) -> None:
         assert len(repo.review_history(f"r{i}")) == 1
 
 
+def test_two_concurrent_decisions_on_a_completed_result_cannot_both_win(tmp_path) -> None:
+    """SCRUM-187: a COMPLETED result only the machine stands behind takes one decision.
+
+    Its status does not change when it is decided, so the claim is on
+    `teacher_verified`; two teachers who both read "nobody confirmed this"
+    must not both be recorded.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    repo = Repository(tmp_path / "t.db")
+    for i in range(30):
+        repo.save(_report(f"r{i}", ResponseStatus.COMPLETED), "P3")
+
+    def decide(args):
+        rid, who = args
+        try:
+            repo.apply_review(rid, who, None, None, "giu nguyen ket qua")
+            return 1
+        except InvalidStateError:
+            return 0
+
+    jobs = [(f"r{i}", who) for i in range(30) for who in ("gv1", "gv2")]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        wins = list(pool.map(decide, jobs))
+    assert sum(wins) == 30
+    assert all(len(repo.review_history(f"r{i}")) == 1 for i in range(30))
+    assert all(repo.get(f"r{i}").assessment.teacher_verified for i in range(30))
+
+
 # ------------------------------------------- muc 19: diem va band mau thuan
 
 
