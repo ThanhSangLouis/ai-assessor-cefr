@@ -15,6 +15,13 @@ export function levelView(level: Level): LevelView {
   if (level.status === "ok" && level.band && level.score != null) {
     return { value: level.band, note: `Trung bình ${level.count} bài gần nhất · ${comma(level.score)} / 6` };
   }
+  // SCRUM-187: what counts is a task, not a response (a task answered again is
+  // one measurement), and a score waiting for a teacher does not count yet. A
+  // learner with five results and no level is told which of the two it is.
   const missing = Math.max(1, level.needed - level.count);
-  return { value: "—", note: `Cần thêm ${missing} bài có điểm trong ${level.days} ngày` };
+  const why = [
+    level.repeats ? "làm lại một đề chỉ tính một lần" : "",
+    level.waiting ? `${level.waiting} bài đang chờ giảng viên` : "",
+  ].filter(Boolean);
+  return { value: "—", note: [`Cần thêm ${missing} đề có điểm trong ${level.days} ngày`, ...why].join(" · ") };
 }

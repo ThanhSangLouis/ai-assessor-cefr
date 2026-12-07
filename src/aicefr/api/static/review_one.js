@@ -8,9 +8,17 @@
 const ID = document.getElementById("td").dataset.responseId;
 // SCRUM-182: the class whose queue the teacher came from, if they picked one.
 const CLASS_ID = new URLSearchParams(location.search).get("class") || "";
-if (CLASS_ID) {
+// SCRUM-187: opened from a class roster (the responses a level was read from),
+// the way back and the way on after a decision are that class, not the queue.
+const ROSTER_ID = new URLSearchParams(location.search).get("roster") || "";
+{
   const back = document.querySelector(".crumb a");
-  if (back) back.href = `/teach/review?class=${encodeURIComponent(CLASS_ID)}`;
+  if (back && ROSTER_ID) {
+    back.href = `/teach/classes/${encodeURIComponent(ROSTER_ID)}`;
+    back.textContent = "← Lớp";
+  } else if (back && CLASS_ID) {
+    back.href = `/teach/review?class=${encodeURIComponent(CLASS_ID)}`;
+  }
 }
 const player = document.getElementById("phat");
 const machineEl = document.getElementById("machine-score");
@@ -43,9 +51,15 @@ async function acquireLock() {
   return r.ok;
 }
 
-async function load() {
-  hasLock = await acquireLock();
+// SCRUM-187: which responses take a decision. One waiting for a teacher, and a
+// finished one that only the machine stands behind; a decision is made once.
+function takesDecision(d) {
+  const a = d.assessment;
+  if (d.status === "REVIEW_REQUIRED") return true;
+  return d.status === "COMPLETED" && !!a && a.overall_0_6 != null && !a.teacher_verified;
+}
 
+async function load() {
   const r = await fetch(`/api/v1/responses/${ID}`);
   if (window.redirectToLoginIfExpired(r)) return;
   window.clearBusy(machineEl);
@@ -57,11 +71,25 @@ async function load() {
   }
   const d = await r.json();
   const a = d.assessment || {};
+  // The lock is for deciding: a response that takes no decision is only read.
+  const open = takesDecision(d);
+  hasLock = open && (await acquireLock());
 
   renderTranscript(d);
   renderMachineScore(d, a);
-  renderDecisionForm(a, d.assessment == null);
+  if (open) renderDecisionForm(a, d.assessment == null);
+  else renderDecided(a);
   await renderHistory();
+}
+
+function renderDecided(a) {
+  decisionEl.innerHTML = `
+    <h2>Quyết định của giảng viên</h2>
+    <p class="muted" id="decided-note">${
+      a.teacher_verified
+        ? "Bài này đã có quyết định của giảng viên. Xem ở phần Lịch sử."
+        : "Bài này không ở trạng thái nhận quyết định."
+    }</p>`;
 }
 
 function renderTranscript(d) {
@@ -343,6 +371,7 @@ function renderDecisionForm(a, noResult) {
     <select id="bd"${disabled}>
       <option value="">${noResult ? "Chọn band" : "Giữ nguyên"}</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option>
     </select>
+    <p class="muted small" id="bd-hint" hidden>Nhập cả điểm thuộc band này, nếu không bài sẽ không tính vào trình độ của sinh viên.</p>
     <label for="ly">Lý do quyết định, bắt buộc kể cả khi đồng ý</label>
     <textarea id="ly" rows="3"${disabled}
       placeholder="Ví dụ: phát âm rõ hơn máy đánh giá, nội dung đủ ý"></textarea>
@@ -355,6 +384,16 @@ function renderDecisionForm(a, noResult) {
     </div>
     <div id="tb" aria-live="polite"></div>`;
   if (!hasLock) return;
+  // SCRUM-187: a band moved without a number leaves the response with no score
+  // a level can use (report/level.py), so say it while the teacher still can add one.
+  const scoreEl = document.getElementById("sc");
+  const bandEl = document.getElementById("bd");
+  const hintEl = document.getElementById("bd-hint");
+  const hintBand = () => {
+    hintEl.hidden = !(a.overall_0_6 != null && bandEl.value && bandEl.value !== a.overall_band && !scoreEl.value);
+  };
+  scoreEl.addEventListener("input", hintBand);
+  bandEl.addEventListener("change", hintBand);
   const reasonEl = document.getElementById("ly");
   decisionEl.querySelectorAll("[data-reason]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -424,6 +463,12 @@ async function save(agree, close = false) {
   if (!r.ok) {
     messageEl.innerHTML = `<p class="error">${escapeHtml(JSON.stringify(j.detail))}</p>`;
     window.toast("Không lưu được quyết định.", "error", { sticky: true });
+    return;
+  }
+  if (ROSTER_ID) {
+    messageEl.innerHTML = '<p class="success">Đã lưu. Đang quay lại lớp…</p>';
+    window.toast("Đã lưu quyết định.", "ok");
+    location.href = `/teach/classes/${encodeURIComponent(ROSTER_ID)}`;
     return;
   }
   // US-15: the response leaves the queue and the next one opens by itself in

@@ -176,7 +176,10 @@ def _bands_of(members: list[str]) -> dict[str, dict]:
 def _levels_of(members: list[str]) -> dict[str, dict]:
     """Each member's current level (D119): the band of their recent responses
     taken together, and whether it sits close enough to a boundary for a
-    teacher to look. Members without enough recent responses are left out."""
+    teacher to look. Members without enough recent responses are left out.
+
+    SCRUM-187: with the responses the level was read from, so "look" has
+    something to open."""
     if not members:
         return {}
     from aicefr.scoring.scorer import load_model
@@ -185,8 +188,20 @@ def _levels_of(members: list[str]) -> dict[str, dict]:
     now = datetime.now(UTC)
     rows = svc().repo.level_rows(members, window_start(now))
     levels = {a: current_level(rows[a], limits, now) for a in members}
+    tasks = svc().tasks
+    titles: dict[str, str | None] = {}
+
+    def titled(r: dict) -> dict:
+        if r["task_id"] not in titles:
+            task = tasks.get(r["task_id"])
+            titles[r["task_id"]] = task.title if task else None
+        return {**r, "task_title": titles[r["task_id"]]}
+
     return {
-        a: {k: lv[k] for k in ("band", "score", "near_boundary", "count")}
+        a: {
+            **{k: lv[k] for k in ("band", "score", "near_boundary", "count")},
+            "responses": [titled(r) for r in lv["responses"]],
+        }
         for a, lv in levels.items()
         if lv["status"] == "ok"
     }

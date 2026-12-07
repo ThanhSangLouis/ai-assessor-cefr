@@ -33,18 +33,29 @@ LEVEL_MARGIN = 0.25
 UNTRUSTED = frozenset(r.value for r in REVIEW_TRIGGERS)
 
 
-def _counts(row: dict) -> bool:
+def _counts(row: dict, thresholds: dict[str, float]) -> bool:
     """Whether a response's score is one a mean may be built on.
 
     The same test the review router applies (`ReviewRouter.route`): a quality
     check that asked for a human, or any flag of `REVIEW_TRIGGERS`. A teacher's
     decision settles it either way, since the stored score is then theirs.
+
+    One decision leaves no score to use (SCRUM-187): a teacher who moved the
+    band and gave no number said the machine's number is wrong without putting
+    another in its place, so the response has a band and no measurement.
     """
-    if row.get("overall_0_6") is None:
+    score = row.get("overall_0_6")
+    if score is None:
         return False
     if row.get("teacher_verified"):
-        return True
-    return not row.get("qc_review") and not UNTRUSTED & set(row.get("reasons") or [])
+        band = row.get("overall_band")
+        return band is None or band == to_band(score, thresholds).value
+    return not _waits(row)
+
+
+def _waits(row: dict) -> bool:
+    """A scored response a teacher has yet to settle: flagged, or held by its quality check."""
+    return bool(row.get("qc_review")) or bool(UNTRUSTED & set(row.get("reasons") or []))
 
 
 def window_start(now: datetime) -> str:
@@ -55,14 +66,15 @@ def window_start(now: datetime) -> str:
 def current_level(rows: list[dict], thresholds: dict[str, float], now: datetime) -> dict:
     """The level `rows` add up to at `now`. Rows are one learner's, in any order.
 
-    Each row carries `response_id`, `task_id`, `overall_0_6`, `created_at`
-    (ISO 8601), `reasons`, `qc_review` and `teacher_verified`. The same task
+    Each row carries `response_id`, `task_id`, `overall_0_6`, `overall_band`,
+    `created_at` (ISO 8601), `reasons`, `qc_review` and `teacher_verified`. The same task
     answered twice is one measurement taken again, not two, so only its latest
     response counts.
     """
     since = window_start(now)
+    in_window = [r for r in rows if r["created_at"] >= since]
     recent = sorted(
-        (r for r in rows if _counts(r) and r["created_at"] >= since),
+        (r for r in in_window if _counts(r, thresholds)),
         key=lambda r: r["created_at"],
         reverse=True,
     )
@@ -76,6 +88,14 @@ def current_level(rows: list[dict], thresholds: dict[str, float], now: datetime)
         "needed": LEVEL_MIN_RESULTS,
         "max": LEVEL_MAX_RESULTS,
         "days": LEVEL_WINDOW_DAYS,
+        # Why a learner with several results may still have no level (SCRUM-187):
+        # scores a teacher has yet to settle, and tasks answered more than once.
+        "waiting": sum(
+            1
+            for r in in_window
+            if r.get("overall_0_6") is not None and not r.get("teacher_verified") and _waits(r)
+        ),
+        "repeats": len(recent) - len(latest),
     }
     if len(used) < LEVEL_MIN_RESULTS:
         return {**base, "status": "chua_du", "score": None, "band": None, "near_boundary": False}
@@ -88,4 +108,16 @@ def current_level(rows: list[dict], thresholds: dict[str, float], now: datetime)
         "band": to_band(mean, thresholds).value,
         "near_boundary": near_boundary(mean, thresholds, LEVEL_MARGIN),
         "response_ids": [r["response_id"] for r in used],
+        # What the level was read from, newest first: a teacher opens these to listen.
+        "responses": [
+            {
+                "response_id": r["response_id"],
+                "task_id": r["task_id"],
+                "created_at": r["created_at"],
+                "overall_0_6": r["overall_0_6"],
+                "band": r.get("overall_band") or to_band(r["overall_0_6"], thresholds).value,
+                "teacher_verified": bool(r.get("teacher_verified")),
+            }
+            for r in used
+        ],
     }

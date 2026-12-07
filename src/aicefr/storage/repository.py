@@ -127,14 +127,18 @@ def _record_decision(
     action: str,
     reason: str,
     scores: tuple[float | None, float | None, str | None, str | None] = (None, None, None, None),
+    was: ResponseStatus = ResponseStatus.REVIEW_REQUIRED,
+    mark_verified: bool = False,
 ) -> dict:
     """Claim a review decision, record it and audit it; return the response's owner.
 
     `scores` is (old score, new score, old band, new band). The caller saves the
     report afterwards with the owner returned here, never with placeholders.
     The claim comes first: a teacher who loses the race writes nothing.
+    `was` is the state the response is decided from and `mark_verified` whether
+    the claim itself marks the stored result as a teacher's (SCRUM-187).
     """
-    _claim_decision(db, response_id, status)
+    _claim_decision(db, response_id, status, was, mark_verified)
     owner = db["response"].find_one({"response_id": response_id}, {"task_id": 1, "account_id": 1})
     old_score, new_score, old_band, new_band = scores
     review = Review(
@@ -521,6 +525,7 @@ class Repository(MongoStore):
                     "reasons": 1,
                     "qc.qc_status": 1,
                     SCORE: 1,
+                    BAND: 1,
                     VERIFIED: 1,
                 },
             )
@@ -534,6 +539,7 @@ class Repository(MongoStore):
                     "task_id": r["task_id"],
                     "created_at": r["created_at"],
                     "overall_0_6": a.get("overall_0_6"),
+                    "overall_band": a.get("overall_band"),
                     "teacher_verified": bool(a.get("teacher_verified")),
                     "reasons": list(r.get("reasons") or []),
                     "qc_review": (r.get("qc") or {}).get("qc_status") == QcStatus.REVIEW.value,
@@ -1033,12 +1039,29 @@ class Repository(MongoStore):
         # travel into the exported profile, which is exactly what FR-21 forbids.
         # A response still QUEUED or RUNNING could be decided before it had been
         # scored at all, and an already decided one could be quietly changed again.
-        if report.status is not ResponseStatus.REVIEW_REQUIRED:
+        #
+        # SCRUM-187: a finished result that only the machine stands behind may be
+        # confirmed or corrected as well. Since D119 a response whose interval
+        # reaches two bands is COMPLETED, and the teacher is pointed at the
+        # learner (a level close to a boundary) rather than at one response; the
+        # responses that level was read from are the ones to listen to, and
+        # listening has to be able to end in a decision. Decided once, it stays.
+        was = report.status
+        machine_only = (
+            was is ResponseStatus.COMPLETED
+            and report.assessment is not None
+            and report.assessment.overall_0_6 is not None
+            and not report.assessment.teacher_verified
+        )
+        if was is ResponseStatus.COMPLETED and not machine_only:
+            raise InvalidStateError("bài đã có quyết định của giảng viên, không duyệt lại được")
+        if was is not ResponseStatus.REVIEW_REQUIRED and not machine_only:
             raise InvalidStateError(
                 f"bài đang ở trạng thái {report.status.value}, chỉ duyệt được bài "
                 "đang chờ giảng viên"
             )
 
+        had_result = report.assessment is not None
         if report.assessment is None:
             # May khong cham duoc (khong phai tieng Anh, ban chep rong, thieu
             # model). Truoc day bai nay KHONG duyet duoc va nam mai trong hang
@@ -1113,6 +1136,8 @@ class Repository(MongoStore):
                 # dem nham "sua band" thanh "giu band".
                 a.overall_band.value if a.overall_band else None,
             ),
+            was=was,
+            mark_verified=had_result,
         )
         # Write the report back WITHOUT losing who it belongs to.
         #
@@ -1236,22 +1261,34 @@ def _profile_row(row: dict) -> dict:
     return out  # type: ignore[return-value]
 
 
-def _claim_decision(db: Database, response_id: str, new_status: ResponseStatus) -> None:
+def _claim_decision(
+    db: Database,
+    response_id: str,
+    new_status: ResponseStatus,
+    was: ResponseStatus = ResponseStatus.REVIEW_REQUIRED,
+    mark_verified: bool = False,
+) -> None:
     """Chuyen REVIEW_REQUIRED -> new_status NGUYEN TU, truoc moi ghi khac cua quyet dinh.
 
     Kiem trang thai bang mot lan doc truoc do khong du: hai giang vien cung doc
     REVIEW_REQUIRED thi ca hai quyet dinh deu duoc chap nhan va cai sau de cai
     truoc. Cap nhat co dieu kien chi thanh cong cho mot nguoi; nguoi con lai nhan
     loi truoc khi kip ghi review_action nao.
+
+    SCRUM-187: a COMPLETED result nobody confirmed is claimed the same way. Its
+    status does not change, so the claim is the mark a decision leaves,
+    `teacher_verified`. That is why a claim from REVIEW_REQUIRED sets the mark
+    too (`mark_verified`, when a result is stored): between this write and the
+    caller's save the response is COMPLETED, and without the mark a second
+    teacher would find a finished result nobody had confirmed and decide it again.
     """
-    claimed = (
-        db["response"]
-        .update_one(
-            {"response_id": response_id, "status": ResponseStatus.REVIEW_REQUIRED.value},
-            {"$set": {"status": new_status.value}},
-        )
-        .modified_count
-    )
+    query: dict = {"response_id": response_id, "status": was.value}
+    if was is ResponseStatus.COMPLETED:
+        query[VERIFIED] = {"$ne": True}
+    change: dict = {"status": new_status.value}
+    if mark_verified:
+        change[VERIFIED] = True
+    claimed = db["response"].update_one(query, {"$set": change}).modified_count
     if claimed == 0:
         raise InvalidStateError("bài vừa được giảng viên khác quyết định")
 
