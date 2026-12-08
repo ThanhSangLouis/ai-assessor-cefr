@@ -17,6 +17,7 @@
 | Format và lint | Ruff, 100 ký tự, E/F/I/UP/B. Ruff sắp import, `aicefr` là first-party |
 | FastAPI | Cho phép `Depends`, `Form`, `File` làm giá trị mặc định theo cấu hình Ruff. Tránh rải `noqa` |
 | Kiểu và phân lớp | Type hint cho hàm công khai. Hợp đồng liên module dùng Pydantic trong `contracts.py`. Lõi gọi qua `ports.py` (`tests/test_ports.py`) |
+| Prompt gửi mô hình ngôn ngữ | Không viết lời prompt trong mã. Mỗi prompt là một tệp `src/aicefr/coach/prompts/<id>.prompt.md`: phần đầu YAML (`id`, `version`, `limits`, `output_schema`), sau đó là lời hướng dẫn. Mã nạp qua `aicefr.coach.prompt_files.load`. Sửa lời thì tăng `version`. Kiểm bằng `tests/test_scrum190_prompt_files.py` |
 
 ## 3. Frontend
 

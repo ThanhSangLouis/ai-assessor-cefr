@@ -269,3 +269,62 @@ def test_a_teacher_opens_the_responses_behind_a_level_and_confirms_one(context, 
         expect(teacher.locator("#save-button")).to_have_count(0)
     finally:
         teacher.context.close()
+
+
+def test_a_result_without_a_score_is_scored_or_closed_never_agreed_with(context, live_server):
+    """SCRUM-189: the machine left a result with no score and no band.
+
+    The review screen used to offer "Đồng ý với kết quả AI" for it, and pressing
+    it stored a verified response with no score, for good. Now it says the
+    machine could not score, and the teacher scores it or closes it.
+    """
+    learner = context.new_page()
+    email = live_server.account()
+    login(learner, live_server, email, "/")
+    task = learner.request.get("/api/v1/tasks").json()[0]["task_id"]
+    r = learner.request.post(
+        "/api/v1/responses",
+        multipart={
+            "task_id": task,
+            "audio": {
+                "name": "answer.wav",
+                "mimeType": "audio/wav",
+                "buffer": (live_server.files / "full-35s.wav").read_bytes(),
+            },
+        },
+    )
+    assert r.status == 202, r.text()
+    rid = r.json()["response_id"]
+    responses = database(live_server.db_path)["response"]
+    for _ in range(100):
+        doc = responses.find_one({"response_id": rid})
+        if doc["status"] not in ("QUEUED", "RUNNING"):
+            break
+        learner.wait_for_timeout(100)
+    # What the stand-in recogniser's transcript gets: a result, and no score in it.
+    assert doc["status"] == "REVIEW_REQUIRED"
+    assert doc["assessment"] is not None and doc["assessment"]["overall_0_6"] is None
+
+    teacher = context.browser.new_context(base_url=live_server.base_url).new_page()
+    try:
+        gv = live_server.account("teacher")
+        live_server.teach(gv, email)
+        login(teacher, live_server, gv, f"/teach/review/{rid}")
+        expect(teacher.locator("#save-button")).to_be_enabled()
+        expect(teacher.locator(".notice", has_text="Máy không chấm được bài này")).to_be_visible()
+        expect(teacher.locator("#agree-button")).to_have_count(0)
+        expect(teacher.locator("#close-button")).to_be_enabled()
+
+        # A decision with neither a score nor a band is refused, and says why.
+        teacher.locator("#ly").fill("Đã nghe lại toàn bài.")
+        teacher.locator("#save-button").click()
+        expect(teacher.locator("#tb .error")).to_contain_text("máy không chấm được bài này")
+        assert responses.find_one({"response_id": rid})["status"] == "REVIEW_REQUIRED"
+
+        teacher.locator("#close-button").click()
+        teacher.wait_for_url(lambda url: urlparse(url).path != f"/teach/review/{rid}")
+        closed = responses.find_one({"response_id": rid})
+        assert closed["status"] == "REJECTED"
+        assert not closed["assessment"].get("teacher_verified")
+    finally:
+        teacher.context.close()

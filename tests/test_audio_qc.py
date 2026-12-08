@@ -8,6 +8,7 @@ from aicefr.qc.audio_qc import (
     MAX_BYTES,
     AudioQualityChecker,
     clipping_ratio,
+    estimate_snr_db,
     silence_ratio,
 )
 
@@ -102,6 +103,68 @@ def test_clipping_ratio_of_empty_array_is_zero():
 @pytest.mark.unit
 def test_silence_ratio_within_unit_interval(tone, sr):
     assert 0.0 <= silence_ratio(tone, sr) <= 1.0
+
+
+# ------------------------------------------- SCRUM-189: nhieu nen to
+
+
+def _phrases(sr: int, level: float, noise_dbfs: float | None, seconds: int = 40) -> np.ndarray:
+    """A voice-shaped signal: three seconds of tone, one of pause, over background noise."""
+    t = np.arange(sr * seconds) / sr
+    pcm = (level * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+    for start in range(3, seconds, 4):
+        pcm[start * sr : (start + 1) * sr] = 0.0
+    if noise_dbfs is not None:
+        rng = np.random.default_rng(189)
+        pcm = pcm + rng.normal(0, 10 ** (noise_dbfs / 20), pcm.size).astype(np.float32)
+    return pcm
+
+
+@pytest.mark.unit
+def test_a_loud_background_is_measured_and_goes_to_a_teacher(sr):
+    """Noise at -30 dBFS leaves no frame under the -40 dBFS silence threshold.
+
+    The check used to answer None there and attach nothing: the louder the
+    room, the less it saw.
+    """
+    r = AudioQualityChecker().check(_phrases(sr, 0.1, -30.0), sr)
+    assert r.silence_ratio == 0.0
+    assert r.snr_db is not None and 5.0 <= r.snr_db <= 12.0
+    assert r.qc_status is QcStatus.REVIEW
+    assert ReasonCode.LOW_SNR in r.reasons
+
+
+@pytest.mark.unit
+def test_a_background_as_loud_as_the_voice_is_rejected(sr):
+    r = AudioQualityChecker().check(_phrases(sr, 0.1, -20.0), sr)
+    assert r.snr_db is not None and r.snr_db < 5.0
+    assert r.qc_status is QcStatus.REJECT
+    assert ReasonCode.LOW_SNR in r.reasons
+
+
+@pytest.mark.unit
+def test_a_quiet_room_reads_as_before(sr):
+    """Frames under the threshold exist: the estimate is the one it always was."""
+    r = AudioQualityChecker().check(_phrases(sr, 0.1, -55.0), sr)
+    assert r.snr_db is not None and r.snr_db > 25.0
+    assert r.qc_status is QcStatus.PASS
+
+
+@pytest.mark.unit
+def test_a_moderate_background_does_not_hold_a_clear_voice(sr):
+    """Noise just over the threshold under a voice 20 dB louder: measured, and fine."""
+    r = AudioQualityChecker().check(_phrases(sr, 0.2, -38.0), sr)
+    assert r.snr_db is not None and r.snr_db > 12.0
+    assert ReasonCode.LOW_SNR not in r.reasons
+
+
+@pytest.mark.unit
+def test_one_steady_level_has_no_floor_to_measure(tone, sr):
+    """A tone, or noise with no voice over it: nothing to separate, so no figure."""
+    assert estimate_snr_db(tone, sr) is None
+    rng = np.random.default_rng(189)
+    hiss = rng.normal(0, 0.1, sr * 40).astype(np.float32)
+    assert estimate_snr_db(hiss, sr) is None
 
 
 # ------------------------------------------- SEC-02: ngan sach PCM sau giai ma

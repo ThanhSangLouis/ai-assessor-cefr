@@ -8,14 +8,15 @@ Trong tài liệu này, `prd` là tên gọi tắt của nhánh `production`. Đ
 
 | Nhánh | Vai trò | Ai được đưa code vào | Deploy |
 | --- | --- | --- | --- |
-| `dev` | Nhánh tích hợp, nhánh mặc định của repo. Mọi PR tính năng mở vào đây | PR từ nhánh task, CI xanh | Không |
-| `production` | Bản đang chạy ở speakup.fit | Chỉ PR từ `dev` (phát hành) hoặc `hotfix/*` (sửa gấp), CI xanh | Có: CI xanh trên `production` → `Deploy EC2` |
+| `dev` | Nhánh tích hợp, nhánh mặc định của repo. Mọi PR tính năng mở vào đây | PR từ nhánh task, CI xanh, 1 lượt duyệt | Không |
+| `production` | Bản đang chạy ở speakup.fit | Chỉ PR từ `dev` (phát hành) hoặc `hotfix/*` (sửa gấp), CI xanh, 1 lượt duyệt | Có: CI xanh trên `production` → `Deploy EC2` |
 
 Quy tắc bảo vệ:
 
 - Mọi thay đổi vào `dev` và `production` đều đi qua PR. Cấm push trực tiếp vào cả hai nhánh.
-- Cả hai nhánh có branch protection: qua PR với các job CI xanh, chặn force push và chặn xóa nhánh.
-- Merge PR bằng **squash** ở cả `dev` và `production`.
+- Cả hai nhánh có branch protection: qua PR với các job CI bắt buộc xanh và **1 lượt duyệt (Approve) của thành viên khác người mở PR**, chặn force push và chặn xóa nhánh. Yêu cầu duyệt có hiệu lực từ 08/12/2026.
+- Merge PR bằng **squash** ở cả `dev` và `production`. Riêng PR đồng bộ `production` → `dev` merge bằng **merge commit** (mục 3, bước 6).
+- Tài khoản quản trị repo vẫn vượt được branch protection trên GitHub. Không dùng quyền này: PR merge vượt là PR không có review.
 
 ## 2. Làm task và merge vào dev
 
@@ -35,10 +36,15 @@ Quy tắc bảo vệ:
 4. **Mở PR vào `dev`.**
    - Tiêu đề theo mẫu `[<mã-jira>] <tóm tắt>`.
    - Mô tả ngắn gọn bằng tiếng Việt: tóm tắt thay đổi chính và lý do nếu cần. Đính kèm ảnh khi ảnh giúp người đọc kiểm tra, nhất là với UI.
-   - Gán ít nhất một assignee khác người mở PR.
+   - Mời ít nhất một thành viên khác làm reviewer (ô **Reviewers**) và gán người đó làm assignee.
    - Không ghi dòng quảng cáo công cụ AI, ví dụ "Generated with Claude Code", trong mô tả PR.
 
-5. **Review và merge.** PR vào `dev` chỉ được merge khi CI xanh. Người mở PR tự rà soát, xác nhận và merge khi có quyền và đáp ứng điều kiện của repo. Assignee theo dõi PR. GitHub giới hạn nút **Approve** cho người khác, nên việc tác giả tự xác nhận không tạo lượt Approve trên GitHub. [Quy định review của GitHub](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews)
+5. **Review và merge.** PR vào `dev` chỉ được merge khi CI xanh **và** có ít nhất 1 lượt **Approve** của thành viên khác người mở PR. GitHub chặn nút merge cho tới khi đủ hai điều kiện.
+   - Người duyệt đọc tab **Files changed**, rồi chọn **Approve** hoặc **Request changes** kèm nhận xét.
+   - Tác giả không tự Approve được PR của mình. [Quy định review của GitHub](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews)
+   - Sau khi được duyệt, người mở PR merge bằng squash.
+   - GitHub giữ lượt Approve khi có commit mới. Nếu đẩy thêm commit sau khi đã được duyệt, báo người duyệt xem lại phần mới trước khi merge.
+   - PR của Dependabot cũng cần 1 lượt duyệt.
 
 6. **Dọn nhánh.** Xóa nhánh task sau khi PR vào `dev` đã merge.
 
@@ -51,10 +57,11 @@ Việc không ra PR (nghiên cứu, kiểm tra bảo mật, review, lập kế h
    - Tiêu đề `[<mã-jira>] <tóm tắt>`, với mã Jira của task phát hành.
    - Mô tả liệt kê các PR có trong đợt.
 3. Soát tab **Files changed** để bảo đảm phạm vi thay đổi trùng với các PR đã merge vào `dev`.
-4. CI phải xanh. Job `Nhanh nguon cua PR vao production` từ chối mọi PR vào `production` không xuất phát từ `dev` hoặc `hotfix/*`.
+4. CI phải xanh và PR phải có 1 lượt duyệt của thành viên khác người mở PR. Job `Nhanh nguon cua PR vao production` từ chối mọi PR vào `production` không xuất phát từ `dev` hoặc `hotfix/*`.
 5. Merge bằng squash. Merge vào `production` là tự deploy, xem mục 5.
+6. Đồng bộ ngược: mở PR từ `production` vào `dev`, tiêu đề `[<mã-jira>] <tóm tắt>` với mã Jira của task phát hành. PR này cũng cần CI xanh và 1 lượt duyệt. Merge bằng **merge commit**, không squash, để `dev` chứa commit phát hành.
 
-Lưu ý: vì squash, commit trên `production` không trùng commit trên `dev`. Khi phát hành đợt sau, soát **Files changed** kỹ để tránh kéo lại thay đổi đã phát hành.
+Lưu ý: vì squash, commit trên `production` không trùng commit trên `dev`. Bước 6 nối lại hai nhánh sau mỗi đợt. Khi phát hành đợt sau, vẫn soát **Files changed** kỹ để tránh kéo lại thay đổi đã phát hành.
 
 ## 4. Hotfix
 
@@ -67,16 +74,18 @@ Dùng khi cần sửa gấp lỗi đang chạy trên `production`.
    git switch -c hotfix/thang/SCRUM-<số> origin/production
    ```
 
-2. Commit và tiêu đề PR theo mục 2. Mở PR vào `production`, CI phải xanh, merge bằng squash.
-3. Sau khi merge, mở PR từ `production` vào `dev` để `dev` có bản sửa. PR đồng bộ này không cần nhánh mới, tiêu đề vẫn theo mẫu `[<mã-jira>] <tóm tắt>`.
+2. Commit và tiêu đề PR theo mục 2. Mở PR vào `production`. CI phải xanh và PR phải có 1 lượt duyệt, rồi merge bằng squash.
+3. Sau khi merge, mở PR từ `production` vào `dev` để `dev` có bản sửa. PR đồng bộ này không cần nhánh mới, tiêu đề vẫn theo mẫu `[<mã-jira>] <tóm tắt>`, cần 1 lượt duyệt và merge bằng merge commit như mục 3, bước 6.
 
 ## 5. CI, deploy và cấu hình
 
-**Các check CI trên PR:** tài liệu và tệp bị cấm; ruff và pytest (độ phủ không dưới 70 %); MongoDB và Redis; dựng ảnh Docker và Trivy; ESLint; quét bí mật; CodeQL. Job đỏ thì không merge được.
+**Các check CI trên PR:** tài liệu và tệp bị cấm; ruff và pytest (độ phủ không dưới 70 %); MongoDB và Redis; dựng ảnh Docker và Trivy; ESLint; frontend React (tsc, ESLint, Vitest, build); quét bí mật; CodeQL; hai job kiểm tra quy tắc Git bên dưới.
+
+**Job bắt buộc** trên `dev` và `production` (đỏ thì không merge được): `Tài liệu và file bị cấm`, `Dinh dang, lint, kiem thu`, `Kiem thu tren MongoDB va Redis (D048, D050)`, `Dung anh va kiem docker compose (D043, D044)`, `Quet lo khoa bi mat`, `Ma Jira trong PR`, `Nhanh nguon cua PR vao production`. ESLint, frontend React và CodeQL chạy trên PR nhưng chưa nằm trong danh sách bắt buộc; job nào đỏ thì vẫn sửa trước khi nhờ duyệt.
 
 **Hai job kiểm tra quy tắc Git:**
 
-- `Ma Jira trong PR`: với PR vào `dev`, chặn nếu tiêu đề hoặc tên nhánh thiếu mã `SCRUM-<số>`. Dependabot được miễn. Mẫu này hiện chỉ nhận `SCRUM-<số>`, nên mã Jira có tiền tố khác có thể trượt check.
+- `Ma Jira trong PR`: với PR vào `dev`, chặn nếu tiêu đề hoặc tên nhánh thiếu mã `SCRUM-<số>`. Dependabot được miễn. Mẫu này hiện chỉ nhận `SCRUM-<số>`, nên mã Jira có tiền tố khác có thể trượt check. Tiêu đề `[NO-JIRA]` không còn được miễn (SCRUM-192): PR chưa có task thì tạo task Jira trước.
 - `Nhanh nguon cua PR vao production`: với PR vào `production`, chỉ nhận nhánh nguồn là `dev` hoặc `hotfix/*`.
 
 **Thời điểm deploy:**
@@ -88,6 +97,6 @@ Dùng khi cần sửa gấp lỗi đang chạy trên `production`.
 
 **Môi trường GitHub `production`** (secret SSH của EC2) chỉ cho nhánh `production` dùng.
 
-**Tự động merge và required review:** cấu hình required review phải tương thích với quyền tự merge ở mục 2, bước 5.
+**Required review và tự động merge:** `dev` và `production` đặt `required_approving_review_count = 1` từ 08/12/2026. *Allow auto-merge* vẫn bật: PR đặt auto-merge chỉ tự merge khi CI xanh và đã có lượt duyệt.
 
 Chi tiết máy chủ và lỗi hay gặp: [TRIEN_KHAI_CHO_AI.md](plan/TRIEN_KHAI_CHO_AI.md), [TRIEN_KHAI_EC2.md](plan/TRIEN_KHAI_EC2.md). Cấu hình workflow: [ci.yml](../.github/workflows/ci.yml), [deploy.yml](../.github/workflows/deploy.yml).

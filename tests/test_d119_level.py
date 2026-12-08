@@ -143,6 +143,33 @@ def test_a_response_without_a_score_is_not_a_measurement() -> None:
 # ---------------------------------------------------------------- through the application
 
 
+# SCRUM-189: the band is read from the number that is shown
+
+
+@pytest.mark.unit
+def test_the_level_band_is_the_band_of_the_mean_that_is_shown() -> None:
+    """A mean of 2.7475 is shown as 2.75, which is B1: it used to say 2.75 and A2."""
+    rows = [_row(2.74, "T1"), _row(2.75, "T2"), _row(2.75, "T3"), _row(2.75, "T4")]
+    lv = current_level(rows, TH, NOW)
+    assert (lv["score"], lv["band"]) == (2.75, "B1")
+
+
+@pytest.mark.unit
+def test_a_confirmed_result_stored_before_the_rounding_fix_still_counts() -> None:
+    """2.75 beside A2 is how the machine itself wrote a score just under the boundary.
+
+    A teacher who agreed with it moved nothing, so the response stays in the
+    level; a band further away is still a band the teacher moved.
+    """
+    rows = [_row(3.0, "T1"), _row(3.0, "T2")]
+    old = _row(2.75, "T3", teacher_verified=True, overall_band="A2")
+    assert current_level([*rows, old], TH, NOW)["count"] == 3
+    above = _row(2.74, "T3", teacher_verified=True, overall_band="B1")
+    assert current_level([*rows, above], TH, NOW)["count"] == 2
+    moved = _row(2.75, "T3", teacher_verified=True, overall_band="B2")
+    assert current_level([*rows, moved], TH, NOW)["count"] == 2
+
+
 # SCRUM-187: what the level says about itself, and the one decision that leaves no score
 
 

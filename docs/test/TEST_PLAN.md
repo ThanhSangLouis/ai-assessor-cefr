@@ -24,14 +24,14 @@ Tài liệu này là khung chung. Test case chi tiết của từng tính năng 
 
 ## 3. Các tầng kiểm thử
 
-Marker khai ở `pyproject.toml`. Từ SCRUM-191 (08/12/2026) **mỗi test ghi đúng một tầng**: `tests/conftest.py` dừng cả lượt chạy khi một test không có marker tầng hoặc có hai marker. Số test đếm bằng `pytest --collect-only -m <tầng>` ngày 08/12/2026, tổng **2.023**.
+Marker khai ở `pyproject.toml`. Từ SCRUM-191 (08/12/2026) **mỗi test ghi đúng một tầng**: `tests/conftest.py` dừng cả lượt chạy khi một test không có marker tầng hoặc có hai marker. Số test đếm bằng `pytest --collect-only -m <tầng>` ngày 08/12/2026, tổng **2.070** (sau khi gộp SCRUM-189 và SCRUM-190).
 
 | Tầng | Marker | Số test | Chạy gì | Ở đâu |
 | --- | --- | --- | --- | --- |
-| 1. Unit | `unit` | 895 | Logic thuần, không DB, không HTTP, không audio | Job `Dinh dang, lint, kiem thu`, bước `Tang 1 - unit` |
-| 2. Tích hợp | `integration` | 1.028 | Pipeline thật, MongoDB trong bộ nhớ, API qua `TestClient` | Job `Dinh dang, lint, kiem thu`, bước `Tang 2 va 3` |
+| 1. Unit | `unit` | 931 | Logic thuần, không DB, không HTTP, không audio | Job `Dinh dang, lint, kiem thu`, bước `Tang 1 - unit` |
+| 2. Tích hợp | `integration` | 1.038 | Pipeline thật, MongoDB trong bộ nhớ, API qua `TestClient` | Job `Dinh dang, lint, kiem thu`, bước `Tang 2 va 3` |
 | 3. Hạ tầng thật | (chạy lại tầng 2) | – | Bộ test trên MongoDB 7 và Redis 7 thật, SeaweedFS (S3) | Job `Kiem thu tren MongoDB va Redis` |
-| 4. E2E trình duyệt | `e2e` | 100 | Playwright Chromium trên máy chủ uvicorn thật | Chạy trên máy (cần `.[e2e]`); CI bỏ qua khi thiếu trình duyệt |
+| 4. E2E trình duyệt | `e2e` | 101 | Playwright Chromium trên máy chủ uvicorn thật | Chạy trên máy (cần `.[e2e]`); CI bỏ qua khi thiếu trình duyệt |
 | 5. Đóng gói | – | – | Dựng ảnh Docker, compose hợp lệ, Silero nạp được khi không có mạng, Trivy quét lỗ hổng | Job `Dung anh va kiem docker compose` |
 | 6. Tĩnh và bảo mật | – | – | ruff, ESLint, gitleaks, CodeQL, chặn tệp cấm, link Markdown | Các job còn lại của CI |
 | 7. Khói (smoke) có mô hình thật | `slow` | – | Whisper, Silero, mô hình ghép trên audio thật | Chỉ chạy trên máy, không trong CI |

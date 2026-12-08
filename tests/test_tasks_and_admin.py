@@ -136,6 +136,10 @@ def test_report_records_the_prompt_version_in_force(app) -> None:
 
 # ---------------------------------------------------------------- profile export
 
+# The stand-in recording of these tests is one the machine does not score, so a
+# teacher's decision on it has to carry a score (SCRUM-189).
+TEACHER_SCORE = {"reason": "nghe lai thay dat yeu cau", "new_score": 3.0}
+
 
 @pytest.mark.integration
 def test_profile_is_empty_until_a_teacher_verifies(app) -> None:
@@ -152,7 +156,12 @@ def test_profile_contains_verified_results_only(app) -> None:
     student = login_as(app, "SV-001", "student")
     rid = submit(student).json()["response_id"]
     teacher = login_as(app, "GV-01", "teacher")
-    teacher.post(f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"})
+    # The stand-in recording gets no score from the machine, so there is nothing
+    # to agree with (SCRUM-189): the teacher gives the score.
+    agreed = teacher.post(f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"})
+    assert agreed.status_code == 409 and "máy không chấm được" in agreed.json()["detail"]
+    assert student.get("/api/v1/me/profile.json").json()["results"] == []
+    teacher.post(f"/api/v1/review/{rid}", json=TEACHER_SCORE)
 
     body = student.get("/api/v1/me/profile.json").json()
     assert len(body["results"]) == 1
@@ -170,9 +179,7 @@ def test_profile_names_what_to_practise_next(app) -> None:
 
     student = login_as(app, "SV-001", "student")
     rid = submit(student).json()["response_id"]
-    login_as(app, "GV-01", "teacher").post(
-        f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"}
-    )
+    login_as(app, "GV-01", "teacher").post(f"/api/v1/review/{rid}", json=TEACHER_SCORE)
     row = student.get("/api/v1/me/profile.json").json()["results"][0]
     assert "weakest_criteria" in row and "next_task_hint" in row
     if row["weakest_criteria"]:
@@ -217,9 +224,7 @@ def test_every_criterion_has_a_practice_hint() -> None:
 def test_profile_carries_the_mandatory_disclaimer(app) -> None:
     student = login_as(app, "SV-001", "student")
     rid = submit(student).json()["response_id"]
-    login_as(app, "GV-01", "teacher").post(
-        f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"}
-    )
+    login_as(app, "GV-01", "teacher").post(f"/api/v1/review/{rid}", json=TEACHER_SCORE)
     note = student.get("/api/v1/me/profile.json").json()["note"]
     assert "không phải chứng chỉ CEFR" in note
     assert "Giảng viên là người quyết định cuối cùng" in note
@@ -450,9 +455,7 @@ def test_approving_a_review_does_not_orphan_the_report(app) -> None:
     """
     student = login_as(app, "SV-001", "student")
     rid = submit(student, speaker="SV-001", task="P4").json()["response_id"]
-    login_as(app, "GV-01", "teacher").post(
-        f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"}
-    )
+    login_as(app, "GV-01", "teacher").post(f"/api/v1/review/{rid}", json=TEACHER_SCORE)
 
     from aicefr.api import main as m
 

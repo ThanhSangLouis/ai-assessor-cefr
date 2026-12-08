@@ -112,6 +112,31 @@
 
 Chưa chạy ở đợt này: cả bộ `pytest --ignore=tests/e2e` và cả bộ E2E (để CI chạy).
 
+### 5.2. Bổ sung D121 (SCRUM-189, 08/12/2026)
+
+Năm lỗi của lõi chấm (DF-26 đến DF-30 trong `docs/test/DEFECTS.md`). Tiêu chí: AC-06.4, AC-21.4, AC-21a.6, AC-21a.7, AC-30.6, AC-106.16.
+
+| Lỗi | Test mới | Tiêu chí |
+| --- | --- | --- |
+| DF-26 Silero dùng chung hai luồng | `tests/test_vad.py` (mô hình thay thế phát hiện hai luồng cùng vào; mô hình Silero thật, hai luồng so với chạy lần lượt) | — |
+| DF-27 cắt cửa sổ ở 60 giây | `tests/test_windows.py` (5 test cuối), `tests/test_scorer.py::test_the_scorer_states_the_longest_recording_it_scores_whole` | AC-21a.6, AC-21a.7 |
+| DF-28 đồng ý với bài không điểm | `tests/test_review_fixes.py` (4 test), `tests/e2e/test_ui_depth_e2e.py::test_a_result_without_a_score_is_scored_or_closed_never_agreed_with` | AC-30.6 |
+| DF-29 điểm làm tròn lệch band | `tests/test_scorer.py`, `tests/test_deberta_scorer.py`, `tests/test_windows.py::test_band_cua_diem_gop_la_band_cua_diem_duoc_luu`, `tests/test_d119_level.py` (2 test), `tests/test_review_fixes.py` (2 test về điểm giảng viên nhập) | AC-21.4, AC-106.16 |
+| DF-30 QC không đo được nhiễu nền to | `tests/test_audio_qc.py` (5 test) | AC-06.4 |
+
+| Lệnh | Kết quả |
+| --- | --- |
+| Hai test về điểm giảng viên nhập (`tests/test_review_fixes.py -k "two_decimals or only_the_unrounded"`), trước và sau khi sửa `apply_review` | Trước: 2 failed. Sau: `pytest tests/test_review_fixes.py tests/test_tasks_and_admin.py tests/test_d119_level.py` 105 passed |
+| Các test mới chạy trên mã trước thay đổi (`PYTHONPATH` trỏ vào mã production `751c5d8`) | 16 test FAILED đúng như mong đợi; test Silero thật làm chết tiến trình (mã thoát 133); 5 test giữ hành vi cũ PASSED |
+| `AICEFR_TEST_MONGO=mongodb://localhost:27019 pytest` trên các tệp test liên quan (lõi chấm, QC, duyệt bài, trình độ, hồ sơ, lớp, tính lượt, sơ đồ, truy vết), MongoDB 7 thật, hai lượt (32 tệp và 20 tệp) | Lượt 1: 655 passed, 3 failed, 20 skipped. Lượt 2: 481 passed, 1 failed, 21 skipped. Bốn test hỏng đều "đồng ý" với bài mẫu không có điểm, tức dựa vào chính DF-28; đã sửa sang đường giảng viên nhập điểm và chạy lại đạt |
+| `pytest -m e2e tests/e2e/test_ui_depth_e2e.py -k "without_a_score or behind_a_level"` (Playwright, Chromium) | 2 passed |
+| `ruff check src tests`, `ruff format --check src tests`, `eslint src/aicefr/api/static/review_one.js` | Không lỗi |
+| Script hai luồng trên một `SileroVad`, bản ghi cục bộ 40 giây: 3 lần trên macOS, 3 lần trong image `aicefr-speech` (Linux) | 6/6 lần không lỗi, kết quả hai luồng trùng với chạy lần lượt. Trước khi sửa: 6/6 lần lỗi hoặc chết tiến trình |
+| Pipeline thật (Whisper small, Silero, `fusion_resp_v4`) trên bản ghi tiếng Anh do máy đọc, cắt ở 59,80, 60,00 và 60,20 giây | Cả ba `COMPLETED`, không cửa sổ, điểm ba bản lệch nhau không quá 0,01. Trước khi sửa bản 60,20 giây là `REVIEW_REQUIRED` với 2 cửa sổ |
+| QC và pipeline thật với nhiễu trắng thêm vào ở −45, −35, −30, −25 dBFS | `snr_db` có giá trị ở cả bốn mức; mức −25 dBFS ra `REVIEW` kèm `LOW_SNR`. Trước khi sửa ba mức sau để trống và `PASS` |
+
+Chưa chạy ở đợt này: cả bộ `pytest --ignore=tests/e2e` và cả bộ E2E (để CI chạy). Chưa thử với giọng người học, nhiễu phòng học thật, hay trên máy chủ production. Image `aicefr-speech` cục bộ không phải image đang chạy trên production.
+
 ## 6. Chạy thật ở localhost (07/12/2026)
 
 Máy chủ uvicorn của nhánh, MongoDB 7 trong Docker (cơ sở dữ liệu riêng `aicefr_level`), Whisper thật (`whisper-mlx`), artifact thật ở `../aicefr-models`. Bản ghi là ba đoạn nói tiếng Anh khoảng 40 giây do máy đọc (`say` của macOS), **không phải giọng người học**: phép thử này chứng minh đường đi của dữ liệu, không chứng minh độ đúng của điểm.

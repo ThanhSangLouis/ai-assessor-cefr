@@ -241,7 +241,10 @@ def test_a_verified_result_is_never_overwritten_by_a_later_job(app) -> None:
     student = login_as(app, "SV-001", "student")
     rid = submit(student).json()["response_id"]
     teacher = login_as(app, "GV-01", "teacher")
-    r = teacher.post(f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"})
+    # The stand-in recording gets no machine score: the decision carries one (SCRUM-189).
+    r = teacher.post(
+        f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau", "new_score": 3.0}
+    )
     if r.status_code == 409:
         pytest.skip("bài không ở trạng thái chờ duyệt trong lần chạy này")
 

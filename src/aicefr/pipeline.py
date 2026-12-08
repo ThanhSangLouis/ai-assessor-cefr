@@ -37,7 +37,7 @@ from aicefr.report.comments import CommentBuilder
 from aicefr.report.evidence import EvidenceBuilder
 from aicefr.review.router import ReviewRouter
 from aicefr.scoring.band_map import thresholds_of, to_band
-from aicefr.scoring.scorer import ModelNotFoundError, RidgeScorer
+from aicefr.scoring.scorer import ModelNotFoundError, RidgeScorer, stored_score
 from aicefr.scoring.windows import clip_segments, plan_windows
 
 
@@ -134,6 +134,19 @@ class ResponseProcessor:
             found.append(ReasonCode.VAD_VERSION_MISMATCH)
         return found
 
+    def _scores_whole(self, total_dur_s: float) -> bool:
+        """Whether the scorer takes a recording of this length in one piece.
+
+        The limit is the scorer's own (`max_direct_seconds`, from its artifact):
+        the length its out-of-distribution guard accepts. The windows used to
+        start at a fixed 60 seconds, which is where the recorder stops, so a
+        full-length answer came out a fraction of a second over, was halved,
+        given the median of the halves and sent to a teacher (SCRUM-189). A
+        scorer that states no limit keeps the window length as its limit.
+        """
+        limit = getattr(self.scorer, "max_direct_seconds", None)
+        return limit is not None and total_dur_s <= limit
+
     def _score_windows(
         self,
         asr,
@@ -215,8 +228,9 @@ class ResponseProcessor:
         thresholds = thresholds_of(getattr(self.scorer, "band_thresholds", None))
 
         merged = self.scorer.score(whole, text=asr.text)
-        merged.overall_0_6 = round(median, 2)
-        merged.overall_band = to_band(median, thresholds)
+        # The band is read from the stored two-decimal score, as in the scorers.
+        merged.overall_0_6 = stored_score(median)
+        merged.overall_band = to_band(merged.overall_0_6, thresholds)
         merged.windows = scored
         merged.window_spread = round(spread, 2)
         # Khoang CV+ duoc hieu chinh cho diem cua MOT bai noi qua mo hinh, khong
@@ -353,12 +367,18 @@ class ResponseProcessor:
         windows = plan_windows(total_dur_s, segments)
 
         try:
-            if len(windows) > 1:
-                with timed("pipeline_stage_seconds", stage="scoring"):
-                    assessment = self._score_windows(asr, segments, windows, features)
-            else:
-                with timed("pipeline_stage_seconds", stage="scoring"):
+            with timed("pipeline_stage_seconds", stage="scoring"):
+                assessment = None
+                if len(windows) == 1 or self._scores_whole(total_dur_s):
                     assessment = self.scorer.score(features, text=asr.text)
+                    # Past the window length the whole recording is tried first
+                    # (SCRUM-189). Another measurement may still be out of range
+                    # at this length -- more words than any trained response,
+                    # say -- and then the parts are what the model knows.
+                    if len(windows) > 1 and ReasonCode.OUT_OF_DISTRIBUTION in assessment.reasons:
+                        assessment = None
+                if assessment is None:
+                    assessment = self._score_windows(asr, segments, windows, features)
         except ModelNotFoundError:
             return Response(
                 **base,

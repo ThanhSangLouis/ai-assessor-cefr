@@ -11,6 +11,7 @@ from aicefr.scoring.scorer import (
     RidgeScorer,
     load_model,
     out_of_distribution,
+    out_of_distribution_detail,
     to_band,
 )
 
@@ -130,3 +131,45 @@ def test_v2_ghi_ro_no_duoc_dan_xuat_tu_dau() -> None:
     m = load_model("ridge_resp_v2")
     assert m["derived_from"] == "ridge_resp_v1"
     assert "hằng số" in m["derivation"]
+
+
+# ---------------------------------------------------------------- SCRUM-189
+
+
+def _scoring(model: dict, raw: float) -> FeatureSet:
+    """Features at the training mean, with one moved so the model predicts `raw`."""
+    order = model["feature_order"]
+    values = dict(zip(order, model["mean"], strict=True))
+    j = max(range(len(order)), key=lambda i: abs(model["coef"][i]))
+    values[order[j]] += (raw - model["intercept"]) * model["scale"][j] / model["coef"][j]
+    return feature_set(values)
+
+
+@pytest.mark.parametrize("boundary", ["A2_B1", "B1_B2"])
+def test_the_band_is_the_band_of_the_score_that_is_stored(model, boundary: str) -> None:
+    """A prediction a hair under a boundary is stored as the boundary itself.
+
+    The band used to be read from the unrounded prediction: 2.75 next to A2, a
+    pair that disagrees, shows no place inside the band and drops out of the
+    learner's level once a teacher confirms it.
+    """
+    scorer = RidgeScorer()
+    th = scorer.band_thresholds
+    a = scorer.score(_scoring(model, th[boundary] - 0.003))
+    assert a.overall_0_6 == pytest.approx(round(th[boundary], 2))
+    assert a.overall_band is to_band(a.overall_0_6, th)
+
+
+def test_the_scorer_states_the_longest_recording_it_scores_whole(model, typical) -> None:
+    """The same limit the out-of-distribution guard applies to `total_dur`, unrounded."""
+    limit = RidgeScorer().max_direct_seconds
+    i = model["feature_order"].index("total_dur")
+    lo, hi = model["feature_lo"][i], model["feature_hi"][i]
+    assert limit == pytest.approx(hi + model.get("ood_tolerance", 0.5) * (hi - lo))
+    assert limit > 60.0
+
+    values = {f.name: f.value for f in typical.items}
+    at_limit = feature_set({**values, "total_dur": limit})
+    assert "total_dur" not in out_of_distribution(at_limit, model)
+    past = feature_set({**values, "total_dur": limit + 0.01})
+    assert [d["feature"] for d in out_of_distribution_detail(past, model)] == ["total_dur"]
