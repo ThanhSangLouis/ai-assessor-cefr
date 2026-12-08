@@ -21,9 +21,15 @@ from aicefr.asr.vad import EnergyVad
 from aicefr.contracts import ProcessingRequest, ReasonCode
 from aicefr.pipeline import ResponseProcessor
 from aicefr.ports import Scorer
+from aicefr.scoring.band_map import to_band
 from aicefr.scoring.factory import build_scorer
 from aicefr.scoring.fusion import DebertaScorer
-from aicefr.scoring.scorer import IncompatibleModelError, RidgeScorer, load_model
+from aicefr.scoring.scorer import (
+    IncompatibleModelError,
+    RidgeScorer,
+    load_model,
+    predict_overall,
+)
 from aicefr.scoring.text_model import DebertaTextModel, TextModelError
 
 FIXTURES = Path(__file__).parent / "fixtures" / "models"
@@ -122,6 +128,21 @@ def test_fused_score_is_the_stacked_combination(typical):
     assert a.interval.coverage == pytest.approx(0.9)
     assert a.interval.high - a.interval.low == pytest.approx(2 * INTERVAL["q_fusion"], abs=0.011)
     assert a.indicators, "percentile indicators come from the artifact's reference"
+
+
+def test_the_fused_band_is_the_band_of_the_score_that_is_stored(typical):
+    """SCRUM-189: a fused score a hair under a boundary is stored as the boundary."""
+    scorer = DebertaScorer("fusion_resp_v4", text_model=FakeText())
+    th = scorer.band_thresholds
+    ridge, _ = predict_overall(typical, load_model("ridge_resp_v4"))
+    wanted = th["B1_B2"] - 0.003
+    scorer.text_model = FakeText(
+        (wanted - FUSION["intercept"] - FUSION["w_ridge"] * ridge) / FUSION["w_text"]
+    )
+    a = scorer.score(typical, text="I like my city")
+    assert a.overall_0_6 == pytest.approx(th["B1_B2"])
+    assert a.overall_band is to_band(a.overall_0_6, th)
+    assert scorer.max_direct_seconds == RidgeScorer("ridge_resp_v4").max_direct_seconds
 
 
 @pytest.mark.parametrize("text", [None, "", "   "])

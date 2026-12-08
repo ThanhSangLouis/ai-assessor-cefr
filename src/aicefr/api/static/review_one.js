@@ -77,7 +77,8 @@ async function load() {
 
   renderTranscript(d);
   renderMachineScore(d, a);
-  if (open) renderDecisionForm(a, d.assessment == null);
+  // SCRUM-189: a result with neither a score nor a band is "no result" as well.
+  if (open) renderDecisionForm(a, a.overall_0_6 == null && a.overall_band == null);
   else renderDecided(a);
   await renderHistory();
 }

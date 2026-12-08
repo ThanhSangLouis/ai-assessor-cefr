@@ -54,6 +54,13 @@ REVIEW_SNR_DB = 12.0
 CLIP_LEVEL = 0.999
 SILENCE_DBFS = -40.0
 FRAME_MS = 30
+# Share of the quietest frames read as the noise floor when no frame falls
+# under SILENCE_DBFS (see `estimate_snr_db`). A speaker pauses for more than a
+# tenth of a response, so those frames are the background, not the voice.
+NOISE_FLOOR_QUANTILE = 0.10
+# Frames this close together, in dB, are one level: a steady tone or noise with
+# no voice over it. There is no floor to tell from a signal, so no figure.
+FLAT_LEVEL_DB = 1.0
 
 
 @dataclass(frozen=True)
@@ -108,14 +115,30 @@ def estimate_snr_db(pcm: np.ndarray, sr: int, dbfs: float = SILENCE_DBFS) -> flo
     recording, so true noise cannot be separated from quietly spoken passages.
     Returns None when the recording does not contain both groups of frames,
     rather than inventing a number.
+
+    A background at or above the silence threshold leaves NO frame in the quiet
+    group: the pauses are as loud as the threshold allows. That used to return
+    None, so the noisier the room, the less this check saw -- no figure, no
+    LOW_SNR (SCRUM-189). The pauses are still the quietest frames of the
+    recording, so the floor is then read from the quietest
+    NOISE_FLOOR_QUANTILE of them and the signal from the rest. Still None when
+    the frames sit at one level (within FLAT_LEVEL_DB: a steady tone), where
+    there is nothing to separate. A speaker who never pauses over a loud
+    background reads a little low here; that sends the recording to a teacher,
+    never past one.
     """
     level = _frame_levels(pcm, sr)
     if level.size < 4:
         return None
     speech = level[level >= dbfs]
     noise = level[level < dbfs]
-    if speech.size == 0 or noise.size == 0:
+    if speech.size == 0:
         return None
+    if noise.size == 0:
+        floor = np.quantile(level, NOISE_FLOOR_QUANTILE)
+        if np.quantile(level, 0.95) - floor < FLAT_LEVEL_DB:
+            return None
+        speech, noise = level[level > floor], level[level <= floor]
     return float(np.median(speech) - np.median(noise))
 
 

@@ -234,6 +234,96 @@ def test_closing_is_refused_for_a_scored_response(tmp_path) -> None:
         repo.close_unscorable("r1", "gv1", "khong duoc dong bai da cham")
 
 
+def _measured_but_unscored(rid: str) -> Response:
+    """The machine ran and produced a result with no score and no band (SCRUM-189).
+
+    Fewer than ten words, or a measurement outside what the model knows: there
+    is an `assessment`, and nothing in it to agree with.
+    """
+    from aicefr.contracts import ReasonCode
+
+    return Response(
+        response_id=rid,
+        status=ResponseStatus.REVIEW_REQUIRED,
+        config_version="v1",
+        assessment=Assessment(
+            overall_0_6=None,
+            overall_band=None,
+            model_version="m",
+            reasons=[ReasonCode.FEATURE_NOT_COMPUTABLE],
+        ),
+        reasons=[ReasonCode.FEATURE_NOT_COMPUTABLE],
+    )
+
+
+def test_agreeing_with_a_result_that_has_no_score_is_refused(tmp_path) -> None:
+    """It used to end COMPLETED and verified with no score and no band, for good."""
+    import pytest
+
+    from aicefr.storage.repository import InvalidStateError
+
+    repo = Repository(tmp_path / "a.db")
+    repo.save(_measured_but_unscored("r1"), "P3", account_id="acc1")
+    with pytest.raises(InvalidStateError):
+        repo.apply_review("r1", "gv1", None, None, "dong y voi ket qua cua may")
+    got = repo.get("r1")
+    assert got.status is ResponseStatus.REVIEW_REQUIRED
+    assert not got.assessment.teacher_verified
+
+
+def test_a_teacher_can_score_a_result_that_has_no_score(tmp_path) -> None:
+    repo = Repository(tmp_path / "a.db")
+    repo.save(_measured_but_unscored("r1"), "P3", account_id="acc1")
+    out = repo.apply_review("r1", "gv1", 3.0, None, "nghe lai: noi it nhung ro")
+    assert out is not None and out.status is ResponseStatus.COMPLETED
+    a = repo.get("r1").assessment
+    assert a.teacher_verified and a.overall_0_6 == 3.0 and a.overall_band is Band.B1
+
+
+def test_a_teacher_can_close_a_result_that_has_no_score(tmp_path) -> None:
+    repo = Repository(tmp_path / "a.db")
+    repo.save(_measured_but_unscored("r1"), "P3", account_id="acc1")
+    out = repo.close_unscorable("r1", "gv1", "noi qua it, moi nop lai")
+    assert out.status is ResponseStatus.REJECTED
+    assert repo.get("r1").status is ResponseStatus.REJECTED
+    assert repo.cohort_stats()["agreement"]["band_kept"] == 0
+
+
+def test_a_teacher_score_is_stored_with_two_decimals_and_its_own_band(tmp_path) -> None:
+    """The page steps by a quarter point; the endpoint takes any number (SCRUM-189).
+
+    2.7499 used to be stored as typed with band A2 and shown as "2.75 (A2)".
+    """
+    repo = Repository(tmp_path / "a.db")
+    repo.save(_measured_but_unscored("r1"), "P3", account_id="acc1")
+    repo.apply_review("r1", "gv1", 2.7499, None, "nghe lai: du y, cau don")
+    a = repo.get("r1").assessment
+    assert a.overall_0_6 == 2.75 and a.overall_band is Band.B1
+
+
+def test_a_band_that_fits_only_the_unrounded_teacher_score_is_refused(tmp_path) -> None:
+    import pytest
+
+    from aicefr.storage.repository import InvalidStateError
+
+    repo = Repository(tmp_path / "a.db")
+    repo.save(_measured_but_unscored("r1"), "P3", account_id="acc1")
+    with pytest.raises(InvalidStateError):
+        repo.apply_review("r1", "gv1", 2.7499, "A2", "nghe lai: du y, cau don")
+    assert repo.get("r1").status is ResponseStatus.REVIEW_REQUIRED
+
+
+def test_the_review_page_offers_no_agreement_when_there_is_no_score() -> None:
+    """The page decides "no result" from the score and band, not from a missing object."""
+    from pathlib import Path
+
+    import aicefr.api as api
+
+    page = (Path(api.__file__).parent / "static" / "review_one.js").read_text(encoding="utf-8")
+    assert "renderDecisionForm(a, a.overall_0_6 == null && a.overall_band == null)" in page
+    assert "renderDecisionForm(a, d.assessment == null)" not in page
+
+
 def test_the_close_endpoint_takes_an_unscored_response_out_of_the_queue(tmp_path) -> None:
     import importlib
 
