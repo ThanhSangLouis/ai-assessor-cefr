@@ -14,6 +14,8 @@ from aicefr.scoring.scorer import (
     to_band,
 )
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.fixture
 def model() -> dict:

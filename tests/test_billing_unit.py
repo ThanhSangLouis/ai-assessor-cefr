@@ -16,6 +16,8 @@ import pytest
 from aicefr.billing.gateways import SandboxGateway
 from aicefr.billing.payments import OrderStatus
 
+pytestmark = pytest.mark.unit
+
 NOW = datetime(2026, 10, 7, 3, 0, tzinfo=UTC)
 # Built, not written out, so the secret scanner sees no literal.
 VNP_SECRET = "thu-" * 6

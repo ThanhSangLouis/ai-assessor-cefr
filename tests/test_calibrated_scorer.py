@@ -7,6 +7,8 @@ from aicefr.contracts import Band
 from aicefr.scoring.band_map import thresholds_of
 from aicefr.scoring.scorer import RidgeScorer, load_model
 
+pytestmark = pytest.mark.unit
+
 BASE, CAL = "ridge_resp_v2", "ridge_resp_v2_cal"
 
 

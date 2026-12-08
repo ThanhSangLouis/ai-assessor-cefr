@@ -56,6 +56,7 @@ def wav(seconds: float = 40.0, sr: int = 16_000) -> bytes:
 # ---------------------------------------------------------------- headers
 
 
+@pytest.mark.integration
 def test_every_page_carries_the_security_headers(app) -> None:
     r = TestClient(app).get("/login")
     assert "script-src 'self'" in r.headers["content-security-policy"]
@@ -64,16 +65,19 @@ def test_every_page_carries_the_security_headers(app) -> None:
     assert "microphone=(self)" in r.headers["permissions-policy"]
 
 
+@pytest.mark.integration
 def test_api_responses_are_never_cached(app) -> None:
     """Reports and recordings are personal data; no shared cache may keep them."""
     c = login_as(app, "SV-001", "student")
     assert "no-store" in c.get("/api/v1/tasks").headers["cache-control"]
 
 
+@pytest.mark.integration
 def test_every_response_carries_a_request_id(app) -> None:
     assert TestClient(app).get("/login").headers["x-request-id"]
 
 
+@pytest.mark.integration
 def test_an_inbound_request_id_is_kept(app) -> None:
     """So a trace started at the proxy survives into our logs."""
     r = TestClient(app).get("/login", headers={"x-request-id": "abc123"})
@@ -83,6 +87,7 @@ def test_an_inbound_request_id_is_kept(app) -> None:
 # ---------------------------------------------------------------- XSS
 
 
+@pytest.mark.unit
 def test_queue_screen_escapes_every_user_value() -> None:
     """The review queue was the one screen missing escaping."""
     source = pathlib.Path("src/aicefr/api/static/queue.js").read_text(encoding="utf-8")
@@ -92,6 +97,7 @@ def test_queue_screen_escapes_every_user_value() -> None:
     assert "escapeHtml(titles[r.task_id]" in source
 
 
+@pytest.mark.unit
 def test_login_redirect_stays_on_this_site() -> None:
     """`?next=` used to accept any URL, including another host. It now goes through
     sitePath, which resolves the path against this origin: "//evil.example" and
@@ -102,6 +108,7 @@ def test_login_redirect_stays_on_this_site() -> None:
     assert "location.assign(location.origin + path)" in source
 
 
+@pytest.mark.integration
 def test_readyz_names_a_failed_check_without_the_exception_text(app, monkeypatch) -> None:
     """/readyz is public: an exception's text (a host, a path, a connection string)
     goes to the log, the response only says which check failed."""
@@ -117,6 +124,7 @@ def test_readyz_names_a_failed_check_without_the_exception_text(app, monkeypatch
     assert "secret" not in r.text and "db.internal" not in r.text
 
 
+@pytest.mark.integration
 @pytest.mark.parametrize(
     "path", ["/responses/x&next=evil.example/retell", "/billing/orders/x&a=b/receipt"]
 )
@@ -159,6 +167,7 @@ NEXT_CASES = [
 ]
 
 
+@pytest.mark.integration
 def test_login_next_is_resolved_against_this_origin() -> None:
     """SEC-04: `safeNext` in login.js keeps only paths of this origin."""
     import json
@@ -192,6 +201,7 @@ def test_login_next_is_resolved_against_this_origin() -> None:
 # ---------------------------------------------------------------- uploads
 
 
+@pytest.mark.integration
 def test_a_renamed_non_audio_file_is_rejected(app) -> None:
     """The server decides what a file is from its bytes, not from its name."""
     c = login_as(app, "SV-001", "student")
@@ -203,11 +213,13 @@ def test_a_renamed_non_audio_file_is_rejected(app) -> None:
     assert r.status_code == 415
 
 
+@pytest.mark.integration
 def test_sniffing_recognises_the_formats_we_accept() -> None:
     assert sniff(wav(1)[:16]) == "wav"
     assert sniff(b"not audio at all") is None
 
 
+@pytest.mark.integration
 def test_upload_is_capped_before_it_reaches_memory(app) -> None:
     """The size limit is counted while writing, not after reading it all in."""
     c = login_as(app, "SV-001", "student")
@@ -220,6 +232,7 @@ def test_upload_is_capped_before_it_reaches_memory(app) -> None:
     assert r.status_code == 413
 
 
+@pytest.mark.integration
 def test_upload_over_the_decoded_budget_is_refused_before_queueing(app, monkeypatch) -> None:
     """SEC-02: mot WAV/FLAC nho co the khai header bung ra hang GB float32.
 
@@ -250,6 +263,7 @@ def test_upload_over_the_decoded_budget_is_refused_before_queueing(app, monkeypa
     assert r.status_code == 202
 
 
+@pytest.mark.integration
 @pytest.mark.skipif(not ffmpeg_available(), reason="may chay test khong co ffmpeg")
 def test_a_decompression_bomb_is_capped(tmp_path) -> None:
     """A small Opus file can hold hours of audio; ffmpeg must stop early.
@@ -289,6 +303,7 @@ def test_a_decompression_bomb_is_capped(tmp_path) -> None:
 # ---------------------------------------------------------------- auth
 
 
+@pytest.mark.integration
 def test_unknown_and_known_accounts_take_similar_time(app) -> None:
     """Response time must not reveal whether a pseudonym exists.
 
@@ -308,6 +323,7 @@ def test_unknown_and_known_accounts_take_similar_time(app) -> None:
     assert unknown > known * 0.3, f"lo tai khoan: {unknown:.3f}s vs {known:.3f}s"
 
 
+@pytest.mark.integration
 def test_too_many_logins_from_one_address_are_throttled(app) -> None:
     """The per-account lockout stops one account being ground down.
 
@@ -324,17 +340,20 @@ def test_too_many_logins_from_one_address_are_throttled(app) -> None:
     assert 429 in codes
 
 
+@pytest.mark.integration
 def test_limit_cannot_be_used_to_pull_the_whole_table(app) -> None:
     c = login_as(app, "SV-001", "student")
     assert c.get("/api/v1/me/responses?limit=100000000").status_code == 422
 
 
+@pytest.mark.integration
 def test_health_details_require_a_session(app) -> None:
     """Model version and configuration are not public reconnaissance material."""
     assert TestClient(app).get("/api/v1/health").status_code == 401
     assert TestClient(app).get("/healthz").status_code == 200
 
 
+@pytest.mark.unit
 def test_runtime_assets_are_declared_as_package_data() -> None:
     """Templates and static files must ship in the wheel.
 
@@ -352,6 +371,7 @@ def test_runtime_assets_are_declared_as_package_data() -> None:
     assert "scoring/models" not in config
 
 
+@pytest.mark.unit
 def test_every_template_and_static_file_ships_in_the_wheel() -> None:
     """Each file under api/static and api/templates matches a package-data glob.
 

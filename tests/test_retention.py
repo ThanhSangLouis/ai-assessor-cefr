@@ -13,6 +13,8 @@ from aicefr.contracts import Assessment, Band, Response, ResponseStatus, Transcr
 from aicefr.retention import apply_retention, backup, orphaned_recordings, restore_backup
 from aicefr.storage.repository import Repository
 
+pytestmark = pytest.mark.integration
+
 
 def _report(rid: str) -> Response:
     return Response(

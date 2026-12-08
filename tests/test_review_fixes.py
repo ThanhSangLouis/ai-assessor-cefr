@@ -5,6 +5,7 @@ Moi test o day TAI HIEN dung kich ban da gay loi truoc khi sua.
 
 from __future__ import annotations
 
+import pytest
 from dbutil import email_of
 
 from aicefr.contracts import Assessment, Band, Response, ResponseStatus, Transcript, Word
@@ -37,6 +38,7 @@ def _scored(rid: str, text: str = "my name is Nguyen Van A") -> Response:
 # ------------------------------------------------- muc 1: bai da xoa song lai
 
 
+@pytest.mark.integration
 def test_erasing_a_speaker_also_beats_a_late_worker(tmp_path) -> None:
     repo = Repository(tmp_path / "a.db")
     repo.save(_queued("r1"), "P3", account_id="acc1")
@@ -45,6 +47,7 @@ def test_erasing_a_speaker_also_beats_a_late_worker(tmp_path) -> None:
     assert repo.get("r1") is None
 
 
+@pytest.mark.integration
 def test_a_worker_still_stores_its_result_normally(tmp_path) -> None:
     repo = Repository(tmp_path / "a.db")
     repo.save(_queued("r1"), "P3", account_id="acc1")
@@ -53,6 +56,7 @@ def test_a_worker_still_stores_its_result_normally(tmp_path) -> None:
     assert got is not None and got.status is ResponseStatus.COMPLETED
 
 
+@pytest.mark.integration
 def test_a_late_worker_does_not_overwrite_a_finished_response(tmp_path) -> None:
     """Hai worker cung mot bai: ket qua thu hai den sau khong de len ket qua da xong."""
     repo = Repository(tmp_path / "a.db")
@@ -65,6 +69,7 @@ def test_a_late_worker_does_not_overwrite_a_finished_response(tmp_path) -> None:
 # ------------------------------------------------- muc 2: bom giai nen FLAC/OGG
 
 
+@pytest.mark.integration
 def test_a_tiny_flac_holding_ten_minutes_is_cut_like_the_ffmpeg_path() -> None:
     """600 giay im lang nen FLAC chi vai chuc KB; khong duoc giai ma het."""
     import io
@@ -83,6 +88,7 @@ def test_a_tiny_flac_holding_ten_minutes_is_cut_like_the_ffmpeg_path() -> None:
     assert pcm.size / sr <= MAX_DECODE_SECONDS
 
 
+@pytest.mark.integration
 def test_an_absurd_header_is_refused_before_reading(tmp_path) -> None:
     import io
 
@@ -101,6 +107,7 @@ def test_an_absurd_header_is_refused_before_reading(tmp_path) -> None:
 # ------------------------------------------------- muc 3: gia mao X-Forwarded-For
 
 
+@pytest.mark.unit
 def test_the_container_does_not_trust_forwarded_headers_from_anyone() -> None:
     import pathlib
 
@@ -108,6 +115,7 @@ def test_the_container_does_not_trust_forwarded_headers_from_anyone() -> None:
     assert '"--forwarded-allow-ips", "*"' not in cmd
 
 
+@pytest.mark.unit
 def test_the_login_counter_has_a_memory_ceiling() -> None:
     """Moi request mot IP gia khong duoc lam bo dem phinh mai."""
     from aicefr.infra.limits import SlidingWindowCounter
@@ -118,6 +126,7 @@ def test_the_login_counter_has_a_memory_ceiling() -> None:
     assert len(w) <= 100
 
 
+@pytest.mark.unit
 def test_the_login_counter_still_limits_one_address() -> None:
     from aicefr.infra.limits import SlidingWindowCounter
 
@@ -130,6 +139,7 @@ def test_the_login_counter_still_limits_one_address() -> None:
 # ------------------------------------------------- muc 4: khoa tai khoan song song
 
 
+@pytest.mark.integration
 def test_parallel_wrong_passwords_still_lock_the_account(tmp_path) -> None:
     """20 lan sai song song truoc day chi dem duoc 1 va khong bao gio khoa."""
     from concurrent.futures import ThreadPoolExecutor
@@ -161,6 +171,7 @@ def test_parallel_wrong_passwords_still_lock_the_account(tmp_path) -> None:
 # ------------------------------------------------- muc 6: accounts_cli va AICEFR_DB
 
 
+@pytest.mark.integration
 def test_the_account_tool_writes_where_the_app_reads(tmp_path, monkeypatch) -> None:
     from aicefr import accounts_cli, config
     from aicefr.storage.auth_repository import AuthRepository
@@ -190,6 +201,7 @@ def _unscored(rid: str) -> Response:
     )
 
 
+@pytest.mark.integration
 def test_a_teacher_can_score_a_response_the_machine_could_not(tmp_path) -> None:
     repo = Repository(tmp_path / "a.db")
     repo.save(_unscored("r1"), "P3", account_id="acc1")
@@ -200,6 +212,7 @@ def test_a_teacher_can_score_a_response_the_machine_could_not(tmp_path) -> None:
     assert a.overall_0_6 == 3.0 and a.overall_band is Band.B1
 
 
+@pytest.mark.integration
 def test_an_unscored_response_needs_a_score_or_band(tmp_path) -> None:
     import pytest
 
@@ -211,6 +224,7 @@ def test_an_unscored_response_needs_a_score_or_band(tmp_path) -> None:
         repo.apply_review("r1", "gv1", None, None, "khong nhap gi ca")
 
 
+@pytest.mark.integration
 def test_a_teacher_can_close_an_unscorable_response(tmp_path) -> None:
     repo = Repository(tmp_path / "a.db")
     repo.save(_unscored("r1"), "P3", account_id="acc1")
@@ -221,6 +235,7 @@ def test_a_teacher_can_close_an_unscorable_response(tmp_path) -> None:
     assert repo.cohort_stats()["agreement"]["band_kept"] == 0  # dong bai khong phai "dong y"
 
 
+@pytest.mark.integration
 def test_closing_is_refused_for_a_scored_response(tmp_path) -> None:
     import pytest
 
@@ -234,6 +249,7 @@ def test_closing_is_refused_for_a_scored_response(tmp_path) -> None:
         repo.close_unscorable("r1", "gv1", "khong duoc dong bai da cham")
 
 
+@pytest.mark.integration
 def test_the_close_endpoint_takes_an_unscored_response_out_of_the_queue(tmp_path) -> None:
     import importlib
 
@@ -256,6 +272,7 @@ def test_the_close_endpoint_takes_an_unscored_response_out_of_the_queue(tmp_path
 # ------------------------------------------------- muc 8: ty le dong thuan
 
 
+@pytest.mark.integration
 def test_correcting_only_the_score_counts_as_a_band_change(tmp_path) -> None:
     """Sua 3,2 (B1) thanh 2,0 (A2): truoc day van tinh la 'giu nguyen band'."""
     repo = Repository(tmp_path / "a.db")
@@ -268,6 +285,7 @@ def test_correcting_only_the_score_counts_as_a_band_change(tmp_path) -> None:
     assert repo.review_history("r1")[0].new_band is Band.A2
 
 
+@pytest.mark.integration
 def test_a_restart_fails_every_pending_job_not_only_old_ones(monkeypatch) -> None:
     """Bai vua nop 1 phut truoc ma server restart thi job da mat; khong duoc ket mai."""
     import importlib
@@ -283,6 +301,7 @@ def test_a_restart_fails_every_pending_job_not_only_old_ones(monkeypatch) -> Non
     assert m.repo.get("moi-nop").status is ResponseStatus.FAILED
 
 
+@pytest.mark.integration
 def test_a_job_running_past_the_timeout_is_closed_and_its_late_result_dropped(
     monkeypatch,
 ) -> None:
@@ -307,6 +326,7 @@ def test_a_job_running_past_the_timeout_is_closed_and_its_late_result_dropped(
     assert m.repo.get("treo").status is ResponseStatus.FAILED
 
 
+@pytest.mark.integration
 def test_a_job_within_the_timeout_is_left_alone(monkeypatch) -> None:
     import importlib
 

@@ -45,6 +45,7 @@ def _even_segments(total: float, on: float = 8.0, off: float = 1.2) -> list[tupl
 # ---------------------------------------------------------------- kế hoạch cắt
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize("total", [20.0, 45.0, 60.0])
 def test_bai_ngan_thi_khong_cat(total: float) -> None:
     """Anything the model can already score is left exactly as it is.
@@ -57,6 +58,7 @@ def test_bai_ngan_thi_khong_cat(total: float) -> None:
     assert (windows[0].start_s, windows[0].end_s) == (0.0, total)
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize("total", [61.0, 78.0, 95.0, 120.0, 162.0, 240.0, 300.0])
 def test_moi_cua_so_nam_trong_dai_mo_hinh_chiu_duoc(total: float) -> None:
     """The invariant the whole mechanism exists for.
@@ -72,6 +74,7 @@ def test_moi_cua_so_nam_trong_dai_mo_hinh_chiu_duoc(total: float) -> None:
         assert floor <= w.duration_s <= MAX_WINDOW_S, f"cửa sổ {w.index} dài {w.duration_s:.1f}s"
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize("total", [95.0, 162.0, 300.0])
 def test_cac_cua_so_phu_kin_ban_ghi_khong_chong_nhau_khong_bo_sot(total: float) -> None:
     """A speaker must not lose a sentence at a boundary, nor be counted twice."""
@@ -83,6 +86,7 @@ def test_cac_cua_so_phu_kin_ban_ghi_khong_chong_nhau_khong_bo_sot(total: float) 
     assert sum(w.duration_s for w in windows) == pytest.approx(total)
 
 
+@pytest.mark.unit
 def test_khong_co_doan_noi_nao_thi_van_cat_deu_duoc() -> None:
     """No voice activity segments is a degraded input, not a reason to refuse.
 
@@ -95,6 +99,7 @@ def test_khong_co_doan_noi_nao_thi_van_cat_deu_duoc() -> None:
     assert all(w.duration_s <= MAX_WINDOW_S for w in windows)
 
 
+@pytest.mark.unit
 def test_cat_roi_vao_khoang_lang_chu_khong_giua_tu() -> None:
     """A boundary inside a word truncates it here and orphans it there.
 
@@ -108,6 +113,7 @@ def test_cat_roi_vao_khoang_lang_chu_khong_giua_tu() -> None:
         assert not inside_speech, f"cắt ở {w.start_s}s rơi vào giữa một đoạn nói"
 
 
+@pytest.mark.unit
 def test_khong_co_khoang_lang_gan_thi_thoi_khong_keo_bien_di_xa() -> None:
     """Snapping to the nearest pause *at any distance* is its own bug.
 
@@ -121,12 +127,14 @@ def test_khong_co_khoang_lang_gan_thi_thoi_khong_keo_bien_di_xa() -> None:
     assert all(w.duration_s <= MAX_WINDOW_S for w in windows)
 
 
+@pytest.mark.unit
 def test_duoi_ngan_bi_gop_vao_cua_so_truoc() -> None:
     """Scoring a 6-second tail would drag the median with a number of its own."""
     windows = plan_windows(66.0, _even_segments(66.0))
     assert all(w.duration_s >= MIN_TAIL_S for w in windows)
 
 
+@pytest.mark.unit
 def test_tran_qc_300_giay_van_nam_trong_so_cua_so_toi_da() -> None:
     """300 seconds is the QC ceiling, and 300 / 30 is exactly MAX_WINDOWS.
 
@@ -137,6 +145,7 @@ def test_tran_qc_300_giay_van_nam_trong_so_cua_so_toi_da() -> None:
     assert len(plan_windows(300.0, _even_segments(300.0))) <= MAX_WINDOWS
 
 
+@pytest.mark.unit
 def test_qua_tran_thi_uu_tien_giu_dai_cua_so_chu_khong_giu_so_luong() -> None:
     """Which invariant wins when the two cannot both hold.
 
@@ -150,6 +159,7 @@ def test_qua_tran_thi_uu_tien_giu_dai_cua_so_chu_khong_giu_so_luong() -> None:
     assert all(w.duration_s <= MAX_WINDOW_S for w in windows)
 
 
+@pytest.mark.unit
 def test_gop_cua_so_ngan_vao_hang_xom_nho_hon_truoc() -> None:
     """The backstop that merges an under-length window into a neighbour.
 
@@ -176,6 +186,7 @@ def test_gop_cua_so_ngan_vao_hang_xom_nho_hon_truoc() -> None:
     assert windows[-1].end_s == pytest.approx(95.0)
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize(
     ("total", "on", "off", "min_s"),
     [
@@ -210,6 +221,7 @@ def test_gop_o_giua_day_van_ra_ke_hoach_phu_kin(total, on, off, min_s) -> None:
         assert after.start_s == pytest.approx(before.end_s)
 
 
+@pytest.mark.unit
 def test_gop_xong_van_khong_de_cua_so_dai_qua_tran() -> None:
     """Merging and the ceiling pull in opposite directions; the ceiling wins.
 
@@ -223,6 +235,7 @@ def test_gop_xong_van_khong_de_cua_so_dai_qua_tran() -> None:
     assert sum(w.duration_s for w in windows) == pytest.approx(95.0)
 
 
+@pytest.mark.unit
 def test_duoi_ngan_khong_bao_gio_xuat_hien_voi_tham_so_mac_dinh() -> None:
     """The property that makes the merge above unreachable in production.
 
@@ -236,6 +249,7 @@ def test_duoi_ngan_khong_bao_gio_xuat_hien_voi_tham_so_mac_dinh() -> None:
         assert all(w.duration_s >= MIN_WINDOW_S for w in windows[:-1]), total
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize("total", [61.0, 66.0, 73.0, 88.0, 101.0, 134.0, 187.0, 249.0, 300.0])
 def test_moi_do_dai_deu_ra_ke_hoach_hop_le_du_khoang_lang_nam_o_dau(total: float) -> None:
     """Sweep, because the failures here were all specific arithmetic accidents.
@@ -260,6 +274,7 @@ def test_moi_do_dai_deu_ra_ke_hoach_hop_le_du_khoang_lang_nam_o_dau(total: float
 # ---------------------------------------------------------------- clip_segments
 
 
+@pytest.mark.unit
 def test_doan_noi_duoc_doi_ve_dong_ho_rieng_cua_cua_so() -> None:
     """`vad_onset_delay` measures the delay before speaking.
 
@@ -272,11 +287,13 @@ def test_doan_noi_duoc_doi_ve_dong_ho_rieng_cua_cua_so() -> None:
     assert got == [(2.0, 42.0)]
 
 
+@pytest.mark.unit
 def test_doan_noi_bi_cat_ngang_thi_chi_lay_phan_nam_trong_cua_so() -> None:
     got = clip_segments([(30.0, 70.0)], AnalysisWindow(index=0, start_s=0.0, end_s=48.0))
     assert got == [(30.0, 48.0)]
 
 
+@pytest.mark.unit
 def test_doan_noi_ngoai_cua_so_thi_bien_mat() -> None:
     assert clip_segments([(0.0, 10.0)], AnalysisWindow(index=2, start_s=100.0, end_s=140.0)) == []
 
@@ -344,6 +361,7 @@ def _process(seconds: float, sr: int = 16_000):
     )
 
 
+@pytest.mark.integration
 def test_bai_dai_van_co_diem_thay_vi_bi_tu_choi() -> None:
     """The behaviour the whole feature was approved for.
 
@@ -359,6 +377,7 @@ def test_bai_dai_van_co_diem_thay_vi_bi_tu_choi() -> None:
     assert ReasonCode.SCORE_AGGREGATED in a.reasons
 
 
+@pytest.mark.integration
 def test_diem_gop_luon_qua_giang_vien() -> None:
     """Approved rule: show a provisional score, labelled as unvalidated.
 
@@ -369,6 +388,7 @@ def test_diem_gop_luon_qua_giang_vien() -> None:
     assert _process(95.0).status is ResponseStatus.REVIEW_REQUIRED
 
 
+@pytest.mark.integration
 def test_bai_dai_khong_con_bao_ngoai_phan_bo() -> None:
     """The report must not carry a score and "too long to score" side by side.
 
@@ -390,6 +410,7 @@ def test_bai_dai_khong_con_bao_ngoai_phan_bo() -> None:
     assert ReasonCode.OUT_OF_DISTRIBUTION not in report.reasons
 
 
+@pytest.mark.integration
 def test_bao_cao_noi_ro_cac_cua_so_lech_nhau_bao_nhieu() -> None:
     """A teacher's first question is whether the parts agreed with each other."""
     a = _process(95.0).assessment
@@ -399,6 +420,7 @@ def test_bao_cao_noi_ro_cac_cua_so_lech_nhau_bao_nhieu() -> None:
     assert a.window_spread == pytest.approx(round(max(scores) - min(scores), 2))
 
 
+@pytest.mark.integration
 def test_bai_ngan_khong_gan_nhan_gop() -> None:
     """A 40-second response is scored whole, and must not be labelled otherwise."""
     a = _process(40.0).assessment

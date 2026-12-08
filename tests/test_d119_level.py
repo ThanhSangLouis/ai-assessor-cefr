@@ -49,6 +49,7 @@ def _row(score: float | None, task: str, days_ago: float = 1.0, **more) -> dict:
 # ---------------------------------------------------------------- the rule itself
 
 
+@pytest.mark.unit
 def test_fewer_than_three_responses_state_no_level() -> None:
     lv = current_level([_row(3.1, "T1"), _row(3.9, "T2")], TH, NOW)
     assert lv["status"] == "chua_du" and lv["band"] is None and lv["score"] is None
@@ -56,6 +57,7 @@ def test_fewer_than_three_responses_state_no_level() -> None:
     assert lv["near_boundary"] is False
 
 
+@pytest.mark.unit
 def test_the_level_is_the_mean_of_the_recent_responses_as_one_band() -> None:
     """One response jumped into B2; the four together are a B1."""
     rows = [_row(3.1, "T1", 4), _row(3.9, "T2", 3), _row(3.3, "T3", 2), _row(3.5, "T4", 1)]
@@ -67,6 +69,7 @@ def test_the_level_is_the_mean_of_the_recent_responses_as_one_band() -> None:
     assert lv["response_ids"] == [r["response_id"] for r in reversed(rows)]
 
 
+@pytest.mark.unit
 def test_a_level_close_to_a_boundary_is_marked_for_a_teacher() -> None:
     lv = current_level([_row(3.7, "T1"), _row(3.7, "T2"), _row(3.7, "T3")], TH, NOW)
     assert lv["band"] == "B1" and lv["near_boundary"] is True
@@ -76,6 +79,7 @@ def test_a_level_close_to_a_boundary_is_marked_for_a_teacher() -> None:
     assert clear["near_boundary"] is False
 
 
+@pytest.mark.unit
 def test_only_the_newest_four_count() -> None:
     rows = [_row(5.0, f"T{i}", days_ago=i) for i in (9, 8)]
     rows += [_row(3.0, f"T{i}", days_ago=i) for i in (4, 3, 2, 1)]
@@ -83,6 +87,7 @@ def test_only_the_newest_four_count() -> None:
     assert lv["count"] == LEVEL_MAX_RESULTS and lv["score"] == 3.0
 
 
+@pytest.mark.unit
 def test_the_same_task_answered_again_is_one_measurement() -> None:
     """Three takes of one task are the same question three times, not a level."""
     rows = [_row(3.0, "T1", 3), _row(3.2, "T1", 2), _row(3.4, "T1", 1)]
@@ -94,6 +99,7 @@ def test_the_same_task_answered_again_is_one_measurement() -> None:
     assert lv["count"] == 3 and lv["score"] == pytest.approx((3.4 + 3.0 + 3.2) / 3, abs=0.005)
 
 
+@pytest.mark.unit
 def test_a_response_older_than_the_window_is_who_the_learner_was() -> None:
     old = LEVEL_WINDOW_DAYS + 1
     rows = [_row(3.0, "T1", old), _row(3.0, "T2", 2), _row(3.0, "T3", 1)]
@@ -102,6 +108,7 @@ def test_a_response_older_than_the_window_is_who_the_learner_was() -> None:
     assert current_level(rows, TH, NOW)["status"] == "ok"
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize("reason", sorted(r.value for r in REVIEW_TRIGGERS))
 def test_a_score_the_machine_flagged_stays_out_until_a_teacher_settles_it(reason: str) -> None:
     good = [_row(3.0, "T1"), _row(3.0, "T2")]
@@ -113,11 +120,13 @@ def test_a_score_the_machine_flagged_stays_out_until_a_teacher_settles_it(reason
     assert lv["status"] == "ok" and lv["count"] == 3
 
 
+@pytest.mark.unit
 def test_a_quality_check_that_asked_for_a_human_stays_out() -> None:
     rows = [_row(3.0, "T1"), _row(3.0, "T2"), _row(3.0, "T3", qc_review=True)]
     assert current_level(rows, TH, NOW)["status"] == "chua_du"
 
 
+@pytest.mark.unit
 def test_the_old_per_response_boundary_flag_does_not_keep_a_score_out() -> None:
     """Responses stored before D119 all carry it; it says nothing about the audio."""
     legacy = [ReasonCode.SCORE_NEAR_BOUNDARY.value]
@@ -125,6 +134,7 @@ def test_the_old_per_response_boundary_flag_does_not_keep_a_score_out() -> None:
     assert current_level(rows, TH, NOW)["status"] == "ok"
 
 
+@pytest.mark.unit
 def test_a_response_without_a_score_is_not_a_measurement() -> None:
     rows = [_row(3.0, "T1"), _row(3.0, "T2"), _row(None, "T3")]
     assert current_level(rows, TH, NOW)["status"] == "chua_du"
@@ -136,6 +146,7 @@ def test_a_response_without_a_score_is_not_a_measurement() -> None:
 # SCRUM-187: what the level says about itself, and the one decision that leaves no score
 
 
+@pytest.mark.unit
 def test_a_band_a_teacher_moved_without_a_score_is_no_measurement() -> None:
     """The machine said 3.0 (B1); the teacher said B2 and gave no number. The
     machine's number is the one thing known to be wrong, so it does not go
@@ -152,6 +163,7 @@ def test_a_band_a_teacher_moved_without_a_score_is_no_measurement() -> None:
     assert current_level([*rows, bare], TH, NOW)["count"] == 3
 
 
+@pytest.mark.unit
 def test_the_level_says_what_waits_for_a_teacher_and_what_was_answered_again() -> None:
     flag = sorted(UNTRUSTED)[0]
     rows = [
@@ -171,6 +183,7 @@ def test_the_level_says_what_waits_for_a_teacher_and_what_was_answered_again() -
     assert lv["repeats"] == 2
 
 
+@pytest.mark.unit
 def test_the_level_names_the_responses_it_was_read_from_newest_first() -> None:
     rows = [
         _row(3.0, "T1", 3),
