@@ -96,8 +96,8 @@ Không đặt `AICEFR_PUBLIC_URL` hay `AICEFR_HTTPS_ONLY`: `docker-compose.prod.
 | Ở đâu | Cái gì |
 |---|---|
 | Settings → Environments → `production` | Chỉ nhánh `production` được deploy. Secret: `EC2_HOST`, `EC2_SSH_KEY` (khoá deploy riêng, chỉ để SSH vào người dùng `aicefr`), `EC2_KNOWN_HOSTS` (host key được ghim). `EC2_USER` không đặt, mặc định `aicefr` |
-| Settings → Branches → `dev`, `production` | Bắt buộc các check CI theo **đúng tên job** (`production` thêm check nhánh nguồn của PR); chặn force push và xoá nhánh; admin bỏ qua được; không bắt review |
-| Settings → General | Bật *Allow auto-merge*: PR có thể đặt tự merge khi CI xanh |
+| Settings → Branches → `dev`, `production` | Bắt buộc các check CI theo **đúng tên job** (`production` thêm check nhánh nguồn của PR); chặn force push và xoá nhánh; bắt buộc 1 lượt duyệt của thành viên khác người mở PR (từ 08/12/2026); admin bỏ qua được trên GitHub nhưng nhóm không dùng ([GIT_RULES.md](../GIT_RULES.md)) |
+| Settings → General | Bật *Allow auto-merge*: PR có thể đặt tự merge khi CI xanh và đã có lượt duyệt |
 | Settings → Actions → General | PR từ fork của mọi người ngoài đều cần duyệt trước khi chạy workflow |
 
 ## 6. Việc thường gặp
