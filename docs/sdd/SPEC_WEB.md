@@ -326,6 +326,7 @@ SDD R-10 đặt mục tiêu thời gian duyệt trung bình **dưới 3 phút m�
 
 - Nút "Đồng ý với kết quả AI": trong ≤ 2 giây bài rời hàng đợi và tự mở bài kế (US-15).
 - D120: trang nhận quyết định cho bài đang chờ duyệt và cho bài đã chấm xong mà chưa ai xác nhận. Bài khác chỉ đọc: ô quyết định thay bằng một dòng "Bài này đã có quyết định của giảng viên" và trang không giữ khoá. Mở từ danh sách lớp (`?roster=`) thì đường về và nơi tới sau khi lưu là lớp đó, không phải hàng đợi. Chọn band khác band của máy mà chưa nhập điểm thì hiện một dòng nhắc nhập cả điểm, vì bài chỉ có band mới sẽ không tính vào trình độ.
+- D121: bài máy không ra điểm và không ra band (kể cả khi có kết quả nhưng thiếu phép đo) hiện thông báo "Máy không chấm được bài này", không có nút "Đồng ý với kết quả AI", có nút "Đóng — không chấm được".
 - Form sửa: chặn lưu khi thiếu lý do, báo "Cần ghi lý do (ít nhất 5 ký tự) cho mọi
   quyết định, kể cả khi đồng ý với máy". D024 thêm ba lý do soạn sẵn, bấm để chèn
   rồi sửa tiếp.

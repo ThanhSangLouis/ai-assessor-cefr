@@ -321,7 +321,7 @@ def _varied_transcript(n_words: int) -> str:
     return " ".join(rng.choice([f"w{i}" for i in range(400)]) for _ in range(n_words))
 
 
-def _process(seconds: float, sr: int = 16_000):
+def _process(seconds: float, sr: int = 16_000, scorer=None):
     from aicefr.asr.fake import FakeAsrEngine
     from aicefr.asr.vad import EnergyVad
     from aicefr.pipeline import ResponseProcessor
@@ -331,7 +331,7 @@ def _process(seconds: float, sr: int = 16_000):
     # every window with no voice segments -- a fact about the test signal, not
     # about the windowing under test.
     engine = FakeAsrEngine(transcript=_varied_transcript(round(seconds * 2.4)))
-    return ResponseProcessor(asr_engine=engine, vad=EnergyVad()).process(
+    return ResponseProcessor(asr_engine=engine, vad=EnergyVad(), scorer=scorer).process(
         ProcessingRequest(
             response_id="r-dai",
             task_id="P5",
@@ -405,3 +405,93 @@ def test_bai_ngan_khong_gan_nhan_gop() -> None:
     assert a is not None
     assert a.windows == []
     assert ReasonCode.SCORE_AGGREGATED not in a.reasons
+
+
+# ---------------------------------------------------------------- SCRUM-189
+
+
+def test_noi_het_60_giay_van_duoc_cham_nguyen_bai() -> None:
+    """The recorder stops at 60 seconds, so a full answer is a little over 60.0.
+
+    The cut used to start right there: the file was halved, given the median of
+    the halves and sent to a teacher, while the model scores that length itself.
+    """
+    report = _process(60.2)
+    a = report.assessment
+    assert a is not None and a.overall_0_6 is not None
+    assert a.windows == []
+    assert ReasonCode.SCORE_AGGREGATED not in a.reasons
+    # Routed exactly as the same answer a fraction of a second shorter. (Both
+    # carry the detector mismatch of this test's stand-in detector.)
+    shorter = _process(59.8)
+    assert report.status is shorter.status
+    assert set(report.reasons) == set(shorter.reasons)
+
+
+def test_chi_cat_khi_qua_do_dai_mo_hinh_tu_nhan() -> None:
+    """The cut sits at the scorer's own limit, on both sides of it."""
+    from aicefr.scoring.scorer import RidgeScorer
+
+    limit = RidgeScorer().max_direct_seconds
+    whole = _process(limit - 0.5).assessment
+    assert whole is not None and whole.overall_0_6 is not None and whole.windows == []
+    cut = _process(limit + 0.5).assessment
+    assert cut is not None and len(cut.windows) >= 2
+    assert ReasonCode.SCORE_AGGREGATED in cut.reasons
+    assert all(w.end_s - w.start_s <= MAX_WINDOW_S for w in cut.windows)
+
+
+def test_bai_nguyen_ngoai_vung_o_phep_do_khac_thi_van_cat() -> None:
+    """Inside the length limit, yet out of range on another measurement.
+
+    Scored whole such a recording gets no score; the parts are still lengths
+    and counts the model knows, so they are what gets scored.
+    """
+    from aicefr.scoring.scorer import RidgeScorer
+
+    class RefusesLongWhole(RidgeScorer):
+        def score(self, features, text=None):
+            a = super().score(features, text)
+            if features.value_of("total_dur") > MAX_WINDOW_S:
+                a.overall_0_6, a.overall_band = None, None
+                a.reasons = [ReasonCode.OUT_OF_DISTRIBUTION]
+            return a
+
+    a = _process(70.0, scorer=RefusesLongWhole()).assessment
+    assert a is not None and a.overall_0_6 is not None
+    assert len(a.windows) == 2
+    assert ReasonCode.SCORE_AGGREGATED in a.reasons
+    assert ReasonCode.OUT_OF_DISTRIBUTION not in a.reasons
+
+
+def test_bo_cham_khong_neu_gioi_han_thi_cat_o_60_giay_nhu_cu() -> None:
+    from aicefr.scoring.scorer import RidgeScorer
+
+    scorer = RidgeScorer()
+    scorer.max_direct_seconds = None
+    a = _process(60.2, scorer=scorer).assessment
+    assert a is not None and len(a.windows) == 2
+    assert ReasonCode.SCORE_AGGREGATED in a.reasons
+
+
+def test_band_cua_diem_gop_la_band_cua_diem_duoc_luu() -> None:
+    """Windows at 2.74 and 2.75: the median is stored as 2.75, and 2.75 is B1."""
+    from aicefr.scoring.band_map import to_band
+    from aicefr.scoring.scorer import RidgeScorer
+
+    class Preset(RidgeScorer):
+        parts = iter([2.74, 2.75])
+
+        def score(self, features, text=None):
+            a = super().score(features, text)
+            if features.value_of("total_dur") <= MAX_WINDOW_S:
+                a.overall_0_6 = next(self.parts)
+                a.overall_band = to_band(a.overall_0_6, self.band_thresholds)
+                a.reasons = []
+            return a
+
+    scorer = Preset()
+    a = _process(95.0, scorer=scorer).assessment
+    assert a is not None and [w.overall_0_6 for w in a.windows] == [2.74, 2.75]
+    assert a.overall_0_6 == 2.75
+    assert a.overall_band is to_band(a.overall_0_6, scorer.band_thresholds)

@@ -385,7 +385,11 @@ def test_audit_records_real_reviewer_account(app) -> None:
     rid = submit(login_as(app, "SV-001", "student")).json()["response_id"]
     teacher = login_as(app, "GV-01", "teacher")
     teach("GV-01", "SV-001")
-    teacher.post(f"/api/v1/review/{rid}", json={"reason": "nghe lai thay phat am ro hon"})
+    # The stand-in recording gets no machine score: the decision carries one (SCRUM-189).
+    decided = teacher.post(
+        f"/api/v1/review/{rid}", json={"reason": "nghe lai thay phat am ro hon", "new_score": 3.0}
+    )
+    assert decided.status_code == 200
 
     admin = login_as(app, "QT-01", "admin")
     entries = admin.get("/api/v1/audit").json()
@@ -515,7 +519,11 @@ def test_saving_releases_lock_for_others(app) -> None:
     teach("GV-01", "SV-001")
     teach("GV-02", "SV-001")
     a.post(f"/api/v1/review/{rid}/lock")
-    a.post(f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"})
+    # The stand-in recording gets no machine score: the decision carries one (SCRUM-189).
+    saved = a.post(
+        f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau", "new_score": 3.0}
+    )
+    assert saved.status_code == 200
     assert b.post(f"/api/v1/review/{rid}/lock").status_code == 200
 
 
