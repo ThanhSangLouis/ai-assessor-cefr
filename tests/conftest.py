@@ -29,6 +29,26 @@ from aicefr.contracts import Feature, FeatureSet, ReasonCode, Word
 
 SR = 16_000
 
+# SCRUM-191: every test belongs to exactly one layer, so each layer can be run
+# and counted on its own (`pytest -m unit`, `-m integration`, `-m e2e`).
+LAYERS = ("unit", "integration", "e2e")
+
+
+def layers_of(item) -> list[str]:
+    """The layer markers a collected test carries."""
+    return [layer for layer in LAYERS if item.get_closest_marker(layer) is not None]
+
+
+def pytest_collection_modifyitems(items) -> None:
+    """Stop the run when a test states no layer, or more than one."""
+    wrong = [f"{item.nodeid} ({', '.join(layers_of(item)) or 'none'})" for item in items
+             if len(layers_of(item)) != 1]  # fmt: skip
+    if wrong:
+        shown = "\n  ".join(wrong[:20])
+        raise pytest.UsageError(
+            f"{len(wrong)} test không ghi đúng một tầng (unit, integration, e2e):\n  {shown}"
+        )
+
 
 @pytest.fixture(autouse=True)
 def _isolated_environment(tmp_path, monkeypatch):

@@ -76,4 +76,5 @@
 | Quy tắc | Áp dụng |
 | --- | --- |
 | Tên và hồi quy | Tên test mô tả hành vi. Xác nhận test tái hiện thất bại trước và thành công sau bản sửa |
+| Tầng | Mỗi test ghi đúng một tầng: `pytest.mark.unit` (logic thuần, không DB, không HTTP, không audio), `pytest.mark.integration` (pipeline, MongoDB, API qua `TestClient`) hoặc `pytest.mark.e2e` (trình duyệt, trong `tests/e2e/`). Cả tệp một tầng thì đặt `pytestmark`; tệp có hai tầng thì gắn từng hàm. Thiếu hoặc trùng tầng thì `tests/conftest.py` dừng lượt chạy |
 | UI | Playwright trong `tests/e2e/` ưu tiên role/tên/label. Dùng fixture, kiểm thành công và lỗi có thể thử lại |

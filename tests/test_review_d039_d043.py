@@ -5,6 +5,8 @@ Each test replays the scenario that went wrong before the fix.
 
 from __future__ import annotations
 
+import pytest
+
 from aicefr import maintenance_cli
 from aicefr.contracts import Assessment, Band, Response, ResponseStatus
 from aicefr.pronunciation.vietnamese import Pattern, opportunities
@@ -13,6 +15,7 @@ from aicefr.storage.repository import Repository
 # ------------------------------------------------- maintenance on a wrong store
 
 
+@pytest.mark.integration
 def test_orphan_cleanup_refuses_a_store_without_its_tables(tmp_path, capsys) -> None:
     """A mistyped store opened empty: every recording would look like an orphan."""
     uploads = tmp_path / "uploads"
@@ -29,6 +32,7 @@ def test_orphan_cleanup_refuses_a_store_without_its_tables(tmp_path, capsys) -> 
     assert recording.exists()
 
 
+@pytest.mark.integration
 def test_orphan_cleanup_runs_on_the_real_store(tmp_path, capsys) -> None:
     db = tmp_path / "core.db"
     Repository(db)
@@ -57,6 +61,7 @@ def _completed(rid: str, score: float) -> Response:
     )
 
 
+@pytest.mark.integration
 def test_the_overdue_sweep_does_not_fail_a_response_that_just_finished(tmp_path) -> None:
     repo = Repository(tmp_path / "a.db")
     repo.save(_queued("r1"), "P3", account_id="acc1")
@@ -70,6 +75,7 @@ def test_the_overdue_sweep_does_not_fail_a_response_that_just_finished(tmp_path)
     assert repo.get("r1").status == ResponseStatus.COMPLETED
 
 
+@pytest.mark.integration
 def test_the_sweep_still_fails_a_response_that_waits(tmp_path) -> None:
     repo = Repository(tmp_path / "a.db")
     repo.save(_queued("r1"), "P3", account_id="acc1")
@@ -79,6 +85,7 @@ def test_the_sweep_still_fails_a_response_that_waits(tmp_path) -> None:
     assert repo.get("r1").status == ResponseStatus.FAILED
 
 
+@pytest.mark.integration
 def test_a_second_worker_result_does_not_replace_the_first(tmp_path) -> None:
     """A redelivered job: the worker's write lands only on a response still waiting."""
     repo = Repository(tmp_path / "a.db")
@@ -94,6 +101,7 @@ def test_a_second_worker_result_does_not_replace_the_first(tmp_path) -> None:
 # ------------------------------------------------- D039: what a word gives a chance to show
 
 
+@pytest.mark.unit
 def test_words_spelt_like_an_ending_are_not_endings() -> None:
     for word in ("need", "speed", "hundred", "shed"):
         assert Pattern.ED_ENDING not in opportunities(word), word
@@ -104,6 +112,7 @@ def test_words_spelt_like_an_ending_are_not_endings() -> None:
     assert Pattern.S_ENDING in opportunities("books")
 
 
+@pytest.mark.unit
 def test_letters_that_are_not_said_are_not_final_consonants() -> None:
     for word in ("how", "new", "for", "here", "high", "oh"):
         assert Pattern.FINAL_CONSONANT not in opportunities(word), word

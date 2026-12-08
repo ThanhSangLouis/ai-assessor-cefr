@@ -20,6 +20,8 @@ from test_lessons_integration import login_as, submit_assessment
 
 from aicefr.coach.upgrade import UpgradeError
 
+pytestmark = pytest.mark.integration
+
 USED = {"input_tokens": 812, "output_tokens": 233}
 COST = (812 * 0.30 + 233 * 2.50) / 1e6
 

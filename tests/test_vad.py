@@ -19,6 +19,8 @@ import pytest
 
 from aicefr.asr.vad import SileroVad
 
+pytestmark = pytest.mark.unit
+
 SR = 16_000
 
 

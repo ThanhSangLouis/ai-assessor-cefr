@@ -125,8 +125,12 @@ jobs:
 
       # Nguong 70% la muc 5 cua rubric TC2.5. Hien tai dang 89%, tuc con 19
       # diem du dia — de o day de biet khi nao tut, khong phai de chan duong.
-      - name: Kiem thu va do phu
-        run: pytest --cov-report=xml --cov-report=term --cov-fail-under=70
+      # SCRUM-191: mot buoc cho moi tang, do phu cong don qua hai buoc. Tang e2e
+      # (Playwright) nam trong buoc thu hai va tu bo qua khi may khong co trinh duyet.
+      - name: Tang 1 - unit (logic thuan, khong DB, khong HTTP)
+        run: pytest -m unit --cov-report=
+      - name: Tang 2 va 3 - integration, e2e, va do phu ca bo
+        run: pytest -m "not unit" --cov-append --cov-report=xml --cov-report=term --cov-fail-under=70
 
       - name: Luu bao cao do phu
         if: always()          # bao cao van huu ich khi test do, nhat la luc do

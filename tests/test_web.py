@@ -16,6 +16,8 @@ from aicefr.api.main import app
 from aicefr.api.web import TEMPLATE_DIR
 from aicefr.qc import audio_qc
 
+pytestmark = pytest.mark.integration
+
 client = TestClient(app)
 
 PAGES = [
