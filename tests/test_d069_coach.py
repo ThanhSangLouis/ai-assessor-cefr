@@ -293,3 +293,72 @@ def test_a_busy_model_is_asked_once_more(monkeypatch):
     monkeypatch.setattr(providers, "RETRY_WAIT_S", 0)
     p = providers.Provider("gemini", "gemini-3.5-flash-lite", "k")
     assert p.complete("{}") == "{}" and len(calls) == 2
+
+
+# ================================================================= D125: the words the rewrite adds
+
+
+@pytest.mark.integration
+def test_the_upgrade_names_the_higher_band_words_it_adds(m, coach_on):
+    from aicefr.scoring.vocabulary import band_of, new_words
+
+    student = login_as(m, "SV-C01")
+    rid = submit_assessment(student)
+    scored(m, rid)
+
+    from aicefr.services.core.assessment.context import svc
+
+    before = student.get(f"/api/v1/responses/{rid}/coach").json()
+    assert before["can_upgrade"] is True and before["upgrade_to"] == "B2"
+
+    made = student.post(f"/api/v1/responses/{rid}/upgrade").json()
+    assert made["to_band"] == before["upgrade_to"]
+    task = svc().tasks.get((m.repo.status_of(rid) or {}).get("task_id") or "")
+    expected = new_words(made["upgraded"], TRANSCRIPT, task.prompt_text if task else "")
+    assert made["new_words"] == expected and expected["counts"]
+    said = TRANSCRIPT.lower().split()
+    for band, words in made["new_words"]["words"].items():
+        assert band in ("B1", "B2", "C1", "C2") and made["new_words"]["counts"][band] >= len(words)
+        for word in words:
+            assert band_of(word)[1].value == band and word not in said
+
+    # The same words on every later read, and nothing of it is stored.
+    assert student.post(f"/api/v1/responses/{rid}/upgrade").json()["new_words"] == expected
+    assert student.get(f"/api/v1/responses/{rid}/coach").json()["upgrade"]["new_words"] == expected
+    assert "new_words" not in m.repo.upgrade_of(rid)
+
+
+@pytest.mark.integration
+def test_the_rewrite_band_follows_the_band_of_the_result_not_the_plan(m, coach_on):
+    """A stored band above the score's (a teacher's, or a rule's): the plan may
+    start elsewhere, the rewrite is written one band above the result."""
+    student = login_as(m, "SV-C01")
+    rid = submit_assessment(student)
+    scored(m, rid, band="B2", score=3.2)
+
+    c = student.get(f"/api/v1/responses/{rid}/coach").json()
+    assert c["upgrade_to"] == "C1"
+    assert student.post(f"/api/v1/responses/{rid}/upgrade").json()["to_band"] == "C1"
+    # Nothing to rewrite to: no band is named.
+    other = submit_assessment(student)
+    scored(m, other, band="C2", score=5.9)
+    c = student.get(f"/api/v1/responses/{other}/coach").json()
+    assert c["can_upgrade"] is False and c["upgrade_to"] is None
+
+
+@pytest.mark.integration
+def test_the_added_words_are_left_out_when_the_vocabulary_count_is_off(m, coach_on, monkeypatch):
+    student = login_as(m, "SV-C01")
+    rid = submit_assessment(student)
+    scored(m, rid)
+    from dataclasses import replace
+
+    from aicefr.services.core.assessment import context
+
+    services = context.svc()
+    off = replace(services.settings, vocab_ceiling="off")
+    monkeypatch.setattr(context, "_services", replace(services, settings=off))
+
+    made = student.post(f"/api/v1/responses/{rid}/upgrade").json()
+    assert "new_words" not in made
+    assert "new_words" not in student.get(f"/api/v1/responses/{rid}/coach").json()["upgrade"]
