@@ -86,7 +86,7 @@ class Settings:
     blob_url: str = field(default_factory=lambda: os.getenv("AICEFR_BLOBS", ""))
 
     # --- scoring ---
-    # D121, the vocabulary count: `observe` (the words of each band are counted
+    # D127, the vocabulary count: `observe` (the words of each band are counted
     # and shown, no result changes), `on` (the count also caps the band) or
     # `off`. `observe` is the default: measured against human marks, the cap
     # lowered agreement, so it is not applied unless a deployment asks for it.

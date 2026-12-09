@@ -267,7 +267,7 @@ function nextStepBlock(a) {
   );
 }
 
-// D121, D125, D126: the words of the answer by band, and under them the answer
+// D127, D125, D126: the words of the answer by band, and under them the answer
 // rewritten one band higher (D069), filled in once the coach endpoint has said
 // whether a rewrite exists or can be made. Hidden while there is neither.
 function wordsCard(a) {
@@ -555,7 +555,7 @@ function scoreBlock(d, a) {
   return h;
 }
 
-// D121: the words of the answer by band (`wordsCard`). With the vocabulary
+// D127: the words of the answer by band (`wordsCard`). With the vocabulary
 // ceiling on (`model_band` is set) the result card also says how the result was
 // reached (`vocabularyVerdict`): speaking, vocabulary, and the lower of the two.
 // Without it, the words are shown as what they are -- evidence -- and nothing is

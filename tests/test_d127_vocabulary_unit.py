@@ -1,4 +1,4 @@
-"""D121 unit layer: the words of an answer by band, and the vocabulary ceiling.
+"""D127 unit layer: the words of an answer by band, and the vocabulary ceiling.
 
 * a word is looked up through its plain inflections; when several headwords
   match, the lowest band wins; an unlisted word is not counted;

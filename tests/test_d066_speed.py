@@ -32,6 +32,7 @@ from aicefr.asr.whisper_adapter import (
 from aicefr.contracts import ReasonCode, Transcript
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize(
     ("name", "family"),
     [
@@ -50,6 +51,7 @@ def test_a_model_is_known_by_its_family_whatever_the_backend_calls_it(name, fami
     assert model_family(name) == family
 
 
+@pytest.mark.unit
 def test_the_default_recogniser_is_the_one_the_model_was_fitted_on() -> None:
     from aicefr.scoring.scorer import RidgeScorer
 
@@ -59,6 +61,7 @@ def test_the_default_recogniser_is_the_one_the_model_was_fitted_on() -> None:
     assert WhisperEngine(backend="ct2").model == DEFAULT_CT2_MODEL
 
 
+@pytest.mark.integration
 def test_faster_whisper_small_raises_no_mismatch_and_large_v3_does() -> None:
     """The old substring test read "whisper-small" as absent from "small"."""
     from aicefr.asr.fake import FakeAsrEngine
@@ -75,6 +78,7 @@ def test_faster_whisper_small_raises_no_mismatch_and_large_v3_does() -> None:
     assert ReasonCode.ASR_VERSION_MISMATCH in flags("small.en")
 
 
+@pytest.mark.unit
 def test_concurrent_jobs_share_the_cores_instead_of_fighting_over_them(monkeypatch) -> None:
     monkeypatch.setattr("os.cpu_count", lambda: 2)
     assert threads_per_job(2) == 1
@@ -84,6 +88,7 @@ def test_concurrent_jobs_share_the_cores_instead_of_fighting_over_them(monkeypat
     assert threads_per_job(0) == 8
 
 
+@pytest.mark.unit
 def test_the_speech_worker_loads_its_recogniser_ahead_of_the_first_job() -> None:
     from aicefr.config import get_settings
     from aicefr.services.speech.worker import SpeechWorker
@@ -117,6 +122,7 @@ def _off_the_loop() -> bool:
     return False
 
 
+@pytest.mark.integration
 def test_a_lesson_step_is_measured_off_the_event_loop(m, monkeypatch):  # noqa: F811
     from aicefr.services.core.learning import lessons_api
 
@@ -132,6 +138,7 @@ def test_a_lesson_step_is_measured_off_the_event_loop(m, monkeypatch):  # noqa: 
     assert seen == [True]
 
 
+@pytest.mark.integration
 def test_a_submission_is_stored_and_queued_off_the_event_loop(m, monkeypatch):  # noqa: F811
     from aicefr.services.core.assessment import responses_api
 

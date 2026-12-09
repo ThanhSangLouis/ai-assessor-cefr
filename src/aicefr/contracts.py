@@ -86,7 +86,7 @@ class ReasonCode(str, Enum):
     LANGUAGE_NOT_ENGLISH = "LANGUAGE_NOT_ENGLISH"
     OFF_TOPIC_SUSPECTED = "OFF_TOPIC_SUSPECTED"
     PROMPT_COPY_SUSPECTED = "PROMPT_COPY_SUSPECTED"
-    # D121, the vocabulary ceiling. CEILING: the band was lowered one step
+    # D127, the vocabulary ceiling. CEILING: the band was lowered one step
     # because the answer shows too few words of the band the model gave.
     # BELOW_BAND: the gap is wider than one band, or the answer is too short to
     # count words in, so nothing was lowered and a teacher decides.
@@ -530,7 +530,7 @@ class CriterionIndicator(BaseModel):
 
 
 class VocabularyProfile(BaseModel):
-    """The different words of one answer, by the CEFR-J band of each (D121).
+    """The different words of one answer, by the CEFR-J band of each (D127).
 
     Counted from the transcript against the word list in
     `scoring/data/cefr_words.csv`. It is evidence about the words, not a score:
@@ -590,7 +590,7 @@ class Assessment(BaseModel):
     interval: ScoreInterval | None = None
     indicators: list[CriterionIndicator] = Field(default_factory=list)
     weakest_criteria: list[Criterion] = Field(default_factory=list)
-    # D121. `vocabulary` is the count behind the vocabulary ceiling.
+    # D127. `vocabulary` is the count behind the vocabulary ceiling.
     # `model_score` and `model_band` are what the model gave before the ceiling
     # was applied; `overall_0_6` and `overall_band` are the result after it.
     # All three are empty on a response scored without the ceiling, and the

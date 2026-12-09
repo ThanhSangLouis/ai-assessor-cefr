@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the word list the vocabulary ceiling reads (D121).
+"""Builds the word list the vocabulary ceiling reads (D127).
 
     .venv/bin/python tools/build_cefr_words.py <cefrj-vocabulary-profile-1.5.csv> \
         <octanove-vocabulary-profile-c1c2-1.0.csv>

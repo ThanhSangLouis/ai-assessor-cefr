@@ -276,7 +276,7 @@ if (mainEl && "MutationObserver" in window) {
     LANGUAGE_NOT_ENGLISH: "Không phải tiếng Anh",
     OFF_TOPIC_SUSPECTED: "Nghi lạc đề",
     PROMPT_COPY_SUSPECTED: "Nghi đọc lại đề bài",
-    // D121, the vocabulary ceiling.
+    // D127, the vocabulary ceiling.
     VOCABULARY_CEILING: "Band hạ một bậc theo vốn từ",
     VOCABULARY_BELOW_BAND: "Vốn từ thấp hơn band máy chấm",
   };

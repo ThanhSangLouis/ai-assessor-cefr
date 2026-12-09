@@ -15,6 +15,8 @@ from aicefr.scoring.conformal import (
 )
 from aicefr.scoring.scorer import CRITERION_FEATURES, RidgeScorer, load_model
 
+pytestmark = pytest.mark.unit
+
 TH = {"A2_B1": 2.75, "B1_B2": 3.75}
 
 

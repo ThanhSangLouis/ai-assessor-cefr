@@ -15,6 +15,8 @@ from aicefr.api.middleware import (
 )
 from aicefr.config import get_settings
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture(autouse=True)
 def reset_settings_cache():

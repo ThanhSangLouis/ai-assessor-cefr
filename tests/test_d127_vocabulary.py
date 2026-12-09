@@ -1,4 +1,4 @@
-"""D121 integration layer: the vocabulary count through the real pipeline.
+"""D127 integration layer: the vocabulary count through the real pipeline.
 
 The unit layer proves the rule on hand-built assessments. This layer proves the
 wiring: the processor counts the words of the transcript it recognised, stores
@@ -69,7 +69,7 @@ def _run(transcript: str, score: float, mode: VocabularyMode | None, tone, sr) -
 
 
 def test_a_processor_built_without_the_setting_counts_nothing(tone, sr) -> None:
-    """Every caller that predates D121 keeps the result it had."""
+    """Every caller that predates D127 keeps the result it had."""
     a = _run(WITH_B1, 4.20, None, tone, sr).assessment
     assert a.vocabulary is None
     assert (a.overall_0_6, a.overall_band, a.model_band) == (4.20, Band.B2, None)

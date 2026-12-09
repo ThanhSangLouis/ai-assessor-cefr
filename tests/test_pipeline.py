@@ -9,6 +9,8 @@ from aicefr.asr.vad import EnergyVad
 from aicefr.contracts import ProcessingRequest, ReasonCode, ResponseStatus
 from aicefr.pipeline import ResponseProcessor
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def request_obj() -> ProcessingRequest:

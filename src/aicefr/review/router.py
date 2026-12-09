@@ -41,7 +41,7 @@ REVIEW_TRIGGERS: frozenset[ReasonCode] = frozenset(
         # La chan hop le (D022): diem giu nguyen nhung nguoi phai nghe lai.
         ReasonCode.OFF_TOPIC_SUSPECTED,
         ReasonCode.PROMPT_COPY_SUSPECTED,
-        # D121: the words fall too far short of the model's band, or the answer
+        # D127: the words fall too far short of the model's band, or the answer
         # is too short to count them, for the machine to lower the band itself.
         # VOCABULARY_CEILING is not here: one band down is the machine's call.
         ReasonCode.VOCABULARY_BELOW_BAND,

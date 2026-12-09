@@ -1,4 +1,4 @@
-"""The vocabulary ceiling: a band needs words of that band (D121).
+"""The vocabulary ceiling: a band needs words of that band (D127).
 
 WHY. The model has one output and learns it mostly from fluency, length and
 how sure the recogniser was. It has no measurement of how hard each word is, so

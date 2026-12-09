@@ -49,8 +49,19 @@ def _counts(row: dict, thresholds: dict[str, float]) -> bool:
         return False
     if row.get("teacher_verified"):
         band = row.get("overall_band")
-        return band is None or band == to_band(score, thresholds).value
+        return band is None or band in _bands_of_stored(score, thresholds)
     return not _waits(row)
+
+
+def _bands_of_stored(score: float, thresholds: dict[str, float]) -> set[str]:
+    """The bands a stored two-decimal score may carry without a teacher having moved it.
+
+    Results written before SCRUM-189 took their band from the unrounded score,
+    so a score stored as a boundary may sit next to the band on either side of
+    it. Such a pair is the machine's own rounding, not a teacher's correction,
+    and the response keeps counting.
+    """
+    return {to_band(score + step, thresholds).value for step in (-0.005, 0.0, 0.005)}
 
 
 def _waits(row: dict) -> bool:
@@ -100,11 +111,13 @@ def current_level(rows: list[dict], thresholds: dict[str, float], now: datetime)
     if len(used) < LEVEL_MIN_RESULTS:
         return {**base, "status": "chua_du", "score": None, "band": None, "near_boundary": False}
 
-    mean = sum(r["overall_0_6"] for r in used) / len(used)
+    # Two decimals first: the band and the distance to a boundary are read from
+    # the number shown, so the two can never disagree (SCRUM-189).
+    mean = round(sum(r["overall_0_6"] for r in used) / len(used), 2)
     return {
         **base,
         "status": "ok",
-        "score": round(mean, 2),
+        "score": mean,
         "band": to_band(mean, thresholds).value,
         "near_boundary": near_boundary(mean, thresholds, LEVEL_MARGIN),
         "response_ids": [r["response_id"] for r in used],

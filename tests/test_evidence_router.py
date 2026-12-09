@@ -1,5 +1,6 @@
 """Tests for evidence building and the hand-off-to-teacher rules."""
 
+import pytest
 from conftest import feature_set
 
 from aicefr.contracts import (
@@ -17,6 +18,8 @@ from aicefr.contracts import (
 )
 from aicefr.report.evidence import EvidenceBuilder
 from aicefr.review.router import ReviewRouter
+
+pytestmark = pytest.mark.unit
 
 
 def _asr(verbatim: bool = False) -> Transcript:
