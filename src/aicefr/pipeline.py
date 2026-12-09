@@ -38,6 +38,8 @@ from aicefr.report.evidence import EvidenceBuilder
 from aicefr.review.router import ReviewRouter
 from aicefr.scoring.band_map import thresholds_of, to_band
 from aicefr.scoring.scorer import ModelNotFoundError, RidgeScorer
+from aicefr.scoring.vocabulary import VocabularyMode, apply_ceiling
+from aicefr.scoring.vocabulary import profile as vocabulary_profile
 from aicefr.scoring.windows import clip_segments, plan_windows
 
 
@@ -106,6 +108,7 @@ class ResponseProcessor:
         router: ReviewRouter | None = None,
         task_lookup: Callable[[str], TaskLike | None] | None = None,
         lid_min_prob: float = LID_MIN_PROB,
+        vocabulary_mode: VocabularyMode = VocabularyMode.OFF,
     ) -> None:
         self.asr_engine = asr_engine
         self.vad = vad or default_vad()
@@ -119,6 +122,9 @@ class ResponseProcessor:
         # qua la chan, khong doan de.
         self.task_lookup = task_lookup
         self.lid_min_prob = lid_min_prob
+        # D121: off unless the deployment says otherwise (`AICEFR_VOCAB_CEILING`,
+        # passed in by the speech worker), so the pipeline alone is the model alone.
+        self.vocabulary_mode = vocabulary_mode
 
     def _version_mismatches(self, asr) -> list[ReasonCode]:
         """Flag when the recogniser or detector differs from the trained-with pair."""
@@ -384,6 +390,17 @@ class ResponseProcessor:
         # La chan lac de / doc lai de (D022): giu diem, chi gan co.
         if task is not None:
             assessment.reasons += [ReasonCode(f) for f in validity_flags(asr.text, task)]
+
+        # D121: a band needs words of that band. After the validity flags, which
+        # read the same transcript, and before the comments and the router, which
+        # must see the result the learner will see.
+        if self.vocabulary_mode is not VocabularyMode.OFF:
+            apply_ceiling(
+                assessment,
+                vocabulary_profile(asr.text, task.prompt_text if task is not None else ""),
+                thresholds_of(getattr(self.scorer, "band_thresholds", None)),
+                self.vocabulary_mode,
+            )
 
         assessment.evidence = self.evidence_builder.build(asr, features, segments)
 

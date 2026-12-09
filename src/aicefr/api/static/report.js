@@ -91,23 +91,49 @@ function completeness(c) {
   return { percent, label: "Thiếu phép đo", full: false };
 }
 
-fetch(`/api/v1/responses/${ID}`)
-  .then((r) => {
-    if (window.redirectToLoginIfExpired(r)) return null;
-    return r.json();
-  })
-  .then((d) => {
+// A learner's own list says which task this answer was for and what they got on
+// that task before: "Nói lại đề này" opens the same task again, and the new
+// result is read against the last one. Staff do not record, so they do not ask.
+// Never fails the report: without the list the page only loses those two things.
+const ownList = isStudent
+  ? fetch("/api/v1/me/responses")
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => [])
+  : Promise.resolve([]);
+let taskId = null;
+
+function readOwnList(list) {
+  const rows = Array.isArray(list) ? list : [];
+  const at = rows.findIndex((r) => r.response_id === ID);
+  if (at < 0) return;
+  taskId = rows[at].task_id || null;
+}
+
+// Where "say it again" goes: the submit page, on this task.
+function againHref() {
+  return taskId ? `/?task=${encodeURIComponent(taskId)}` : "/";
+}
+
+const reportData = fetch(`/api/v1/responses/${ID}`).then((r) => {
+  if (window.redirectToLoginIfExpired(r)) return null;
+  return r.json();
+});
+
+Promise.all([reportData, ownList])
+  .then(([d, list]) => {
     if (d === null) return;
     window.clearBusy(reportEl);
     if (d.detail) {
       reportEl.innerHTML = notFoundState();
       return;
     }
-    // Not scored yet, so send the user back to the progress screen.
+    // Not scored yet, so send the user back to the progress screen. In place of
+    // this page in the history, for the reason given in progress.js.
     if (d.status === "QUEUED" || d.status === "RUNNING") {
-      location.href = `/responses/${ID}/progress`;
+      location.replace(`/responses/${ID}/progress`);
       return;
     }
+    readOwnList(list);
     reportEl.innerHTML = buildReport(d);
     wirePlayer();
     wireKaraoke(d);
@@ -155,23 +181,40 @@ function buildReport(d) {
   // AC-09.2: when a response is rejected, the band and the score must NOT be
   // shown in any form whatsoever. That is why this branch comes before
   // everything else.
-  if (rejected) return section("report-summary", "result-h", head + rejectionBlock(d)) + detailCard(d, a, true);
+  if (rejected) return section("report-summary", "result-h", head + rejectionBlock(d)) + staffDetail(d, a, true);
 
-  // D068: four parts. What the learner came for -- the result, what to work
-  // on, the recording -- stays open; everything about how the machine got
-  // there is one fold at the foot. Owner, 07/11/2026: numbers and tiles first,
-  // one short line where a paragraph was (D100).
+  // D126 (owner, 09/12/2026: "chỉ chứa những thông tin mà họ thật sự cần"): a
+  // learner's report is three cards -- the result and what to do next, the words
+  // of the answer with the AI rewrite, the recording with its transcript. The
+  // measurements, the comments, the list of moments and the targets in numbers
+  // are for the teacher and the administrator, who open this same page (D068,
+  // D100, SCRUM-195).
   return (
-    section("report-summary", "result-h", head + scoreBlock(d, a) + factsBlock(d) + nextStepBlock(a, d)) +
-    '<section class="card anchor-target" id="report-coach" aria-labelledby="coach-h" hidden></section>' +
-    commentsCard(a) +
+    section(
+      "report-summary",
+      "result-h",
+      head +
+        scoreBlock(d, a) +
+        (isStudent ? focusBlock(a) : factsBlock(d)) +
+        nextStepBlock(a)
+    ) +
+    wordsCard(a) +
+    (isStudent ? "" : commentsCard(a)) +
     evidenceCard(d, a) +
-    detailCard(d, a, false)
+    staffDetail(d, a, false)
   );
 }
 
-// D100: the recording in four numbers a learner can compare from one answer to
-// the next. Read off the recording and the transcript, not off the model.
+// SCRUM-195: a learner reads the result, what to work on and the recording.
+// How the machine got there -- versions, audio measurements, where each
+// measurement stands -- is for the teacher and the administrator, who open
+// this same page.
+function staffDetail(d, a, open) {
+  return isStudent ? "" : detailCard(d, a, open);
+}
+
+// D100: the recording in four numbers, read off the recording and the
+// transcript, not off the model. D126: on the staff's report only.
 function factsBlock(d) {
   const seconds = d.qc && d.qc.duration_ms ? d.qc.duration_ms / 1000 : null;
   const words = (d.asr && d.asr.words) || [];
@@ -197,7 +240,7 @@ function section(id, labelledBy, inner) {
 // The next step sits in the result card itself. "Khía cạnh nên luyện trước"
 // used to be a line of plain text under a fourteen-row table; it is now a
 // button that opens the practice task for that aspect at this band.
-function nextStepBlock(a, d) {
+function nextStepBlock(a) {
   const weak = a.weakest_criteria || [];
   // Picked from where the measurements stand against the reference answers,
   // not from a per-aspect score (there is none).
@@ -211,15 +254,29 @@ function nextStepBlock(a, d) {
   const practise = weak.length
     ? `<a class="button" href="/practice">${window.ui.icon("target")}<span>Luyện ${escapeHtml((CRITERION_NAMES[weak[0]] || "").toLowerCase())}</span></a>`
     : `<a class="button" href="/practice">${window.ui.icon("target")}<span>Luyện tập</span></a>`;
-  // D069: the same task again, three times, shorter each time.
-  const scored = d && (d.status === "COMPLETED" || d.status === "REVIEW_REQUIRED");
-  const retell = scored
-    ? `<a class="button secondary" href="/responses/${encodeURIComponent(ID)}/retell">${window.ui.icon("refresh")}<span>Nói lại đề này</span></a>`
-    : "";
+  // The same task again, as a new answer with its own result. It used to open
+  // the three-round drill of D069, which gives no score: a learner who said the
+  // task again to be scored again got nothing new. The drill is reached from
+  // the AI rewrite, where it is named as practice.
+  const again = `<a class="button secondary" href="${againHref()}">${window.ui.icon("refresh")}<span>Nói lại đề này</span></a>`;
+  // D126: the weakest aspect is named on the practice button itself, and the
+  // progress page is one tap away in the navigation.
   return (
-    `<div class="next-step">${h}<div class="button-row">${practise}${retell}` +
-    `<a class="button secondary" href="/">${window.ui.icon("mic")}<span>Bài mới</span></a>` +
-    `<a class="button secondary" href="/my-progress">${window.ui.icon("chart")}<span>Tiến độ</span></a></div></div>`
+    `<div class="next-step"><div class="button-row">${practise}${again}` +
+    `<a class="button secondary" href="/">${window.ui.icon("mic")}<span>Bài mới</span></a></div></div>`
+  );
+}
+
+// D121, D125, D126: the words of the answer by band, and under them the answer
+// rewritten one band higher (D069), filled in once the coach endpoint has said
+// whether a rewrite exists or can be made. Hidden while there is neither.
+function wordsCard(a) {
+  const v = a.vocabulary;
+  return (
+    `<section class="card anchor-target" id="report-coach" aria-labelledby="coach-h"${v ? "" : " hidden"}>` +
+    `<h2 id="coach-h">${v ? "Vốn từ trong bài" : "Lên band tiếp theo"}</h2>` +
+    (v ? vocabularyWords(v) : "") +
+    '<div id="coach-body"></div></section>'
   );
 }
 
@@ -240,11 +297,13 @@ function evidenceCard(d, a) {
   return section(
     "report-evidence",
     "evidence-h",
-    '<div class="sticky-player"><h2 id="evidence-h">Nghe lại và xem bằng chứng</h2>' +
+    `<div class="sticky-player"><h2 id="evidence-h">${isStudent ? "Nghe lại" : "Nghe lại và xem bằng chứng"}</h2>` +
       '<audio id="phat" controls preload="metadata" ' +
       `src="/api/v1/responses/${encodeURIComponent(ID)}/audio"></audio></div>` +
       transcriptBlock(d) +
-      foldedEvidence(a)
+      // D126: the transcript already marks the words to say again; the list of
+      // moments is the staff's.
+      (isStudent ? "" : foldedEvidence(a))
   );
 }
 
@@ -277,7 +336,7 @@ function rejectionBlock(d) {
     .map((r) => escapeHtml(HINTS[r] || window.ui.reasonName(r)))
     .join(" ");
   const again = isStudent
-    ? '<div class="button-row"><a class="button" href="/">Ghi âm lại và nộp bài mới</a></div>'
+    ? `<div class="button-row"><a class="button" href="${againHref()}">Ghi âm lại đề này</a></div>`
     : "";
   return (
     '<div class="notice notice-danger"><b>Bản ghi chưa dùng được.</b> ' +
@@ -342,12 +401,11 @@ function whyNotScored(d, a) {
       items
         .map((it) => {
           const line = OUT_OF_RANGE_TEXT[it.feature];
-          return `<li>${
-            line
-              ? line(it)
-              : `Phép đo <code>${escapeHtml(it.feature)}</code> = ${it.value}, ngoài khoảng ` +
-                `${it.trained_low}–${it.trained_high}.`
-          }</li>`;
+          if (line) return `<li>${line(it)}</li>`;
+          return isStudent
+            ? "<li>Bản ghi khác xa các bài máy chấm được.</li>"
+            : `<li>Phép đo <code>${escapeHtml(it.feature)}</code> = ${it.value}, ngoài khoảng ` +
+                `${it.trained_low}–${it.trained_high}.</li>`;
         })
         .join("") +
       "</ul></div>";
@@ -359,15 +417,18 @@ function whyNotScored(d, a) {
     h += `<div class="notice">${escapeHtml(HINTS.LANGUAGE_NOT_ENGLISH)}</div>`;
   }
   if (reasons.includes("ASR_HALLUCINATION")) {
-    h +=
-      '<div class="notice">Bộ nhận dạng tiếng nói lặp lại một từ nhiều lần bất thường — ' +
-      "thường xảy ra khi bản ghi có đoạn im lặng dài ở cuối. Phần lặp đã được cắt bỏ, " +
-      "nhưng bản chép lời có thể chưa đầy đủ.</div>";
+    h += isStudent
+      ? '<div class="notice">Bản ghi có đoạn im lặng dài nên bản chép lời có thể chưa đầy đủ. ' +
+        "Lần sau hãy dừng ghi ngay khi nói xong.</div>"
+      : '<div class="notice">Bộ nhận dạng tiếng nói lặp lại một từ nhiều lần bất thường — ' +
+        "thường xảy ra khi bản ghi có đoạn im lặng dài ở cuối. Phần lặp đã được cắt bỏ, " +
+        "nhưng bản chép lời có thể chưa đầy đủ.</div>";
   }
   if (reasons.includes("ASR_VERSION_MISMATCH")) {
-    h +=
-      '<div class="notice">Hệ nhận dạng đang chạy khác với hệ mà mô hình được huấn luyện, ' +
-      "nên điểm có thể lệch. Kết quả cần giảng viên xác nhận.</div>";
+    h += isStudent
+      ? '<div class="notice">Kết quả bài này cần giảng viên xác nhận.</div>'
+      : '<div class="notice">Hệ nhận dạng đang chạy khác với hệ mà mô hình được huấn luyện, ' +
+        "nên điểm có thể lệch. Kết quả cần giảng viên xác nhận.</div>";
   }
   return h;
 }
@@ -462,29 +523,119 @@ function scoreBlock(d, a) {
   // than one band, so it read as "the machine could not decide" on the report;
   // the learner gets one band per response and a level on the progress page, and
   // the interval stays on the teacher's review screen (review_one.js).
-  // FR-21: the "estimate" label goes with every report, it must never be missing.
-  h +=
-    '<p class="score-caption">' +
-    (verified
-      ? "Giảng viên đã xác nhận band · không phải chứng chỉ CEFR"
-      : "Ước lượng tổng thể của máy · không phải chứng chỉ CEFR" +
-        // D119: only a response that is waiting for a teacher says one will confirm it.
-        (d.status === "REVIEW_REQUIRED" ? " · <b>giảng viên sẽ xác nhận</b>" : "")) +
-    // D028: what the band describes, and what the machine measured of it.
-    ' · <a class="band-help" href="/bands">Band nghĩa là gì?</a></p>';
+  // FR-21, BR-01: the "estimate" label goes with every report a teacher or an
+  // administrator reads, and with every report on paper.
+  // D126: on a learner's screen it is not shown (the owner's call: the status
+  // badge already says a teacher is still to confirm, and the page that
+  // explains the bands is in the lesson path); the printed report keeps it,
+  // because that is the copy that leaves the app.
+  const estimate = verified
+    ? "Giảng viên đã xác nhận band · không phải chứng chỉ CEFR"
+    : "Ước lượng tổng thể của máy · không phải chứng chỉ CEFR";
+  h += isStudent
+    ? `<p class="score-caption print-only">${estimate}</p>`
+    : `<p class="score-caption">${estimate}` +
+      // D119: only a response that is waiting for a teacher says one will confirm it.
+      (!verified && d.status === "REVIEW_REQUIRED" ? " · <b>giảng viên sẽ xác nhận</b>" : "") +
+      // D028: what the band describes, and what the machine measured of it.
+      ' · <a class="band-help" href="/bands">Band nghĩa là gì?</a></p>';
   h += "</div></div>";
+  h += vocabularyVerdict(a);
   h += flagBlock(d);
 
   // Cảnh báo chưa hiệu chuẩn. Việc ĐỌC `calibration_version` để quyết định
   // đã hiệu chuẩn hay chưa nằm ở `Assessment.is_calibrated` phía máy chủ —
   // trước đây biểu thức chính quy này là bản sao thứ hai của cùng một luật.
   const cal = a.calibration_version || "";
-  if (!a.is_calibrated && !a.interval) {
+  if (!isStudent && !a.is_calibrated && !a.interval) {
     h +=
       `<p class="muted small-note" title="${escapeHtml(cal || "chưa có")}">Mô hình chưa hiệu chuẩn: ` +
       "đọc như chỉ dấu mức độ, chưa phải phép đo chính xác.</p>";
   }
   return h;
+}
+
+// D121: the words of the answer by band (`wordsCard`). With the vocabulary
+// ceiling on (`model_band` is set) the result card also says how the result was
+// reached (`vocabularyVerdict`): speaking, vocabulary, and the lower of the two.
+// Without it, the words are shown as what they are -- evidence -- and nothing is
+// said about the result.
+const VOCAB_BANDS = ["B1", "B2", "C1", "C2"];
+const BASIC_BANDS = ["A1", "A2"];
+// How many words of a band a row shows before the rest folds away.
+const WORDS_SHOWN = 12;
+
+function wordChips(words) {
+  return words.map((w) => `<span class="word-chip" lang="en">${escapeHtml(w)}</span>`).join("");
+}
+
+function vocabularyRows(bands, counts, words) {
+  return bands.filter((b) => (counts || {})[b] > 0).map((b) => {
+    // One order on the page, the one a reader can look a word up in: A to Z.
+    const listed = [...((words || {})[b] || [])].sort((x, y) => x.localeCompare(y, "en"));
+    const folded = listed.slice(WORDS_SHOWN);
+    // The count is of every word. A row shows a dozen; the rest the result
+    // holds opens in the same run of words, and words it does not hold are
+    // only counted.
+    const unlisted = Number(counts[b]) - listed.length;
+    const uncounted = unlisted > 0 ? `<span class="vocab-more">và ${unlisted} từ khác</span>` : "";
+    const more = `và ${folded.length + Math.max(unlisted, 0)} từ khác`;
+    const rest = folded.length
+      ? `<span class="vocab-rest" hidden>${wordChips(folded)}${uncounted}</span>` +
+        `<button type="button" class="vocab-toggle" aria-expanded="false" data-more="${more}">${more}</button>`
+      : uncounted;
+    return (
+      `<li><b>${b}</b><span class="vocab-count">${Number(counts[b])} từ</span>` +
+      `<div class="vocab-chips">${wordChips(listed.slice(0, WORDS_SHOWN))}${rest}</div></li>`
+    );
+  });
+}
+
+// "và N từ khác" opens the rest of a band's words and closes them again.
+reportEl.addEventListener("click", (event) => {
+  const toggle = event.target.closest(".vocab-toggle");
+  if (!toggle) return;
+  const rest = toggle.previousElementSibling;
+  rest.hidden = !rest.hidden;
+  toggle.setAttribute("aria-expanded", String(!rest.hidden));
+  toggle.textContent = rest.hidden ? toggle.dataset.more : "Thu gọn";
+});
+
+function vocabularyWords(v) {
+  const counts = v.counts || {};
+  const words = v.words || {};
+  const rows = vocabularyRows(VOCAB_BANDS, counts, words);
+  // D125, D126: the basic words too, so the rows add up to the whole answer and
+  // a learner sees which everyday words the answer leans on. A result stored
+  // before the words were kept has only their number.
+  const basic = Number(counts.A1 || 0) + Number(counts.A2 || 0);
+  const kept = BASIC_BANDS.some((b) => (words[b] || []).length);
+  let first = "";
+  if (kept) first = vocabularyRows(BASIC_BANDS, counts, words).join("");
+  else if (basic && rows.length) first = `<li><b>A1–A2</b><span class="vocab-count">${basic} từ</span></li>`;
+  if (!first && !rows.length) return '<p class="muted">Bài dùng các từ cơ bản (A1, A2).</p>';
+  return `<ul class="vocab-words">${first}${rows.join("")}</ul>`;
+}
+
+function vocabularyVerdict(a) {
+  const v = a.vocabulary;
+  if (!v || !a.model_band) return "";
+  const reasons = a.reasons || [];
+  const shown = v.band === "A2" ? "A1–A2" : v.band === "C1" ? "C1 trở lên" : v.band;
+  let h =
+    '<div class="vocab-panel"><dl class="vocab-parts">' +
+    `<div><dt>Kỹ năng nói</dt><dd>${escapeHtml(a.model_band)}</dd></div>` +
+    `<div><dt>Vốn từ</dt><dd>${escapeHtml(shown)}</dd></div>` +
+    `<div class="is-result"><dt>Kết quả</dt><dd>${escapeHtml(a.overall_band || "")}</dd></div>` +
+    "</dl>";
+  if (reasons.includes("VOCABULARY_CEILING")) {
+    h +=
+      `<p class="vocab-why">Cần ít nhất ${Number(v.needed)} từ khác nhau ở mức ${escapeHtml(a.model_band)} trở lên ` +
+      `để đạt ${escapeHtml(a.model_band)}.</p>`;
+  } else if (reasons.includes("VOCABULARY_BELOW_BAND")) {
+    h += '<p class="vocab-why">Vốn từ trong bài thấp hơn kỹ năng nói. Giảng viên sẽ nghe lại để quyết định.</p>';
+  }
+  return h + "</div>";
 }
 
 // Long recordings: what was actually scored, and how the parts compared.
@@ -653,23 +804,46 @@ function commentBlock(a) {
   // D100: a citation is a chip that plays the moment it cites, not an id to look up.
   const byId = new Map((a.evidence || []).map((e) => [e.evidence_id, e]));
   let h = '<ul class="comment-list">';
-  for (const c of cs) {
-    const refs = (c.evidence_refs || [])
-      .map((id) => {
-        const e = byId.get(id);
-        if (e && e.start_s != null) {
-          return `<button type="button" class="ref-chip" data-seconds="${e.start_s}" title="Bằng chứng ${escapeHtml(id)}">${window.ui.icon("play")}${mmss(e.start_s)}</button>`;
-        }
-        const what = e ? EVIDENCE_KIND_NAMES[e.kind] || e.kind : id;
-        return `<span class="ref-chip" title="Bằng chứng ${escapeHtml(id)}">${escapeHtml(what)}</span>`;
-      })
-      .join("");
-    const mark = window.ui.icon(COMMENT_MARKS[c.criterion] || "message");
-    h += `<li class="comment"><span class="comment-mark">${mark}</span><div><p>${escapeHtml(c.text)}</p>`;
-    if (refs) h += `<p class="comment-refs"><span class="visually-hidden">Dựa trên bằng chứng: </span>${refs}</p>`;
-    h += "</div></li>";
-  }
+  for (const c of cs) h += commentItem(c, byId, "");
   return h + "</ul>";
+}
+
+function commentItem(c, byId, lead) {
+  const refs = (c.evidence_refs || [])
+    .map((id) => {
+      const e = byId.get(id);
+      if (e && e.start_s != null) {
+        return `<button type="button" class="ref-chip" data-seconds="${e.start_s}" title="Bằng chứng ${escapeHtml(id)}">${window.ui.icon("play")}${mmss(e.start_s)}</button>`;
+      }
+      if (isStudent) return "";
+      const what = e ? EVIDENCE_KIND_NAMES[e.kind] || e.kind : id;
+      return `<span class="ref-chip" title="Bằng chứng ${escapeHtml(id)}">${escapeHtml(what)}</span>`;
+    })
+    .join("");
+  const mark = window.ui.icon(COMMENT_MARKS[c.criterion] || "message");
+  let h = `<li class="comment"><span class="comment-mark">${mark}</span><div><p>${lead}${escapeHtml(c.text)}</p>`;
+  if (refs) h += `<p class="comment-refs"><span class="visually-hidden">Dựa trên bằng chứng: </span>${refs}</p>`;
+  return h + "</div></li>";
+}
+
+// D126: what a learner should work on, in the result card: the comment on the
+// aspect the answer is weakest in, named, and under it the measurements that
+// pull the score down most (FR-26). The other comments stay on the staff report.
+function focusBlock(a) {
+  const weak = a.weakest_criteria || [];
+  const byId = new Map((a.evidence || []).map((e) => [e.evidence_id, e]));
+  const items = (a.comments || [])
+    .filter((c) => weak.includes(c.criterion))
+    .map((c) => commentItem(c, byId, `<b>${escapeHtml(CRITERION_NAMES[c.criterion] || c.criterion)}.</b> `))
+    .join("");
+  const priorities = priorityItems(a);
+  if (!items && !priorities) return "";
+  return (
+    '<div class="focus"><h3 class="block-title">Cần luyện trước</h3>' +
+    (items ? `<ul class="comment-list">${items}</ul>` : "") +
+    (priorities ? `<ol class="priority-list">${priorities}</ol>` : "") +
+    "</div>"
+  );
 }
 
 const COMMENT_MARKS = { fluency: "clock", range: "book-open", coherence: "layers", accuracy: "headphones", phonology: "volume" };
@@ -678,16 +852,19 @@ const COMMENT_MARKS = { fluency: "clock", range: "book-open", coherence: "layers
 // measurement the system does not trust is worse than saying nothing, because
 // the student cannot tell which kind they are reading.
 function priorityBlock(a) {
-  const ps = a.priorities || [];
-  if (!ps.length) return "";
-  let h = '<h3 class="block-title">Luyện tiếp</h3><ol class="priority-list">';
-  for (const p of ps) {
+  const items = priorityItems(a);
+  return items ? `<h3 class="block-title">Luyện tiếp</h3><ol class="priority-list">${items}</ol>` : "";
+}
+
+function priorityItems(a) {
+  let h = "";
+  for (const p of a.priorities || []) {
     const impact = Number(p.impact).toFixed(2).replace(".", ",");
     h +=
       `<li class="priority"><span class="comment-mark">${window.ui.icon("target")}</span><p>${escapeHtml(p.text)}</p>` +
       `<span class="impact-chip" title="Ước tính phép đo này đang kéo điểm xuống">−${impact} điểm</span></li>`;
   }
-  return h + "</ol>";
+  return h;
 }
 
 // The genuinely measured part, and the part a learner can act on.
@@ -921,59 +1098,77 @@ function coachUpgrade(u) {
   const phrases = (u.phrases || [])
     .map((p) => `<li><b lang="en">${escapeHtml(p.phrase)}</b>: ${escapeHtml(p.meaning_vi)} ${window.speakButton ? window.speakButton(p.phrase) : ""}</li>`)
     .join("");
+  const added = u.new_words || {};
+  const newWords = vocabularyRows(VOCAB_BANDS, added.counts, added.words);
   return (
-    `<h3 class="block-title">Bài của bạn ở mức ${escapeHtml(u.to_band)} <span class="muted">(gợi ý của AI, có thể sai)</span></h3>` +
+    `<h3 class="block-title" id="coach-upgrade-h">Bài của bạn ở mức ${escapeHtml(u.to_band)} <span class="muted">(gợi ý của AI, có thể sai)</span></h3>` +
     // D070: listen to it and say it after the voice, sentence by sentence.
     '<div class="shadow-host"></div>' +
+    // D125: the words of B1 and above the rewrite uses that the answer did not.
+    (newWords.length
+      ? `<h4 id="coach-new-words" class="anchor-target">Từ mới ở band cao hơn</h4><ul class="vocab-words">${newWords.join("")}</ul>`
+      : "") +
     (changes ? `<h4>Các chỗ đổi</h4><ul class="coach-changes">${changes}</ul>` : "") +
     (phrases
       ? `<h4>Cụm từ nên dùng</h4><ul class="coach-phrases">${phrases}</ul>` +
         '<p class="muted small-note">Các cụm này đã vào <a href="/practice/phrases">Sổ cụm từ</a> để ôn mỗi ngày.</p>'
       : "") +
-    `<div class="button-row"><a class="button" href="/responses/${encodeURIComponent(ID)}/retell">Đọc rồi nói lại đề này</a></div>`
+    // D069: the three-round drill. It measures pace and pauses and gives no
+    // score, and says so: "Nói lại đề này" in the result card is the scored one.
+    `<div class="button-row coach-drill"><a class="button secondary" href="/responses/${encodeURIComponent(ID)}/retell">${window.ui.icon("target")}<span>Luyện nói lại 3 lượt</span></a>` +
+    '<span class="small-note">Luyện tập, không chấm điểm</span></div>'
   );
 }
 
+const UPGRADE_LABEL = "AI viết lại bài này";
+
 function paintCoach(card, c) {
-  let h = `<h2 id="coach-h">${window.ui.icon("arrow-up")} Lên band tiếp theo</h2>`;
-  if (c.next_band) h += coachTargets(c.next_band);
+  const body = card.querySelector("#coach-body");
+  let h = "";
+  // D126: the targets in numbers are the staff's; a learner gets the rewrite.
+  if (!isStudent && c.next_band) h += coachTargets(c.next_band);
   if (c.upgrade) h += coachUpgrade(c.upgrade);
   else if (c.can_upgrade)
     h +=
-      '<div class="coach-upgrade-row"><button type="button" id="coach-upgrade">' +
-      `${window.ui.icon("sparkle")}<span>Xem bài của tôi ở band cao hơn</span></button>` +
+      // Secondary: the page's one leading action is in the result card.
+      '<div class="coach-upgrade-row"><button type="button" class="secondary" id="coach-upgrade">' +
+      // D125: the band the rewrite aims at, from the server (one above the result).
+      `${window.ui.icon("sparkle")}<span>${UPGRADE_LABEL}${c.upgrade_to ? ` ở mức ${escapeHtml(c.upgrade_to)}` : ""}</span></button>` +
       // D072: the price is said before the button is pressed, on the metered channel.
       // D107: the rewrite of a recording scored for a run is part of that run.
+      // D126: nothing else is said next to the button.
       (c.price && c.price.included
         ? '<span class="small-note">Đã gồm trong lượt chấm bài này</span>'
         : c.price && c.price.runs
-          ? `<span class="small-note"><b>${escapeHtml(String(c.price.runs).replace(".", ","))} lượt</b>` +
-            ", chỉ trừ khi AI viết xong</span>"
+          ? `<span class="small-note"><b>${escapeHtml(String(c.price.runs).replace(".", ","))} lượt</b>, chỉ trừ khi AI viết xong</span>`
           : "") +
-      "</div>" +
-      '<p class="muted small-note">AI viết lại bài của bạn, giữ ý của bạn. Chỉ gửi bản chép lời, không gửi ghi âm.</p>';
-  card.innerHTML = h;
-  card.hidden = !(c.next_band || c.upgrade || c.can_upgrade);
+      "</div>";
+  body.innerHTML = h;
+  // The card is already open when the answer has its words to show.
+  if (h) card.hidden = false;
   if (c.upgrade && window.setUpShadowing) window.setUpShadowing(card.querySelector(".shadow-host"), c.upgrade.upgraded);
   const button = document.getElementById("coach-upgrade");
   if (!button) return;
+  const label = button.innerHTML;
   button.addEventListener("click", async () => {
     button.disabled = true;
     button.textContent = "Đang viết lại…";
+    const failed = (message) => {
+      window.toast(message, "error");
+      button.disabled = false;
+      button.innerHTML = label;
+    };
     try {
       const r = await fetch(`/api/v1/responses/${encodeURIComponent(ID)}/upgrade`, { method: "POST" });
       if (window.redirectToLoginIfExpired(r)) return;
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
-        window.toast(typeof d.detail === "string" ? d.detail : "Chưa viết lại được.", "error");
-        button.disabled = false;
-        button.textContent = "Xem bài của tôi ở band cao hơn";
+        failed(typeof d.detail === "string" ? d.detail : "Chưa viết lại được.");
         return;
       }
       paintCoach(card, { ...c, upgrade: d, can_upgrade: false });
     } catch (err) {
-      window.toast("Mất kết nối, hãy thử lại.", "error");
-      button.disabled = false;
+      failed("Mất kết nối, hãy thử lại.");
     }
   });
 }

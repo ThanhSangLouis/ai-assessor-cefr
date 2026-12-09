@@ -88,6 +88,8 @@ where = ["src"]
 # container, which is to say in production.
 [tool.setuptools.package-data]
 aicefr = [
+  # D121: the word list of the vocabulary ceiling, from tools/build_cefr_words.py.
+  "scoring/data/*.csv",
   "api/templates/*.html",
   "api/static/*.css",
   "api/static/*.js",

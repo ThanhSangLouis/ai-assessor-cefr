@@ -93,7 +93,19 @@ def test_lech_phien_ban_nhan_dang_thi_bao_cao_noi_ro_dieu_do() -> None:
     comments = CommentBuilder().comments(
         _features(), _evidence(), 0.86, [ReasonCode.ASR_VERSION_MISMATCH]
     )
-    assert any("khác bộ đã dùng lúc huấn luyện" in c.text for c in comments)
+    # SCRUM-195: the learner is told what happens to the score; which recogniser
+    # ran is on the reason code, for the teacher and the administrator.
+    assert any("chuyển giảng viên duyệt" in c.text for c in comments)
+    assert all("huấn luyện" not in c.text and "mô hình" not in c.text for c in comments)
+
+
+def test_nhan_xet_noi_bang_loi_nguoi_hoc_khong_bang_ty_le() -> None:
+    """SCRUM-195: counts a learner can picture, no ratios and no per-second rates."""
+    features = _features(ttr=0.52, n_words=80.0, words_per_sec=1.8, total_dur=45.0)
+    joined = " ".join(c.text for c in CommentBuilder().comments(features, _evidence(), 0.86, []))
+    assert "Cứ 100 từ bạn nói thì có khoảng 52 từ khác nhau" in joined
+    assert "Bạn nói 80 từ trong 45 giây, khoảng 108 từ mỗi phút" in joined
+    assert "0.52" not in joined and "từ mỗi giây" not in joined
 
 
 # ---------- FR-26 ----------

@@ -36,6 +36,9 @@
 }
 .report .band-place { margin: 2px 0 0; }
 .report .score-caption { margin: var(--sp-2) 0 0; font-size: var(--t-sm); line-height: 1.5; }
+/* D126: a learner's screen leaves the "estimate" line out; the printed report keeps it. */
+.report .score-caption.print-only { display: none; }
+@media print { .report .score-caption.print-only { display: block; } }
 .report .band-help { margin: 0; font-size: inherit; }
 .report .small-note { font-size: var(--t-sm); }
 
@@ -65,6 +68,56 @@
   background: var(--warn-soft); color: var(--warn); font-weight: 700; font-size: var(--t-sm);
 }
 .report .next-step .button-row { margin-top: var(--sp-3); gap: var(--sp-2); }
+
+/* SCRUM-195: the words of the answer, named by band. Neutral chips: a word is
+   not a warning. */
+.word-chip {
+  padding: 2px 10px; border: 1px solid var(--border); border-radius: var(--r-pill);
+  background: var(--bg-elevated); font-size: var(--t-sm);
+}
+.vocab-panel { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
+.vocab-words { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.vocab-words li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.vocab-words b { min-width: 2.2rem; }
+.vocab-count { min-width: 3.2rem; font-size: var(--t-sm); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.vocab-parts { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: 0 0 var(--sp-3); }
+.vocab-parts div { padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: 14px; background: var(--bg-elevated); }
+.vocab-parts .is-result { border-color: var(--brand-strong); }
+.vocab-parts dt { font-size: 0.78rem; color: var(--fg-muted); }
+.vocab-parts dd { margin: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.1; }
+.vocab-why { margin: 0 0 var(--sp-3); font-size: var(--t-sm); }
+/* D125: from the words of the answer to the AI rewrite that adds higher ones. */
+.vocab-words b { min-width: 3.4rem; white-space: nowrap; }
+.vocab-more { font-size: var(--t-sm); color: var(--fg-muted); }
+/* A band's row: the band, how many words, and the words in one column of their
+   own, so a second line of words starts under the first. The words past the
+   first dozen open in the same run. */
+.vocab-words li:has(> .vocab-chips) { display: grid; grid-template-columns: 3.4rem 3.6rem minmax(0, 1fr); align-items: baseline; }
+.vocab-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.vocab-rest:not([hidden]) { display: contents; }
+.vocab-toggle {
+  min-height: 28px; padding: 2px 6px; border: 0; border-radius: var(--r-pill); background: none;
+  font: inherit; font-size: var(--t-sm); color: var(--brand); cursor: pointer;
+}
+.vocab-toggle:hover { text-decoration: underline; }
+/* D126: what to work on, between the result and the actions. */
+.report .focus { margin-top: var(--sp-4); }
+.report .focus .block-title { margin: 0 0 var(--sp-2); }
+.report .focus .priority-list { margin-top: var(--sp-2); }
+/* D126: the AI rewrite sits under the words, in the same card. */
+#coach-body:not(:empty) { margin-top: var(--sp-4); }
+#coach-h + #coach-body:not(:empty) { margin-top: 0; }
+.coach-drill { align-items: center; }
+.coach-drill .button { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.coach-drill .button .icon { width: 18px; height: 18px; }
+@media print { .coach-upgrade-row, .coach-drill { display: none; } }
+/* On paper every word a band holds is printed; there is nothing to press. */
+@media print { .vocab-rest[hidden] { display: contents; } .vocab-toggle { display: none; } }
+/* A narrow report: the words take the whole line under the band and its count. */
+@container (max-width: 520px) {
+  .vocab-words li:has(> .vocab-chips) { grid-template-columns: 3.4rem minmax(0, 1fr); }
+  .vocab-chips { grid-column: 1 / -1; }
+}
 .report .next-step .button { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 .report .next-step .button .icon { width: 18px; height: 18px; }
 
@@ -152,6 +205,18 @@ button.ref-chip:hover { border-color: var(--brand); background: var(--brand-soft
 .report .evidence .evidence-note { font-weight: 600; }
 .report .evidence .evidence-snippet { font-size: 0.8rem; }
 
+/* ------------------------------------------------------------------ narrow report
+   The score, the six blocks and the band need about 700px side by side. Beside
+   the navigation rail the report is narrower than that well before the phone
+   breakpoint, and the middle column shrank under the blocks, which then lay over
+   the score and the band. By the report's own width, not the window's: the band
+   moves under the score and the blocks. */
+.report { container-type: inline-size; }
+@container (max-width: 780px) {
+  .report .score-panel { grid-template-columns: auto minmax(0, 1fr); }
+  .report .score-meta { grid-column: 1 / -1; }
+}
+
 /* ------------------------------------------------------------------ phone */
 @media (max-width: 640px) {
   .report .score-panel { grid-template-columns: auto minmax(0, 1fr); padding: var(--sp-4); gap: var(--sp-3) var(--sp-4); }
@@ -168,6 +233,8 @@ button.ref-chip:hover { border-color: var(--brand); background: var(--brand-soft
   .report-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .report .next-step .button-row { display: grid; grid-template-columns: 1fr 1fr; }
   .report .next-step .button { justify-content: center; }
+  /* D126: three actions; the practice one leads, across the row. */
+  .report .next-step .button-row > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
 }
 @media print {
   .report .score-panel { background: none; border: 1px solid #999; }

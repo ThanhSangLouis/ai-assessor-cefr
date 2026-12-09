@@ -90,6 +90,8 @@ trong thư viện nhưng không còn là nền hiển thị trên roadmap.
 | --- | --- | --- |
 | Speak & Improve Corpus (Cambridge University Press & Assessment) | Giấy phép nghiên cứu: không phân phối lại dữ liệu; không công bố thống kê suy ra từ dữ liệu khi chưa được bên cấp phép duyệt | Không commit audio, bản chép hay nhãn. Các hệ số và số đo trong hiện vật mô hình là thống kê suy ra từ corpus: chỉ giữ trong repo **riêng tư** này, không đưa sang repo công khai và không đưa lên giao diện cho người dùng |
 | Dữ liệu tự thu trên sinh viên (khảo sát W8–W10) | Theo phiếu đồng thuận có phiên bản (FR-01, FR-35) | Không commit; chỉ xuất qua bản xuất nghiên cứu đã lọc theo đồng thuận |
+| CEFR-J Vocabulary Profile 1.5 (Tono Lab, Tokyo University of Foreign Studies), bản CSV của `openlanguageprofiles/olp-en-cefrj` | Dùng tự do cho nghiên cứu và thương mại, với điều kiện trích dẫn nguồn (CEFR-J Wordlist Version 1.5, Yukio Tono biên soạn, Tokyo University of Foreign Studies, cefr-j.org). [CẦN XÁC MINH] chép đúng nguyên văn câu trích dẫn từ README của kho nguồn vào báo cáo và trang ghi công trước khi phát hành | Band A1–B2 trong `src/aicefr/scoring/data/cefr_words.csv` (D121). Repo chỉ chứa cột từ và band đã gộp, không chứa tệp gốc; dựng lại bằng `tools/build_cefr_words.py` |
+| Octanove Vocabulary Profile C1/C2 1.0 (Octanove Labs), cùng kho trên | CC BY-SA 4.0: ghi nguồn, phần phái sinh chia sẻ cùng giấy phép | Band C1–C2 trong cùng tệp. Tệp `cefr_words.csv` là phần phái sinh nên được chia sẻ theo CC BY-SA 4.0; mã nguồn đọc tệp không phải phần phái sinh của danh sách |
 
 ## 6. Nội dung
 
