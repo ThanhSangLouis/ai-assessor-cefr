@@ -8,16 +8,16 @@
                     <mxGeometry height="442" width="580.0" x="1190.0" y="410" as="geometry" />
                 </mxCell>
                 <mxCell id="zone-commerce" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#f6f8fb;strokeColor=#8a96a8;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontStyle=1;fontSize=16;fontColor=#2b3442;" value="Thương mại: ví IDPoint, sổ lượt, đơn nạp lượt" vertex="1">
-                    <mxGeometry height="1720.0" width="580.0" x="240.0" y="410" as="geometry" />
+                    <mxGeometry height="1780.0" width="580.0" x="240.0" y="410" as="geometry" />
                 </mxCell>
                 <mxCell id="zone-classroom" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#f6f8fb;strokeColor=#8a96a8;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontStyle=1;fontSize=16;fontColor=#2b3442;" value="Lớp học" vertex="1">
                     <mxGeometry height="442" width="270.0" x="880.0" y="410" as="geometry" />
                 </mxCell>
                 <mxCell id="zone-assessment" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#f6f8fb;strokeColor=#8a96a8;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontStyle=1;fontSize=16;fontColor=#2b3442;" value="Đánh giá" vertex="1">
-                    <mxGeometry height="1238.0" width="906.0" x="864.0" y="892" as="geometry" />
+                    <mxGeometry height="1298.0" width="906.0" x="864.0" y="892" as="geometry" />
                 </mxCell>
                 <mxCell id="zone-learning" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#f6f8fb;strokeColor=#8a96a8;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontStyle=1;fontSize=16;fontColor=#2b3442;" value="Học tập" vertex="1">
-                    <mxGeometry height="1720.0" width="1200.0" x="1830.0" y="410" as="geometry" />
+                    <mxGeometry height="1780.0" width="1200.0" x="1830.0" y="410" as="geometry" />
                 </mxCell>
                 <mxCell id="Account" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;Account" vertex="1">
                     <mxGeometry height="222" width="230" x="1520" y="460" as="geometry" />
@@ -541,6 +541,24 @@
                 <mxCell id="MPlan-r8" parent="MPlan" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="+ left(): int" vertex="1">
                     <mxGeometry height="22" width="230" y="222" as="geometry" />
                 </mxCell>
+                <mxCell id="Vocab" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;VocabularyProfile" vertex="1">
+                    <mxGeometry height="156" width="230" x="900" y="1970" as="geometry" />
+                </mxCell>
+                <mxCell id="Vocab-r0" parent="Vocab" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- wordListVersion: str" vertex="1">
+                    <mxGeometry height="22" width="230" y="46" as="geometry" />
+                </mxCell>
+                <mxCell id="Vocab-r1" parent="Vocab" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- totalWords: int" vertex="1">
+                    <mxGeometry height="22" width="230" y="68" as="geometry" />
+                </mxCell>
+                <mxCell id="Vocab-r2" parent="Vocab" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- band: Band" vertex="1">
+                    <mxGeometry height="22" width="230" y="90" as="geometry" />
+                </mxCell>
+                <mxCell id="Vocab-r3" parent="Vocab" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- needed: int" vertex="1">
+                    <mxGeometry height="22" width="230" y="112" as="geometry" />
+                </mxCell>
+                <mxCell id="Vocab-r4" parent="Vocab" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- isShort: bool" vertex="1">
+                    <mxGeometry height="22" width="230" y="134" as="geometry" />
+                </mxCell>
                 <mxCell id="Comment" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;Comment" vertex="1">
                     <mxGeometry height="112" width="230" x="900" y="1810" as="geometry" />
                 </mxCell>
@@ -590,7 +608,7 @@
                     <mxGeometry height="22" width="180" y="134" as="geometry" />
                 </mxCell>
                 <mxCell id="Assess" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;Assessment" vertex="1">
-                    <mxGeometry height="200" width="280" x="1210" y="1810" as="geometry" />
+                    <mxGeometry height="266" width="280" x="1210" y="1810" as="geometry" />
                 </mxCell>
                 <mxCell id="Assess-r0" parent="Assess" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- overall06: float" vertex="1">
                     <mxGeometry height="22" width="280" y="46" as="geometry" />
@@ -607,11 +625,20 @@
                 <mxCell id="Assess-r4" parent="Assess" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- comments: List&amp;lt;Comment&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="280" y="134" as="geometry" />
                 </mxCell>
-                <mxCell id="Assess-r5" parent="Assess" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- modelVersion: str" vertex="1">
+                <mxCell id="Assess-r5" parent="Assess" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- vocabulary: VocabularyProfile" vertex="1">
                     <mxGeometry height="22" width="280" y="156" as="geometry" />
                 </mxCell>
-                <mxCell id="Assess-r6" parent="Assess" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- teacherVerified: bool" vertex="1">
+                <mxCell id="Assess-r6" parent="Assess" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- modelScore: float" vertex="1">
                     <mxGeometry height="22" width="280" y="178" as="geometry" />
+                </mxCell>
+                <mxCell id="Assess-r7" parent="Assess" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- modelBand: Band" vertex="1">
+                    <mxGeometry height="22" width="280" y="200" as="geometry" />
+                </mxCell>
+                <mxCell id="Assess-r8" parent="Assess" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- modelVersion: str" vertex="1">
+                    <mxGeometry height="22" width="280" y="222" as="geometry" />
+                </mxCell>
+                <mxCell id="Assess-r9" parent="Assess" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- teacherVerified: bool" vertex="1">
+                    <mxGeometry height="22" width="280" y="244" as="geometry" />
                 </mxCell>
                 <mxCell id="PLesson" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;PlannedLesson" vertex="1">
                     <mxGeometry height="200" width="230" x="2780" y="1040" as="geometry" />
@@ -1653,7 +1680,7 @@
                         <mxPoint x="12" y="-16" as="offset" />
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="n21" edge="1" parent="1" source="Assess" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=diamondThin;startFill=1;endFill=0;startSize=22;edgeStyle=none;exitX=1.0000;exitY=0.1500;exitPerimeter=0;entryX=0.0000;entryY=0.2564;entryPerimeter=0;" target="Indic">
+                <mxCell id="n21" edge="1" parent="1" source="Assess" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=diamondThin;startFill=1;endFill=0;startSize=22;edgeStyle=none;exitX=1.0000;exitY=0.1128;exitPerimeter=0;entryX=0.0000;entryY=0.2564;entryPerimeter=0;" target="Indic">
                     <mxGeometry relative="1" as="geometry">
                         <Array as="points"><mxPoint x="1520" y="1840" /><mxPoint x="1520" y="1730" /></Array></mxGeometry>
                 </mxCell>
@@ -1667,7 +1694,7 @@
                         <mxPoint x="-16" y="-12" as="offset" />
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="n22" edge="1" parent="1" source="Assess" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=diamondThin;startFill=1;endFill=0;startSize=22;edgeStyle=none;exitX=1.0000;exitY=0.6000;exitPerimeter=0;entryX=0.0000;entryY=0.1923;entryPerimeter=0;" target="Interval">
+                <mxCell id="n22" edge="1" parent="1" source="Assess" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=diamondThin;startFill=1;endFill=0;startSize=22;edgeStyle=none;exitX=1.0000;exitY=0.4511;exitPerimeter=0;entryX=0.0000;entryY=0.1923;entryPerimeter=0;" target="Interval">
                     <mxGeometry relative="1" as="geometry">
                         </mxGeometry>
                 </mxCell>
@@ -1681,7 +1708,7 @@
                         <mxPoint x="-16" y="-12" as="offset" />
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="n23" edge="1" parent="1" source="Assess" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=diamondThin;startFill=1;endFill=0;startSize=22;edgeStyle=none;exitX=0.0000;exitY=0.2000;exitPerimeter=0;entryX=1.0000;entryY=0.3571;entryPerimeter=0;" target="Comment">
+                <mxCell id="n23" edge="1" parent="1" source="Assess" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=diamondThin;startFill=1;endFill=0;startSize=22;edgeStyle=none;exitX=0.0000;exitY=0.1504;exitPerimeter=0;entryX=1.0000;entryY=0.3571;entryPerimeter=0;" target="Comment">
                     <mxGeometry relative="1" as="geometry">
                         </mxGeometry>
                 </mxCell>
@@ -1693,6 +1720,20 @@
                 <mxCell id="n23-t" connectable="0" parent="n23" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontSize=11;fontColor=#000000;spacing=0;" value="0..*" vertex="1">
                     <mxGeometry relative="1" x="1" as="geometry">
                         <mxPoint x="16" y="-12" as="offset" />
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="n29" edge="1" parent="1" source="Assess" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=diamondThin;startFill=1;endFill=0;startSize=22;edgeStyle=none;exitX=0.0000;exitY=0.5263;exitPerimeter=0;entryX=1.0000;entryY=0.1923;entryPerimeter=0;" target="Vocab">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points"><mxPoint x="1170" y="1950" /><mxPoint x="1170" y="2000" /></Array></mxGeometry>
+                </mxCell>
+                <mxCell id="n29-s" connectable="0" parent="n29" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontSize=11;fontColor=#000000;spacing=0;" value="1" vertex="1">
+                    <mxGeometry relative="1" x="-1" as="geometry">
+                        <mxPoint x="-14" y="-12" as="offset" />
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="n29-t" connectable="0" parent="n29" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];labelBackgroundColor=#ffffff;fontSize=11;fontColor=#000000;spacing=0;" value="0..1" vertex="1">
+                    <mxGeometry relative="1" x="1" as="geometry">
+                        <mxPoint x="20" y="-12" as="offset" />
                     </mxGeometry>
                 </mxCell>
                 <mxCell id="n24" edge="1" parent="1" source="Assess" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=none;endFill=0;edgeStyle=none;exitX=0.8786;exitY=0.0000;exitPerimeter=0;entryX=0.0000;entryY=0.5056;entryPerimeter=0;dashed=1;endSize=10;" target="Band">
@@ -1707,9 +1748,13 @@
                     <mxGeometry relative="1" as="geometry">
                         </mxGeometry>
                 </mxCell>
-                <mxCell id="n27" edge="1" parent="1" source="Comment" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=none;endFill=0;edgeStyle=none;exitX=0.5000;exitY=1.0000;exitPerimeter=0;entryX=1.0000;entryY=0.7051;entryPerimeter=0;dashed=1;endSize=10;" target="Criterion">
+                <mxCell id="n27" edge="1" parent="1" source="Comment" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=none;endFill=0;edgeStyle=none;exitX=0.8696;exitY=0.0000;exitPerimeter=0;entryX=0.2353;entryY=1.0000;entryPerimeter=0;dashed=1;endSize=10;" target="Criterion">
                     <mxGeometry relative="1" as="geometry">
-                        <Array as="points"><mxPoint x="1015" y="2090" /><mxPoint x="1815" y="2090" /><mxPoint x="1815" y="1580" /></Array></mxGeometry>
+                        <Array as="points"><mxPoint x="1100" y="1782" /><mxPoint x="1500" y="1782" /><mxPoint x="1500" y="1658" /><mxPoint x="1590" y="1658" /></Array></mxGeometry>
+                </mxCell>
+                <mxCell id="n30" edge="1" parent="1" source="Vocab" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=none;endFill=0;edgeStyle=none;exitX=0.5000;exitY=1.0000;exitPerimeter=0;entryX=1.0000;entryY=0.7865;entryPerimeter=0;dashed=1;endSize=10;" target="Band">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points"><mxPoint x="1015" y="2150.0" /><mxPoint x="1815" y="2150.0" /><mxPoint x="1815" y="1350" /></Array></mxGeometry>
                 </mxCell>
                 <mxCell id="n28" edge="1" parent="1" source="Step" style="endArrow=open;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=none;endFill=0;edgeStyle=none;exitX=1.0000;exitY=0.7008;exitPerimeter=0;entryX=0.0000;entryY=0.5000;entryPerimeter=0;dashed=1;endSize=10;" target="Strict">
                     <mxGeometry relative="1" as="geometry">

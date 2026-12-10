@@ -514,6 +514,9 @@ CLASSES = [
             "- interval: ScoreInterval [0..1]",
             "- indicators: CriterionIndicator [0..*]",
             "- comments: Comment [0..*]",
+            "- vocabulary: VocabularyProfile [0..1]",
+            "- modelScore: float",
+            "- modelBand: Band",
             "- modelVersion: str",
             "- teacherVerified: bool",
         ],
@@ -538,6 +541,17 @@ CLASSES = [
             "- value: float",
             "- percentile: float",
             "- higherIsBetter: bool",
+        ],
+    ),
+    _e(
+        "Vocab",
+        "VocabularyProfile",
+        [
+            "- wordListVersion: str",
+            "- totalWords: int",
+            "- band: Band",
+            "- needed: int",
+            "- isShort: bool",
         ],
     ),
     _e(
@@ -600,6 +614,8 @@ EDGES = [
     ("Assess", "Interval", "1 : 0..1", "comp"),
     ("Assess", "Indic", "1 : 0..*", "comp"),
     ("Assess", "Comment", "1 : 0..*", "comp"),
+    # D127: the words of the answer by band, behind the vocabulary ceiling.
+    ("Assess", "Vocab", "1 : 0..1", "comp"),
     # D071: a class has its teachers and its members, both many-to-many; the
     # role name at the far end tells the two lines apart.
     ("Class", "Account", "0..* : teachers 0..*", "nn"),
@@ -653,6 +669,7 @@ EDGES += [
         ("Interval", "Band"),
         ("Indic", "Criterion"),
         ("Comment", "Criterion"),
+        ("Vocab", "Band"),
         ("Step", "Strict"),
         ("Review", "Band"),
         ("Upgrade", "Band"),
@@ -681,7 +698,8 @@ ZONES = [
       (6, ["OrderSt", "Price", "RPack"])]),
     ("classroom", "Lớp học", 1, [(0, ["Class"])]),
     ("assessment", "Đánh giá", 1,
-     [(1, ["Task", "Upgrade", "UChange", "UPhrase", "Comment"]), (2, ["Resp", "Review", "Assess"]),
+     [(1, ["Task", "Upgrade", "UChange", "UPhrase", "Comment", "Vocab"]),
+      (2, ["Resp", "Review", "Assess"]),
       (3, ["Status", "Band", "Criterion", "Indic", "Interval"])]),
     ("learning", "Học tập", 1,
      [(4, ["Achv", "Plan", "Drill", "RevItem", "Attempt"]), (5, ["Path", "Unit", "Lesson", "Step"]),

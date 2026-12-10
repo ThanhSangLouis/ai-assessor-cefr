@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import pytest
 from dbutil import email_of
 from fastapi.testclient import TestClient
 from test_lessons_integration import PASSWORD as OLD_PASSWORD
@@ -49,6 +50,7 @@ def sign_in(m, identifier: str, password: str = PASSWORD) -> int:
 # ================================================================= one email, one account
 
 
+@pytest.mark.integration
 def test_the_email_is_the_way_in_and_one_account_per_email(m):
     _, body = signup(m, "An.Nguyen@Truong.edu.vn")
     assert body["email"] == "an.nguyen@truong.edu.vn"
@@ -60,6 +62,7 @@ def test_the_email_is_the_way_in_and_one_account_per_email(m):
     assert r.status_code == 409
 
 
+@pytest.mark.integration
 def test_a_changed_email_is_the_new_way_in(m):
     old = login_as(m, "SV-001")
     assert sign_in(m, email_of("SV-001"), OLD_PASSWORD) == 200
@@ -81,6 +84,7 @@ def test_a_changed_email_is_the_new_way_in(m):
     assert old.get("/api/v1/me").json()["full_name"] == "Lê B"
 
 
+@pytest.mark.integration
 def test_a_taken_or_malformed_email_is_refused(m):
     signup(m, "a@truong.edu.vn")
     other = login_as(m, "SV-002")
@@ -91,6 +95,7 @@ def test_a_taken_or_malformed_email_is_refused(m):
     assert bad.status_code == 422
 
 
+@pytest.mark.unit
 def test_the_gateway_carries_the_name_and_the_email():
     who = Account("a1", "a@b.vn", Role.STUDENT, full_name="Trần Thị C")
     back = decode_account(encode_account(who))
@@ -100,6 +105,7 @@ def test_the_gateway_carries_the_name_and_the_email():
 # ================================================================= Google, by the same email
 
 
+@pytest.mark.integration
 def test_google_with_the_address_of_a_password_account_opens_that_account(tmp_path, monkeypatch):
     m = profile_app(monkeypatch, tmp_path)
     _, body = signup(m, "sinhvien@example.edu.vn")
@@ -116,6 +122,7 @@ def test_google_with_the_address_of_a_password_account_opens_that_account(tmp_pa
     assert sign_in(m, "sinhvien@example.edu.vn") == 401
 
 
+@pytest.mark.integration
 def test_a_new_google_account_brings_its_name_and_address(tmp_path, monkeypatch):
     m = profile_app(monkeypatch, tmp_path)
     browser = TestClient(m.app)
@@ -125,6 +132,7 @@ def test_a_new_google_account_brings_its_name_and_address(tmp_path, monkeypatch)
     assert (me["email"], me["full_name"], me["role"]) == ("moi@example.edu.vn", "Phạm D", "student")
 
 
+@pytest.mark.integration
 def test_an_address_google_has_not_verified_opens_no_account(tmp_path, monkeypatch):
     """D103: an account is its email, so Google without a verified one signs nobody up."""
     m = profile_app(monkeypatch, tmp_path)
@@ -155,6 +163,7 @@ def named(client: TestClient, email: str, name: str) -> None:
     assert r.status_code == 200, r.text
 
 
+@pytest.mark.integration
 def test_an_administrator_assigns_teachers_and_a_teacher_has_many_classes(m):
     admin = login_as(m, "QT-01", "admin")
     one, two = login_as(m, "GV-01", "teacher"), login_as(m, "GV-02", "teacher")
@@ -183,6 +192,7 @@ def test_an_administrator_assigns_teachers_and_a_teacher_has_many_classes(m):
     assert r.status_code == 422
 
 
+@pytest.mark.integration
 def test_a_teacher_reviews_only_the_work_of_their_classes(m):
     admin = login_as(m, "QT-01", "admin")
     mine, other = login_as(m, "GV-01", "teacher"), login_as(m, "GV-02", "teacher")
@@ -215,6 +225,7 @@ def test_a_teacher_reviews_only_the_work_of_their_classes(m):
     ]
 
 
+@pytest.mark.integration
 def test_the_queue_is_the_teachers_classes_by_name(m, monkeypatch):
     admin = login_as(m, "QT-01", "admin")
     mine = login_as(m, "GV-01", "teacher")
@@ -238,6 +249,7 @@ def test_the_queue_is_the_teachers_classes_by_name(m, monkeypatch):
     assert abs(queue[0]["duration_s"] - 35.0) < 0.5
 
 
+@pytest.mark.integration
 def test_migration_9_gives_an_old_class_its_teacher_as_a_list(tmp_path):
     from aicefr.storage import migrations
     from aicefr.storage.classroom_repository import Classroom

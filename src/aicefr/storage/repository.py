@@ -1068,16 +1068,20 @@ class Repository(MongoStore):
             )
 
         had_result = report.assessment is not None
+        # SCRUM-189: "the machine could not score" also covers a result that
+        # exists and holds neither a score nor a band (too few words, a
+        # measurement outside what the model knows). Agreeing with it confirmed
+        # nothing: the response became COMPLETED and verified with no score and
+        # no band, and could not be decided again.
+        if _nothing_to_agree_with(report) and new_score is None and new_band is None:
+            raise InvalidStateError(
+                "máy không chấm được bài này: hãy nhập điểm hoặc band của giảng viên, hoặc đóng bài"
+            )
         if report.assessment is None:
             # May khong cham duoc (khong phai tieng Anh, ban chep rong, thieu
             # model). Truoc day bai nay KHONG duyet duoc va nam mai trong hang
             # doi. Gio giang vien tu cham -- ket qua ghi ro la cua giang vien --
             # hoac dong bai bang `close_unscorable`.
-            if new_score is None and new_band is None:
-                raise InvalidStateError(
-                    "máy không chấm được bài này: hãy nhập điểm hoặc band của giảng viên, "
-                    "hoặc đóng bài"
-                )
             from aicefr.contracts import Assessment
 
             report.assessment = Assessment(
@@ -1089,6 +1093,13 @@ class Repository(MongoStore):
         a = report.assessment
         old_score, old_band = a.overall_0_6, a.overall_band
         thresholds = _band_thresholds(a.model_version)
+        if new_score is not None:
+            # A teacher's score is stored the way a machine's is: two decimals,
+            # and its band is the band of that number (SCRUM-189). The page
+            # steps by a quarter point, the endpoint takes any number.
+            from aicefr.scoring.scorer import stored_score
+
+            new_score = stored_score(new_score)
 
         # Diem va band khong duoc mau thuan (5,5 kem A2 tung duoc luu la "da xac
         # nhan"). Gui ca hai thi chung phai khop nguong cua chinh mo hinh da cham.
@@ -1166,7 +1177,10 @@ class Repository(MongoStore):
         report = self.get(response_id)
         if report is None:
             return None
-        if report.status is not ResponseStatus.REVIEW_REQUIRED or report.assessment is not None:
+        # SCRUM-189: a result with neither a score nor a band is closed the same way.
+        if report.status is not ResponseStatus.REVIEW_REQUIRED or not _nothing_to_agree_with(
+            report
+        ):
             raise InvalidStateError("chỉ đóng được bài đang chờ duyệt mà máy không chấm được")
         report.status = ResponseStatus.REJECTED
         owner = _record_decision(
@@ -1297,6 +1311,12 @@ def _claim_decision(
     claimed = db["response"].update_one(query, {"$set": change}).modified_count
     if claimed == 0:
         raise InvalidStateError("bài vừa được giảng viên khác quyết định")
+
+
+def _nothing_to_agree_with(report: Response) -> bool:
+    """Whether the machine left no score and no band: nothing a teacher can agree with."""
+    a = report.assessment
+    return a is None or (a.overall_0_6 is None and a.overall_band is None)
 
 
 def _band_thresholds(model_version: str | None) -> dict[str, float]:

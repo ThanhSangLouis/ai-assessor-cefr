@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from dbutil import store
 from test_d069_coach import coach_on, scored  # noqa: F401
 from test_lessons_integration import login_as, m, submit_assessment  # noqa: F401
@@ -36,6 +37,7 @@ def upgrade(rid: str, phrases: list[dict], at: str = "2026-10-30T08:00:00+00:00"
 # ================================================================= the phrase book, in itself
 
 
+@pytest.mark.unit
 def test_one_card_per_phrase_with_the_sentence_that_used_it():
     cards = phrasebook.cards(
         [
@@ -59,6 +61,7 @@ def test_one_card_per_phrase_with_the_sentence_that_used_it():
     assert (moved[0]["box"], moved[0]["due"]) == (2, "2026-11-03")
 
 
+@pytest.mark.unit
 def test_remembered_moves_up_a_box_and_forgotten_comes_back_tomorrow():
     card = {"box": 0}
     once = phrasebook.reviewed(card, True, TODAY)
@@ -71,6 +74,7 @@ def test_remembered_moves_up_a_box_and_forgotten_comes_back_tomorrow():
     assert top["box"] == phrasebook.LAST_BOX
 
 
+@pytest.mark.unit
 def test_a_day_asks_for_a_few_cards_the_longest_waiting_first():
     phrases = [{"phrase": f"p{i}", "meaning_vi": "x"} for i in range(8)]
     cards = phrasebook.cards([upgrade("r1", phrases)], {}, TODAY)
@@ -83,6 +87,7 @@ def test_a_day_asks_for_a_few_cards_the_longest_waiting_first():
 # ================================================================= the phrase book, served
 
 
+@pytest.mark.integration
 def test_the_upgrade_fills_the_phrase_book_and_a_review_moves_the_card(m, coach_on):
     student = login_as(m, "SV-P01")
     rid = submit_assessment(student)
@@ -110,6 +115,7 @@ def test_the_upgrade_fills_the_phrase_book_and_a_review_moves_the_card(m, coach_
     assert missing.status_code == 404
 
 
+@pytest.mark.integration
 def test_nobody_else_reads_or_moves_my_cards(m, coach_on):
     owner = login_as(m, "SV-P02")
     rid = submit_assessment(owner)
@@ -121,6 +127,7 @@ def test_nobody_else_reads_or_moves_my_cards(m, coach_on):
     assert r.status_code == 404
 
 
+@pytest.mark.integration
 def test_the_phrase_book_page_needs_a_sign_in(m):
     from fastapi.testclient import TestClient
 
@@ -134,6 +141,7 @@ def test_the_phrase_book_page_needs_a_sign_in(m):
 # ================================================================= habits over time
 
 
+@pytest.mark.integration
 def test_the_progress_view_carries_each_habit_over_the_assessments(m):
     student = login_as(m, "SV-P05")
     rids = [submit_assessment(student) for _ in range(3)]
@@ -148,6 +156,7 @@ def test_the_progress_view_carries_each_habit_over_the_assessments(m):
     assert pace["movement"] is not None and pace["movement"]["delta"] == 0
 
 
+@pytest.mark.unit
 def test_a_direction_only_from_three_assessments_and_named_against_better():
     rows = [
         {"created_at": f"2026-10-2{i}T00:00:00+00:00", "response_id": f"r{i}",
@@ -161,6 +170,7 @@ def test_a_direction_only_from_three_assessments_and_named_against_better():
     assert habits.habit_series(rows[:2])[1]["movement"] is None
 
 
+@pytest.mark.integration
 def test_the_report_and_the_retell_page_load_the_voice(m):
     student = login_as(m, "SV-P06")
     rid = submit_assessment(student)
@@ -168,6 +178,7 @@ def test_the_report_and_the_retell_page_load_the_voice(m):
     assert "shadow.js" in student.get(f"/responses/{rid}/retell").text
 
 
+@pytest.mark.integration
 def test_the_report_carries_the_upgrade_and_its_cards_as_the_contract_says(m, coach_on):
     """Response ◆ CoachUpgrade, its phrases a list of words: the diagram's parts are real fields."""
 

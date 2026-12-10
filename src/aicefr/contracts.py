@@ -86,6 +86,12 @@ class ReasonCode(str, Enum):
     LANGUAGE_NOT_ENGLISH = "LANGUAGE_NOT_ENGLISH"
     OFF_TOPIC_SUSPECTED = "OFF_TOPIC_SUSPECTED"
     PROMPT_COPY_SUSPECTED = "PROMPT_COPY_SUSPECTED"
+    # D127, the vocabulary ceiling. CEILING: the band was lowered one step
+    # because the answer shows too few words of the band the model gave.
+    # BELOW_BAND: the gap is wider than one band, or the answer is too short to
+    # count words in, so nothing was lowered and a teacher decides.
+    VOCABULARY_CEILING = "VOCABULARY_CEILING"
+    VOCABULARY_BELOW_BAND = "VOCABULARY_BELOW_BAND"
 
 
 class QcStatus(str, Enum):
@@ -538,6 +544,32 @@ class OutOfRange(BaseModel):
     too: str
 
 
+class VocabularyProfile(BaseModel):
+    """The different words of one answer, by the CEFR-J band of each (D127).
+
+    Counted from the transcript against the word list in
+    `scoring/data/cefr_words.csv`. It is evidence about the words, not a score:
+    the list knows a word's band, not whether it was used well.
+    """
+
+    word_list_version: str
+    # Words in the transcript, repeated ones included.
+    total_words: int
+    # Band -> how many different listed words of that band the answer used.
+    counts: dict[str, int] = Field(default_factory=dict)
+    # Band -> the words themselves, in the order first said: up to a dozen of each
+    # band from B1, and nearly all of A1 and A2 (`vocabulary.BASIC_WORDS_KEPT`).
+    # Results stored before 09/12/2026 list B1 and above only.
+    words: dict[str, list[str]] = Field(default_factory=dict)
+    # The highest band the answer shows enough different words for. A2 stands
+    # for "A2 or below" and C1 for "C1 or above": the ceiling has three steps.
+    band: Band
+    # How many different words of a band (or above) reach that band.
+    needed: int
+    # Too few words in the answer to read anything into the counts.
+    is_short: bool = False
+
+
 class Assessment(BaseModel):
     """Scoring result together with its provenance.
 
@@ -573,6 +605,14 @@ class Assessment(BaseModel):
     interval: ScoreInterval | None = None
     indicators: list[CriterionIndicator] = Field(default_factory=list)
     weakest_criteria: list[Criterion] = Field(default_factory=list)
+    # D127. `vocabulary` is the count behind the vocabulary ceiling.
+    # `model_score` and `model_band` are what the model gave before the ceiling
+    # was applied; `overall_0_6` and `overall_band` are the result after it.
+    # All three are empty on a response scored without the ceiling, and the
+    # two `model_*` equal the overall pair when the ceiling changed nothing.
+    vocabulary: VocabularyProfile | None = None
+    model_score: float | None = None
+    model_band: Band | None = None
 
     @property
     def was_scored(self) -> bool:

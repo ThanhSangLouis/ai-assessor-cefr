@@ -18,65 +18,20 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from aicefr.coach import prompt_files
 from aicefr.contracts import UpgradeChange, UpgradePhrase
 
-PROMPT_VERSION = "upgrade-v1"
-MAX_CHANGES = 8
-MAX_PHRASES = 6
-MAX_INPUT_WORDS = 600
-
-SYSTEM = """You are an English speaking coach for Vietnamese university students.
-You receive a speaking task and what a student said (an automatic transcript, so
-it may contain recognition errors). Rewrite the student's answer as it would be
-said by a speaker one CEFR band higher than the student's current band.
-
-Rules:
-- Keep the student's ideas, examples and order. Do not add new arguments.
-- It must sound spoken, not written: natural connectors, contractions allowed.
-- Keep roughly the same length (between 0.8 and 1.5 times the student's words).
-- Upgrade vocabulary, connectors and grammar to the target band, not beyond it.
-- "changes": up to 8 of the most useful edits. "from" must be words copied
-  exactly from the student's transcript; "to" is your version; "why_vi" explains
-  the gain in one short Vietnamese sentence.
-- "phrases": up to 6 useful words or phrases from your version, with a short
-  Vietnamese meaning in "meaning_vi".
-Answer with JSON only."""
-
+# The wording, its version, the answer's shape and the numbers the two share
+# are read from `prompts/upgrade.prompt.md`: none of it is written here (SCRUM-190).
+PROMPT = prompt_files.load("upgrade")
+PROMPT_VERSION = PROMPT.version
+MAX_CHANGES = PROMPT.limit("max_changes")
+MAX_PHRASES = PROMPT.limit("max_phrases")
+MAX_INPUT_WORDS = PROMPT.limit("max_input_words")
+SYSTEM = PROMPT.system
 # The answer's shape, for providers that enforce it (Claude's structured
 # outputs) and as a description for the others.
-SCHEMA = {
-    "type": "object",
-    "properties": {
-        "upgraded": {"type": "string"},
-        "changes": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "from": {"type": "string"},
-                    "to": {"type": "string"},
-                    "why_vi": {"type": "string"},
-                },
-                "required": ["from", "to", "why_vi"],
-                "additionalProperties": False,
-            },
-        },
-        "phrases": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "phrase": {"type": "string"},
-                    "meaning_vi": {"type": "string"},
-                },
-                "required": ["phrase", "meaning_vi"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    "required": ["upgraded", "changes", "phrases"],
-    "additionalProperties": False,
-}
+SCHEMA = PROMPT.schema
 
 
 class UpgradeError(RuntimeError):

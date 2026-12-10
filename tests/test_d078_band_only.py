@@ -131,7 +131,7 @@ def test_a_lesson_is_at_its_units_band(m):
     assert saved.status_code == 422
 
 
-@pytest.mark.unit
+@pytest.mark.integration
 def test_migration_11_removes_the_data_of_what_was_removed():
     from aicefr.storage.db import database
     from aicefr.storage.migrations import _d078_research_data

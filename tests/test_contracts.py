@@ -13,6 +13,8 @@ from aicefr.contracts import (
     ResponseStatus,
 )
 
+pytestmark = pytest.mark.unit
+
 
 def test_exactly_five_criteria():
     assert len(list(Criterion)) == 5

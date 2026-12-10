@@ -9,7 +9,7 @@ Mọi sơ đồ lớp của hệ thống đang chạy nằm trong thư mục nà
 | **Trình bày với giảng viên, đưa vào báo cáo** | [`02_class_core.drawio`](02_class_core.drawio) | [`02_class_core.png`](../../images/02_class_core.png) (Hình 2a trong SDD) |
 | Rã xuống code, đối chiếu từng trường, đặt ở phụ lục | [`detailed/02_class_detailed.drawio`](detailed/02_class_detailed.drawio) | [`02_class_detailed.png`](../../images/02_class_detailed.png) (Hình 2c) |
 
-Hai hình có **cùng bố cục, cùng vị trí hộp và đường nối**, cùng 33 lớp, 8 kiểu liệt kê, 63 quan hệ. Chỉ khác số thuộc tính:
+Hai hình có **cùng bố cục, cùng vị trí hộp và đường nối**, cùng 34 lớp, 8 kiểu liệt kê, 65 quan hệ. Chỉ khác số thuộc tính:
 
 - **Bản trình bày (gọn):** mỗi lớp chỉ giữ thuộc tính chính, gồm mã định danh, thuộc tính thể hiện quan hệ, trạng thái nghiệp vụ, và trường mà một luật nghiệp vụ dựa vào.
 - **Bản chi tiết:** đủ trường nghiệp vụ; vẫn bỏ chi tiết kỹ thuật thuần (mốc thời gian không luật nào dựa vào, mã tham chiếu cổng thanh toán, mã OTP, khoá duyệt).
@@ -32,13 +32,13 @@ Hai hình có **cùng bố cục, cùng vị trí hộp và đường nối**, c
 | ─── | Association | Hai lớp có liên quan nhưng **không** lớp nào giữ thuộc tính kiểu lớp kia | "A có trường nào kiểu B không?" → không |
 | ──▷ | Generalization | B là một loại A | "B có phải là một A không?" |
 
-Trên mỗi hình có 63 quan hệ: 19 composition, 23 aggregation, 21 đường nét đứt tới enum. Không có association và generalization: đường nào cũng có thuộc tính tương ứng.
+Trên mỗi hình có 65 quan hệ: 20 composition, 23 aggregation, 22 đường nét đứt tới enum. Không có association và generalization: đường nào cũng có thuộc tính tương ứng.
 
-- **Composition (19):** Response◆Assessment, Assessment◆ScoreInterval, Assessment◆CriterionIndicator, Assessment◆Comment, Response◆Review, Response◆CoachUpgrade, CoachUpgrade◆UpgradeChange, CoachUpgrade◆UpgradePhrase, LessonPath◆Unit, Unit◆Lesson, Lesson◆Step, StepAttempt◆StepResult, LearningPlan◆PlanGoal, LearningPlan◆PlannedUnit, PlannedUnit◆PlannedLesson, Wallet◆MonthlyPlan, Wallet◆Grant, PriceList◆RunPack, PriceList◆PlanOffer.
+- **Composition (20):** Response◆Assessment, Assessment◆ScoreInterval, Assessment◆CriterionIndicator, Assessment◆Comment, Assessment◆VocabularyProfile, Response◆Review, Response◆CoachUpgrade, CoachUpgrade◆UpgradeChange, CoachUpgrade◆UpgradePhrase, LessonPath◆Unit, Unit◆Lesson, Lesson◆Step, StepAttempt◆StepResult, LearningPlan◆PlanGoal, LearningPlan◆PlannedUnit, PlannedUnit◆PlannedLesson, Wallet◆MonthlyPlan, Wallet◆Grant, PriceList◆RunPack, PriceList◆PlanOffer.
 - **Aggregation (23):** ví dụ Order◇Account qua `buyer`, Classroom◇Account ×3, StepResult◇Step, PlannedLesson◇Lesson, DrillPassage◇WordDrill `1..*`.
 - **Wallet và Account là 1 : 1** (D128): mỗi tài khoản có đúng một ví. Code tạo ví ở lần đầu tài khoản dùng lượt (`_ensure_wallet` chạy trước mọi lần giữ, trừ, cộng lượt), nên không có lúc nào trừ lượt mà thiếu ví.
 
-Mười bốn hộp lớp và một kiểu liệt kê không có trên bản A4, do `tools/derive_class_diagram.py` vẽ thêm: `MonthlyPlan` (D114, gói tháng, bộ phận của `Wallet`, giữ `Order` đã mua nó) và mười ba bộ phận của D128: `Assessment` (kết quả chấm, của `Response`); `ScoreInterval`, `CriterionIndicator`, `Comment` (của `Assessment`); `RunPack`, `PlanOffer` (của `PriceList`); `Grant` (của `Wallet`); `UpgradeChange`, `UpgradePhrase` (của `CoachUpgrade`); `StepResult` (của `StepAttempt`); `PlanGoal`, `PlannedUnit` (của `LearningPlan`); `PlannedLesson` (của `PlannedUnit`). Kiểu liệt kê thêm là `Strictness` (độ chặt khi chấm một bước).
+Mười lăm hộp lớp và một kiểu liệt kê không có trên bản A4, do `tools/derive_class_diagram.py` vẽ thêm: `MonthlyPlan` (D114, gói tháng, bộ phận của `Wallet`, giữ `Order` đã mua nó) và mười bốn bộ phận của D128: `Assessment` (kết quả chấm, của `Response`); `ScoreInterval`, `CriterionIndicator`, `Comment`, `VocabularyProfile` (của `Assessment`; `VocabularyProfile` là vốn từ theo band của D127); `RunPack`, `PlanOffer` (của `PriceList`); `Grant` (của `Wallet`); `UpgradeChange`, `UpgradePhrase` (của `CoachUpgrade`); `StepResult` (của `StepAttempt`); `PlanGoal`, `PlannedUnit` (của `LearningPlan`); `PlannedLesson` (của `PlannedUnit`). Kiểu liệt kê thêm là `Strictness` (độ chặt khi chấm một bước).
 
 **Bài nói và kết quả chấm (D128).** `Response` chỉ giữ việc "ai nói, đề nào, trạng thái, lời nói". Điểm không còn là thuộc tính rời của `Response`: điểm tổng, band, khoảng điểm, chỉ số từng tiêu chí và nhận xét nằm trong `Assessment`, một bộ phận của `Response` (1 : 0..1, bài chưa chấm thì chưa có). Bản A4 ghi `criterionIndicators: List<float>` và `feedback: List<str>`; hai dòng đó là bản ghi bị ghi tắt, nay là lớp `CriterionIndicator` và `Comment`.
 
@@ -96,7 +96,7 @@ Sau đó xuất lại ba ảnh PNG vào `docs/sdd/images/` bằng draw.io (`-s 2
 - **`StepAttempt.override`** (D128): cùng lý do với `overriddenBy`. Code có lớp `TeacherOverride` và `WordFix` để đọc bản ghi cũ.
 - **Chi tiết kỹ thuật của bài nói và kết quả chấm** (D128): `Response` không vẽ kết quả kiểm âm thanh (`qc`), bản chép lời có mốc thời gian (`asr`; hình chỉ vẽ `transcript`), bộ đặc trưng (`features`), mã lý do (`reasons`); `Assessment` không vẽ điểm thô từng tiêu chí, bằng chứng, các mã phiên bản, độ ổn định giữa các đoạn và đặc trưng ngoài vùng đã học. Tất cả vẫn có trong code.
 - **`MonthlyPlan.upgrades`** (D128): danh sách mã đơn nâng hạng đã áp, chỉ để không áp một đơn hai lần. Vẫn có trong code.
-- **Dữ liệu dạng bảng tra, không phải bản ghi**, nên vẫn là `dict` hoặc danh sách lồng trong code: `PlannedLesson.signals` (tên tín hiệu → số), `OrderEvent.detail` (nội dung cổng thanh toán gửi, không có khuôn cố định), `Step.markers` (các nhóm từ nối thay được cho nhau).
+- **Dữ liệu dạng bảng tra, không phải bản ghi**, nên vẫn là `dict` hoặc danh sách lồng trong code: `VocabularyProfile.counts` và `words` (band → số từ, band → các từ), `PlannedLesson.signals` (tên tín hiệu → số), `OrderEvent.detail` (nội dung cổng thanh toán gửi, không có khuôn cố định), `Step.markers` (các nhóm từ nối thay được cho nhau).
 - **Trường phụ của các bộ phận** (D128), để hình còn đọc được: `StepResult` không vẽ các danh sách chấm từng từ (`words`, `gaps`, `found`, `signals`); `PlanGoal` không vẽ `criteria`, `topics`, `patterns`, `pathId`; `PlannedUnit` và `PlannedLesson` không vẽ `band`, `criterion`; `Grant` không vẽ `by`; `LearningPlan` không vẽ tóm tắt mô hình xếp thứ tự (`OrderSummary`). Các trường này vẫn có trong code.
 - **Trường kỹ thuật:** nằm ở sơ đồ ERD (`05_*`) và [`docs/db/TU_DIEN_DU_LIEU.md`](../../../db/TU_DIEN_DU_LIEU.md).
 - **Hành vi** (chuỗi chấm điểm, luật chuyển bài cho giảng viên, cách tính lượt): nằm ở SRS và các sơ đồ tuần tự, hoạt động trong SDD.

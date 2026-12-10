@@ -11,6 +11,7 @@ away from its port, the pipeline breaks at runtime in a request, not here.
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from aicefr.asr.fake import FakeAsrEngine
 from aicefr.asr.vad import EnergyVad
@@ -21,22 +22,27 @@ from aicefr.scoring.scorer import RidgeScorer
 from aicefr.storage.repository import Repository
 
 
+@pytest.mark.unit
 def test_fake_engine_satisfies_the_asr_port() -> None:
     assert isinstance(FakeAsrEngine(), AsrEngine)
 
 
+@pytest.mark.unit
 def test_energy_detector_satisfies_the_vad_port() -> None:
     assert isinstance(EnergyVad(), VoiceActivityDetector)
 
 
+@pytest.mark.unit
 def test_ridge_scorer_satisfies_the_scorer_port() -> None:
     assert isinstance(RidgeScorer(), Scorer)
 
 
+@pytest.mark.integration
 def test_repository_satisfies_the_response_store_port(tmp_path) -> None:
     assert isinstance(Repository(tmp_path / "t.db"), ResponseStore)
 
 
+@pytest.mark.integration
 def test_processor_runs_on_injected_doubles_alone(tone, sr) -> None:
     """The whole pipeline runs with no model and no GPU.
 
@@ -56,6 +62,7 @@ def test_processor_runs_on_injected_doubles_alone(tone, sr) -> None:
     assert report.qc is not None
 
 
+@pytest.mark.integration
 def test_processor_exposes_every_collaborator_for_substitution() -> None:
     """Nothing is constructed behind the caller's back and left unreachable."""
     p = ResponseProcessor(FakeAsrEngine(), vad=EnergyVad())
@@ -63,6 +70,7 @@ def test_processor_exposes_every_collaborator_for_substitution() -> None:
         assert getattr(p, part) is not None
 
 
+@pytest.mark.integration
 def test_business_layer_never_imports_a_concrete_engine() -> None:
     """The processor must not name Whisper, Silero or Ridge in its own module.
 
@@ -79,6 +87,7 @@ def test_business_layer_never_imports_a_concrete_engine() -> None:
         assert concrete not in body, f"pipeline reaches past its port for {concrete}"
 
 
+@pytest.mark.unit
 def test_detector_choice_changes_the_numbers(tone, sr) -> None:
     """Why the detector is a port and not a hidden default.
 
@@ -94,6 +103,7 @@ def test_detector_choice_changes_the_numbers(tone, sr) -> None:
 # ---------------------------------------------------------------- scaling seams
 
 
+@pytest.mark.unit
 def test_the_blob_store_satisfies_its_port(tmp_path) -> None:
     """Recordings sit behind a port because local disk breaks at two machines.
 
@@ -106,6 +116,7 @@ def test_the_blob_store_satisfies_its_port(tmp_path) -> None:
     assert isinstance(LocalBlobStore(tmp_path), BlobStore)
 
 
+@pytest.mark.unit
 def test_the_rate_limiter_satisfies_its_port() -> None:
     """In-memory counting is not only a scaling limit, it is a correctness one.
 
@@ -118,6 +129,7 @@ def test_the_rate_limiter_satisfies_its_port() -> None:
     assert isinstance(InMemoryRateLimiter(), RateLimiter)
 
 
+@pytest.mark.unit
 def test_both_queue_adapters_satisfy_the_same_port() -> None:
     """Two adapters already exist, which is the evidence the seam is real.
 
@@ -131,6 +143,7 @@ def test_both_queue_adapters_satisfy_the_same_port() -> None:
     assert isinstance(InlineJobQueue(), JobQueue)
 
 
+@pytest.mark.unit
 def test_a_blob_key_cannot_escape_the_store(tmp_path) -> None:
     """Keys are opaque strings, not paths.
 
@@ -148,6 +161,7 @@ def test_a_blob_key_cannot_escape_the_store(tmp_path) -> None:
             store.put(bad, b"x")
 
 
+@pytest.mark.unit
 def test_the_rate_limiter_counts_within_its_window() -> None:
     from aicefr.infra.limits import InMemoryRateLimiter
 

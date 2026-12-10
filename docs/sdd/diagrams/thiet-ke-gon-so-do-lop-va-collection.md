@@ -86,7 +86,7 @@
 | Nghiệp vụ | Thực thể | Ghi chú |
 | --- | --- | --- |
 | Tài khoản | `Account` | Email là khoá đăng nhập. Danh tính đăng nhập ngoài, mã email và nhắc học là thuộc tính |
-| Đề và bài nói | `Task`, `Response`, `Assessment` | Kết quả chấm là `Assessment`, bộ phận của `Response` (D128): điểm, band, khoảng điểm `ScoreInterval`, chỉ số từng tiêu chí `CriterionIndicator`, nhận xét `Comment` |
+| Đề và bài nói | `Task`, `Response`, `Assessment` | Kết quả chấm là `Assessment`, bộ phận của `Response` (D128): điểm, band, khoảng điểm `ScoreInterval`, chỉ số từng tiêu chí `CriterionIndicator`, nhận xét `Comment`, vốn từ theo band `VocabularyProfile` (D127) |
 | Giảng viên duyệt | `Review` | `Review`: mỗi lần đổi điểm hoặc band, kèm lý do, nằm trong bài nói. Ai đang giữ quyền duyệt, tới lúc nào là `Response.lockedBy`, `lockedUntil` (D104) |
 | Bản nâng cấp và sổ cụm từ | `CoachUpgrade`, `ReviewItem` | Bài nói viết lại một band cao hơn (D069); các cụm từ của nó ôn theo hộp (D070), mỗi cụm từ một `ReviewItem` loại `phrase` (D104) |
 | Lớp học | `Classroom` | Giảng viên, thành viên và người được mời (D109) là ba quan hệ nhiều–nhiều với `Account`, phân biệt bằng tên vai ở đầu đường; `joinCode` là mã sinh viên tự nhập để vào lớp |
@@ -132,7 +132,7 @@ Code vẫn dùng các enum này; sơ đồ chỉ không vẽ chúng.
 | --- | --- | --- | --- | --- |
 | core | `account` | `Account` | danh tính, mã email | D060 gộp `account`, `account_identity`, `seen_marker`; D103 bỏ dấu đã xem |
 | | `task` | `Task` | | |
-| | `response` | `Response` | `Assessment` (gồm `ScoreInterval`, `CriterionIndicator`, `Comment`), `Review`, `CoachUpgrade` (gồm `UpgradeChange`, `UpgradePhrase`), nhãn nghe lại, khoá duyệt; báo cáo chấm là chính các trường của document | D060 gộp `response`, `replay_label`, `review_action`; D104 gộp lại `review_session` |
+| | `response` | `Response` | `Assessment` (gồm `ScoreInterval`, `CriterionIndicator`, `Comment`, `VocabularyProfile`), `Review`, `CoachUpgrade` (gồm `UpgradeChange`, `UpgradePhrase`), nhãn nghe lại, khoá duyệt; báo cáo chấm là chính các trường của document | D060 gộp `response`, `replay_label`, `review_action`; D104 gộp lại `review_session` |
 | | `classroom` | `Classroom` | giảng viên, thành viên, người được mời, mã vào lớp | D060; `Assignment` gỡ ở D075; `invited`, `join_code` thêm ở D109 |
 | | `order` | `Order` | sự kiện cổng thanh toán | D060 gộp `billing_order`; D104 gộp lại `payment` |
 | learning | `path` | `LessonPath` | `Unit` | D060 gộp `lesson_path`, `lesson_unit` |

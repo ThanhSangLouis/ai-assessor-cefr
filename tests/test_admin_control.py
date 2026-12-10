@@ -16,6 +16,8 @@ import soundfile as sf
 from dbutil import email_of
 from fastapi.testclient import TestClient
 
+pytestmark = pytest.mark.integration
+
 PASSWORD = "matkhau-kiem-thu"
 
 

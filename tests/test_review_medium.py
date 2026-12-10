@@ -66,6 +66,7 @@ def _report(rid: str, status: ResponseStatus = ResponseStatus.COMPLETED) -> Resp
 # ------------------------------------------- muc 11: retention con trich doan
 
 
+@pytest.mark.integration
 def test_retention_also_removes_the_speech_quoted_in_evidence(tmp_path) -> None:
     repo = Repository(tmp_path / "t.db")
     repo.save(_report("r1"), "P3")
@@ -77,6 +78,7 @@ def test_retention_also_removes_the_speech_quoted_in_evidence(tmp_path) -> None:
     assert "nguyen" not in repo.get("r1").model_dump_json()
 
 
+@pytest.mark.integration
 def test_retention_clears_the_audio_pointer_of_a_rejected_recording(tmp_path) -> None:
     """Bai QC tu choi khong co transcript: truoc day file bi xoa ma con tro van con."""
     repo = Repository(tmp_path / "t.db")
@@ -95,6 +97,7 @@ def test_retention_clears_the_audio_pointer_of_a_rejected_recording(tmp_path) ->
 # ------------------------------------------- muc 12: orphans xoa nham
 
 
+@pytest.mark.integration
 def test_a_relative_audio_path_is_not_mistaken_for_an_orphan(tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
     uploads = tmp_path / "uploads"
@@ -105,6 +108,7 @@ def test_a_relative_audio_path_is_not_mistaken_for_an_orphan(tmp_path, monkeypat
     assert orphaned_recordings(repo, uploads.resolve()) == []
 
 
+@pytest.mark.integration
 def test_an_upload_in_progress_is_not_an_orphan(tmp_path) -> None:
     uploads = tmp_path / "uploads"
     uploads.mkdir()
@@ -115,6 +119,7 @@ def test_an_upload_in_progress_is_not_an_orphan(tmp_path) -> None:
 # ------------------------------------------- muc 10: hai quyet dinh cung duoc chap nhan
 
 
+@pytest.mark.integration
 def test_two_concurrent_decisions_cannot_both_win(tmp_path) -> None:
     from concurrent.futures import ThreadPoolExecutor
 
@@ -138,6 +143,7 @@ def test_two_concurrent_decisions_cannot_both_win(tmp_path) -> None:
         assert len(repo.review_history(f"r{i}")) == 1
 
 
+@pytest.mark.integration
 def test_two_concurrent_decisions_on_a_completed_result_cannot_both_win(tmp_path) -> None:
     """SCRUM-187: a COMPLETED result only the machine stands behind takes one decision.
 
@@ -170,6 +176,7 @@ def test_two_concurrent_decisions_on_a_completed_result_cannot_both_win(tmp_path
 # ------------------------------------------- muc 19: diem va band mau thuan
 
 
+@pytest.mark.integration
 def test_a_score_and_a_band_that_disagree_are_refused(tmp_path) -> None:
     repo = Repository(tmp_path / "t.db")
     repo.save(_report("r1", ResponseStatus.REVIEW_REQUIRED), "P3")
@@ -183,6 +190,7 @@ def test_a_score_and_a_band_that_disagree_are_refused(tmp_path) -> None:
 # ------------------------------------------- muc 14: transcript lot vao log
 
 
+@pytest.mark.integration
 def test_a_repetition_loop_is_logged_without_the_words(tmp_path, caplog) -> None:
     import logging
 
@@ -213,6 +221,7 @@ def test_a_repetition_loop_is_logged_without_the_words(tmp_path, caplog) -> None
 # ------------------------------------------- muc 15: uu tien luyen tap khi khong cham
 
 
+@pytest.mark.integration
 def test_no_practice_priorities_are_given_when_the_machine_did_not_score(tmp_path) -> None:
     import numpy as np
 
@@ -241,6 +250,7 @@ def test_no_practice_priorities_are_given_when_the_machine_did_not_score(tmp_pat
 # ------------------------------------------- muc 13: nguong band theo mo hinh cua bai
 
 
+@pytest.mark.unit
 def test_band_thresholds_follow_the_model_that_scored_the_response() -> None:
     from aicefr.scoring.band_map import thresholds_of
     from aicefr.scoring.scorer import load_model
@@ -252,6 +262,7 @@ def test_band_thresholds_follow_the_model_that_scored_the_response() -> None:
     assert _band_thresholds(None) == thresholds_of(load_model()["band_thresholds"])
 
 
+@pytest.mark.integration
 def test_the_model_list_hides_the_calibration_artifact(tmp_path) -> None:
     import importlib
 
@@ -271,6 +282,7 @@ def test_the_model_list_hides_the_calibration_artifact(tmp_path) -> None:
 # ------------------------------------------- muc 18: AICEFR_MAX_UPLOAD
 
 
+@pytest.mark.integration
 def test_the_upload_limit_comes_from_the_environment(monkeypatch) -> None:
     import importlib
     import inspect
@@ -295,6 +307,7 @@ def test_the_upload_limit_comes_from_the_environment(monkeypatch) -> None:
 # ------------------------------------------- muc 17: train_scorer khong tai lap artifact
 
 
+@pytest.mark.unit
 def test_the_training_script_writes_the_metadata_of_the_deployed_model() -> None:
     import importlib.util
     import json

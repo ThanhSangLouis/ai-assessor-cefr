@@ -48,6 +48,7 @@ from aicefr.coach.upgrade import UpgradeError, parse, user_message
 from aicefr.contracts import COACH_QUOTA, Band, CoachUpgrade, Criterion, ResponseStatus
 from aicefr.observability import count
 from aicefr.report.next_band import next_band_plan
+from aicefr.scoring.vocabulary import VocabularyMode, new_words
 from aicefr.services.core.assessment.context import can_view, name_of, svc
 from aicefr.storage.auth_repository import Account
 from aicefr.storage.db import now_iso, setting_once
@@ -89,7 +90,7 @@ def _plan(report) -> dict | None:
 def coach(response_id: str, account: Account = Depends(require_login)) -> dict:
     report, owner = _scored(response_id, account, owner_only=False)
     if report.status not in SCORED:
-        return {"next_band": None, "upgrade": None, "can_upgrade": False}
+        return {"next_band": None, "upgrade": None, "can_upgrade": False, "upgrade_to": None}
     upgrade = svc().repo.upgrade_of(response_id)
     can = (
         owner == account.account_id
@@ -103,7 +104,31 @@ def coach(response_id: str, account: Account = Depends(require_login)) -> dict:
     price = (
         metering.upgrade_price(response_id=response_id) if metering is not None and can else None
     )
-    return {"next_band": _plan(report), "upgrade": upgrade, "can_upgrade": can, "price": price}
+    return {
+        "next_band": _plan(report),
+        "upgrade": _with_new_words(upgrade, report),
+        "can_upgrade": can,
+        # D125: the band the rewrite would be written at. It follows the band of
+        # the result, as the rewrite does; `next_band` may start from another.
+        "upgrade_to": NEXT[report.assessment.overall_band.value] if can else None,
+        "price": price,
+    }
+
+
+def _with_new_words(upgrade: dict | None, report) -> dict | None:
+    """The upgrade, with the words of B1 and above it adds to the learner's own (D125).
+
+    Counted on read from the two texts, so an upgrade made before D125 gets it
+    too and nothing new is stored. Left out when the vocabulary count is off.
+    """
+    s = svc()
+    if not upgrade or VocabularyMode.read(s.settings.vocab_ceiling) is VocabularyMode.OFF:
+        return upgrade
+    status = s.repo.status_of(report.response_id) or {}
+    task = s.tasks.get(status.get("task_id") or "")
+    said = report.asr.text if report.asr else ""
+    added = new_words(upgrade.get("upgraded") or "", said, task.prompt_text if task else "")
+    return {**upgrade, "new_words": added}
 
 
 @router.post("/api/v1/responses/{response_id}/upgrade", tags=["student"])
@@ -112,7 +137,7 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
     report, _ = _scored(response_id, account, owner_only=True)
     kept = s.repo.upgrade_of(response_id)
     if kept:
-        return kept
+        return _with_new_words(kept, report)
     a = report.assessment
     if (
         report.status not in SCORED
@@ -190,7 +215,7 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
         )
     s.repo.write_audit(account.account_id, "coach.upgrade", response_id, provider.name)
     count("coach_upgrade_total")
-    return kept
+    return _with_new_words(kept, report)
 
 
 def _tier() -> usage.Tier:

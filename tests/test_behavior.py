@@ -75,17 +75,20 @@ def issued_without_teacher(r) -> bool:
 # ----------------------------------------------------------------------- MFT
 
 
+@pytest.mark.integration
 def test_mft_silence_is_never_scored(req) -> None:
     r = run(np.zeros(SR * 40, dtype=np.float32), req)
     assert r.status is ResponseStatus.REJECTED and not has_band(r)
 
 
+@pytest.mark.integration
 def test_mft_a_recording_too_short_is_never_scored(req) -> None:
     r = run(speechish(5), req)
     assert r.status is ResponseStatus.REJECTED and not has_band(r)
     assert ReasonCode.AUDIO_TOO_SHORT in r.reasons
 
 
+@pytest.mark.integration
 def test_mft_a_clipped_recording_is_not_issued_silently(req) -> None:
     t = np.arange(SR * 40) / SR
     square = np.sign(np.sin(2 * np.pi * 220 * t)).astype(np.float32)  # dinh day thang
@@ -94,6 +97,7 @@ def test_mft_a_clipped_recording_is_not_issued_silently(req) -> None:
     assert ReasonCode.CLIPPING_DETECTED in r.reasons
 
 
+@pytest.mark.integration
 def test_mft_noise_or_music_that_yields_no_words_is_never_scored(req) -> None:
     """Whisper tren tieng on/nhac thuong tra ban chep rong; ban chep rong khong duoc ra band."""
     r = run(speechish(), req, FakeAsrEngine(transcript="  "))
@@ -101,12 +105,14 @@ def test_mft_noise_or_music_that_yields_no_words_is_never_scored(req) -> None:
     assert ReasonCode.ASR_EMPTY_TRANSCRIPT in r.reasons
 
 
+@pytest.mark.integration
 def test_mft_speech_in_vietnamese_is_never_scored(req) -> None:
     engine = FakeAsrEngine(language="vi", language_probability=0.95)
     r = run(speechish(), req, engine)
     assert not has_band(r) and ReasonCode.LANGUAGE_NOT_ENGLISH in r.reasons
 
 
+@pytest.mark.integration
 def test_mft_a_recogniser_loop_is_cut_and_flagged(req) -> None:
     loop = " ".join(["thank you for watching"] * 15)
     r = run(speechish(), req, FakeAsrEngine(transcript="i like my school " + loop))
@@ -117,6 +123,7 @@ def test_mft_a_recogniser_loop_is_cut_and_flagged(req) -> None:
 # ----------------------------------------------------------------------- INV
 
 
+@pytest.mark.integration
 @pytest.mark.parametrize("gain", [0.5, 2.0])  # -6 dB va +6 dB
 def test_inv_loudness_does_not_change_the_score(req, gain) -> None:
     base = run(speechish(), req)
@@ -125,6 +132,7 @@ def test_inv_loudness_does_not_change_the_score(req, gain) -> None:
     assert louder.assessment.overall_0_6 == base.assessment.overall_0_6
 
 
+@pytest.mark.unit
 def test_inv_case_and_punctuation_do_not_change_the_features() -> None:
     def words(text):
         return [
@@ -138,6 +146,7 @@ def test_inv_case_and_punctuation_do_not_change_the_features() -> None:
     assert [f.value for f in a.items] == [f.value for f in b.items]
 
 
+@pytest.mark.integration
 def test_inv_the_result_is_deterministic(req) -> None:
     a, b = run(speechish(), req), run(speechish(), req)
     assert a.model_dump(exclude={"assessment": {"scored_at"}}) == b.model_dump(
@@ -163,6 +172,7 @@ def _timed(tokens: list[str], pause_after: int | None = None, pause_s: float = 0
     return words, segs, t + 0.3
 
 
+@pytest.mark.unit
 def test_dir_longer_pauses_never_raise_the_score() -> None:
     """Cung loi noi, khoang ngung giua bai dai dan 0 -> 1,5 -> 2 -> 3 giay.
 
@@ -186,6 +196,7 @@ def test_dir_longer_pauses_never_raise_the_score() -> None:
 # ------------------------------------------------- han che da biet + la chan
 
 
+@pytest.mark.unit
 def test_known_limit_content_is_invisible_to_the_score_but_the_shield_sees_it() -> None:
     """Cung nhip, khac chu de: diem KHONG doi (han che), nhung co lac de PHAI bat.
 

@@ -58,8 +58,8 @@ jobs:
     steps:
       # Every pull request into `dev` names its Jira task (SCRUM-<number>) in
       # its title or branch, so Jira links the PR and its commits by itself.
-      # Dependabot is exempt; "[NO-JIRA]" in the title is for repository
-      # upkeep with no task, and the PR description says why. On any
+      # Dependabot is the only exemption: a pull request with no task gets a
+      # Jira task first (SCRUM-192 removed the "[NO-JIRA]" title). On any
       # other event the job passes, so it can stay a required check.
       - name: Kiem tra ma SCRUM
         env:
@@ -77,10 +77,6 @@ jobs:
           fi
           if [[ "$TITLE" =~ SCRUM-[0-9]+ || "$HEAD" =~ SCRUM-[0-9]+ ]]; then
             echo "Co ma Jira: hop le."
-            exit 0
-          fi
-          if [[ "$TITLE" == *"[NO-JIRA]"* ]]; then
-            echo "::warning::PR khong gan task Jira ([NO-JIRA]); nguoi duyet can dong y."
             exit 0
           fi
           echo "::error::Tieu de PR hoac ten nhanh phai co ma task Jira, vi du [SCRUM-130] ... hoac feat/ten/SCRUM-130 (docs/GIT_RULES.md)."
@@ -129,8 +125,12 @@ jobs:
 
       # Nguong 70% la muc 5 cua rubric TC2.5. Hien tai dang 89%, tuc con 19
       # diem du dia — de o day de biet khi nao tut, khong phai de chan duong.
-      - name: Kiem thu va do phu
-        run: pytest --cov-report=xml --cov-report=term --cov-fail-under=70
+      # SCRUM-191: mot buoc cho moi tang, do phu cong don qua hai buoc. Tang e2e
+      # (Playwright) nam trong buoc thu hai va tu bo qua khi may khong co trinh duyet.
+      - name: Tang 1 - unit (logic thuan, khong DB, khong HTTP)
+        run: pytest -m unit --cov-report=
+      - name: Tang 2 va 3 - integration, e2e, va do phu ca bo
+        run: pytest -m "not unit" --cov-append --cov-report=xml --cov-report=term --cov-fail-under=70
 
       - name: Luu bao cao do phu
         if: always()          # bao cao van huu ich khi test do, nhat la luc do

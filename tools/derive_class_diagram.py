@@ -133,7 +133,9 @@ CORE_ROWS = {
                  "- status: ResponseStatus", "- transcript: str", "- assessment: Assessment",
                  "- reviews: List<Review>", "- upgrade: CoachUpgrade"],
     "Assessment": ["- overall06: float", "- overallBand: Band", "- interval: ScoreInterval",
-                   "- indicators: List<CriterionIndicator>", "- comments: List<Comment>"],
+                   "- indicators: List<CriterionIndicator>", "- comments: List<Comment>",
+                   "- vocabulary: VocabularyProfile"],
+    "VocabularyProfile": ["- totalWords: int", "- band: Band", "- needed: int"],
     "ScoreInterval": ["- low: float", "- high: float", "- bandSet: List<Band>",
                       "+ isSingleBand(): bool"],
     "CriterionIndicator": ["- criterion: Criterion", "- feature: str", "- percentile: float"],
@@ -212,7 +214,11 @@ NEW_ROWS = {
     # The score of a response and its parts, below the assessment frame's boxes.
     "Assessment": ["- overall06: float", "- overallBand: Band", "- interval: ScoreInterval",
                    "- indicators: List<CriterionIndicator>", "- comments: List<Comment>",
-                   "- modelVersion: str", "- teacherVerified: bool"],
+                   "- vocabulary: VocabularyProfile", "- modelScore: float",
+                   "- modelBand: Band", "- modelVersion: str", "- teacherVerified: bool"],
+    # D127: the words of the answer by band, behind the vocabulary ceiling.
+    "VocabularyProfile": ["- wordListVersion: str", "- totalWords: int", "- band: Band",
+                          "- needed: int", "- isShort: bool"],
     "ScoreInterval": ["- low: float", "- high: float", "- bandSet: List<Band>",
                       "- coverage: float", "+ isSingleBand(): bool"],
     "CriterionIndicator": ["- criterion: Criterion", "- feature: str", "- value: float",
@@ -431,12 +437,13 @@ add_box("PUnit", "PlannedUnit", PART_X, 850, rows_for("PlannedUnit"))
 add_box("PLesson", "PlannedLesson", PART_X, 1040, rows_for("PlannedLesson"))
 # The score of a response and its parts, in a band below the assessment frame's
 # boxes: `Assessment` under Review, its interval and indicators under Criterion,
-# its comments under the parts of CoachUpgrade.
+# its comments and its vocabulary profile under the parts of CoachUpgrade.
 PARTS_Y = 1810
 add_box("Assess", "Assessment", 1210, PARTS_Y, rows_for("Assessment"), 280)
 add_box("Indic", "CriterionIndicator", 1550, 1690, rows_for("CriterionIndicator"), 180)
 add_box("Interval", "ScoreInterval", 1550, 1900, rows_for("ScoreInterval"), 180)
 add_box("Comment", "Comment", 900, PARTS_Y, rows_for("Comment"))
+add_box("Vocab", "VocabularyProfile", 900, 1970, rows_for("VocabularyProfile"))
 
 
 def add_enum(bid, name, x, y, values):
@@ -949,11 +956,25 @@ add_edge(
     "0..*",
     like=("Response", "Review"),
 )
+# Assessment ◆ VocabularyProfile: out of the assessment's left side, down the
+# gutter between the two columns, into the profile's right side.
+add_edge(
+    "n29",
+    "Assessment",
+    "VocabularyProfile",
+    (0.0, frac_y("Assessment", 1950)),
+    (1.0, frac_y("VocabularyProfile", 2000)),
+    [(1170, 1950), (1170, 2000)],
+    "1",
+    "0..1",
+    like=("Response", "Review"),
+)
 # The enums they use. Assessment -> Band up beside Review, into the place the
 # line Response -> Band had; ScoreInterval -> Band up the lane right of the
 # frame's enums; CriterionIndicator -> Criterion straight up; Comment ->
-# Criterion along the bottom of the frame, then up a lane of its own.
-BOTTOM_LANE = 2090
+# Criterion between Review and Assessment, then up into the enum's bottom;
+# VocabularyProfile -> Band under the assessment's boxes, then up the lane
+# right of the frame.
 add_edge(
     "n24",
     "Assessment",
@@ -988,9 +1009,22 @@ add_edge(
     "n27",
     "Comment",
     "Criterion",
+    (frac_x("Comment", 1100), 0.0),
+    (frac_x("Criterion", 1590), 1.0),
+    [(1100, 1782), (1500, 1782), (1500, 1658), (1590, 1658)],
+    None,
+    None,
+)
+# Out of the profile's bottom: the box is shorter on the compact page, so a
+# lane under it clears the assessment's boxes on both pages.
+vocab_lane = geo[by_name["VocabularyProfile"]][1] + new_h[by_name["VocabularyProfile"]] + 24
+add_edge(
+    "n30",
+    "VocabularyProfile",
+    "Band",
     (0.5, 1.0),
-    (1.0, frac_y("Criterion", 1580)),
-    [(1015, BOTTOM_LANE), (1815, BOTTOM_LANE), (1815, 1580)],
+    (1.0, frac_y("Band", 1350)),
+    [(1015, vocab_lane), (1815, vocab_lane), (1815, 1350)],
     None,
     None,
 )
@@ -1011,7 +1045,7 @@ add_edge(
 )
 for eid in (
     "n4", "n6", "n7", "n8", "n9", "n10", "n11", "n13", "n14", "n15",
-    "n20", "n21", "n22", "n23",
+    "n20", "n21", "n22", "n23", "n29",
 ):  # a part of its whole  # fmt: skip
     comp = next(x for x in model_root if x.get("id") == eid)
     cd = style_dict(comp.get("style"))
@@ -1032,6 +1066,7 @@ for lid, (ox, oy) in {
     "n16-s": (-22, -12), "n16-t": (14, -12),
     "n20-s": (24, -12), "n20-t": (12, -16), "n21-s": (24, -12), "n21-t": (-16, -12),
     "n22-s": (24, -12), "n22-t": (-16, -12), "n23-s": (-24, -12), "n23-t": (16, -12),
+    "n29-s": (-14, -12), "n29-t": (20, -12),
 }.items():  # fmt: skip
     lab = next(x for x in model_root if x.get("id") == lid)
     lab.find("mxGeometry").find("mxPoint").attrib.update({"x": str(ox), "y": str(oy)})
@@ -1063,7 +1098,7 @@ for lab in [x for x in model_root if x.get("parent") == e.get("id")]:
 
 # --- frames grow to hold the tallest box, and sideways for the new gutters
 # and the fourth column of the learning frame
-bottom = max(max(geo[b][1] + new_h[b] for b in boxes), BOTTOM_LANE) + 40
+bottom = max(max(geo[b][1] + new_h[b] for b in boxes), vocab_lane) + 40
 WIDER = {"zone-assessment": (-16, 16), "zone-learning": (0, 310)}
 for c in model_root:
     if (c.get("id") or "").startswith("zone-"):

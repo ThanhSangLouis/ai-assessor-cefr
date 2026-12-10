@@ -82,6 +82,7 @@ ENTITY_CLASS = {
     "ScoreInterval": "contracts.py",
     "CriterionIndicator": "contracts.py",
     "Comment": "contracts.py",
+    "VocabularyProfile": "contracts.py",  # D127
 }
 # The module of each enum drawn.
 ENUM_CLASS = {
@@ -138,6 +139,7 @@ EMBEDDED = {
     "ScoreInterval": "Assessment",  # `response.assessment.interval`
     "CriterionIndicator": "Assessment",  # `response.assessment.indicators`
     "Comment": "Assessment",  # `response.assessment.comments`
+    "VocabularyProfile": "Assessment",  # `response.assessment.vocabulary`
 }
 # Collections of the technical machinery, not of the business: not drawn.
 NOT_DRAWN = {

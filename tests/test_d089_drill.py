@@ -24,6 +24,8 @@ from aicefr.lessons.model import StepKind, StepResult, WordMark, WordStatus
 from aicefr.pronunciation.vietnamese import classify
 from aicefr.services.core.learning import drill_api
 
+pytestmark = pytest.mark.integration
+
 SPOKEN = [  # (word, probability)
     ("I", 0.95), ("worked", 0.21), ("very", 0.9), ("hard", 0.88), ("in", 0.97),
     ("three", 0.33), ("cities", 0.92), ("um", 0.1), ("last", 0.9), ("year.", 0.94),
