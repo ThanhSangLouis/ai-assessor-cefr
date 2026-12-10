@@ -905,8 +905,8 @@ def test_config_fields_say_what_is_wrong_and_keep_what_was_typed(page):
 
 
 def place_orders(browser, server: AdminServer, count: int) -> tuple[str, list[str]]:  # noqa: F811
-    """Learners order run packs through the real API, as the buy page does. An account may
-    hold five waiting orders, so several learners share the count. Returns the text that
+    """Learners buy run packs through the real API, as the buy page does, and pay each on
+    the sandbox gateway's page: the list is of paid orders (D131). Returns the text that
     finds exactly these buyers, and the order codes, oldest first."""
     tag = f"ORD{next(_counter)}"
     codes: list[str] = []
@@ -922,22 +922,29 @@ def place_orders(browser, server: AdminServer, count: int) -> tuple[str, list[st
             for _ in range(min(5, count - len(codes))):
                 placed = ctx.request.post("/api/v1/me/credit-orders", data={"runs": runs})
                 assert placed.ok, placed.text()
-                codes.append(placed.json()["order"]["order_id"])
+                made = placed.json()
+                # The sandbox's own page: the address carries its token, the form the choice.
+                token = parse_qs(urlparse(made["checkout_url"]).query)["t"][0]
+                paid = ctx.request.post(
+                    f"/billing/sandbox/{made['order']['order_id']}/pay",
+                    form={"t": token, "outcome": "paid"},
+                )
+                assert paid.ok, paid.text()
+                codes.append(made["order"]["order_id"])
         finally:
             ctx.close()
     return f"AD{tag}-", codes
 
 
 def test_orders_filter_search_and_page(page, browser, admin_server):  # noqa: F811
-    """TC-AD-E12: the revenue tiles show; the order list filters by status and by period,
-    finds an order by its code or its buyer, and reads a page at a time."""
+    """TC-AD-E12: the revenue tiles show; the list of paid orders filters by period, finds
+    an order by its code or its buyer, and reads a page at a time."""
     buyers, codes = place_orders(browser, admin_server, 23)
     open_tab(page, "Đơn hàng", "orders")
     expect(page.locator("#panel-orders .adm-stat")).to_have_count(4)
-    rows = page.locator("#orders-body .order-table > tbody > tr:has(td:nth-child(6))")
+    rows = page.locator("#orders-body .order-table > tbody > tr:has(td:nth-child(5))")
     pager = page.get_by_role("navigation", name="Trang danh sách đơn")
     search = page.get_by_label("Tìm theo mã đơn hoặc người mua")
-    status = page.locator("#panel-orders").get_by_label("Lọc theo trạng thái")
 
     # The 23 orders of these buyers: 20 on the first page, 3 on the second.
     search.fill(buyers)
@@ -954,15 +961,13 @@ def test_orders_filter_search_and_page(page, browser, admin_server):  # noqa: F8
     expect(rows).to_have_count(1)
     expect(rows.first).to_contain_text(codes[0])
 
-    # Status: these orders still wait for payment, so "paid" has none and offers a way back.
-    search.fill(buyers)
-    expect(pager).to_contain_text("1–20 trong 23")
-    choose(page, status, "Đã thanh toán")
+    # A text no order holds finds nothing and offers a way back; there is no status to pick.
+    search.fill("không-có-đơn-này")
     expect(page.locator("#orders-body")).to_contain_text("Không có đơn nào khớp.")
     page.get_by_role("button", name="Bỏ lọc").click()
     expect(search).to_have_value("")
+    expect(page.locator("#panel-orders").get_by_label("Lọc theo trạng thái")).to_have_count(0)
     search.fill(buyers)
-    choose(page, status, "Chờ thanh toán")
     expect(pager).to_contain_text("1–20 trong 23")
 
     # Period: all of them were placed today.

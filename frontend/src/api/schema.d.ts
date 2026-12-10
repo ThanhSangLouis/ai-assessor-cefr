@@ -736,12 +736,14 @@ export interface paths {
         };
         /**
          * Admin Credit Orders
-         * @description The orders, newest first, a page at a time; the counts by status and each day's money.
+         * @description The paid orders, newest first, a page at a time; the counts and each day's money.
          *
-         *     `status`, `q` (the order's code, the gateway's reference, or the buyer's name
-         *     or email) and `days` (placed in the last N days, today included; 0 = ever)
-         *     narrow the list; `total` is how many orders match. The counts and the daily
-         *     money are of every order, whatever the filter.
+         *     D131: the list is of what was bought. An order nobody paid is not kept, so
+         *     it is not listed; `counts.pending` says how many buyers are paying right now.
+         *     `q` (the order's code, the gateway's reference, or the buyer's name or email)
+         *     and `days` (placed in the last N days, today included; 0 = ever) narrow the
+         *     list; `total` is how many orders match. The counts and the daily money are
+         *     of every order, whatever the filter.
          */
         get: operations["admin_credit_orders_api_v1_admin_credit_orders_get"];
         put?: never;
@@ -5437,7 +5439,6 @@ export interface operations {
     admin_credit_orders_api_v1_admin_credit_orders_get: {
         parameters: {
             query?: {
-                status?: string;
                 q?: string;
                 days?: number;
                 page?: number;

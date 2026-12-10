@@ -1,23 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
 import { api } from "../../api/client";
-import type { Order, OrderDay, OrderStatus } from "../../api/types";
+import type { Order, OrderDay } from "../../api/types";
 import { dayMonth, dong, int, vnShort } from "../../lib/format";
 import { Icon } from "../../ui/Icon";
 import { Pager } from "../../ui/Pager";
 import { Badge, Dong, Empty, ErrorBox, Loading, Panel, Stat } from "../../ui/Panel";
-import { Select } from "../../ui/Select";
 import { ALL_ORDERS, keys, ORDER_PAGE_SIZE, useOrders, type OrderFilter } from "../queries";
 
-// The same words the server gives each order (billing/order_state.py), so the filter
-// and the rows it keeps read alike.
-const STATUS_NAMES: Record<OrderStatus, string> = {
-  paid: "Đã thanh toán",
-  pending: "Chờ thanh toán",
-  expired: "Hết hạn chờ",
-  cancelled: "Đã huỷ",
-  failed: "Không thành công",
-};
+// D131: the list holds paid orders only, so a row needs no status; the two figures
+// above it use the words the server gives an order (billing/order_state.py).
+const PAID = "Đã thanh toán";
+const WAITING = "Chờ thanh toán";
 // Placed in the last N days, today included; 0 is every day.
 const PERIODS: [days: number, label: string][] = [
   [0, "Tất cả"],
@@ -25,7 +19,6 @@ const PERIODS: [days: number, label: string][] = [
   [7, "7 ngày"],
   [30, "30 ngày"],
 ];
-const PILL: Partial<Record<OrderStatus, string>> = { paid: "COMPLETED", pending: "REVIEW_REQUIRED", failed: "FAILED" };
 // How an event reached the order, for its timeline.
 const KINDS: Record<string, string> = {
   created: "Tạo đơn",
@@ -39,9 +32,10 @@ const KINDS: Record<string, string> = {
 const SEARCH_WAIT_MS = 300;
 
 /**
- * D099: the money of each of the last 14 days, then the orders. The list is the
- * server's, a page at a time (SCRUM-172): the search (an order's code, or the
- * buyer's name or email), the period and the status are sent with each request.
+ * D099: the money of each of the last 14 days, then the paid orders (D131: an order
+ * nobody paid is not kept). The list is the server's, a page at a time (SCRUM-172):
+ * the search (an order's code, or the buyer's name or email) and the period are sent
+ * with each request.
  */
 export function OrdersTab() {
   const [filter, setFilter] = useState<OrderFilter>(ALL_ORDERS);
@@ -71,7 +65,7 @@ export function OrdersTab() {
     setTyped("");
     setFilter(ALL_ORDERS);
   };
-  const narrowed = !!(filter.status || filter.q || filter.days);
+  const narrowed = !!(filter.q || filter.days);
   const today = d.days[d.days.length - 1] ?? { paid: 0, revenue_vnd: 0, date: "" };
   const total = d.days.reduce((s, x) => s + x.revenue_vnd, 0);
   const waiting = d.counts.pending ?? 0;
@@ -86,8 +80,8 @@ export function OrdersTab() {
         <div className="adm-stats">
           <Stat value={<Dong value={today.revenue_vnd} />} label="Hôm nay" />
           <Stat value={<Dong value={total} />} label={`${d.days.length} ngày`} />
-          <Stat value={int(d.counts.paid ?? 0)} label={STATUS_NAMES.paid} />
-          <Stat value={int(waiting)} label={STATUS_NAMES.pending} attention={waiting > 0} />
+          <Stat value={int(d.counts.paid ?? 0)} label={PAID} />
+          <Stat value={int(waiting)} label={WAITING} attention={waiting > 0} />
         </div>
         <RevenueChart days={d.days} />
       </Panel>
@@ -115,15 +109,6 @@ export function OrdersTab() {
               </button>
             ))}
           </div>
-          <Select<OrderStatus | "">
-            label="Lọc theo trạng thái"
-            value={filter.status as OrderStatus | ""}
-            onChange={(status) => change({ status })}
-            options={[
-              { value: "", label: "Mọi trạng thái", count: every },
-              ...(Object.entries(STATUS_NAMES) as [OrderStatus, string][]).map(([k, v]) => ({ value: k, label: v, count: d.counts[k] ?? 0 })),
-            ]}
-          />
         </div>
 
         <div id="orders-body" aria-live="polite" aria-busy={q.isFetching}>
@@ -136,7 +121,6 @@ export function OrdersTab() {
                     <th>Người mua</th>
                     <th className="num">Lượt</th>
                     <th className="num">Số tiền</th>
-                    <th>Trạng thái</th>
                     <th>Lúc</th>
                   </tr>
                 </thead>
@@ -195,17 +179,11 @@ function OrderRow({ o }: { o: Order }) {
         <td>{o.buyer}</td>
         <td className="num">{int(o.runs)}</td>
         <td className="num">{dong(o.amount_vnd)}</td>
-        <td>
-          <span className="adm-chips">
-            <Badge tone={PILL[o.status] ?? ""}>{o.status_name}</Badge>
-            {!o.live && <Badge>thử</Badge>}
-          </span>
-        </td>
         <td className="muted">{vnShort(o.created_at)}</td>
       </tr>
       {open && (
         <tr className="adm-subrow">
-          <td colSpan={6}>
+          <td colSpan={5}>
             <OrderEvents id={o.order_id} />
           </td>
         </tr>
@@ -222,7 +200,7 @@ function OrderEvents({ id }: { id: string }) {
   if (q.isPending) return <Loading rows={1} />;
   if (q.isError) return <p className="muted">Không đọc được.</p>;
   const events = q.data.events;
-  // SCRUM-182: an order nobody paid yet has heard nothing from the gateway; say that, not "no events".
+  // SCRUM-182: an order the gateway sent nothing about says that, not "no events".
   if (!events.length) return <p className="muted">Cổng thanh toán chưa gửi tin nào về đơn này.</p>;
   return (
     <ol className="adm-timeline" aria-label="Tin từ cổng thanh toán">

@@ -17,7 +17,7 @@ import secrets
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 
-from aicefr.billing.order_state import TransitionRefused, state_of
+from aicefr.billing.order_state import CLOSED_UNPAID, TransitionRefused, state_of
 from aicefr.billing.payments import (
     PENDING_MINUTES,
     GatewayError,
@@ -34,8 +34,9 @@ logger = logging.getLogger(__name__)
 # listens; a payload names the order, never the payer's email.
 ANNOUNCED = frozenset({OrderStatus.PAID, OrderStatus.FAILED})
 
-# D099: at most this many orders still waiting for payment, per buyer, opened
-# within the window -- each one opens a payment link at the gateway.
+# D099: at most this many orders nobody paid, per buyer, opened within the
+# window -- each one opens a payment link at the gateway. D131: an order set
+# aside by a newer one counts too, or ordering again would lift the limit.
 OPEN_ORDER_LIMIT = 5
 OPEN_ORDER_WINDOW = timedelta(minutes=10)
 # D099: how far back reconciliation asks the gateway about orders still open.
@@ -142,6 +143,19 @@ class BillingService:
         return prefix + now.astimezone(LOCAL_TZ).strftime("%y%m%d") + secrets.token_hex(3).upper()
 
     @staticmethod
+    def _dated(order_id: str) -> bool:
+        """Whether an id carries a real date, as `_new_order_id` writes one.
+
+        A gateway's sample message names an order no day ever had; one of ours
+        that is no longer kept still reads as a day.
+        """
+        try:
+            datetime.strptime(order_id[2:8], "%y%m%d")
+        except ValueError:
+            return False
+        return True
+
+    @staticmethod
     def _expiry(now: datetime) -> str:
         """When a pending order nobody paid expires (payments.PENDING_MINUTES)."""
         return (
@@ -216,8 +230,10 @@ class BillingService:
         now = self.now()
         self.store.expire_pending(self._stamp())
         since = (now - OPEN_ORDER_WINDOW).astimezone(UTC).isoformat(timespec="seconds")
-        if self.store.pending_count(by_account, since) >= OPEN_ORDER_LIMIT:
-            raise TooManyOrders("Bạn đang có nhiều đơn chờ thanh toán. Đợi vài phút rồi thử lại.")
+        if self.store.opened_count(by_account, since) >= OPEN_ORDER_LIMIT:
+            raise TooManyOrders("Bạn vừa mở nhiều đơn liên tiếp. Đợi vài phút rồi thử lại.")
+        # D131: an order still waiting never stands in the way of a new one.
+        self.store.retire_waiting(by_account)
         order_id = self._new_order_id("DL", now)
         self.store.create_order(
             {
@@ -268,10 +284,9 @@ class BillingService:
         """
         state = self._plan_state(account_id) if self._plan_state else {}
         current, after = state.get("current"), state.get("next")
-        waiting = self.store.pending_plan_order(account_id)
         plans = self.plans()
         upgrade = None
-        if current is not None and after is None and waiting is None:
+        if current is not None and after is None:
             now_plan = next((p for p in plans if p["tier"] == current["tier"]), None)
             dearer = [p for p in plans if now_plan and p["price_vnd"] > now_plan["price_vnd"]]
             if now_plan and dearer:
@@ -282,9 +297,8 @@ class BillingService:
                     "add_runs": max(0, top["runs"] - now_plan["runs"]),
                     "price_vnd": top["price_vnd"] - now_plan["price_vnd"],
                 }
-        if waiting is not None:
-            why = "Bạn đang có một đơn gói tháng chờ thanh toán."
-        elif after is not None:
+        # D131: an order waiting for payment is no reason: ordering again sets it aside.
+        if after is not None:
             why = "Bạn đã mua gói cho chu kỳ sau."
         elif current is not None and not state.get("renew_open"):
             why = "Mỗi chu kỳ một gói tháng. Hết bài thì mua thêm lượt lẻ."
@@ -306,8 +320,10 @@ class BillingService:
         now = self.now()
         self.store.expire_pending(self._stamp())
         since = (now - OPEN_ORDER_WINDOW).astimezone(UTC).isoformat(timespec="seconds")
-        if self.store.pending_count(by_account, since) >= OPEN_ORDER_LIMIT:
-            raise TooManyOrders("Bạn đang có nhiều đơn chờ thanh toán. Đợi vài phút rồi thử lại.")
+        if self.store.opened_count(by_account, since) >= OPEN_ORDER_LIMIT:
+            raise TooManyOrders("Bạn vừa mở nhiều đơn liên tiếp. Đợi vài phút rồi thử lại.")
+        # D131: an order still waiting never stands in the way of a new one.
+        self.store.retire_waiting(by_account)
         order |= {
             "status": OrderStatus.PENDING.value,
             "buyer_id": by_account,
@@ -446,7 +462,19 @@ class BillingService:
             if self.settle(result, "reconcile", gateway.name) == "ok":
                 moved.append(order["order_id"])
         self.credit_pending()
+        self.sweep()
         return moved
+
+    def sweep(self) -> None:
+        """Expire what waited too long, and forget what ended without money (D131).
+
+        Only an order somebody paid is kept. An expired one stays for
+        RECONCILE_WINDOW from when it was opened: until then its payment link
+        may still be open, and the gateway is still asked about it.
+        """
+        self.store.expire_pending(self._stamp())
+        before = (self.now() - RECONCILE_WINDOW).astimezone(UTC).isoformat(timespec="seconds")
+        self.store.forget_unpaid(before)
 
     def settle(self, result: PaymentResult, via: str, gateway: str) -> str:
         """Apply a verified result from `gateway` once. Returns what happened, in VNPay's terms.
@@ -463,6 +491,17 @@ class BillingService:
         """
         order = self.store.order(result.order_id) if result.order_id else None
         if order is None:
+            known = self.gateways.get(gateway) is not None and self._dated(result.order_id)
+            if result.outcome is OrderStatus.PAID and known:
+                # D131: unpaid orders are not kept, so money for one of them has
+                # no order to go to. Never dropped in silence: a person settles it.
+                logger.error("billing: %s paid for an order not kept: %s", gateway, result.order_id)
+                self._audit(
+                    f"gateway:{gateway}",
+                    "billing.paid_without_order",
+                    result.order_id,
+                    f"amount={result.amount_vnd} ref={result.reference} via={via}",
+                )
             return "not_found"
         said = {"outcome": result.outcome.value, "code": result.code, "reference": result.reference}
         if self.gateways.get(gateway) is None or (
@@ -509,6 +548,9 @@ class BillingService:
         # front of the buyer, who reads why on the screen: no email for that.
         if result.outcome in ANNOUNCED and via != "checkout":
             self._announce(self.store.order(order["order_id"]))
+        if result.outcome in CLOSED_UNPAID:
+            # D131: the gateway closed it without money, so there is nothing to keep.
+            self.store.forget(order["order_id"])
         return "ok"
 
     def _announce(self, order: dict) -> None:

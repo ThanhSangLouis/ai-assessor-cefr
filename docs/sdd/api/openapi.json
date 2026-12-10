@@ -1471,19 +1471,9 @@
      "admin"
     ],
     "summary": "Admin Credit Orders",
-    "description": "The orders, newest first, a page at a time; the counts by status and each day's money.\n\n`status`, `q` (the order's code, the gateway's reference, or the buyer's name\nor email) and `days` (placed in the last N days, today included; 0 = ever)\nnarrow the list; `total` is how many orders match. The counts and the daily\nmoney are of every order, whatever the filter.",
+    "description": "The paid orders, newest first, a page at a time; the counts and each day's money.\n\nD131: the list is of what was bought. An order nobody paid is not kept, so\nit is not listed; `counts.pending` says how many buyers are paying right now.\n`q` (the order's code, the gateway's reference, or the buyer's name or email)\nand `days` (placed in the last N days, today included; 0 = ever) narrow the\nlist; `total` is how many orders match. The counts and the daily money are\nof every order, whatever the filter.",
     "operationId": "admin_credit_orders_api_v1_admin_credit_orders_get",
     "parameters": [
-     {
-      "name": "status",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "type": "string",
-       "default": "",
-       "title": "Status"
-      }
-     },
      {
       "name": "q",
       "in": "query",

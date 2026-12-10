@@ -2428,9 +2428,11 @@ sequenceDiagram
 
 ![Hình 10. Vòng đời đơn gói lượt](images/10_state_don_hang.png)
 
-*Hình 10. Vòng đời đơn gói lượt theo mẫu State (D098): mỗi trạng thái là một lớp trong `billing/order_state.py`; đơn hết hạn vẫn nhận tiền đến muộn, ba trạng thái cuối không chuyển được nữa. Test giữ sơ đồ khớp với `transitions()`. File nguồn: `diagrams/10_state_don_hang.mmd`*
+*Hình 10. Vòng đời đơn gói lượt theo mẫu State (D098): mỗi trạng thái là một lớp trong `billing/order_state.py`; đơn hết hạn vẫn nhận tiền đến muộn, ba trạng thái cuối không chuyển được nữa; chỉ đơn `Đã thanh toán` được lưu lại (D131). Test giữ sơ đồ khớp với `transitions()`. File nguồn: `diagrams/10_state_don_hang.mmd`*
 
 **Cách đọc hình 10.** Hai trạng thái mở (`Chờ thanh toán`, `Hết hạn chờ`) và ba trạng thái cuối. Mũi tên nào có trên hình thì có một phương thức trả về đích đó trong lớp trạng thái nguồn; không có mũi tên nghĩa là phương thức ném `TransitionRefused`. Đơn hết hạn vẫn đi được sang `Đã thanh toán`: tiền đã chuyển thì phải ghi nhận, dù trễ. Cùng một bảng chuyển trạng thái được dùng hai lần: dịch vụ hỏi trạng thái trước khi chốt, và kho dữ liệu đặt điều kiện `status ∈ sources(đích)` vào **một** lệnh cập nhật nguyên tử, nên trình duyệt quay về, webhook và vòng đối soát (D099) có chạy cùng lúc thì đơn vẫn chỉ đổi một lần.
+
+**Chỉ đơn đã thanh toán được lưu (D131).** Đơn tới `Không thành công` hoặc `Đã huỷ` bị xoá ngay sau khi nhật ký kiểm toán ghi xong. Đơn `Hết hạn chờ` còn được giữ một giờ kể từ lúc đặt (`RECONCILE_WINDOW`): trong lúc đó link của cổng có thể còn mở và vòng đối soát còn hỏi; hết giờ thì `BillingService.sweep()` xoá. Người mua đặt đơn mới thì đơn đang chờ của họ chuyển sang `Hết hạn chờ` (`retire_waiting`), nên không có lúc nào đơn chờ chặn đơn mới.
 
 **Sơ đồ không thể lệch khỏi mã.** `tests/test_d098_order_state.py` đọc tệp `10_state_don_hang.mmd`, lấy mọi mũi tên `A --> B`, rồi so với `transitions()` tính từ các lớp trạng thái. Thêm một trạng thái hay một bước chuyển vào mã mà không vẽ (hoặc vẽ mà không làm) thì test đỏ và CI chặn merge. Đây là cách nhóm giữ cam kết "sơ đồ là nguồn chuẩn" mà không phải đối chiếu bằng mắt.
 
