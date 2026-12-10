@@ -15,7 +15,7 @@
 | Điều | Hệ quả cho AI agent |
 |---|---|
 | Production: **https://52-64-179-250.sslip.io**, một máy EC2 ở Sydney (`ap-southeast-2`) | Chỉ có một môi trường. `dev` là nhánh tích hợp, không có máy riêng: chỉ những gì vào `production` mới lên máy chủ |
-| Deploy **tự động**: merge vào `production` → CI xanh → workflow `Deploy EC2` | Muốn đưa code lên production thì merge vào `dev`, rồi mở PR `dev` → `production` và merge. Không SSH vào máy chủ để sửa code tay |
+| Deploy **tự động**: merge vào `production` → workflow `Deploy EC2` (SCRUM-201: không chạy lại test; CI của PR vào `production` đã kiểm đủ, gồm cả tầng tích hợp) | Muốn đưa code lên production thì merge vào `dev`, rồi mở PR `dev` → `production` và merge. Không SSH vào máy chủ để sửa code tay |
 | **Không có self-hosted runner.** Mọi job chạy trên runner của GitHub (`ubuntu-latest`); `Deploy EC2` SSH vào EC2 | Repo công khai: runner trên máy chủ sẽ cho PR từ fork chạy lệnh trên production. Đừng đề xuất hay cài self-hosted runner |
 | `dev` và `production` có **branch protection**: bắt buộc các job CI xanh, chặn force push và xoá nhánh | Không đẩy thẳng lên hai nhánh này. PR đỏ CI thì không merge được (trừ admin) |
 | `.env` của production **chỉ nằm trên máy chủ** (`/srv/aicefr/.env`) | Không có trong repo, không có trong GitHub. Đổi biến môi trường production là việc của người có SSH (mục 6.3) |
@@ -29,9 +29,6 @@
 ```
 nhánh ─▶ PR vào dev ─▶ CI ─▶ merge vào dev ─▶ PR dev → production ─▶ CI ─▶ merge vào production
                                           │
-                                          ▼
-                              CI chạy lại trên production ── đỏ/huỷ ──▶ dừng, không deploy
-                                          │ xanh
                                           ▼
               Deploy EC2 (ubuntu-latest, environment "production")
                  1. thiếu secret?                 → bỏ qua, job vẫn xanh
@@ -49,7 +46,7 @@ nhánh ─▶ PR vào dev ─▶ CI ─▶ merge vào dev ─▶ PR dev → prod
 
 | Tệp | Vai trò | Sửa khi |
 |---|---|---|
-| `.github/workflows/ci.yml` | 5 job CI: tài liệu và tệp cấm; định dạng, lint, test; test trên MongoDB và Redis; dựng ảnh và kiểm compose; quét bí mật | Thêm hoặc đổi kiểm tra. **Đổi tên job hay thêm job bắt buộc thì phải sửa cả branch protection** (mục 6.7) |
+| `.github/workflows/ci.yml` | Các job CI (SCRUM-201), chỉ chạy trên pull request: tài liệu và tệp cấm; định dạng, lint, test tầng unit; test tầng e2e trên MongoDB thật (`E2E tren trinh duyet (Playwright)`); dựng ảnh và kiểm compose; ESLint; frontend (tsc, Vitest, build); quét bí mật. Riêng PR vào `production`: thêm tầng tích hợp trên MongoDB, Redis và S3 thật, độ phủ không dưới 70 % (`Kiem thu tren MongoDB va Redis (D048, D050)`) | Thêm hoặc đổi kiểm tra. **Đổi tên job hay thêm job bắt buộc thì phải sửa cả branch protection** (mục 6.7) |
 | `.github/workflows/deploy.yml` | Workflow `Deploy EC2`: điều kiện chạy, sao lưu, gọi `deploy.sh` | Đổi cách deploy (ít khi cần) |
 | `deploy/vps/deploy.sh` | Rsync mã, `compose up --build`, chờ `/healthz`, tạo tài khoản mẫu | Đổi bước deploy. Chạy được cả từ máy người lẫn từ Actions |
 | `deploy/vps/bootstrap.sh` | Chuẩn bị máy Ubuntu mới: Docker, người dùng `aicefr`, tường lửa, swap | Chỉ khi dựng máy mới |

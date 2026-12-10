@@ -736,12 +736,14 @@ export interface paths {
         };
         /**
          * Admin Credit Orders
-         * @description The orders, newest first, a page at a time; the counts by status and each day's money.
+         * @description The paid orders, newest first, a page at a time; the counts and each day's money.
          *
-         *     `status`, `q` (the order's code, the gateway's reference, or the buyer's name
-         *     or email) and `days` (placed in the last N days, today included; 0 = ever)
-         *     narrow the list; `total` is how many orders match. The counts and the daily
-         *     money are of every order, whatever the filter.
+         *     D131: the list is of what was bought. An order nobody paid is not kept, so
+         *     it is not listed; `counts.pending` says how many buyers are paying right now.
+         *     `q` (the order's code, the gateway's reference, or the buyer's name or email)
+         *     and `days` (placed in the last N days, today included; 0 = ever) narrow the
+         *     list; `total` is how many orders match. The counts and the daily money are
+         *     of every order, whatever the filter.
          */
         get: operations["admin_credit_orders_api_v1_admin_credit_orders_get"];
         put?: never;
@@ -786,7 +788,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        get: operations["billing_notify_api_v1_billing_notify__gateway__get"];
+        get: operations["billing_notify_api_v1_billing_notify__gateway__post"];
         put?: never;
         /**
          * Billing Notify
@@ -795,7 +797,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        post: operations["billing_notify_api_v1_billing_notify__gateway__get"];
+        post: operations["billing_notify_api_v1_billing_notify__gateway__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1019,29 +1021,6 @@ export interface paths {
          * @description Speaking prompts a student can answer, each with its band. FR-01, D076.
          */
         get: operations["list_tasks_api_v1_tasks_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/me/profile.json": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Speaking Profile
-         * @description Export the learner's own verified results. FR-38.
-         *
-         *     Only teacher-verified rows. If none exist the array is empty and the note
-         *     says so: never guess a band to fill the file.
-         */
-        get: operations["speaking_profile_api_v1_me_profile_json_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5460,7 +5439,6 @@ export interface operations {
     admin_credit_orders_api_v1_admin_credit_orders_get: {
         parameters: {
             query?: {
-                status?: string;
                 q?: string;
                 days?: number;
                 page?: number;
@@ -5527,7 +5505,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__get: {
+    billing_notify_api_v1_billing_notify__gateway__post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5558,7 +5536,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__get: {
+    billing_notify_api_v1_billing_notify__gateway__post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5927,26 +5905,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
-                };
-            };
-        };
-    };
-    speaking_profile_api_v1_me_profile_json_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
         };

@@ -47,6 +47,7 @@
 | **1.21** | **03/11/2026** | **D090.** +1 FR: FR-98 đoạn đọc viết quanh 3–5 từ đang luyện dở: mô hình ngôn ngữ viết theo band (học viên trả 0,1 lượt mỗi đoạn mới, đọc lại miễn phí) hoặc ghép từ cụm của chính học viên (miễn phí); mỗi lần đọc là một lượt của từng từ. Collection `drill_passage` (lược đồ phiên bản 19). | D090 (APPROVED) |
 | **1.22** | **04/11/2026** | **D091.** Phiên đăng nhập mang bằng JWT (HS256) trong cookie `HttpOnly`, `SameSite=Lax`, ký bằng khoá của bản triển khai; mỗi token vẫn ứng với một bản ghi `session` nên đăng xuất, đổi mật khẩu, tắt tài khoản vẫn thu hồi phiên ngay (BR-09 giữ nguyên). NFR-07 sửa theo; thay QD-07. Phiên mở trước bản này phải đăng nhập lại một lần. | D091 (APPROVED) |
 | **1.33** | **16/11/2026** | **D108.** Lưu trữ lớp là thu lại quyền: giảng viên của lớp đã lưu trữ không còn xem, duyệt bài hay giao lộ trình cho học viên của lớp đó; khôi phục lớp thì có lại. Thêm học viên bằng email của giảng viên hay quản trị viên báo "không phải tài khoản sinh viên". Sửa FR-88, thêm AC-88.4, AC-88.5 | D108 |
+| **1.45** | **10/12/2026** | **D131 (SCRUM-200). Không thêm FR.** Sửa FR-102 và UC-41: chỉ đơn đã thanh toán được lưu. Đơn đang chờ không còn chặn việc đặt đơn mới (gói lượt, gói tháng, nâng gói); đơn kết thúc mà không có tiền (cổng báo thất bại, huỷ, hoặc hết hạn và link không còn trả được) bị xoá khỏi cơ sở dữ liệu; trang Lượt của tôi và tab Đơn hàng chỉ liệt kê đơn đã thanh toán, tab Đơn hàng bỏ ô lọc theo trạng thái. |
 | **1.44** | **09/12/2026** | **D126. Không thêm FR.** Sửa hai lỗi khiến nói lại một đề không được chấm lại (Back từ báo cáo quay về đúng báo cáo cũ; "Nói lại đề này" mở bài luyện không chấm điểm). Báo cáo của người học (FR-27, UC-04) còn ba thẻ: kết quả (có khối "Cần luyện trước": nhận xét của khía cạnh yếu nhất và các ưu tiên), vốn từ (liệt kê cả từ A1, A2) và bản AI viết lại, nghe lại; số đo bản ghi, nhận xét của các khía cạnh khác, danh sách bằng chứng và mục tiêu bằng số chỉ còn trên báo cáo giảng viên và quản trị viên mở. Sửa AC-27.5, thêm AC-27.6, AC-27.7. US-05 và US-07 từ nay do báo cáo phía giảng viên đáp ứng. Không đổi cách chấm, ngưỡng band, giá, API hay dữ liệu đã lưu | D126 |
 | **1.43** | **09/12/2026** | **D125. Không thêm FR.** Bổ sung FR-27 và UC-25: khối "Vốn từ trong bài" thêm dòng A1–A2 và một dòng gợi ý dẫn tới bản AI viết lại của chính bài đó; bản AI viết lại nêu các từ B1 trở lên mà nó thêm vào, theo band. Thêm AC-27.4, AC-27.5. Số từ theo band là nhận xét, không vào điểm. Không đổi cách chấm, ngưỡng band, giá hay dữ liệu đã lưu | D125 |
 | **1.42** | **09/12/2026** | **D127 (SCRUM-195). Không thêm FR.** Sửa FR-27: bảy trường phiên bản hiện ở màn hình của giảng viên và quản trị viên và trong JSON; báo cáo của người học không hiện khối này, cũng không hiện mã bài, nút tải JSON hay câu nào nhắc tới mô hình. Báo cáo thêm khối "Vốn từ trong bài" (từ khác nhau theo band, theo một danh sách từ A1–C2) và dòng các từ máy nghe chưa rõ; nhận xét viết bằng lời người học. Luật trần từ vựng có trong mã, mặc định chỉ đếm, không đổi điểm. Không đổi mô hình, ngưỡng band, giá, cách tính lượt hay dữ liệu đã lưu | D127 |
@@ -849,7 +850,9 @@ Yêu cầu khó của màn hình này không phải vẽ biểu đồ mà là **
 | **AC-37.1** — *Given* một bản ghi log bất kỳ, *When* kiểm tra khóa, *Then* tất cả khóa nằm trong tập cho phép {`ts`, `level`, `run_id`, `response_id`, `stage`, `status`, `reason_code`, `duration_ms`, `version`}. |
 | **AC-37.2** — *Given* CI chạy, *When* thực thi `tests/test_log_privacy.py`, *Then* test quét toàn bộ log của một lần chạy pipeline đầy đủ và fail nếu phát hiện email, chuỗi số 7–10 chữ số, hoặc đoạn transcript. |
 
-### FR-38 — Xuất hồ sơ năng lực nói
+### ~~FR-38 — Xuất hồ sơ năng lực nói~~ *(gỡ bởi D130)*
+
+> **D130 (10/12/2026).** Chức năng đã gỡ: người học không dùng được tệp `speaking_profile.json`. `GET /api/v1/me/profile.json` không còn; thẻ "Hồ sơ năng lực" ở trang Bài của tôi và nút "Tải JSON" ở trang Tiến độ đã bỏ. Người học vẫn tải được toàn bộ dữ liệu của mình (FR-34). Phần dưới giữ làm lịch sử.
 
 **Mô tả:** Hệ thống xuất `speaking_profile.json` cho một người học, chỉ gồm các kết quả đã có `teacher_verified = true`.
 **Ưu tiên:** S
@@ -1755,16 +1758,16 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 
 ### FR-102 — Lưới an toàn khi bán lượt bằng tiền thật (D099)
 
-**Mô tả:** Khi bán lượt bằng tiền thật (payOS), hệ thống không được để mất một khoản tiền đã chuyển, không để một người mở link thanh toán vô hạn, và phải cho quản trị viên thấy tiền. (1) **Tự đối soát:** mỗi hai phút, dịch vụ thanh toán hỏi lại payOS về mọi đơn còn mở (chờ hoặc hết hạn chờ) tạo trong một giờ qua đã mở link; payOS nói đã trả thì đơn được chốt và cộng lượt như khi webhook tới; payOS chưa có lời cuối thì không ghi gì. Cổng không hỏi lại được (cổng thử) thì bỏ qua. (2) **Giới hạn:** một tài khoản có từ năm đơn chờ thanh toán trong mười phút thì đơn thứ sáu bị từ chối (429) và không mở link nào. (3) **Trang Đơn hàng** (quản trị): doanh thu hôm nay và 14 ngày, số đơn theo trạng thái, danh sách đơn mới nhất trước kèm mã người mua, lọc theo trạng thái, mở từng đơn xem các sự kiện cổng đã báo. Chỉ quản trị viên đọc được. (4) **Điều khoản** `/payment-terms`: lượt không hết hạn, trả qua payOS, bài lỗi được trả lượt, không hoàn tiền (D102), trả tiền gặp sự cố thì bù bằng lượt và gửi mã đơn cho ai; mở cho mọi người, trang Lượt của tôi có liên kết ngay dưới các gói.
+**Mô tả:** Khi bán lượt bằng tiền thật (payOS), hệ thống không được để mất một khoản tiền đã chuyển, không để một người mở link thanh toán vô hạn, và phải cho quản trị viên thấy tiền. (1) **Tự đối soát:** mỗi hai phút, dịch vụ thanh toán hỏi lại payOS về mọi đơn còn mở (chờ hoặc hết hạn chờ) tạo trong một giờ qua đã mở link; payOS nói đã trả thì đơn được chốt và cộng lượt như khi webhook tới; payOS chưa có lời cuối thì không ghi gì. Cổng không hỏi lại được (cổng thử) thì bỏ qua. (2) **Giới hạn:** một tài khoản đã mở năm đơn chưa ai trả trong mười phút thì đơn thứ sáu bị từ chối (429) và không mở link nào. (3) **Trang Đơn hàng** (quản trị): doanh thu hôm nay và 14 ngày, số đơn đã thanh toán và số đơn đang chờ, danh sách đơn đã thanh toán mới nhất trước kèm mã người mua, mở từng đơn xem các sự kiện cổng đã báo. Chỉ quản trị viên đọc được. (4) **Điều khoản** `/payment-terms`: lượt không hết hạn, trả qua payOS, bài lỗi được trả lượt, không hoàn tiền (D102), trả tiền gặp sự cố thì bù bằng lượt và gửi mã đơn cho ai; mở cho mọi người, trang Lượt của tôi có liên kết ngay dưới các gói. (5) *(D131)* **Chỉ đơn đã thanh toán được lưu.** Đơn chờ chỉ tồn tại trong lúc người mua ở trang của cổng, vì tin của cổng cần nó để biết cộng cho ai và bao nhiêu. Đặt đơn mới thì đơn đang chờ của người đó chuyển sang hết hạn chờ, không chặn đơn mới (gói lượt, gói tháng và nâng gói như nhau); tiền tới muộn qua link cũ vẫn được ghi nhận. Đơn kết thúc mà không có tiền bị xoá: ngay khi cổng báo thất bại hoặc huỷ; đơn hết hạn chờ thì sau một giờ kể từ lúc đặt, khi link không còn trả được và vòng đối soát thôi hỏi. Việc đã xảy ra vẫn nằm trong nhật ký kiểm toán. Cổng báo đã trả cho một đơn không còn lưu thì hệ thống ghi `billing.paid_without_order` vào nhật ký để quản trị viên cộng lượt bù (UC-34). Kiểm bằng `tests/test_d131_paid_orders_only.py`.
 **Ưu tiên:** S
 
 | Acceptance Criteria |
 | --- |
 | **AC-102.1** — *Given* người mua đã chuyển khoản trên payOS nhưng webhook không tới và họ đóng trang, *When* vòng đối soát chạy, *Then* đơn được chốt đã thanh toán, lượt vào ví đúng một lần, lần chạy sau không đổi gì (`test_reconcile_credits_a_payment_nobody_reported`). |
 | **AC-102.2** — *Given* link payOS chưa được trả, *When* vòng đối soát chạy, *Then* đơn vẫn chờ và không có sự kiện nào được ghi thêm (`test_reconcile_leaves_an_unpaid_link_waiting`). |
-| **AC-102.3** — *Given* một tài khoản đã có năm đơn chờ trong mười phút, *When* đặt đơn thứ sáu, *Then* nhận 429, không link nào được mở, người khác vẫn đặt được (`test_too_many_waiting_orders_are_refused`). |
-| **AC-102.4** — *Given* có đơn đã trả và đơn đang chờ, *When* quản trị viên mở vùng Đơn hàng, *Then* thấy đơn mới nhất trước với mã người mua, số đơn theo trạng thái, doanh thu từng ngày trong 14 ngày, lọc được theo trạng thái và xem được sự kiện của từng đơn (`test_the_administrator_sees_every_order_and_the_money_of_each_day`). |
-| **AC-102.7** — *Given* danh sách đơn dài hơn một trang, *When* quản trị viên đọc danh sách, *Then* mỗi trang 20 đơn (API nhận `page`, `page_size` tối đa 100 và trả `total`); tìm theo mã đơn không phân biệt hoa thường hoặc theo tên, email người mua; lọc theo số ngày gần đây tính theo giờ Việt Nam; chữ tìm kiếm không bao giờ được đọc như một mẫu; số đơn theo trạng thái và doanh thu từng ngày không đổi theo bộ lọc; `page`, `page_size`, `days` sai nhận 422 (`test_the_administrator_finds_orders_and_reads_them_a_page_at_a_time`). |
+| **AC-102.3** — *(Sửa bởi D131)* *Given* một tài khoản đã mở năm đơn chưa ai trả trong mười phút, *When* đặt đơn thứ sáu, *Then* nhận 429, không link nào được mở, người khác vẫn đặt được (`test_too_many_waiting_orders_are_refused`). |
+| **AC-102.4** — *(Sửa bởi D131)* *Given* có đơn đã trả và đơn đang chờ, *When* quản trị viên mở vùng Đơn hàng, *Then* danh sách chỉ có đơn đã trả, mới nhất trước với mã người mua; có số đơn đã thanh toán và số đơn đang chờ, doanh thu từng ngày trong 14 ngày, và xem được sự kiện của từng đơn (`test_the_administrator_sees_every_order_and_the_money_of_each_day`). |
+| **AC-102.7** — *Given* danh sách đơn dài hơn một trang, *When* quản trị viên đọc danh sách, *Then* mỗi trang 20 đơn (API nhận `page`, `page_size` tối đa 100 và trả `total`); tìm theo mã đơn không phân biệt hoa thường hoặc theo tên, email người mua; lọc theo số ngày gần đây tính theo giờ Việt Nam; chữ tìm kiếm không bao giờ được đọc như một mẫu; hai số đếm và doanh thu từng ngày không đổi theo bộ lọc; `page`, `page_size`, `days` sai nhận 422 (`test_the_administrator_finds_orders_and_reads_them_a_page_at_a_time`). |
 | **AC-102.5** — *Given* sinh viên hoặc giảng viên, *When* gọi danh sách đơn hay sự kiện của một đơn, *Then* bị từ chối 403 (`test_only_the_administrator_reads_the_orders`). |
 | **AC-102.6** — *Given* bất kỳ ai, kể cả chưa đăng nhập, *When* mở `/payment-terms`, *Then* thấy dòng không hoàn tiền (D102) và không còn lời hứa hoàn tiền nào, lưu ý biên nhận không phải hoá đơn VAT và email liên hệ đã cấu hình; trang Lượt của tôi có liên kết tới đó (`test_the_terms_are_open_and_linked_from_the_buy_page`). |
 
@@ -1871,12 +1874,12 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 | UC-08 | Quản trị viên cấu hình ngưỡng QC | Quản trị viên | — | FR-08 | S |
 | UC-09 | Quản trị viên kích hoạt phiên bản mô hình | Quản trị viên | — | FR-36 | S |
 | UC-10 | Quản trị viên tạo tài khoản và phân vai trò | Quản trị viên | — | FR-32, FR-52 (D028), FR-60 (D029) | M |
-| UC-11 | Xuất hồ sơ năng lực nói đã kiểm duyệt | Giảng viên | — | FR-38 | S |
+| ~~UC-11~~ *(gỡ bởi D130)* | ~~Xuất hồ sơ năng lực nói đã kiểm duyệt~~ | Giảng viên | — | — | — |
 | UC-12 | Huấn luyện lại mô hình từ manifest đã khóa | Quản trị viên | — | FR-18..20 | S |
 | ~~UC-13~~ *(gỡ bởi D064)* | Sinh viên ký phiếu đồng thuận | Sinh viên | — | — | — |
 | ~~UC-14~~ *(gỡ bởi D078)* | Sinh viên tự xoá bài và dữ liệu của mình | Sinh viên | — | FR-35 | — |
 | UC-15 | Sinh viên xem kết quả theo thời gian | Sinh viên | — | FR-27a, FR-65 (D032), D078 | S |
-| UC-16 | Sinh viên xuất dữ liệu cá nhân và hồ sơ năng lực | Sinh viên | — | FR-34, FR-38 | S |
+| UC-16 | Sinh viên xuất dữ liệu cá nhân | Sinh viên | — | FR-34 | S |
 | UC-17 | Đăng nhập và kết thúc phiên | Sinh viên, Giảng viên, Quản trị viên | — | FR-32, FR-51 (D028), FR-56..FR-59 (D029), FR-74 (D036) | M |
 | ~~UC-18~~ *(gỡ bởi D068, D078)* | Sinh viên luyện tập theo nhiệm vụ gợi ý | Sinh viên | — | FR-40..FR-44 (D023) | — |
 | UC-19 | Sinh viên học theo lộ trình band | Sinh viên | — | FR-45, FR-46, FR-48, FR-50 (D025), FR-65, FR-66 (D032), FR-81 (D074) | S |
@@ -2127,7 +2130,9 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 
 ---
 
-### UC-11 — Xuất hồ sơ năng lực nói đã kiểm duyệt
+### ~~UC-11 — Xuất hồ sơ năng lực nói đã kiểm duyệt~~ *(gỡ bởi D130)*
+
+> Chức năng đã gỡ cùng FR-38 (D130, 10/12/2026). Phần dưới giữ làm lịch sử.
 
 | Mục | Nội dung |
 | --- | --- |
@@ -2773,19 +2778,20 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 | **Mã** | UC-41 |
 | **Actor chính** | Quản trị viên |
 | **Actor phụ** | Cổng thanh toán (payOS) |
-| **Mô tả** | Xem doanh thu, đơn theo trạng thái và dòng sự kiện của từng đơn; hệ thống tự hỏi lại payOS mỗi hai phút cho đơn còn mở (FR-102) |
+| **Mô tả** | Xem doanh thu, đơn đã thanh toán và dòng sự kiện của từng đơn; hệ thống tự hỏi lại payOS mỗi hai phút cho đơn còn mở (FR-102) |
 | **Tiền điều kiện** | Đã đăng nhập với vai trò quản trị viên; bản triển khai bán lượt |
 | **Kích hoạt** | Quản trị viên mở trang Quản trị → Đơn hàng |
 
 **Luồng chính:**
 
-1. Hệ thống hiện doanh thu hôm nay và 14 ngày, số đơn theo trạng thái.
+1. Hệ thống hiện doanh thu hôm nay và 14 ngày, số đơn đã thanh toán và số đơn đang chờ; danh sách chỉ có đơn đã thanh toán (D131).
 2. Quản trị viên mở một đơn và xem dòng sự kiện (tạo, mở link, webhook, đối soát, cộng lượt).
 3. Đơn payOS đã trả mà webhook chưa tới được chốt và cộng lượt khi đối soát.
 
 **Luồng thay thế:**
 
 - **3a. Đã trả mà lượt chưa vào sau 30 phút:** Quản trị viên cộng lượt bù (UC-34), không hoàn tiền (D102).
+- **3b. Cổng báo đã trả cho một đơn không còn lưu (D131):** nhật ký kiểm toán có dòng `billing.paid_without_order` kèm mã đơn và số tiền; quản trị viên cộng lượt bù (UC-34).
 
 **Hậu điều kiện:** Mọi khoản tiền đã chuyển đều có lượt tương ứng.
 
@@ -2816,7 +2822,7 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 | US-17 | Là **giảng viên**, tôi muốn xem lịch sử ai đã sửa kết quả và sửa vì lý do gì | **G** một bài đã bị sửa 2 lần — **W** tôi mở tab "Lịch sử" — **T** tôi thấy 2 dòng theo thứ tự thời gian với giá trị trước, giá trị sau, mã lý do và người thực hiện | FR-31 | M |
 | US-18 | Là **giảng viên**, tôi muốn tránh việc hai người cùng duyệt một bài | **G** đồng nghiệp đang mở bài X — **W** tôi mở bài X — **T** tôi thấy nhãn "Đang được [tên] xem" và nút lưu bị vô hiệu hóa | FR-29 | S |
 | US-19 | Là **giảng viên**, tôi muốn kết quả tôi đã duyệt không bị AI ghi đè khi chạy lại pipeline | **G** bài đã có `final_band = B2` do tôi duyệt — **W** quản trị viên chạy lại chấm với model mới — **T** `final_band` giữ nguyên B2, kết quả AI mới lưu thành version riêng | FR-30 | M |
-| US-20 | Là **giảng viên**, tôi muốn xuất hồ sơ năng lực nói của sinh viên để dùng trong báo cáo môn học | **G** sinh viên có 2 kết quả đã duyệt — **W** tôi bấm "Xuất hồ sơ" — **T** tôi tải về file JSON hợp lệ theo schema, chứa đúng 2 kết quả, mọi mục có `band_status = "estimated"` | FR-38 | S |
+| ~~US-20~~ *(gỡ bởi D130)* | Là **giảng viên**, tôi muốn xuất hồ sơ năng lực nói của sinh viên để dùng trong báo cáo môn học | **G** sinh viên có 2 kết quả đã duyệt — **W** tôi bấm "Xuất hồ sơ" — **T** tôi tải về file JSON hợp lệ theo schema, chứa đúng 2 kết quả, mọi mục có `band_status = "estimated"` | FR-38 | S |
 | US-21 | Là **giảng viên**, tôi muốn chắc chắn hệ thống không tự ý chấm tiêu chí Interaction | **G** một bài Task A — **W** tôi mở kết quả chi tiết — **T** mục Interaction hiển thị "Chưa đủ bằng chứng" và không có điểm số | FR-23 | M |
 | US-22 | Là **quản trị viên**, tôi muốn tạo tài khoản và gán vai trò cho giảng viên | **G** tôi đăng nhập vai trò admin — **W** tôi tạo tài khoản với vai trò `teacher` — **T** tài khoản đó truy cập được hàng đợi duyệt và bị từ chối (HTTP 403) khi gọi các endpoint quản trị | FR-32 | M |
 | US-23 | Là **quản trị viên**, tôi muốn thay đổi ngưỡng QC mà không phải sửa code | **G** tôi sửa `qc_config.yaml` và tăng version lên `qc-v2` — **W** tôi khởi động lại dịch vụ và chấm bài mới — **T** bản ghi QC mới ghi `qc_config_version = "qc-v2"`, bản ghi cũ giữ nguyên `qc-v1` | FR-08 | S |
@@ -2970,7 +2976,7 @@ Kết quả của chính người học xếp theo thời gian (FR-27a).
 - Biểu đồ đường trên thang 0–6 **cố định**, không co theo dữ liệu.
 - Điểm đã được giảng viên xác nhận và điểm máy ước lượng vẽ khác nhau, có chú giải.
 - Một dòng nhận định xu hướng, hoặc câu "chưa đủ dữ liệu" / "chưa kết luận được" kèm lý do bằng số.
-- Bảng từng bài kèm liên kết tới báo cáo, nút in / lưu PDF và nút tải hồ sơ năng lực.
+- Bảng từng bài kèm liên kết tới báo cáo và nút in / lưu PDF.
 - Mục **Thành tựu** (FR-65, bản 1.5): 17 ô trong năm nhóm; ô đã đạt có huy hiệu đặc và ngày đạt, ô chưa đạt có thanh tiến độ và mức đã làm trên mức cần, ô mới đạt mang nhãn "Mới" một lần. Không có điểm, band hay so sánh với người khác.
 
 ## 8.4. Màn hình S4 — Hàng đợi duyệt (vai trò Giảng viên)
@@ -3044,7 +3050,7 @@ Toàn bộ sơ đồ thiết kế được đặt ở tài liệu `docs/sdd/SDD.
 | Hình | Sơ đồ | Minh họa cho yêu cầu | File nguồn |
 | --- | --- | --- | --- |
 | 1a | Use case cho Sinh viên: tài khoản (UC-17, UC-35, UC-37, UC-16, UC-40), học và nộp bài (UC-24, UC-19, UC-01..UC-03), kết quả và luyện tiếp (UC-04, UC-25, UC-38, UC-39, UC-15, UC-26), lượt và lớp (UC-27, UC-36) | FR-01..FR-27, FR-81, FR-85..FR-88, FR-92..FR-98, FR-103, FR-104 | `diagrams/01a_usecase_sinhvien.mmd` |
-| 1b | Use case cho Giảng viên: duyệt và sửa kết quả (UC-05, UC-06), lộ trình và AI soạn nháp (UC-20, UC-28), ngân hàng đề (UC-29), lớp (UC-30), thống kê (UC-31), hồ sơ năng lực (UC-11), tài khoản (UC-17, UC-35) | FR-28..FR-31, FR-38, FR-45..FR-49, FR-82, FR-88, FR-91 | `diagrams/01b_usecase_giangvien.mmd` |
+| 1b | Use case cho Giảng viên: duyệt và sửa kết quả (UC-05, UC-06), lộ trình và AI soạn nháp (UC-20, UC-28), ngân hàng đề (UC-29), lớp (UC-30), thống kê (UC-31), tài khoản (UC-17, UC-35) | FR-28..FR-31, FR-45..FR-49, FR-82, FR-88, FR-91 | `diagrams/01b_usecase_giangvien.mmd` |
 | 1c | Use case cho Quản trị viên: tài khoản và dữ liệu (UC-10, UC-07), mô hình và QC (UC-08, UC-09, UC-12), lớp (UC-30), lượt, giá và đơn (UC-32, UC-34, UC-41), AI (UC-33), tài khoản (UC-17, UC-35) | FR-08, FR-18..FR-20, FR-32..FR-36, FR-85, FR-87, FR-88, FR-102 | `diagrams/01c_usecase_quantri.mmd` |
 | 2 | Sơ đồ lớp, mô hình miền: 21 thực thể, 9 kiểu liệt kê, mọi thành viên ghi đủ kiểu, quan hệ ghi bội số | toàn bộ module | `diagrams/class/detailed/02_class.drawio` |
 | 2b | Kiến trúc: ba dịch vụ, bus và kho dữ liệu | NFR, D044..D051 | `diagrams/02b_kien_truc.puml` |
@@ -3164,7 +3170,7 @@ Cột "Module code" ghi **đường dẫn có thật trong repository** tại th
 | FR-35 Xóa khi rút | UC-07 | TC-95 `test_withdraw_dry_run`, TC-96 `test_withdraw_removes_artifacts`, TC-97 `test_deletion_log_no_pii`, TC-98 `test_withdrawal_performance` | **chưa hiện thực** (chưa có quy trình xóa khi rút đồng thuận) |
 | FR-36 Quản lý model version | UC-09 | TC-99 `test_activate_version_isolated`, TC-100 `test_activate_missing_weights_rejected` | `src/aicefr/scoring/scorer.py` (`DEFAULT_MODEL`, `load_model`, `ModelNotFoundError`), `src/aicefr/api/main.py` (`suc_khoe` báo phiên bản mô hình); màn hình kích hoạt version — **chưa hiện thực** |
 | FR-37 Kiểm soát log | UC-03 | TC-101 `test_log_key_whitelist`, TC-102 `test_log_privacy_scan` | **chưa hiện thực** (chưa có structured logging và whitelist trường) |
-| FR-38 Xuất hồ sơ | UC-11 | TC-103 `test_profile_only_verified`, TC-104 `test_profile_schema_valid`, TC-105 `test_empty_profile_no_guess` | **chưa hiện thực** (chưa có chức năng xuất hồ sơ năng lực nói) |
+| ~~FR-38 Xuất hồ sơ~~ *(gỡ bởi D130)* | — | `test_the_speaking_profile_export_is_gone` | — |
 | FR-39 Ghi âm trực tiếp | UC-01 | TC-106 `test_recording_hidden_without_ffmpeg`, TC-107 `test_webm_transcoded_to_wav_16k`, TC-108 `test_transcode_failure_returns_422`, TC-109 `test_mic_recording_goes_through_qc` | **chưa hiện thực** (chưa có nút ghi âm ở tầng giao diện và chưa có bước chuyển mã `ffmpeg` ở tầng máy chủ) |
 | FR-40 Ngân hàng bài (nguồn dựng bài học) | UC-19 | `test_bank_has_one_task_per_criterion_and_band`, `test_read_aloud_passages_have_no_digits_or_dual_spellings` | `src/aicefr/practice/bank.py`, `src/aicefr/lessons/seed.py`. D083 gỡ đề luyện tập riêng |
 | FR-41 Đo mục tiêu | UC-19 | `tests/test_practice_unit.py` (bộ đo) | `src/aicefr/practice/missions.py`, `src/aicefr/lessons/checks.py`. D083 gỡ luồng chấm bài luyện trong pipeline |
