@@ -367,7 +367,7 @@ về **một người theo thời gian**.
   một kết luận.
 - Nhận định xu hướng chỉ xuất hiện từ **5 bài** trở lên, và nếu chênh lệch nhỏ
   hơn RMSE của chính mô hình thì ghi "chưa kết luận được" kèm lý do bằng số.
-- Có nút in / lưu PDF và tải hồ sơ năng lực JSON.
+- Có nút in / lưu PDF. *(Nút tải hồ sơ năng lực JSON gỡ bởi D130.)*
 - *Bản 1.4 (D032):* bên dưới có mục **Thành tựu** — 17 ô trong năm nhóm, ô đã đạt có huy hiệu đặc và ngày đạt,
   ô chưa đạt có thanh tiến độ, ô mới đạt mang nhãn "Mới" một lần. Vào thẳng bằng `/my-progress#achievements`.
 
@@ -451,7 +451,6 @@ Thêm 06/10/2026 (D023). Trang chính của chế độ luyện tập, cho sinh 
 | GET | `/api/v1/me/responses` | FR-04 |
 | POST | `/api/v1/review/{id}/lock` | FR-29 |
 | GET | `/api/v1/responses/{id}/history` | FR-31 |
-| GET | `/api/v1/me/profile.json` | FR-38 |
 | POST | `/api/v1/admin/erase` | FR-35 |
 | GET | `/api/v1/admin/models` | FR-36 |
 | GET | `/api/v1/practice` | FR-42, FR-43 (D023) |

@@ -469,28 +469,12 @@ class Repository(MongoStore):
         row = self.col("response").find_one({"response_id": response_id}, {"reviews": 1})
         return [Review(**r) for r in (row or {}).get("reviews") or []]
 
-    # ---------- personal data: export and erasure (FR-34, FR-35, FR-38) ----------
-
-    def speaking_profile(self, account_id: str) -> list[dict]:
-        """Verified results for one learner, for the exported profile.
-
-        Only responses a teacher has confirmed. An unverified machine score is
-        an estimate; putting it in an exportable profile would let it travel as
-        though it were a finding, which is exactly what FR-21 forbids.
-        """
-        rows = (
-            self.col("response")
-            .find({"account_id": account_id, VERIFIED: True})
-            .sort([("created_at", ASCENDING), ("_id", ASCENDING)])
-        )
-        return [_profile_row(r) for r in rows]
+    # ---------- personal data: export and erasure (FR-34, FR-35) ----------
 
     def progress_series(self, account_id: str, limit: int = 100) -> list[dict]:
         """One learner's results over time, machine estimate and verified alike.
 
-        Deliberately wider than `speaking_profile`, which exports only what a
-        teacher confirmed. A profile is a claim about someone and must not carry
-        an unverified number out of the system; a progress view is the learner
+        Not only what a teacher confirmed: a progress view is the learner
         looking at their own practice, where hiding every unconfirmed attempt
         would leave most students with an empty chart and no reason to come
         back. The distinction is carried per row in `teacher_verified`, so the
@@ -1302,26 +1286,6 @@ def _upgrade(stored: dict | None) -> CoachUpgrade | None:
     except ValueError:
         logger.warning("coach upgrade does not match its contract; left out of the report")
         return None
-
-
-def _profile_row(row: dict) -> dict:
-    """One profile row: a verified result plus the criterion to practise first (D022).
-
-    `weakest_criteria` is a position RELATIVE TO THE REFERENCE RESPONSES, not a
-    criterion score; the hint comes from the fixed rule table `NEXT_TASK_HINTS`.
-    Responses saved before D022 carry no indicators, so both fields stay empty
-    rather than guessed.
-
-    The `next_task_id` of D023, a practice task, went with the practice tasks (D083).
-    """
-    from aicefr.contracts import Criterion
-    from aicefr.report.comments import NEXT_TASK_HINTS
-
-    out = _pick(row, ("response_id", "task_id", "overall_score", "overall_band", "created_at"))
-    weak = [Criterion(c) for c in _weakest(row.get("assessment") or {})]
-    out["weakest_criteria"] = [c.value for c in weak]  # type: ignore[index]
-    out["next_task_hint"] = NEXT_TASK_HINTS[weak[0]] if weak else None  # type: ignore[index]
-    return out  # type: ignore[return-value]
 
 
 def _claim_decision(

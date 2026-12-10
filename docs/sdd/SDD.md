@@ -191,7 +191,7 @@ flowchart LR
         UC37["UC-37 Sinh viên tự đăng ký và xác minh email"]
         UC17["UC-17 Đăng nhập và kết thúc phiên"]
         UC35["UC-35 Đặt lại mật khẩu bằng mã gửi qua email"]
-        UC16["UC-16 Sinh viên xuất dữ liệu cá nhân và hồ sơ năng lực"]
+        UC16["UC-16 Sinh viên xuất dữ liệu cá nhân"]
         UC40["UC-40 Sinh viên tự xoá tài khoản"]
         UC27["UC-27 Sinh viên nạp lượt qua payOS"]
         UC36["UC-36 Sinh viên vào lớp bằng mã lớp hoặc lời mời"]
@@ -283,7 +283,6 @@ flowchart LR
         UC29["UC-29 Giảng viên quản lý ngân hàng đề theo band"]
         UC30["UC-30 Giảng viên quản lý lớp và giao lộ trình band"]
         UC31["UC-31 Giảng viên xem thống kê lớp theo band"]
-        UC11["UC-11 Xuất hồ sơ năng lực nói đã kiểm duyệt"]
     end
 
     GV --> UC17
@@ -293,7 +292,6 @@ flowchart LR
     GV --> UC29
     GV --> UC30
     GV --> UC31
-    GV --> UC11
 
     %% Lien ket VO HINH, chi de xep bo cuc -- KHONG phai quan he UML. Xem 01a.
     UC05 ~~~ UC06

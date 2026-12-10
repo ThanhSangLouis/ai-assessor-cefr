@@ -1603,13 +1603,13 @@
    }
   },
   "/api/v1/billing/notify/{gateway}": {
-   "get": {
+   "post": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
+    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
     "parameters": [
      {
       "name": "gateway",
@@ -1642,13 +1642,13 @@
      }
     }
    },
-   "post": {
+   "get": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
+    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
     "parameters": [
      {
       "name": "gateway",
@@ -2159,26 +2159,6 @@
          "type": "array",
          "title": "Response List Tasks Api V1 Tasks Get"
         }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/me/profile.json": {
-   "get": {
-    "tags": [
-     "student"
-    ],
-    "summary": "Speaking Profile",
-    "description": "Export the learner's own verified results. FR-38.\n\nOnly teacher-verified rows. If none exist the array is empty and the note\nsays so: never guess a band to fill the file.",
-    "operationId": "speaking_profile_api_v1_me_profile_json_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {}
        }
       }
      }
