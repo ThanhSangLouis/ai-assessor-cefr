@@ -2,10 +2,10 @@
 
 `tests/test_diagrams.py` checks that every class drawn exists. This goes one
 level down, on the three figures (`02_class_detailed.drawio`, its compact page
-`02_class_core.drawio`, and `02_class.drawio`, the same content laid out by
-`tools/gen_class_diagram.py`). Every attribute and operation drawn on an entity
-is a member of the entity's code class, found by rule, with no table of
-exceptions to keep:
+`02_class_core.drawio`, which hides twelve small records, and `02_class.drawio`,
+the detailed content laid out by `tools/gen_class_diagram.py`). Every attribute
+and operation drawn on an entity is a member of the entity's code class, found
+by rule, with no table of exceptions to keep:
 
 1. **name**: the drawn name in snake case (`dailyGoalS` -> `daily_goal_s`);
 2. **type**: `str`, `int`, `float`, `bool` as written; `datetime` and `date` are
@@ -95,6 +95,13 @@ ENUM_CLASS = {
     "Strictness": "lessons/model.py",
     "OrderStatus": "billing/payments.py",
 }
+# The compact page leaves these out: small records that belong to one class.
+HIDDEN_IN_CORE = {
+    "Grant", "RunPack", "PlanOffer",
+    "UpgradeChange", "UpgradePhrase", "Comment", "CriterionIndicator", "VocabularyProfile",
+    "PlanGoal", "PlannedUnit", "PlannedLesson", "StepResult",
+}  # fmt: skip
+
 # A drawn name snake case cannot give: the score is on a scale of 0 to 6.
 NAMES = {"overall06": "overall_0_6"}
 # A drawn type and the type that keeps it in the code.
@@ -274,7 +281,8 @@ def test_every_entity_drawn_has_its_code_class():
 def test_every_attribute_drawn_is_kept_in_the_code(diagram: pathlib.Path):
     """Name, type, part or reference: each row drawn is in the code by rule."""
     rows, enums, _edges = page(diagram)
-    assert sorted(set(rows) - enums) == sorted(ENTITY_CLASS), "hình và ENTITY_CLASS lệch nhau"
+    expected = set(ENTITY_CLASS) - (HIDDEN_IN_CORE if diagram == CORE else set())
+    assert set(rows) - enums == expected, "hình và ENTITY_CLASS lệch nhau"
     wrong = [
         f"{entity}: {row} ({why})"
         for entity, lines in rows.items()
@@ -377,19 +385,30 @@ def _page(diagram: pathlib.Path) -> tuple[dict[str, list[str]], list[tuple[str, 
 
 
 def test_the_core_page_is_a_subset_of_the_detailed_page():
-    """The report's compact page keeps the main attributes of the detailed one.
+    """The report's compact page is the detailed one with less on it, nothing else.
 
     Both are derived from Nguyên's A4 layout by `tools/derive_class_diagram.py`.
-    The core page may leave rows out, but every row it draws is a row of the
-    detailed page, word for word, and it draws the very same relations.
+    The core page leaves out the records in `HIDDEN_IN_CORE`, each a part of one
+    class, and some rows. What it draws is on the detailed page word for word;
+    no attribute it draws names a class it hides; and it draws every relation
+    of the detailed page between two boxes it keeps.
     """
     core_rows, core_edges = _page(CORE)
     full_rows, full_edges = _page(DETAILED)
-    assert sorted(core_rows) == sorted(full_rows), "hai trang không cùng các hộp"
+    assert set(full_rows) - set(core_rows) == HIDDEN_IN_CORE, "trang gọn ẩn sai lớp"
+    assert set(core_rows) <= set(full_rows), "trang gọn có hộp không có ở trang chi tiết"
+    assert HIDDEN_IN_CORE <= set(EMBEDDED), "chỉ ẩn bản ghi là bộ phận của một lớp"
     extra = {b: [r for r in rs if r not in full_rows[b]] for b, rs in core_rows.items()}
     extra = {b: rs for b, rs in extra.items() if rs}
     assert not extra, f"trang gọn có dòng không có ở trang chi tiết: {extra}"
-    assert sorted(core_edges) == sorted(full_edges), "hai trang phải vẽ cùng các quan hệ"
+    dangling = {
+        b: [r for r in rs if set(re.findall(r"\w+", html.unescape(r))) & HIDDEN_IN_CORE]
+        for b, rs in core_rows.items()
+    }
+    dangling = {b: rs for b, rs in dangling.items() if rs}
+    assert not dangling, f"thuộc tính trên trang gọn có kiểu là lớp đã ẩn: {dangling}"
+    kept = [e for e in full_edges if not {e[0], e[1]} & HIDDEN_IN_CORE]
+    assert sorted(core_edges) == sorted(kept), "trang gọn phải vẽ đủ quan hệ giữa các hộp nó giữ"
 
 
 @pytest.mark.parametrize("page", [DETAILED, CORE], ids=lambda p: p.name)

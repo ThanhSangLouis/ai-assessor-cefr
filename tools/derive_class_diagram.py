@@ -17,7 +17,8 @@ the report's two figures look alike; only the content changes:
     `Response.criterionIndicators`).
   * `--level core` (Hình 2a): the main attributes only -- the id, every
     attribute that holds a relation, the business state, the fields a rule
-    depends on.
+    depends on. It hides the twelve small records of `HIDDEN_IN_CORE`, with
+    the attributes typed by them and the lines to them.
   * Both (D110): `Order.buyer` (the code's `buyer_id`); no `AuditEntry`,
     `LedgerEntry` and their enums (technical records, kept on the ERD); a
     passage gathers `1..*` drills.
@@ -123,7 +124,8 @@ RESPONSE_ROWS = [
 # typed with another class, one object or a List of them, is an aggregation
 # (hollow diamond at the holder); an attribute typed with an enum is a dashed
 # line with an open arrow at the enum.
-# `--level core`: the main attributes of each class, every relation kept.
+# `--level core`: the main attributes of each class. The rows typed by a class
+# in `HIDDEN_IN_CORE` are listed here too and left out when the page is written.
 CORE_ROWS = {
     "Account": ["- accountId: str", "- email: str", "- emailVerified: bool", "- fullName: str",
                 "- role: Role", "- dailyGoalS: int"],
@@ -299,6 +301,24 @@ def new_row(template, value, n):
     return r
 
 
+# `--level core` leaves out the small records that belong to one class only.
+# Hiding a class hides the attribute typed by it and every line to it, so no
+# attribute on the compact page names a box that is not drawn. The detailed
+# page keeps them all.
+HIDDEN_IN_CORE = {
+    "Grant", "RunPack", "PlanOffer",
+    "UpgradeChange", "UpgradePhrase", "Comment", "CriterionIndicator", "VocabularyProfile",
+    "PlanGoal", "PlannedUnit", "PlannedLesson", "StepResult",
+}  # fmt: skip
+HIDDEN = HIDDEN_IN_CORE if LEVEL == "core" else set()
+
+
+def names_hidden(value):
+    """Whether the row's type is a class this page does not draw."""
+    m = re.match(r"[-+#~]\s*\w+\s*:\s*(?:List<)?(\w+)>?\s*$", html.unescape(value))
+    return bool(m) and m.group(1) in HIDDEN
+
+
 old_h = {bid: float(cells[bid].find("mxGeometry").get("height")) for bid in boxes}
 serial = 0
 for bid, name in boxes.items():
@@ -325,6 +345,8 @@ for bid, name in boxes.items():
                     out.append(new_row(template, v, serial))
             else:
                 out.append(r)
+    # The raw label: `text` would read `List<Grant>` as an HTML tag.
+    out = [r for r in out if not names_hidden(r.get("value") or "")]
     for r in rows:
         model_root.remove(r)
     insert_at = list(model_root).index(cells[bid]) + 1
@@ -369,6 +391,7 @@ def add_box(bid, name, x, y, rows, width=None):
     box = copy.deepcopy(cells[wallet])
     box.set("id", bid)
     box.set("value", (cells[wallet].get("value") or "").replace("Wallet", name))
+    rows = [v for v in rows if not names_hidden(v)]
     g = box.find("mxGeometry")
     g.set("x", str(x))
     g.set("y", str(y))
@@ -441,7 +464,9 @@ add_box("PLesson", "PlannedLesson", PART_X, 1040, rows_for("PlannedLesson"))
 PARTS_Y = 1810
 add_box("Assess", "Assessment", 1210, PARTS_Y, rows_for("Assessment"), 280)
 add_box("Indic", "CriterionIndicator", 1550, 1690, rows_for("CriterionIndicator"), 180)
-add_box("Interval", "ScoreInterval", 1550, 1900, rows_for("ScoreInterval"), 180)
+# On the compact page the indicators are not drawn: the interval takes their row.
+INTERVAL_Y = PARTS_Y if LEVEL == "core" else 1900
+add_box("Interval", "ScoreInterval", 1550, INTERVAL_Y, rows_for("ScoreInterval"), 180)
 add_box("Comment", "Comment", 900, PARTS_Y, rows_for("Comment"))
 add_box("Vocab", "VocabularyProfile", 900, 1970, rows_for("VocabularyProfile"))
 
@@ -938,8 +963,8 @@ add_edge(
     "n22",
     "Assessment",
     "ScoreInterval",
-    (1.0, frac_y("Assessment", 1930)),
-    (0.0, frac_y("ScoreInterval", 1930)),
+    (1.0, frac_y("Assessment", INTERVAL_Y + 30)),
+    (0.0, frac_y("ScoreInterval", INTERVAL_Y + 30)),
     [],
     "1",
     "0..1",
@@ -989,9 +1014,9 @@ add_edge(
     "n25",
     "ScoreInterval",
     "Band",
-    (1.0, frac_y("ScoreInterval", 1920)),
+    (1.0, frac_y("ScoreInterval", INTERVAL_Y + 20)),
     (1.0, frac_y("Band", 1310)),
-    [(1760, 1920), (1760, 1310)],
+    [(1760, INTERVAL_Y + 20), (1760, 1310)],
     None,
     None,
 )
@@ -1096,10 +1121,26 @@ for lab in [x for x in model_root if x.get("parent") == e.get("id")]:
     if float(g.get("x")) < 0:
         g.find("mxPoint").attrib.update({"x": "62", "y": "12"})
 
+# --- the compact page: take out the hidden records with their lines
+hidden_ids = {bid for bid, name in boxes.items() if name in HIDDEN}
+for c in list(model_root):
+    if c.get("edge") == "1" and {c.get("source"), c.get("target")} & hidden_ids:
+        for x in [x for x in model_root if x.get("parent") == c.get("id")]:
+            model_root.remove(x)
+        model_root.remove(c)
+for c in list(model_root):
+    if c.get("id") in hidden_ids or c.get("parent") in hidden_ids:
+        model_root.remove(c)
+for bid in hidden_ids:
+    by_name.pop(boxes.pop(bid))
+
 # --- frames grow to hold the tallest box, and sideways for the new gutters
-# and the fourth column of the learning frame
-bottom = max(max(geo[b][1] + new_h[b] for b in boxes), vocab_lane) + 40
-WIDER = {"zone-assessment": (-16, 16), "zone-learning": (0, 310)}
+# and the fourth column of the learning frame (the plan's parts, detailed page)
+bottom = max(geo[b][1] + new_h[b] for b in boxes)
+if "VocabularyProfile" in by_name:
+    bottom = max(bottom, vocab_lane)
+bottom += 40
+WIDER = {"zone-assessment": (-16, 16), "zone-learning": (0, 0 if LEVEL == "core" else 310)}
 for c in model_root:
     if (c.get("id") or "").startswith("zone-"):
         g = c.find("mxGeometry")

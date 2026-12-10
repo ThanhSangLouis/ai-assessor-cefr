@@ -9,9 +9,9 @@ Mọi sơ đồ lớp của hệ thống đang chạy nằm trong thư mục nà
 | **Trình bày với giảng viên, đưa vào báo cáo** | [`02_class_core.drawio`](02_class_core.drawio) | [`02_class_core.png`](../../images/02_class_core.png) (Hình 2a trong SDD) |
 | Rã xuống code, đối chiếu từng trường, đặt ở phụ lục | [`detailed/02_class_detailed.drawio`](detailed/02_class_detailed.drawio) | [`02_class_detailed.png`](../../images/02_class_detailed.png) (Hình 2c) |
 
-Hai hình có **cùng bố cục, cùng vị trí hộp và đường nối**, cùng 34 lớp, 8 kiểu liệt kê, 65 quan hệ. Chỉ khác số thuộc tính:
+Hai hình có **cùng bố cục, cùng vị trí hộp và đường nối**. Bản chi tiết có 34 lớp, 8 kiểu liệt kê, 65 quan hệ; bản trình bày có 22 lớp, 8 kiểu liệt kê, 46 quan hệ:
 
-- **Bản trình bày (gọn):** mỗi lớp chỉ giữ thuộc tính chính, gồm mã định danh, thuộc tính thể hiện quan hệ, trạng thái nghiệp vụ, và trường mà một luật nghiệp vụ dựa vào.
+- **Bản trình bày (gọn):** mỗi lớp chỉ giữ thuộc tính chính, gồm mã định danh, thuộc tính thể hiện quan hệ, trạng thái nghiệp vụ, và trường mà một luật nghiệp vụ dựa vào. Bản này ẩn 12 bản ghi con, mỗi bản ghi chỉ thuộc một lớp cha: `Grant`, `RunPack`, `PlanOffer`, `UpgradeChange`, `UpgradePhrase`, `Comment`, `CriterionIndicator`, `VocabularyProfile`, `PlanGoal`, `PlannedUnit`, `PlannedLesson`, `StepResult`. Ẩn lớp nào thì ẩn luôn thuộc tính có kiểu lớp đó và mọi đường nối tới nó, nên trên hình không có thuộc tính nào trỏ tới hộp không vẽ. Danh sách lớp ẩn nằm ở `HIDDEN_IN_CORE` trong `tools/derive_class_diagram.py`.
 - **Bản chi tiết:** đủ trường nghiệp vụ; vẫn bỏ chi tiết kỹ thuật thuần (mốc thời gian không luật nào dựa vào, mã tham chiếu cổng thanh toán, mã OTP, khoá duyệt).
 
 ## Thư mục `detailed/`: các bản chi tiết
@@ -32,7 +32,7 @@ Hai hình có **cùng bố cục, cùng vị trí hộp và đường nối**, c
 | ─── | Association | Hai lớp có liên quan nhưng **không** lớp nào giữ thuộc tính kiểu lớp kia | "A có trường nào kiểu B không?" → không |
 | ──▷ | Generalization | B là một loại A | "B có phải là một A không?" |
 
-Trên mỗi hình có 65 quan hệ: 20 composition, 23 aggregation, 22 đường nét đứt tới enum. Không có association và generalization: đường nào cũng có thuộc tính tương ứng.
+Hình 2c và Hình 2 có 65 quan hệ: 20 composition, 23 aggregation, 22 đường nét đứt tới enum. Hình 2a có 46 quan hệ: 8 composition, 21 aggregation, 17 đường nét đứt tới enum. Không có association và generalization: đường nào cũng có thuộc tính tương ứng.
 
 - **Composition (20):** Response◆Assessment, Assessment◆ScoreInterval, Assessment◆CriterionIndicator, Assessment◆Comment, Assessment◆VocabularyProfile, Response◆Review, Response◆CoachUpgrade, CoachUpgrade◆UpgradeChange, CoachUpgrade◆UpgradePhrase, LessonPath◆Unit, Unit◆Lesson, Lesson◆Step, StepAttempt◆StepResult, LearningPlan◆PlanGoal, LearningPlan◆PlannedUnit, PlannedUnit◆PlannedLesson, Wallet◆MonthlyPlan, Wallet◆Grant, PriceList◆RunPack, PriceList◆PlanOffer.
 - **Aggregation (23):** ví dụ Order◇Account qua `buyer`, Classroom◇Account ×3, StepResult◇Step, PlannedLesson◇Lesson, DrillPassage◇WordDrill `1..*`.
@@ -86,7 +86,7 @@ Sau đó xuất lại ba ảnh PNG vào `docs/sdd/images/` bằng draw.io (`-s 2
 - giá trị của mỗi kiểu liệt kê trùng với code;
 - Hình 2 và bản chi tiết cùng dòng, cùng quan hệ;
 - quan hệ đúng quy tắc ở trên;
-- bản gọn là tập con của bản chi tiết;
+- bản gọn là tập con của bản chi tiết: ẩn đúng 12 lớp đã liệt kê, không thuộc tính nào có kiểu là lớp đã ẩn, và vẽ đủ mọi quan hệ giữa các lớp còn lại;
 - không đường nào cắt hộp hay chồng lên nhau.
 
 ## Những gì class diagram không chứa
