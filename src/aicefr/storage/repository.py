@@ -18,13 +18,17 @@ from pymongo import ASCENDING, DESCENDING
 from pymongo.database import Database
 
 from aicefr.contracts import (
+    ASSESSMENT_DERIVED,
     AppConfig,
     CoachUpgrade,
+    CriterionIndicator,
+    QcStatus,
     ReasonCode,
     Response,
     ResponseStatus,
     Review,
     ReviewLock,
+    weakest,
 )
 from aicefr.infra.blobs import key_of
 from aicefr.storage.activity import series
@@ -60,7 +64,7 @@ INDEXES = {
         (("response_id",), True),
         (("status",), False),
         (("account_id", "created_at"), False),
-        (("reviews.created_at",), False),
+        (("reviews.decided_at",), False),
         (("replay_labels.account_id",), False),
     ],
 }
@@ -70,7 +74,7 @@ LIST_FIELDS = (
     "account_id",
     "task_id",
     "status",
-    "overall_0_6",
+    "overall_score",
     "overall_band",
     "teacher_verified",
     "created_at",
@@ -80,17 +84,27 @@ LIST_FIELDS = (
 # store keeps beside them (owner, task, recording, times, lock, reviews,
 # upgrade, replay labels). Before, the report was one JSON string and its score,
 # band, verification and model were copied out of it into fields of their own.
-REPORT_KEYS = tuple(k for k in Response.model_fields if k not in ("reviews", "upgrade"))
-SCORE = "assessment.overall_0_6"
+# The report's own keys in a stored response. The reviews, the upgrade, the
+# speaker and the task are kept beside it and filled in by `Repository.get`.
+REPORT_KEYS = tuple(
+    k for k in Response.model_fields if k not in ("reviews", "upgrade", "speaker_id", "task_id")
+)
+SCORE = "assessment.overall_score"
 BAND = "assessment.overall_band"
 VERIFIED = "assessment.teacher_verified"
+
+
+def _weakest(assessment: dict) -> list[str]:
+    """The weakest criteria of a stored assessment, read from its indicators (D129)."""
+    indicators = [CriterionIndicator(**i) for i in assessment.get("indicators") or []]
+    return [c.value for c in weakest(indicators)]
 
 
 def _scores(row: dict) -> dict:
     """The score fields a list shows, read from the response's assessment."""
     a = row.get("assessment") or {}
     return {
-        "overall_0_6": a.get("overall_0_6"),
+        "overall_score": a.get("overall_score"),
         "overall_band": a.get("overall_band"),
         "teacher_verified": int(bool(a.get("teacher_verified"))),
         "model_version": a.get("model_version"),
@@ -127,14 +141,18 @@ def _record_decision(
     action: str,
     reason: str,
     scores: tuple[float | None, float | None, str | None, str | None] = (None, None, None, None),
+    was: ResponseStatus = ResponseStatus.REVIEW_REQUIRED,
+    mark_verified: bool = False,
 ) -> dict:
     """Claim a review decision, record it and audit it; return the response's owner.
 
     `scores` is (old score, new score, old band, new band). The caller saves the
     report afterwards with the owner returned here, never with placeholders.
     The claim comes first: a teacher who loses the race writes nothing.
+    `was` is the state the response is decided from and `mark_verified` whether
+    the claim itself marks the stored result as a teacher's (SCRUM-187).
     """
-    _claim_decision(db, response_id, status)
+    _claim_decision(db, response_id, status, was, mark_verified)
     owner = db["response"].find_one({"response_id": response_id}, {"task_id": 1, "account_id": 1})
     old_score, new_score, old_band, new_band = scores
     review = Review(
@@ -145,7 +163,7 @@ def _record_decision(
         old_band=old_band,
         new_band=new_band,
         reason=reason,
-        created_at=_now(),
+        decided_at=_now(),
     )
     db["response"].update_one(
         {"response_id": response_id}, {"$push": {"reviews": review.model_dump(mode="json")}}
@@ -204,7 +222,7 @@ class Repository(MongoStore):
         report: Response,
         task_id: str,
         account_id: str | None = None,
-        audio_path: str | None = None,
+        audio_key: str | None = None,
         must_exist: bool = False,
     ) -> bool:
         """Ghi mot bao cao. Tra False khi tu choi ghi.
@@ -260,10 +278,13 @@ class Repository(MongoStore):
 
         values = {
             # The report itself; its reviews and upgrade are kept beside it (`get`).
-            **report.model_dump(mode="json", exclude={"reviews", "upgrade"}),
+            **report.model_dump(
+                mode="json",
+                exclude={"reviews": True, "upgrade": True, "assessment": ASSESSMENT_DERIVED},
+            ),
             "task_id": keep("task_id", task_id or None),
             "account_id": keep("account_id", account_id),
-            "audio_path": keep("audio_path", audio_path),
+            "audio_key": keep("audio_key", audio_key),
         }
         if must_exist:
             # The worker's path updates, and only a response that still waits:
@@ -382,7 +403,7 @@ class Repository(MongoStore):
                 "response_id",
                 "task_id",
                 "status",
-                "overall_0_6",
+                "overall_score",
                 "overall_band",
                 "teacher_verified",
                 "created_at",
@@ -485,7 +506,7 @@ class Repository(MongoStore):
             "response_id",
             "task_id",
             "status",
-            "overall_0_6",
+            "overall_score",
             "overall_band",
             "teacher_verified",
             "model_version",
@@ -512,13 +533,65 @@ class Repository(MongoStore):
             submitted.append(row.get("created_at"))
             if (row.get("assessment") or {}).get("overall_band") is not None:
                 scored.append(row.get("created_at"))
-            reviewed.extend(r.get("created_at") for r in row.get("reviews") or [])
+            reviewed.extend(
+                r.get("decided_at") or r.get("created_at") for r in row.get("reviews") or []
+            )
         return series(
             {"submitted": submitted, "scored": scored, "reviewed": reviewed},
             first,
             last,
             granularity,
         )
+
+    def level_rows(self, account_ids: Collection[str], since: str) -> dict[str, list[dict]]:
+        """What `report.level.current_level` reads, per learner, newest first (D119).
+
+        The scored responses submitted from `since` on, each with what decides
+        whether its score may go into a mean: the flags it carries, whether its
+        quality check asked for a human, and whether a teacher settled it. One
+        query for a whole class, so a roster does not ask once per student.
+        """
+        out: dict[str, list[dict]] = {a: [] for a in account_ids}
+        if not out:
+            return out
+        rows = (
+            self.col("response")
+            .find(
+                {
+                    "account_id": {"$in": list(out)},
+                    SCORE: {"$ne": None},
+                    "created_at": {"$gte": since},
+                },
+                {
+                    "response_id": 1,
+                    "account_id": 1,
+                    "task_id": 1,
+                    "created_at": 1,
+                    "reasons": 1,
+                    "audio_quality.qc_status": 1,
+                    SCORE: 1,
+                    BAND: 1,
+                    VERIFIED: 1,
+                },
+            )
+            .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
+        )
+        for r in rows:
+            a = r.get("assessment") or {}
+            out[r["account_id"]].append(
+                {
+                    "response_id": r["response_id"],
+                    "task_id": r["task_id"],
+                    "created_at": r["created_at"],
+                    "overall_score": a.get("overall_score"),
+                    "overall_band": a.get("overall_band"),
+                    "teacher_verified": bool(a.get("teacher_verified")),
+                    "reasons": list(r.get("reasons") or []),
+                    "qc_review": (r.get("audio_quality") or {}).get("qc_status")
+                    == QcStatus.REVIEW.value,
+                }
+            )
+        return out
 
     def cohort_stats(self, limit: int = 5000, owners: set[str] | None = None) -> dict:
         """What a teacher needs to see about a class rather than one student. FR-29.
@@ -545,7 +618,8 @@ class Repository(MongoStore):
         # D078: by the band of the prompt answered -- did learners answering a
         # band's prompts land at that band, under it or above it?
         prompt_band = {
-            t["task_id"]: t.get("band") for t in self.db["task"].find({}, {"task_id": 1, "band": 1})
+            t["task_id"]: t.get("band")
+            for t in self.db["speaking_task"].find({}, {"task_id": 1, "band": 1})
         }
         order = ["A1", "A2", "B1", "B2", "C1", "C2"]
         bands: dict[str, dict] = {}
@@ -654,7 +728,7 @@ class Repository(MongoStore):
             "band": assessment.get("overall_band"),
             "teacher_verified": bool(assessment.get("teacher_verified")),
             "created_at": row["created_at"],
-            "weakest_criteria": list(assessment.get("weakest_criteria") or []),
+            "weakest_criteria": _weakest(assessment),
         }
 
     def erasure_preview(self, account_id: str) -> dict:
@@ -666,12 +740,12 @@ class Repository(MongoStore):
         """
         rows = list(
             self.col("response").find(
-                {"account_id": account_id}, {"response_id": 1, "audio_path": 1, "reviews": 1}
+                {"account_id": account_id}, {"response_id": 1, "audio_key": 1, "reviews": 1}
             )
         )
         ids = [r["response_id"] for r in rows]
         reviews = sum(len(r.get("reviews") or []) for r in rows)
-        audio_files = sum(1 for r in rows if self._has_audio(r.get("audio_path")))
+        audio_files = sum(1 for r in rows if self._has_audio(r.get("audio_key")))
         return {
             "account_id": account_id,
             "responses": len(rows),
@@ -705,11 +779,11 @@ class Repository(MongoStore):
         preview = self.erasure_preview(account_id)
         rows = list(
             self.col("response").find(
-                {"account_id": account_id}, {"response_id": 1, "audio_path": 1}
+                {"account_id": account_id}, {"response_id": 1, "audio_key": 1}
             )
         )
         for r in rows:
-            self._drop_audio(r.get("audio_path"))
+            self._drop_audio(r.get("audio_key"))
         self._forget_responses([r["response_id"] for r in rows])
         _audit(
             self.db,
@@ -720,14 +794,14 @@ class Repository(MongoStore):
         )
         return preview
 
-    def audio_path_of(self, response_id: str) -> str | None:
+    def audio_key_of(self, response_id: str) -> str | None:
         """Filesystem path of a response's audio file.
 
         Internal use only. Never return this path through the API: leaking the
         server's directory layout is one step towards leaking more.
         """
-        row = self.col("response").find_one({"response_id": response_id}, {"audio_path": 1})
-        return row.get("audio_path") if row else None
+        row = self.col("response").find_one({"response_id": response_id}, {"audio_key": 1})
+        return row.get("audio_key") if row else None
 
     # ---------- the upgraded answer (D069) ----------
     def upgrade_of(self, response_id: str) -> dict | None:
@@ -791,7 +865,7 @@ class Repository(MongoStore):
             self.col("response")
             .find(
                 {"account_id": account_id, SCORE: {"$ne": None}},
-                {"response_id": 1, "created_at": 1, "asr": 1},
+                {"response_id": 1, "created_at": 1, "speech_recognition": 1},
             )
             .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
             .limit(limit)
@@ -799,7 +873,7 @@ class Repository(MongoStore):
         out = []
         for r in reversed(list(rows)):
             try:
-                asr = r.get("asr") or {}
+                asr = r.get("speech_recognition") or {}
                 words = [Word.model_validate(w) for w in asr.get("words") or []]
             except (TypeError, ValueError):
                 continue
@@ -943,6 +1017,8 @@ class Repository(MongoStore):
         report = Response.model_validate({k: row[k] for k in REPORT_KEYS if k in row})
         return report.model_copy(
             update={
+                "speaker_id": row.get("account_id"),
+                "task_id": row.get("task_id"),
                 "reviews": [Review(**r) for r in row.get("reviews") or []],
                 "upgrade": _upgrade(row.get("coach_upgrade")),
             }
@@ -976,8 +1052,9 @@ class Repository(MongoStore):
             held = lock is not None and lock["locked_until"] > now
             item["locked_by"] = lock["reviewer_id"] if held else None  # type: ignore[index]
             item["account_id"] = r.get("account_id")
-            ms = (r.get("qc") or {}).get("duration_ms")
+            ms = (r.get("audio_quality") or {}).get("duration_ms")
             item["duration_s"] = round(ms / 1000, 1) if ms else None
+            item["reasons"] = list(r.get("reasons") or [])
             out.append(item)
         return out  # type: ignore[return-value]
 
@@ -1011,33 +1088,61 @@ class Repository(MongoStore):
         # travel into the exported profile, which is exactly what FR-21 forbids.
         # A response still QUEUED or RUNNING could be decided before it had been
         # scored at all, and an already decided one could be quietly changed again.
-        if report.status is not ResponseStatus.REVIEW_REQUIRED:
+        #
+        # SCRUM-187: a finished result that only the machine stands behind may be
+        # confirmed or corrected as well. Since D119 a response whose interval
+        # reaches two bands is COMPLETED, and the teacher is pointed at the
+        # learner (a level close to a boundary) rather than at one response; the
+        # responses that level was read from are the ones to listen to, and
+        # listening has to be able to end in a decision. Decided once, it stays.
+        was = report.status
+        machine_only = (
+            was is ResponseStatus.COMPLETED
+            and report.assessment is not None
+            and report.assessment.overall_score is not None
+            and not report.assessment.teacher_verified
+        )
+        if was is ResponseStatus.COMPLETED and not machine_only:
+            raise InvalidStateError("bài đã có quyết định của giảng viên, không duyệt lại được")
+        if was is not ResponseStatus.REVIEW_REQUIRED and not machine_only:
             raise InvalidStateError(
                 f"bài đang ở trạng thái {report.status.value}, chỉ duyệt được bài "
                 "đang chờ giảng viên"
             )
 
+        had_result = report.assessment is not None
+        # SCRUM-189: "the machine could not score" also covers a result that
+        # exists and holds neither a score nor a band (too few words, a
+        # measurement outside what the model knows). Agreeing with it confirmed
+        # nothing: the response became COMPLETED and verified with no score and
+        # no band, and could not be decided again.
+        if _nothing_to_agree_with(report) and new_score is None and new_band is None:
+            raise InvalidStateError(
+                "máy không chấm được bài này: hãy nhập điểm hoặc band của giảng viên, hoặc đóng bài"
+            )
         if report.assessment is None:
             # May khong cham duoc (khong phai tieng Anh, ban chep rong, thieu
             # model). Truoc day bai nay KHONG duyet duoc va nam mai trong hang
             # doi. Gio giang vien tu cham -- ket qua ghi ro la cua giang vien --
             # hoac dong bai bang `close_unscorable`.
-            if new_score is None and new_band is None:
-                raise InvalidStateError(
-                    "máy không chấm được bài này: hãy nhập điểm hoặc band của giảng viên, "
-                    "hoặc đóng bài"
-                )
             from aicefr.contracts import Assessment
 
             report.assessment = Assessment(
-                overall_0_6=None,
+                overall_score=None,
                 overall_band=None,
                 model_version="teacher",
                 reasons=list(report.reasons),
             )
         a = report.assessment
-        old_score, old_band = a.overall_0_6, a.overall_band
+        old_score, old_band = a.overall_score, a.overall_band
         thresholds = _band_thresholds(a.model_version)
+        if new_score is not None:
+            # A teacher's score is stored the way a machine's is: two decimals,
+            # and its band is the band of that number (SCRUM-189). The page
+            # steps by a quarter point, the endpoint takes any number.
+            from aicefr.scoring.scorer import stored_score
+
+            new_score = stored_score(new_score)
 
         # Diem va band khong duoc mau thuan (5,5 kem A2 tung duoc luu la "da xac
         # nhan"). Gui ca hai thi chung phai khop nguong cua chinh mo hinh da cham.
@@ -1051,7 +1156,7 @@ class Repository(MongoStore):
                 )
 
         if new_score is not None:
-            a.overall_0_6 = new_score
+            a.overall_score = new_score
         if new_band is not None:
             from aicefr.contracts import Band
 
@@ -1091,6 +1196,8 @@ class Repository(MongoStore):
                 # dem nham "sua band" thanh "giu band".
                 a.overall_band.value if a.overall_band else None,
             ),
+            was=was,
+            mark_verified=had_result,
         )
         # Write the report back WITHOUT losing who it belongs to.
         #
@@ -1113,7 +1220,10 @@ class Repository(MongoStore):
         report = self.get(response_id)
         if report is None:
             return None
-        if report.status is not ResponseStatus.REVIEW_REQUIRED or report.assessment is not None:
+        # SCRUM-189: a result with neither a score nor a band is closed the same way.
+        if report.status is not ResponseStatus.REVIEW_REQUIRED or not _nothing_to_agree_with(
+            report
+        ):
             raise InvalidStateError("chỉ đóng được bài đang chờ duyệt mà máy không chấm được")
         report.status = ResponseStatus.REJECTED
         owner = _record_decision(
@@ -1207,31 +1317,49 @@ def _profile_row(row: dict) -> dict:
     from aicefr.contracts import Criterion
     from aicefr.report.comments import NEXT_TASK_HINTS
 
-    out = _pick(row, ("response_id", "task_id", "overall_0_6", "overall_band", "created_at"))
-    weak = [Criterion(c) for c in ((row.get("assessment") or {}).get("weakest_criteria") or [])]
+    out = _pick(row, ("response_id", "task_id", "overall_score", "overall_band", "created_at"))
+    weak = [Criterion(c) for c in _weakest(row.get("assessment") or {})]
     out["weakest_criteria"] = [c.value for c in weak]  # type: ignore[index]
     out["next_task_hint"] = NEXT_TASK_HINTS[weak[0]] if weak else None  # type: ignore[index]
     return out  # type: ignore[return-value]
 
 
-def _claim_decision(db: Database, response_id: str, new_status: ResponseStatus) -> None:
+def _claim_decision(
+    db: Database,
+    response_id: str,
+    new_status: ResponseStatus,
+    was: ResponseStatus = ResponseStatus.REVIEW_REQUIRED,
+    mark_verified: bool = False,
+) -> None:
     """Chuyen REVIEW_REQUIRED -> new_status NGUYEN TU, truoc moi ghi khac cua quyet dinh.
 
     Kiem trang thai bang mot lan doc truoc do khong du: hai giang vien cung doc
     REVIEW_REQUIRED thi ca hai quyet dinh deu duoc chap nhan va cai sau de cai
     truoc. Cap nhat co dieu kien chi thanh cong cho mot nguoi; nguoi con lai nhan
     loi truoc khi kip ghi review_action nao.
+
+    SCRUM-187: a COMPLETED result nobody confirmed is claimed the same way. Its
+    status does not change, so the claim is the mark a decision leaves,
+    `teacher_verified`. That is why a claim from REVIEW_REQUIRED sets the mark
+    too (`mark_verified`, when a result is stored): between this write and the
+    caller's save the response is COMPLETED, and without the mark a second
+    teacher would find a finished result nobody had confirmed and decide it again.
     """
-    claimed = (
-        db["response"]
-        .update_one(
-            {"response_id": response_id, "status": ResponseStatus.REVIEW_REQUIRED.value},
-            {"$set": {"status": new_status.value}},
-        )
-        .modified_count
-    )
+    query: dict = {"response_id": response_id, "status": was.value}
+    if was is ResponseStatus.COMPLETED:
+        query[VERIFIED] = {"$ne": True}
+    change: dict = {"status": new_status.value}
+    if mark_verified:
+        change[VERIFIED] = True
+    claimed = db["response"].update_one(query, {"$set": change}).modified_count
     if claimed == 0:
         raise InvalidStateError("bài vừa được giảng viên khác quyết định")
+
+
+def _nothing_to_agree_with(report: Response) -> bool:
+    """Whether the machine left no score and no band: nothing a teacher can agree with."""
+    a = report.assessment
+    return a is None or (a.overall_score is None and a.overall_band is None)
 
 
 def _band_thresholds(model_version: str | None) -> dict[str, float]:

@@ -10,6 +10,8 @@ Test case ids (TC-PG-Ixx) are listed in `docs/test/TEST_PLAN_D099.md`.
 
 from __future__ import annotations
 
+from datetime import UTC, timedelta
+
 import pytest
 from dbutil import email_of
 from test_billing import m  # noqa: F401
@@ -34,7 +36,7 @@ def test_reconcile_credits_a_payment_nobody_reported(payos):  # noqa: F811
     assert app.billing.reconcile() == []  # settled: never asked again, never credited twice
 
     assert wallet(buyer) == before + 10
-    events = [e["kind"] for e in app.billing.store.events(order["order_id"])]
+    events = [e["event_type"] for e in app.billing.store.events(order["order_id"])]
     assert "reconcile" in events and "credited" in events
 
 
@@ -48,7 +50,7 @@ def test_reconcile_leaves_an_unpaid_link_waiting(payos):  # noqa: F811
 
     kept = app.billing.store.order(order["order_id"])
     assert kept["status"] == "pending"
-    assert [e["kind"] for e in app.billing.store.events(order["order_id"])] == ["created"]
+    assert [e["event_type"] for e in app.billing.store.events(order["order_id"])] == ["created"]
 
 
 def test_reconcile_skips_a_gateway_that_cannot_be_asked(m):  # noqa: F811
@@ -109,7 +111,7 @@ def test_the_administrator_sees_every_order_and_the_money_of_each_day(payos):  #
     only_paid = admin.get("/api/v1/admin/credit-orders?status=paid").json()["orders"]
     assert [o["order_id"] for o in only_paid] == [paid["order_id"]]
     events = admin.get(f"/api/v1/admin/credit-orders/{paid['order_id']}/events").json()
-    assert [e["kind"] for e in events["events"]][:2] == ["created", "return"]
+    assert [e["event_type"] for e in events["events"]][:2] == ["created", "return"]
     assert admin.get("/api/v1/admin/credit-orders?status=nope").status_code == 422
 
 
@@ -123,6 +125,42 @@ def test_only_the_administrator_reads_the_orders(payos):  # noqa: F811
     for who in (buyer, teacher):
         assert who.get("/api/v1/admin/credit-orders").status_code == 403
         assert who.get(f"/api/v1/admin/credit-orders/{order['order_id']}/events").status_code == 403
+
+
+def test_the_administrator_finds_orders_and_reads_them_a_page_at_a_time(payos):  # noqa: F811
+    """TC-PG-I09: the list comes in pages with the total; a code, a buyer or a period narrows it."""
+    app, fake = payos
+    buyer = login_as(app, "SV-001")
+    first = place(buyer)["order"]
+    second = place(login_as(app, "SV-002"))["order"]
+    third = place(buyer)["order"]
+    admin = login_as(app, "QT-01", "admin")
+    url = "/api/v1/admin/credit-orders"
+
+    def ids(**params) -> list[str]:
+        return [o["order_id"] for o in admin.get(url, params=params).json()["orders"]]
+
+    d = admin.get(url, params={"page_size": 2}).json()
+    assert [o["order_id"] for o in d["orders"]] == [third["order_id"], second["order_id"]]
+    assert (d["total"], d["page"], d["page_size"]) == (3, 1, 2)
+    assert ids(page_size=2, page=2) == [first["order_id"]]
+    assert ids(page_size=2, page=3) == []
+    # The code in any case, a part of the buyer's email, and nothing for a text no order holds.
+    assert ids(q=second["order_id"].lower()) == [second["order_id"]]
+    assert ids(q=email_of("SV-002").upper()) == [second["order_id"]]
+    assert ids(q="không-có-đơn-này") == []
+    assert admin.get(url, params={"q": email_of("SV-001")}).json()["total"] == 2
+    # A text is never read as a pattern: a dot matches a dot only.
+    assert ids(q=".*") == []
+    # The period counts days in Vietnam, today included.
+    old = (app.billing.now() - timedelta(days=3)).astimezone(UTC).isoformat(timespec="seconds")
+    app.billing.store.col("order").update_one(
+        {"order_id": first["order_id"]}, {"$set": {"created_at": old}}
+    )
+    assert ids(days=1) == [third["order_id"], second["order_id"]]
+    assert first["order_id"] in ids(days=7) and first["order_id"] in ids()
+    for bad in ({"page": 0}, {"page_size": 0}, {"page_size": 101}, {"days": -1}):
+        assert admin.get(url, params=bad).status_code == 422, bad
 
 
 def test_the_terms_are_open_and_linked_from_the_buy_page(payos, monkeypatch):  # noqa: F811

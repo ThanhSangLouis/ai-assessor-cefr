@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { Slip } from "../../api/types";
 import { downloadText, toCsv } from "../../lib/format";
+import { notify } from "../../lib/shell";
 import { useConfirm } from "../../ui/Confirm";
 import { Icon } from "../../ui/Icon";
 import { ROLE_NAMES } from "./rules";
@@ -15,9 +16,28 @@ interface SlipsProps {
   onHide: () => void;
 }
 
+/** Copies one value of a slip; never shown on paper. */
+function CopyButton({ value, what }: { value: string; what: string }) {
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      notify(`Đã chép ${what}.`, "ok");
+    } catch {
+      notify("Trình duyệt không cho chép. Hãy bôi đen rồi chép tay.", "error");
+    }
+  };
+  return (
+    <button type="button" className="slip-copy" aria-label={`Chép ${what}`} title={`Chép ${what}`} onClick={handleCopy}>
+      <Icon name="copy" />
+    </button>
+  );
+}
+
 export function Slips({ slips, onHide }: SlipsProps) {
   const ask = useConfirm();
   const login = `${window.location.origin}/login`;
+  // On paper and on the card the address reads without its scheme; the CSV keeps the whole URL.
+  const loginShown = login.replace(/^https?:\/\//, "");
 
   useEffect(() => {
     if (!slips.length) return;
@@ -63,7 +83,8 @@ export function Slips({ slips, onHide }: SlipsProps) {
           <span className="adm-tile">
             <Icon name="printer" />
           </span>
-          <span>Phiếu tài khoản · {slips.length}</span>
+          <span>Phiếu tài khoản</span>
+          <span className="adm-seg-n">{slips.length}</span>
         </h2>
         <div className="adm-card-actions">
           <button type="button" onClick={handlePrint}>
@@ -77,25 +98,41 @@ export function Slips({ slips, onHide }: SlipsProps) {
           </button>
         </div>
       </div>
-      <div className="notice notice-danger slips-warning">
-        Mật khẩu tạm <b>chỉ hiện một lần</b>. In hoặc tải về trước khi ẩn.
-      </div>
+      <p className="slips-warning">
+        <Icon name="alert" />
+        <span>
+          Mật khẩu tạm <b>chỉ hiện một lần</b>. In hoặc tải về trước khi ẩn.
+        </span>
+      </p>
       <div className="slip-grid">
         {slips.map((s, i) => (
           <article className="slip" key={`${s.email}-${i}`}>
-            <p className="slip-brand">SpeakUp · Phiếu tài khoản · {s.role ? ROLE_NAMES[s.role] : ""}</p>
-            <div className="slip-codes">
+            <header className="slip-top">
+              <span className="slip-brand">SpeakUp</span>
+              {s.role && (
+                <span className="role-tag" data-role={s.role}>
+                  {ROLE_NAMES[s.role]}
+                </span>
+              )}
+            </header>
+            <dl className="slip-codes">
               <div>
-                <span className="slip-label">Email</span>
-                <span className="slip-code">{s.email}</span>
+                <dt className="slip-label">Email</dt>
+                <dd>
+                  <span className="slip-code slip-email">{s.email}</span>
+                  <CopyButton value={s.email} what="email" />
+                </dd>
               </div>
               <div>
-                <span className="slip-label">Mật khẩu tạm</span>
-                <span className="slip-code">{s.temporary_password}</span>
+                <dt className="slip-label">Mật khẩu tạm</dt>
+                <dd className="slip-secret">
+                  <span className="slip-code">{s.temporary_password}</span>
+                  <CopyButton value={s.temporary_password} what="mật khẩu tạm" />
+                </dd>
               </div>
-            </div>
+            </dl>
             <p className="slip-note">
-              Đăng nhập tại <b>{login}</b>. Lần đầu, hệ thống yêu cầu đặt mật khẩu của riêng bạn; từ đó mật khẩu tạm hết hiệu lực.
+              Đăng nhập tại <b>{loginShown}</b>, rồi đặt mật khẩu của riêng bạn.
             </p>
           </article>
         ))}

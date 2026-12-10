@@ -29,6 +29,10 @@ dependencies = [
   # D088: Web Push. Signs each message with the server's VAPID key (RFC 8292)
   # and encrypts it for the browser (RFC 8291); MPL-2.0, used unmodified.
   "pywebpush>=2.0,<3",
+  # SCRUM-190: the prompts sent to a language model are files with a YAML
+  # header (aicefr.coach.prompt_files). MIT; already installed with
+  # uvicorn[standard], declared because the code imports it.
+  "pyyaml>=6.0,<7",
 ]
 
 [project.optional-dependencies]
@@ -88,6 +92,8 @@ where = ["src"]
 # container, which is to say in production.
 [tool.setuptools.package-data]
 aicefr = [
+  # D127: the word list of the vocabulary ceiling, from tools/build_cefr_words.py.
+  "scoring/data/*.csv",
   "api/templates/*.html",
   "api/static/*.css",
   "api/static/*.js",
@@ -116,6 +122,8 @@ aicefr = [
   # Roboto, served by the app itself (D031), and its licence.
   "api/static/fonts/*.woff2",
   "api/static/fonts/*.txt",
+  # SCRUM-190: the prompts of the language-model features, one file each.
+  "coach/prompts/*.prompt.md",
 ]
 
 [tool.ruff]

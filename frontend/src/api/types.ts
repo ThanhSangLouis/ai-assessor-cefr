@@ -154,10 +154,14 @@ export interface Orders {
   days: OrderDay[];
   counts: Partial<Record<OrderStatus, number>>;
   orders: Order[];
+  /** How many orders match the filter, on every page together. */
+  total: number;
+  page: number;
+  page_size: number;
 }
 
 export interface OrderEvent {
-  kind: string;
+  event_type: string;
   created_at: string;
   repeats?: number;
   detail?: {
@@ -198,7 +202,6 @@ export interface Coach {
   provider: string;
   enabled: boolean;
   missing_key?: string | null;
-  per_student_daily: number;
   tier: "free" | "paid";
   used_today: number;
   cap_today: number;
@@ -210,6 +213,11 @@ export interface Coach {
   paid_ready: boolean;
   paid_key_env: string;
   budget_usd: number;
+  /** SCRUM-172: on the free tier, what the paid key may spend a day once the free quota is gone (0 = off). */
+  overflow_budget_usd: number;
+  /** An overflow budget is set and the paid key is there to spend it. */
+  overflow_on: boolean;
+  overflow_used_usd: number;
   tier_changed_by?: string | null;
   tier_changed_at?: string | null;
 }
@@ -255,7 +263,7 @@ export interface Responses {
   "/api/v1/admin/accounts/{account_id}/delete": { post: Record<string, unknown> };
   "/api/v1/admin/credits/grant": { post: { credited: boolean; wallet_runs: number } };
   "/api/v1/admin/models": { get: Model[] | { models: Model[] } };
-  "/api/v1/admin/models/{name}/activate": { post: { active_model: string; note?: string } };
+  "/api/v1/admin/models/{name}/activate": { post: { active_model: string; previous_model?: string | null; note?: string } };
   "/api/v1/admin/config": { get: QcConfig; post: { qc_config_version: string } };
   "/api/v1/admin/google": { get: GoogleSetup };
   "/api/v1/admin/prices": { get: Prices; put: Prices };

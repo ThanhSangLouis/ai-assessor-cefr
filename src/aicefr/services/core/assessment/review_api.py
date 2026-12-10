@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 
 from aicefr.api.deps import STAFF_ONLY
@@ -21,6 +21,7 @@ from aicefr.services.core.assessment import live_api
 from aicefr.services.core.assessment.context import (
     in_view,
     students_in_view,
+    students_of_class,
     svc,
 )
 from aicefr.storage.activity import MAX_DAYS
@@ -32,17 +33,25 @@ router = APIRouter()
 
 @router.get("/api/v1/review/queue", response_model=list[QueueItem], tags=["teacher"])
 def review_queue(
-    limit: int = Query(50, ge=1, le=200), account: Account = STAFF_ONLY
+    response: Response,
+    limit: int = Query(50, ge=1, le=200),
+    class_id: str | None = Query(None, description="Chỉ một lớp; bỏ trống là mọi lớp được xem."),
+    account: Account = STAFF_ONLY,
 ) -> list[QueueItem]:
     """The review queue, including who is currently looking at each response.
 
     D071: a teacher's queue holds the work of their classes' students, by
     name; an administrator's holds everyone's, students in no class included.
+
+    SCRUM-182: `class_id` keeps it to the members of one class. The rows are the
+    oldest `limit`; the header `X-Total-Count` says how many wait in all, so a
+    long queue is never read as a short one.
     """
     s = svc()
-    rows = s.repo.queue_with_locks(
-        ResponseStatus.REVIEW_REQUIRED, limit, owners=students_in_view(account)
-    )
+    owners = students_in_view(account) if class_id is None else students_of_class(account, class_id)
+    rows = s.repo.queue_with_locks(ResponseStatus.REVIEW_REQUIRED, limit, owners=owners)
+    waiting = len(rows) if len(rows) < limit else s.repo.count_waiting_review(owners=owners)
+    response.headers["X-Total-Count"] = str(waiting)
     people = {r[k] for r in rows for k in ("account_id", "locked_by") if r.get(k)}
     names = s.peers.identity.display_names(account_ids=sorted(people)) if people else {}
     for r in rows:
@@ -141,13 +150,21 @@ def close_review(
 
 
 @router.get("/api/v1/review/stats", tags=["teacher"])
-def cohort_stats(account: Account = STAFF_ONLY) -> dict:
+def cohort_stats(
+    class_id: str | None = Query(None, description="Chỉ một lớp; bỏ trống là mọi lớp được xem."),
+    account: Account = STAFF_ONLY,
+) -> dict:
     """Class-level statistics. FR-29.
 
     Teacher-only rather than admin-only on purpose: this is the screen that
     tells a teacher whether the machine is worth trusting on their own class.
+
+    SCRUM-182: without `class_id` the numbers add up every class the account
+    reads (a teacher's classes, everyone for an administrator); with it, the
+    members of that one class.
     """
-    return svc().repo.cohort_stats(owners=students_in_view(account))
+    owners = students_in_view(account) if class_id is None else students_of_class(account, class_id)
+    return svc().repo.cohort_stats(owners=owners)
 
 
 @router.get("/api/v1/review/activity", tags=["teacher"])
@@ -155,12 +172,14 @@ def review_activity(
     granularity: Literal["day", "week", "month"] = "day",
     first: date | None = Query(None, alias="from"),
     last: date | None = Query(None, alias="to"),
+    class_id: str | None = Query(None, description="Chỉ một lớp; bỏ trống là mọi lớp được xem."),
     account: Account = STAFF_ONLY,
 ) -> dict:
     """Lượt nộp, đã chấm, đã duyệt theo ngày/tuần/tháng trong một khoảng ngày. FR-29.
 
     Không đặt khoảng thì lấy 30 ngày gần nhất tính theo giờ Việt Nam. Chỉ đếm bài, không
-    xếp hạng ai, và trong phạm vi sinh viên của các lớp giảng viên (D071).
+    xếp hạng ai, và trong phạm vi sinh viên của các lớp giảng viên (D071). SCRUM-182: có
+    `class_id` thì chỉ các thành viên của lớp đó.
     """
     today = datetime.now(LOCAL_TZ).date()
     last = last or today
@@ -169,7 +188,8 @@ def review_activity(
         raise HTTPException(422, "ngày bắt đầu phải trước hoặc bằng ngày kết thúc")
     if (last - first).days >= MAX_DAYS:
         raise HTTPException(422, f"khoảng thời gian tối đa {MAX_DAYS} ngày")
-    buckets = svc().repo.review_activity(first, last, granularity, students_in_view(account))
+    owners = students_in_view(account) if class_id is None else students_of_class(account, class_id)
+    buckets = svc().repo.review_activity(first, last, granularity, owners)
     return {
         "granularity": granularity,
         "from": first.isoformat(),

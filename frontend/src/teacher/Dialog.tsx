@@ -7,6 +7,8 @@ interface DialogProps {
   titleId: string;
   /** `.sheet.wide`: the lesson and compose forms, which carry longer fields. */
   wide?: boolean;
+  /** SCRUM-182: the form sheet (`.sheet.form-sheet`): a head with a close button, a body and a foot. */
+  form?: boolean;
   children: ReactNode;
 }
 
@@ -17,7 +19,7 @@ interface DialogProps {
  * closed sheet adds no labels to the page. A click on the scrim does not close it, so a
  * long form is never lost to a slip.
  */
-export function Dialog({ id, open, onClose, titleId, wide = false, children }: DialogProps) {
+export function Dialog({ id, open, onClose, titleId, wide = false, form = false, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -34,7 +36,7 @@ export function Dialog({ id, open, onClose, titleId, wide = false, children }: D
     <dialog
       id={id}
       ref={ref}
-      className={`sheet${wide ? " wide" : ""}`}
+      className={`sheet${wide ? " wide" : ""}${form ? " form-sheet" : ""}`}
       aria-labelledby={titleId}
       onClose={onClose}
       onCancel={(e) => {

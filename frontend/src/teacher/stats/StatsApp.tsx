@@ -1,18 +1,23 @@
-// Class-level statistics (FR-29): the figures of the whole class, how many bài were
-// submitted, scored and reviewed over a time the teacher picks, and the class's
-// pronunciation patterns. Counts of "lượt" only; nobody is ranked.
+// Class-level statistics (FR-29): how many bài the class submitted, the machine scored and
+// teachers settled, the spread of bands, and the same counted over a time the teacher
+// picks. SCRUM-182: one class at a time (the class picked stays in the address); the
+// agreement, the by-prompt-band table and the pronunciation patterns left the screen by the
+// project owner's decision, and the API still answers the first two for the research report.
+// Counts only; nobody is ranked.
 import { useState } from "react";
 import { int } from "../../lib/format";
+import { Icon } from "../../ui/Icon";
 import { ActivityChart, bucketLabel } from "../../ui/ActivityChart";
-import { PAGE_SIZE, Pager, usePaging } from "../../ui/Pager";
+import { PAGE_SIZE, TablePager, usePaging } from "../Paging";
 import { RangeFilter, type RangeValue } from "../../ui/RangeFilter";
 import { lastDays } from "../../ui/range";
 import { TableScroll } from "../../ui/TableScroll";
-import { pronunciationHtml } from "../../student/legacy";
-import { Loading } from "../PageHead";
+import { localTime } from "../../lib/format";
+import { ClassFilter, useClassChoice, type ClassChoice } from "../ClassFilter";
+import { Loading, PageHead } from "../PageHead";
 import { loadError } from "../support";
 import type { ActivityBucket, CohortStats } from "../types";
-import { useActivity, useClassPronunciation, useCohortStats } from "./useStats";
+import { useActivity, useCohortStats } from "./useStats";
 
 const BAND_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const SERIES = [
@@ -23,21 +28,51 @@ const SERIES = [
 
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 
+/** What the numbers on screen are about, in words: the heading and the print stamp. */
+function scopeName(choice: ClassChoice, isAdmin: boolean): string {
+  if (choice.picked) return choice.picked.name;
+  if (isAdmin) return "Toàn hệ thống";
+  return choice.classes.length === 1 ? (choice.classes[0]?.name ?? "") : "Tất cả lớp của tôi";
+}
+
+function scopeNote(choice: ClassChoice, isAdmin: boolean): string {
+  const one = choice.picked ?? (!isAdmin && choice.classes.length === 1 ? choice.classes[0] : null);
+  if (one) return `${one.members} sinh viên${one.archived ? " · đã lưu trữ" : ""}`;
+  // An administrator's total also counts learners who are in no class at all.
+  return !isAdmin && choice.classes.length ? `${choice.classes.length} lớp` : "";
+}
+
 export function StatsApp({ isAdmin }: { isAdmin: boolean }) {
-  const stats = useCohortStats();
+  const choice = useClassChoice(isAdmin);
+  const stats = useCohortStats(choice.classId, choice.ready);
+  const [stamp, setStamp] = useState("");
+  const scope = scopeName(choice, isAdmin);
+  // The page prints as it stands: the stamp says when the numbers were read, because paper outlives the screen.
+  const print = () => {
+    setStamp(`SpeakUp, ${scope}, số liệu lúc ${localTime(new Date().toISOString())}`);
+    window.setTimeout(() => window.print(), 0);
+  };
   return (
     <>
-      <div className="page-toolbar">
-        <button type="button" className="button secondary" onClick={() => window.print()}>
-          In hoặc lưu PDF
-        </button>
-        <span className="spacer" />
-        <a className="button secondary" href="/teach/review">
-          Về hàng đợi duyệt
-        </a>
-      </div>
-      <ActivityPanel />
-      <div className="card" id="stats-panel">
+      <PageHead
+        row
+        icon="chart"
+        title="Thống kê lớp"
+        lede="Bức tranh chung của cả lớp. Không xếp hạng sinh viên hay giảng viên."
+        tools={
+          <div className="button-row head-tools">
+            <ClassFilter choice={choice} isAdmin={isAdmin} id="stats-class" />
+            <button type="button" className="secondary" id="print-stats" onClick={print}>
+              <Icon name="printer" />
+              In hoặc lưu PDF
+            </button>
+          </div>
+        }
+      />
+      <p className="print-only" id="print-stamp">
+        {stamp}
+      </p>
+      <div className="card" id="stats-panel" aria-live="polite">
         {stats.isPending ? (
           <Loading />
         ) : stats.isError ? (
@@ -46,17 +81,17 @@ export function StatsApp({ isAdmin }: { isAdmin: boolean }) {
             <p>{loadError(stats.error, "thống kê lớp")}</p>
           </div>
         ) : (
-          <Totals d={stats.data} isAdmin={isAdmin} />
+          <Totals d={stats.data} scope={scope} note={scopeNote(choice, isAdmin)} />
         )}
       </div>
-      <Pronunciation />
+      <ActivityPanel classId={choice.classId} ready={choice.ready} />
     </>
   );
 }
 
-function ActivityPanel() {
+function ActivityPanel({ classId, ready }: { classId: string; ready: boolean }) {
   const [range, setRange] = useState<RangeValue>({ ...lastDays(30), granularity: "day" });
-  const q = useActivity(range);
+  const q = useActivity(range, classId, ready);
   // The newest first: what a teacher opens the table for.
   const rows: ActivityBucket[] = q.data ? [...q.data.buckets].reverse() : [];
   const paging = usePaging(rows, PAGE_SIZE);
@@ -109,37 +144,49 @@ function ActivityPanel() {
               </tbody>
             </table>
           </TableScroll>
-          <Pager at={paging.at} pages={paging.pages} total={rows.length} from={paging.from} count={paging.shown.length} onPage={paging.setPage} label="Trang bảng số lượt theo thời gian" />
+          <TablePager at={paging.at} pages={paging.pages} total={rows.length} from={paging.from} count={paging.shown.length} onPage={paging.setPage} label="Trang bảng số lượt theo thời gian" />
         </>
       )}
     </section>
   );
 }
 
-function Totals({ d, isAdmin }: { d: CohortStats; isAdmin: boolean }) {
+function Totals({ d, scope, note }: { d: CohortStats; scope: string; note: string }) {
+  const head = (
+    <div className="card-head">
+      <h2>
+        {scope}
+        {note && <span className="count"> {note}</span>}
+      </h2>
+    </div>
+  );
   if (!d.responses) {
     return (
-      <div className="empty-state">
-        <h2>Chưa có bài nào được chấm</h2>
-        <p>Thống kê xuất hiện khi lớp bắt đầu nộp bài.</p>
-      </div>
+      <>
+        {head}
+        <div className="empty-state">
+          <div className="empty-mark" aria-hidden="true">
+            ◎
+          </div>
+          <h2>Chưa có bài nào được chấm</h2>
+          <p>Thống kê xuất hiện khi lớp bắt đầu nộp bài.</p>
+        </div>
+      </>
     );
   }
   const total = Object.values(d.by_band).reduce((a, b) => a + b, 0) || 1;
   const most = Math.max(1, ...BAND_ORDER.map((b) => d.by_band[b] ?? 0));
   return (
     <>
-      <div className="card-head">
-        <h2>Toàn lớp</h2>
-      </div>
+      {head}
       <div className="stat-grid">
         <div className="stat">
           <b>{int(d.responses)}</b>
-          <span>lượt đã nộp</span>
+          <span>bài đã nộp</span>
         </div>
         <div className="stat">
           <b>{int(d.scored)}</b>
-          <span>lượt máy chấm được</span>
+          <span>bài máy chấm được</span>
         </div>
         <div className="stat">
           <b>{int(d.speakers)}</b>
@@ -147,17 +194,16 @@ function Totals({ d, isAdmin }: { d: CohortStats; isAdmin: boolean }) {
         </div>
         <div className={`stat${d.waiting_for_review ? " attention" : ""}`}>
           <b>{int(d.waiting_for_review)}</b>
-          <span>lượt đang chờ duyệt</span>
+          <span>bài đang chờ duyệt</span>
         </div>
         <div className="stat">
           <b>{int(d.teacher_verified)}</b>
-          <span>lượt đã xác nhận</span>
+          <span>bài đã xác nhận</span>
         </div>
       </div>
 
-      {isAdmin && <Agreement d={d} />}
-
       <h2 style={{ marginTop: "var(--sp-6)" }}>Phân bố band</h2>
+      {/* One A1–C2 scale, one colour per band: every band keeps its row, so an empty band reads as empty, not missing. */}
       <div className="band-bars">
         {BAND_ORDER.map((b) => {
           const n = d.by_band[b] ?? 0;
@@ -168,136 +214,13 @@ function Totals({ d, isAdmin }: { d: CohortStats; isAdmin: boolean }) {
                 <span className="band-bar-fill" style={{ width: `${((n / most) * 100).toFixed(1)}%` }} />
               </span>
               <span className="band-bar-n">
-                <b>{n}</b> · {pct(n, total)}%
+                <b>{n}</b>
+                <span>{pct(n, total)}%</span>
               </span>
             </div>
           );
         })}
       </div>
-      <p className="muted">
-        Band <b>máy ước lượng</b>, chưa phải trình độ thật của lớp.
-      </p>
-
-      <h2 style={{ marginTop: "var(--sp-6)" }}>Theo band của đề</h2>
-      <TableScroll label="Theo band của đề">
-        <table>
-          <thead>
-            <tr>
-              <th>Đề band</th>
-              <th>Số lượt</th>
-              <th>Người nộp</th>
-              <th>Đạt đúng band</th>
-              <th>Thấp hơn</th>
-              <th>Cao hơn</th>
-              <th>Chờ duyệt</th>
-            </tr>
-          </thead>
-          <tbody>
-            {d.by_prompt_band.map((t) => {
-              const share = (k: number) => (t.n ? <span className="muted"> {pct(k, t.n)}%</span> : null);
-              return (
-                <tr key={t.band}>
-                  <td>
-                    <span className="band-chip" data-band={t.band}>
-                      {t.band}
-                    </span>
-                  </td>
-                  <td>{t.n}</td>
-                  <td>{t.learners}</td>
-                  <td>
-                    <b>{t.at}</b>
-                    {share(t.at)}
-                  </td>
-                  <td>
-                    {t.below}
-                    {share(t.below)}
-                  </td>
-                  <td>
-                    {t.above}
-                    {share(t.above)}
-                  </td>
-                  <td>{t.waiting}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </TableScroll>
-      <p className="muted">Bài làm đề band nào thì so với chính band đó. Nhiều bài "thấp hơn" nghĩa là đề đang khó so với lớp.</p>
     </>
-  );
-}
-
-/** How often teachers keep the machine's band: a measure of the model, for administrators (D068). */
-function Agreement({ d }: { d: CohortStats }) {
-  const ag = d.agreement;
-  const title = <h2 style={{ marginTop: "var(--sp-6)" }}>Giảng viên và máy có đồng ý với nhau không</h2>;
-  if (!ag?.decisions) {
-    return (
-      <>
-        {title}
-        <div className="notice notice-info">Chưa có lượt duyệt nào để so sánh. Con số này chỉ có nghĩa sau vài chục quyết định.</div>
-      </>
-    );
-  }
-  const rate = ag.rate == null ? null : Math.round(ag.rate * 100);
-  const weak = rate != null && rate < 70;
-  return (
-    <>
-      {title}
-      <div className="stat-grid">
-        <div className="stat">
-          <b>{ag.decisions}</b>
-          <span>lượt duyệt có band của máy</span>
-        </div>
-        <div className="stat">
-          <b>{ag.band_kept}</b>
-          <span>lần giữ nguyên band</span>
-        </div>
-        <div className={`stat${weak ? " attention" : ""}`}>
-          <b>{ag.band_changed}</b>
-          <span>lần giảng viên đổi band</span>
-        </div>
-        <div className={`stat${weak ? " attention" : ""}`}>
-          <b>{rate}%</b>
-          <span>tỷ lệ đồng ý</span>
-        </div>
-      </div>
-      <div className={`notice ${weak ? "notice-warn" : "notice-info"}`}>
-        {weak ? (
-          <>
-            <b>Giảng viên đang sửa nhiều.</b> Dưới 70% đồng ý nghĩa là band của máy chưa đủ ổn định để dùng như một kết quả; hãy tiếp tục coi nó là gợi ý và duyệt từng bài.
-          </>
-        ) : (
-          <>
-            <b>Đây là số đo về mô hình, không phải về giảng viên.</b> Tỷ lệ đồng ý cao không có nghĩa mô hình đúng — có thể giảng viên đang tin máy quá mức.
-          </>
-        )}
-      </div>
-    </>
-  );
-}
-
-/** D039: the class's pronunciation patterns, counts only (the list is the one the progress page uses). */
-function Pronunciation() {
-  const q = useClassPronunciation();
-  const d = q.data as { learners?: number; steps?: number } | undefined;
-  return (
-    <section className="card" id="class-pronunciation" aria-labelledby="class-pron-title">
-      <div className="card-head">
-        <h2 id="class-pron-title">Phát âm của cả lớp</h2>
-      </div>
-      <p className="muted">Gộp từ bài đọc to, nhắc lại và điền từ của mọi sinh viên, để chọn nội dung luyện chung. Không chỉ ra ai.</p>
-      {q.isPending ? (
-        <Loading />
-      ) : q.isError ? (
-        <p className="error">{loadError(q.error, "phần phát âm")}</p>
-      ) : (
-        <div id="class-pronunciation-body">
-          {d?.learners ? <p className="muted">{d.learners} sinh viên, {d.steps} bước đã đo.</p> : null}
-          <div dangerouslySetInnerHTML={{ __html: pronunciationHtml(q.data) }} />
-        </div>
-      )}
-    </section>
   );
 }

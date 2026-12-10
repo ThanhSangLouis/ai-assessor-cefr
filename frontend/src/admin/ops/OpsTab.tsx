@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { api } from "../../api/client";
-import type { Health } from "../../api/types";
-import { int, localTime } from "../../lib/format";
-import { Icon } from "../../ui/Icon";
-import { Empty, ErrorBox, Loading, Panel, Stat } from "../../ui/Panel";
-import { ACTIVITY_NAMES } from "../accounts/rules";
-import { keys, nameOf, useAccounts } from "../queries";
+import type { Account, CoachDay } from "../../api/types";
+import { dong, int } from "../../lib/format";
+import { Badge, Dong, ErrorBox, Loading, Panel, Stat } from "../../ui/Panel";
+import { ROLE_NAMES, ROLES } from "../accounts/rules";
+import { Gauge } from "../coach/CoachTab";
+import { ALL_ORDERS, keys, useAccounts, useOrders } from "../queries";
 
 // The same words as common.js STATUS_NAMES, which every other screen uses.
 const STATUS_NAMES: Record<string, string> = {
@@ -18,55 +17,153 @@ const STATUS_NAMES: Record<string, string> = {
   FAILED: "Xử lý thất bại",
 };
 const BANDS = ["A1", "A2", "B1", "B2", "C1", "C2"];
-// The audit actions an administrator reads most, in words; any other code shows as it is.
-const AUDIT_NAMES: Record<string, string> = {
-  ...ACTIVITY_NAMES,
-  "metering.grant": "Tặng lượt",
-  "config.update": "Sửa ngưỡng",
-  "model.activate": "Kích hoạt mô hình",
-  "erase.subject": "Xoá dữ liệu người học",
-};
 
-/** The problems a health check reports, one sentence each; none means all is well. */
-export function healthProblems(d: Health): string[] {
-  const p: string[] = [];
-  if (d.status !== "ok") p.push(`Hệ thống báo lỗi: ${d.status}.`);
-  if (d.asr_is_real === false) p.push("Đang chép lời giả lập: máy không nghe bài nói thật, điểm chỉ để thử.");
-  if (d.recording_enabled === false) p.push("Máy chủ thiếu ffmpeg: nút ghi âm bị ẩn, người học chỉ tải tệp lên được.");
-  return p;
-}
+const DAY_MS = 86_400_000;
 
-export const useHealth = () => useQuery({ queryKey: keys.health, queryFn: () => api.get("/api/v1/health") });
-
-/** NFR-11: is the system well, what has been submitted, and who did what. */
+/**
+ * The overview: what has been submitted, then one card per area an administrator
+ * watches (accounts, the AI rewrite quota, sales). The sidebar is the way into each
+ * area's details, so the cards carry no buttons of their own. The cards read the same
+ * query keys as those areas, so nothing loads twice.
+ */
 export function OpsTab() {
   return (
     <>
-      <HealthPanel />
       <StatsPanel />
-      <AuditPanel />
+      <div className="adm-overview-grid">
+        <AccountsCard />
+        <CoachCard />
+        <OrdersCard />
+      </div>
     </>
   );
 }
 
-function HealthPanel() {
-  const q = useHealth();
-  const problems = q.data ? healthProblems(q.data) : [];
+/** Who uses the system: people by role, and the accounts that need a look. */
+export function accountFigures(list: Account[], now = Date.now()) {
+  const byRole = Object.fromEntries(ROLES.map((r) => [r, 0])) as Record<(typeof ROLES)[number], number>;
+  let disabled = 0;
+  let locked = 0;
+  let recent = 0;
+  for (const a of list) {
+    byRole[a.role] += 1;
+    if (a.disabled) disabled += 1;
+    if (a.locked_until && Date.parse(a.locked_until) > now) locked += 1;
+    if (a.last_login_at && now - Date.parse(a.last_login_at) <= 7 * DAY_MS) recent += 1;
+  }
+  return { total: list.length, byRole, disabled, locked, recent };
+}
+
+function AccountsCard() {
+  const q = useAccounts();
+  const f = q.data ? accountFigures(q.data) : null;
   return (
-    <Panel id="health-body" icon={problems.length ? "alert" : "check-circle"} title={problems.length ? "Cần xử lý" : "Tình trạng hệ thống"} titleId="health-h">
-      {q.isPending && <Loading rows={1} />}
+    <Panel id="overview-accounts" icon="users" title="Tài khoản" titleId="overview-accounts-h">
+      {q.isPending && <Loading rows={3} />}
       {q.isError && <ErrorBox error={q.error} retry={() => q.refetch()} />}
-      {q.data &&
-        (problems.length ? (
-          problems.map((p) => (
-            <div key={p} className="notice notice-danger">
-              {p}
-            </div>
-          ))
+      {f && (
+        <>
+          <div className="adm-stats adm-stats-2">
+            <Stat value={int(f.total)} label="Tài khoản" />
+            <Stat value={int(f.recent)} label="Đăng nhập 7 ngày qua" />
+          </div>
+          <ul className="adm-list">
+            {ROLES.map((r) => (
+              <li key={r}>
+                <span>{ROLE_NAMES[r]}</span>
+                <b>{int(f.byRole[r])}</b>
+              </li>
+            ))}
+            <li>
+              <span>Đã tắt</span>
+              <b>{int(f.disabled)}</b>
+            </li>
+            <li className={f.locked ? "adm-list-warn" : undefined}>
+              <span>Đang tạm khoá</span>
+              <b>{int(f.locked)}</b>
+            </li>
+          </ul>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+function CoachCard() {
+  const q = useQuery({ queryKey: keys.coach, queryFn: () => api.get("/api/v1/admin/coach") });
+  const d = q.data;
+  const written = (x: CoachDay) => (x.upgrades ?? 0) + (x.drafts ?? 0) + (x.passages ?? 0);
+  return (
+    <Panel
+      id="overview-coach"
+      icon="sparkle"
+      title="AI viết lại"
+      titleId="overview-coach-h"
+      actions={d && (d.enabled ? <Badge>{d.tier === "paid" ? "Trả phí" : "Miễn phí"}</Badge> : <Badge tone="REJECTED">Chưa bật</Badge>)}
+    >
+      {q.isPending && <Loading rows={3} />}
+      {q.isError && <ErrorBox error={q.error} retry={() => q.refetch()} />}
+      {d && (
+        <>
+          <div className="adm-stats adm-stats-2">
+            <Stat value={int(written(d.today))} label="Bản viết hôm nay" />
+            <Stat value={int(d.days.reduce((n, x) => n + written(x), 0))} label={`Bản viết ${d.days.length} ngày`} />
+          </div>
+          {d.enabled && <Gauge d={d} />}
+        </>
+      )}
+    </Panel>
+  );
+}
+
+function OrdersCard() {
+  // The Orders page's first view (every order, page one), so the two share one copy.
+  const q = useOrders(ALL_ORDERS);
+  const d = q.data;
+  const days = d?.days ?? [];
+  const revenue = days.reduce((s, x) => s + x.revenue_vnd, 0);
+  const paid = days.reduce((s, x) => s + x.paid, 0);
+  const most = Math.max(1, ...days.map((x) => x.revenue_vnd));
+  return (
+    <Panel
+      id="overview-orders"
+      icon="clipboard"
+      title="Doanh thu"
+      titleId="overview-orders-h"
+    >
+      {q.isPending && <Loading rows={3} />}
+      {q.isError && <ErrorBox error={q.error} retry={() => q.refetch()} />}
+      {d &&
+        // With billing off the server answers only { on_sale: false }: no orders, no counts.
+        (!d.on_sale && !d.orders?.length ? (
+          <p className="muted">Chưa bán gói lượt.</p>
         ) : (
-          <p className="adm-ok">
-            <Icon name="check-circle" /> Hệ thống hoạt động bình thường
-          </p>
+          <>
+            <div className="adm-stats adm-stats-2">
+              <Stat value={<Dong value={revenue} />} label={`${days.length} ngày`} />
+              <Stat value={int(paid)} label="Đã thanh toán" />
+            </div>
+            {revenue > 0 ? (
+              // One bar per day, oldest first; the height is that day's money.
+              <div className="adm-spark" role="img" aria-label={`Doanh thu ${days.length} ngày gần nhất, tổng ${dong(revenue)}`}>
+                {days.map((x) => (
+                  <span
+                    key={x.date}
+                    title={`${x.date}: ${dong(x.revenue_vnd)}`}
+                    className={x.revenue_vnd ? undefined : "zero"}
+                    style={{ height: `${Math.max(6, (x.revenue_vnd / most) * 100).toFixed(1)}%` }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="adm-spark adm-spark-empty muted">Chưa có doanh thu.</p>
+            )}
+            {(d.counts?.pending ?? 0) > 0 && (
+              <p className="muted adm-card-note">
+                <b>{int(d.counts?.pending ?? 0)}</b> đơn chờ thanh toán
+              </p>
+            )}
+          </>
         ))}
     </Panel>
   );
@@ -78,8 +175,13 @@ function StatsPanel() {
   const total = Number(d?.total ?? 0);
   const verified = Number(d?.teacher_verified ?? 0);
   const byStatus = Object.entries(d?.by_status ?? {}).sort((x, y) => y[1] - x[1]);
+  const waiting = Number(d?.by_status?.REVIEW_REQUIRED ?? 0);
+  const failed = Number(d?.by_status?.FAILED ?? 0);
   const byBand = d?.by_band ?? {};
   const most = Math.max(1, ...BANDS.map((b) => Number(byBand[b] ?? 0)));
+  // SCRUM-182: every answer the machine gave a band, waiting for a teacher or not, so the
+  // bars add up to this and not to "Đã chấm xong".
+  const banded = BANDS.reduce((sum, b) => sum + Number(byBand[b] ?? 0), 0);
   return (
     <Panel id="stats-body" icon="inbox" title="Bài nộp" titleId="stats-h">
       {q.isPending && <Loading rows={3} />}
@@ -88,7 +190,9 @@ function StatsPanel() {
         <>
           <div className="adm-stats">
             <Stat value={int(total)} label="Tổng số bài nộp" />
-            <Stat value={int(verified)} label={`Giảng viên đã duyệt${total ? ` · ${Math.round((verified / total) * 100)}%` : ""}`} />
+            <Stat value={int(verified)} label={`Giảng viên đã duyệt${total ? ` (${Math.round((verified / total) * 100)}%)` : ""}`} />
+            <Stat value={int(waiting)} label="Chờ giảng viên duyệt" attention={waiting > 0} />
+            <Stat value={int(failed)} label="Xử lý thất bại" attention={failed > 0} />
           </div>
           <div className="adm-split">
             <div className="adm-block">
@@ -107,7 +211,10 @@ function StatsPanel() {
               )}
             </div>
             <div className="adm-block">
-              <h3>Theo band CEFR</h3>
+              <h3>
+                Theo band CEFR <span className="adm-seg-n">{int(banded)}</span>
+              </h3>
+              {banded > 0 && <p className="muted adm-block-note">Bài máy đã cho band, gồm cả bài chờ giảng viên duyệt.</p>}
               {Object.keys(byBand).length ? (
                 // One A1–C2 scale, every band in its band colour, even the ones no answer reached yet.
                 <div className="adm-band-bars">
@@ -132,70 +239,6 @@ function StatsPanel() {
             </div>
           </div>
         </>
-      )}
-    </Panel>
-  );
-}
-
-function AuditPanel() {
-  const q = useQuery({ queryKey: keys.audit, queryFn: () => api.get("/api/v1/audit") });
-  // Who is who: account codes become names where the accounts list knows them.
-  const accounts = useAccounts();
-  const [filter, setFilter] = useState("");
-  const names = new Map((accounts.data ?? []).map((a) => [a.account_id, nameOf(a)]));
-  const who = (id?: string | null) => (id ? names.get(id) ?? id : "—");
-  const f = filter.trim().toLowerCase();
-  const rows = (q.data ?? []).filter(
-    (x) => !f || [who(x.actor_id), who(x.target_id), AUDIT_NAMES[x.action] ?? x.action, x.action, x.detail].some((v) => String(v ?? "").toLowerCase().includes(f)),
-  );
-
-  return (
-    <Panel
-      id="audit-body"
-      icon="clock"
-      title="Nhật ký thao tác"
-      titleId="audit-h"
-      actions={
-        q.data?.length ? (
-          <div className="adm-search">
-            <Icon name="search" />
-            <label className="visually-hidden" htmlFor="audit-filter">
-              Lọc nhật ký
-            </label>
-            <input id="audit-filter" type="search" placeholder="Lọc theo người, hành động hoặc chi tiết" autoComplete="off" value={filter} onChange={(e) => setFilter(e.target.value)} />
-          </div>
-        ) : null
-      }
-    >
-      {q.isPending && <Loading rows={4} />}
-      {q.isError && <ErrorBox error={q.error} retry={() => q.refetch()} />}
-      {q.isSuccess && !q.data.length && <Empty icon="clock">Chưa có thao tác nào.</Empty>}
-      {q.isSuccess && q.data.length > 0 && !rows.length && <p className="muted">Không có dòng nào khớp.</p>}
-      {rows.length > 0 && (
-        <div className="table-scroll adm-table-wrap">
-          <table className="adm-table audit-table">
-            <thead>
-              <tr>
-                <th>Thời gian</th>
-                <th>Người thực hiện</th>
-                <th>Hành động</th>
-                <th>Đối tượng</th>
-                <th>Chi tiết</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((x, i) => (
-                <tr key={i}>
-                  <td className="muted adm-nowrap">{localTime(x.created_at)}</td>
-                  <td>{who(x.actor_id)}</td>
-                  <td title={x.action}>{AUDIT_NAMES[x.action] ?? x.action}</td>
-                  <td>{x.target_id ? who(x.target_id) : "—"}</td>
-                  <td>{x.detail ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       )}
     </Panel>
   );

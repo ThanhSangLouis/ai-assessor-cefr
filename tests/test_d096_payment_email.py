@@ -29,8 +29,6 @@ from aicefr.notify import payments
 from aicefr.notify.email import outbox
 from aicefr.notify.messages import payment_email
 
-pytestmark = pytest.mark.integration
-
 PASSWORD = "-".join(["mot", "cau", "dai", "de", "nho", "123"])
 EMAIL = "nguoi.mua@example.edu.vn"
 SITE = "https://speakup.example.vn"
@@ -73,6 +71,7 @@ def pay(buyer, outcome: str) -> str:
     return order_id
 
 
+@pytest.mark.integration
 def test_a_paid_order_emails_its_buyer_a_receipt_once(m):
     buyer = verified_buyer(m)
 
@@ -93,6 +92,7 @@ def test_a_paid_order_emails_its_buyer_a_receipt_once(m):
     assert buyer.get("/api/v1/me/credits").json()["wallet_runs"] == 10
 
 
+@pytest.mark.integration
 def test_a_failed_payment_says_so_and_nothing_was_taken(m):
     buyer = verified_buyer(m)
 
@@ -105,6 +105,7 @@ def test_a_failed_payment_says_so_and_nothing_was_taken(m):
     assert buyer.get("/api/v1/me/credits").json()["wallet_runs"] == 0
 
 
+@pytest.mark.integration
 def test_only_a_verified_address_hears_and_a_cancel_says_nothing(m):
     buyer = verified_buyer(m)
     pay(buyer, "cancelled")  # the buyer left on purpose: nothing to tell
@@ -122,6 +123,7 @@ def test_only_a_verified_address_hears_and_a_cancel_says_nothing(m):
     assert plain.get("/api/v1/me/credits").json()["wallet_runs"] == 10
 
 
+@pytest.mark.integration
 def test_a_second_delivery_of_the_event_sends_no_second_email(m):
     buyer = verified_buyer(m)
     order_id = pay(buyer, "paid")
@@ -134,7 +136,7 @@ def test_a_second_delivery_of_the_event_sends_no_second_email(m):
         "runs": 10,
         "amount_vnd": 49_000,
         "gateway_title": "Cổng thử",
-        "reference": order["reference"],
+        "bank_transaction_code": order["bank_transaction_code"],
         "live": False,
         "settled_at": order["settled_at"],
     }
@@ -146,6 +148,7 @@ def test_a_second_delivery_of_the_event_sends_no_second_email(m):
     assert ORDER_SETTLED == "billing.order_settled"
 
 
+@pytest.mark.integration
 def test_the_payment_email_says_what_was_bought_and_nothing_secret():
     order = {
         "order_id": "DL26110788C3E0",
@@ -153,7 +156,7 @@ def test_the_payment_email_says_what_was_bought_and_nothing_secret():
         "runs": 30,
         "amount_vnd": 129_000,
         "gateway_title": "payOS",
-        "reference": "FT2611070001",
+        "bank_transaction_code": "FT2611070001",
         "live": True,
     }
 
@@ -168,6 +171,7 @@ def test_the_payment_email_says_what_was_bought_and_nothing_secret():
     assert "http" not in bare.text  # no public address set: no link rather than a broken one
 
 
+@pytest.mark.integration
 def test_with_email_off_a_payment_still_settles(tmp_path, monkeypatch):
     outbox().sent.clear()
     m = boot(tmp_path, monkeypatch, **(PAYMENTS | {"AICEFR_EMAIL_PROVIDER": "off"}))
@@ -180,6 +184,7 @@ def test_with_email_off_a_payment_still_settles(tmp_path, monkeypatch):
     assert outbox().sent == []
 
 
+@pytest.mark.integration
 @pytest.mark.skipif(not os.getenv("AICEFR_TEST_REDIS"), reason="AICEFR_TEST_REDIS is not set")
 def test_the_order_event_crosses_redis_and_one_email_goes_out():
     """The production path: Redis Streams with a consumer group, which delivers
@@ -214,7 +219,7 @@ def test_the_order_event_crosses_redis_and_one_email_goes_out():
             "runs": 10,
             "amount_vnd": 49_000,
             "gateway_title": "payOS",
-            "reference": "FT2611070001",
+            "bank_transaction_code": "FT2611070001",
             "live": True,
             "settled_at": "2026-11-07T10:05:00+00:00",
         }
@@ -238,7 +243,7 @@ def test_the_receipt_email_is_a_branded_card_mail_clients_can_draw():
         "runs": 30,
         "amount_vnd": 129_000,
         "gateway_title": "payOS",
-        "reference": "FT2611070001",
+        "bank_transaction_code": "FT2611070001",
         "live": True,
         "settled_at": "2026-11-07T10:40:00+00:00",
     }

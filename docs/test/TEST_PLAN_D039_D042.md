@@ -92,7 +92,7 @@ Tiêu chí chấp nhận AC-75.1..AC-80.6 nằm ở `docs/srs/SRS.md`, mục 3.9
 | --- | --- | --- | --- |
 | TC-LE-I01 | `test_lesson_word_marks_name_the_vietnamese_pattern` | AC-75.5 | Bước nhắc lại: "because" nghe thành "becau" có nhãn `final_consonant` |
 | TC-LE-I02 | `test_learner_profile_counts_errors_against_opportunities` | AC-75.6 | Hai lượt cùng lỗi: âm cuối 2 lỗi, đủ dữ liệu, ví dụ dẫn về bài học |
-| TC-LE-I03 | `test_class_profile_is_for_staff_and_names_nobody` | AC-76.1 | Bản của lớp: 2 người học, ví dụ chỉ có từ và chữ máy nghe, không bút danh; sinh viên 403 |
+| TC-LE-I03 | `test_the_class_wide_practice_figures_have_no_endpoint` | AC-76.1 | SCRUM-182: `GET /api/v1/teach/pronunciation` và `GET /api/v1/teach/insights` trả 404 cho giảng viên và quản trị viên; bản của chính sinh viên vẫn có dữ liệu |
 | TC-LE-I12 | `test_the_review_lock_lives_on_the_response_and_a_decision_clears_it` | AC-79.1 | Khoá rồi quyết định: khoá nằm trong document bài nộp (D104), quyết định gỡ khoá, ghi đúng người duyệt |
 
 ### Tầng 3 — E2E (`tests/e2e/test_learning_evidence_e2e.py`)
@@ -100,7 +100,7 @@ Tiêu chí chấp nhận AC-75.1..AC-80.6 nằm ở `docs/srs/SRS.md`, mục 3.9
 | Mã | Test | Truy vết | Kiểm điều gì |
 | --- | --- | --- | --- |
 | TC-LE-E01 | `test_progress_page_names_the_pronunciation_patterns` | AC-75.7 | Trang Tiến độ: âm cuối 3/12 · 25 %, ví dụ và cách luyện; đuôi -ed chưa đủ dữ liệu |
-| TC-LE-E03 | `test_class_page_shows_class_pronunciation` | AC-76.2 | Giảng viên thấy phát âm của cả lớp, không thấy thời gian giảng viên; quản trị viên thấy thẻ thời gian (chưa đủ 5 lần) (D068) |
+| TC-LE-E03 | `test_class_page_has_no_class_pronunciation` | AC-76.2 | Trang Thống kê của giảng viên tải xong, không còn thẻ phát âm của cả lớp (gỡ 05/12/2026) và thẻ thời gian giảng viên (D078) |
 
 ## 7. Kết quả chạy
 

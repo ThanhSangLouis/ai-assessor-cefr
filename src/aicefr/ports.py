@@ -195,7 +195,7 @@ class ResponseStore(Protocol):
         report: Response,
         task_id: str,
         account_id: str | None = None,
-        audio_path: str | None = None,
+        audio_key: str | None = None,
     ) -> None: ...
 
     def get(self, response_id: str) -> Response | None: ...

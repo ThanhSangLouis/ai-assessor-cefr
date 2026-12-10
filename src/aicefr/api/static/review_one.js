@@ -6,6 +6,20 @@
 // the transcript and the input fields. The player is sticky for the same
 // reason: scrolling back up to press play burns that budget.
 const ID = document.getElementById("td").dataset.responseId;
+// SCRUM-182: the class whose queue the teacher came from, if they picked one.
+const CLASS_ID = new URLSearchParams(location.search).get("class") || "";
+// SCRUM-187: opened from a class roster (the responses a level was read from),
+// the way back and the way on after a decision are that class, not the queue.
+const ROSTER_ID = new URLSearchParams(location.search).get("roster") || "";
+{
+  const back = document.querySelector(".crumb a");
+  if (back && ROSTER_ID) {
+    back.href = `/teach/classes/${encodeURIComponent(ROSTER_ID)}`;
+    back.textContent = "← Lớp";
+  } else if (back && CLASS_ID) {
+    back.href = `/teach/review?class=${encodeURIComponent(CLASS_ID)}`;
+  }
+}
 const player = document.getElementById("phat");
 const machineEl = document.getElementById("machine-score");
 const decisionEl = document.getElementById("decision");
@@ -37,9 +51,15 @@ async function acquireLock() {
   return r.ok;
 }
 
-async function load() {
-  hasLock = await acquireLock();
+// SCRUM-187: which responses take a decision. One waiting for a teacher, and a
+// finished one that only the machine stands behind; a decision is made once.
+function takesDecision(d) {
+  const a = d.assessment;
+  if (d.status === "REVIEW_REQUIRED") return true;
+  return d.status === "COMPLETED" && !!a && a.overall_score != null && !a.teacher_verified;
+}
 
+async function load() {
   const r = await fetch(`/api/v1/responses/${ID}`);
   if (window.redirectToLoginIfExpired(r)) return;
   window.clearBusy(machineEl);
@@ -51,17 +71,32 @@ async function load() {
   }
   const d = await r.json();
   const a = d.assessment || {};
+  // The lock is for deciding: a response that takes no decision is only read.
+  const open = takesDecision(d);
+  hasLock = open && (await acquireLock());
 
   renderTranscript(d);
   renderMachineScore(d, a);
-  renderDecisionForm(a, d.assessment == null);
+  // SCRUM-189: a result with neither a score nor a band is "no result" as well.
+  if (open) renderDecisionForm(a, a.overall_score == null && a.overall_band == null);
+  else renderDecided(a);
   await renderHistory();
 }
 
+function renderDecided(a) {
+  decisionEl.innerHTML = `
+    <h2>Quyết định của giảng viên</h2>
+    <p class="muted" id="decided-note">${
+      a.teacher_verified
+        ? "Bài này đã có quyết định của giảng viên. Xem ở phần Lịch sử."
+        : "Bài này không ở trạng thái nhận quyết định."
+    }</p>`;
+}
+
 function renderTranscript(d) {
-  const words = (d.asr && d.asr.words) || [];
+  const words = (d.speech_recognition && d.speech_recognition.words) || [];
   if (!words.length) {
-    transcriptEl.textContent = (d.asr && d.asr.text) || "Không có bản chép.";
+    transcriptEl.textContent = (d.speech_recognition && d.speech_recognition.text) || "Không có bản chép.";
     return;
   }
   transcriptEl.innerHTML = words
@@ -137,11 +172,11 @@ function windowSummary(a) {
   const total = ws[ws.length - 1].end_s || 0;
   for (const w of ws) {
     const width = total ? ((w.end_s - w.start_s) / total) * 100 : 100 / ws.length;
-    const label = w.overall_0_6 == null ? "không chấm được" : `${w.overall_0_6.toFixed(2)} · ${w.band}`;
+    const label = w.overall_score == null ? "không chấm được" : `${w.overall_score.toFixed(2)} (${w.band})`;
     // Bấm được: nhảy thẳng tới đầu đoạn trong bản ghi. Giảng viên nhìn thấy
     // một đoạn lệch điểm thì thứ họ muốn làm ngay là nghe đúng đoạn đó.
     h +=
-      `<button type="button" class="window-chunk${w.overall_0_6 == null ? " unscored" : ""}"` +
+      `<button type="button" class="window-chunk${w.overall_score == null ? " unscored" : ""}"` +
       ` role="listitem" data-seconds="${w.start_s}" style="flex:0 0 ${width.toFixed(2)}%"` +
       ` title="Nghe đoạn ${w.index + 1}">` +
       `<b>${escapeHtml(label)}</b><span class="muted">${mmss(w.start_s)}–${mmss(w.end_s)}</span>` +
@@ -159,9 +194,9 @@ function windowSummary(a) {
 // five separate opinions to agree or disagree with.
 function renderMachineScore(d, a) {
   let h = `<div class="card-head"><h2>Máy chấm</h2>${window.ui.statusBadge(d.status)}</div>`;
-  if (a.overall_0_6 != null) {
+  if (a.overall_score != null) {
     h += `<div class="score-panel" data-band="${escapeHtml(a.overall_band || "")}">`;
-    h += `<div class="score-figure"><span class="score">${a.overall_0_6.toFixed(2)}</span>
+    h += `<div class="score-figure"><span class="score">${a.overall_score.toFixed(2)}</span>
       <span class="score-scale">trên thang 0 – 6</span></div>`;
     h += `<div class="score-meta"><span class="score-band">${escapeHtml(a.overall_band)}</span>
       <p class="score-caption">Một ước lượng tổng thể, chưa hiệu chuẩn. Mô hình không có
@@ -173,7 +208,7 @@ function renderMachineScore(d, a) {
     if (iv) {
       h +=
         '<p class="interval-line">Khoảng tin cậy ' + Math.round(iv.coverage * 100) + "%: <b>" +
-        iv.low.toFixed(2) + " – " + iv.high.toFixed(2) + "</b> · band có thể: <b>" +
+        iv.low.toFixed(2) + " – " + iv.high.toFixed(2) + "</b>, band có thể: <b>" +
         (iv.band_set || []).map((b) => escapeHtml(b)).join(", ") + "</b></p>";
     }
   } else {
@@ -332,11 +367,12 @@ function renderDecisionForm(a, noResult) {
     ${head}
     <label for="sc">${noResult ? "Điểm của giảng viên" : "Điểm mới, để trống nếu giữ nguyên"}</label>
     <input id="sc" type="number" step="0.25" min="1" max="6"${disabled}
-           placeholder="${a.overall_0_6 == null ? "1 – 6" : a.overall_0_6}">
+           placeholder="${a.overall_score == null ? "1 – 6" : a.overall_score}">
     <label for="bd">Band mới</label>
     <select id="bd"${disabled}>
       <option value="">${noResult ? "Chọn band" : "Giữ nguyên"}</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option>
     </select>
+    <p class="muted small" id="bd-hint" hidden>Nhập cả điểm thuộc band này, nếu không bài sẽ không tính vào trình độ của sinh viên.</p>
     <label for="ly">Lý do quyết định, bắt buộc kể cả khi đồng ý</label>
     <textarea id="ly" rows="3"${disabled}
       placeholder="Ví dụ: phát âm rõ hơn máy đánh giá, nội dung đủ ý"></textarea>
@@ -346,10 +382,19 @@ function renderDecisionForm(a, noResult) {
     <div class="button-row">
       <button type="button" id="save-button"${disabled}>Lưu quyết định</button>
       ${noResult ? `<button type="button" id="close-button" class="secondary"${disabled}>Đóng — không chấm được</button>` : ""}
-      <span class="muted"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> để lưu nhanh</span>
     </div>
     <div id="tb" aria-live="polite"></div>`;
   if (!hasLock) return;
+  // SCRUM-187: a band moved without a number leaves the response with no score
+  // a level can use (report/level.py), so say it while the teacher still can add one.
+  const scoreEl = document.getElementById("sc");
+  const bandEl = document.getElementById("bd");
+  const hintEl = document.getElementById("bd-hint");
+  const hintBand = () => {
+    hintEl.hidden = !(a.overall_score != null && bandEl.value && bandEl.value !== a.overall_band && !scoreEl.value);
+  };
+  scoreEl.addEventListener("input", hintBand);
+  bandEl.addEventListener("change", hintBand);
   const reasonEl = document.getElementById("ly");
   decisionEl.querySelectorAll("[data-reason]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -381,7 +426,7 @@ async function renderHistory() {
     "<th>Lý do</th></tr></thead><tbody>";
   rows.forEach((x) => {
     h +=
-      `<tr><td class="muted">${escapeHtml(window.ui.localTime(x.created_at))}</td>` +
+      `<tr><td class="muted">${escapeHtml(window.ui.localTime(x.decided_at))}</td>` +
       `<td>${x.old_score ?? "—"} → ${x.new_score ?? "—"}</td>` +
       `<td>${escapeHtml(x.old_band ?? "—")} → ${escapeHtml(x.new_band ?? "—")}</td>` +
       `<td>${escapeHtml(x.reason)}</td></tr>`;
@@ -421,13 +466,22 @@ async function save(agree, close = false) {
     window.toast("Không lưu được quyết định.", "error", { sticky: true });
     return;
   }
+  if (ROSTER_ID) {
+    messageEl.innerHTML = '<p class="success">Đã lưu. Đang quay lại lớp…</p>';
+    window.toast("Đã lưu quyết định.", "ok");
+    location.href = `/teach/classes/${encodeURIComponent(ROSTER_ID)}`;
+    return;
+  }
   // US-15: the response leaves the queue and the next one opens by itself in
   // under 2 seconds.
   messageEl.innerHTML = '<p class="success">Đã lưu. Đang mở bài kế tiếp…</p>';
   window.toast("Đã lưu quyết định. Đang mở bài kế tiếp…", "ok");
-  const queue = await (await fetch("/api/v1/review/queue")).json();
+  // SCRUM-182: a teacher who came from one class's queue goes on in that class.
+  const inClass = CLASS_ID ? `?class=${encodeURIComponent(CLASS_ID)}` : "";
+  const answer = await fetch("/api/v1/review/queue" + (CLASS_ID ? `?class_id=${encodeURIComponent(CLASS_ID)}` : ""));
+  const queue = answer.ok ? await answer.json() : [];
   const next = queue.find((x) => x.response_id !== ID && !x.locked_by);
-  location.href = next ? `/teach/review/${next.response_id}` : "/teach/review";
+  location.href = (next ? `/teach/review/${next.response_id}` : "/teach/review") + inClass;
 }
 
 function seekTo(seconds) {
@@ -439,10 +493,7 @@ function seekTo(seconds) {
 // typing the letter "l" would seek the audio instead of typing the letter.
 document.addEventListener("keydown", (e) => {
   const isTyping = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName);
-  if (isTyping) {
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) save(false);
-    return;
-  }
+  if (isTyping) return;
   if (e.key === " ") {
     // A focused button, link or the player itself already uses the space bar.
     if (e.target.closest && e.target.closest("button, a, summary, audio")) return;

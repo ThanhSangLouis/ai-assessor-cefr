@@ -87,10 +87,11 @@ def test_the_request_names_the_band_and_its_length():
 # ================================================================= through the API
 
 
+@pytest.mark.integration
 def test_a_teacher_gets_a_draft_for_the_form(tmp_path, monkeypatch, model):
     m = boot(tmp_path, monkeypatch)
     teacher = login_as(m, "GV-01", "teacher")
-    offer = {"available": True, "price": None, "daily": None, "daily_left": None}
+    offer = {"available": True, "price": None, "daily": 5, "daily_left": 5}
     assert teacher.get(DRAFT_URL).json() == offer
 
     r = teacher.post(DRAFT_URL, json=BODY)
@@ -106,6 +107,7 @@ def test_a_teacher_gets_a_draft_for_the_form(tmp_path, monkeypatch, model):
     assert (today["drafts"], today["upgrades"], today["requests"]) == (1, 0, 1)
 
 
+@pytest.mark.integration
 def test_learners_cannot_ask_for_a_draft(tmp_path, monkeypatch, model):
     m = boot(tmp_path, monkeypatch)
     student = login_as(m, "SV-001")
@@ -113,31 +115,10 @@ def test_learners_cannot_ask_for_a_draft(tmp_path, monkeypatch, model):
     assert student.get(DRAFT_URL).status_code == 403
 
 
-def test_a_teachers_drafts_are_free_and_not_capped_by_default(tmp_path, monkeypatch, model):
-    # SCRUM-172: no per-teacher cap unless AICEFR_COACH_DRAFT_DAILY sets one; the system-wide
-    # cap still holds, and the teacher's wallet is never touched.
+@pytest.mark.integration
+def test_metered_a_teachers_draft_is_free_five_a_day(tmp_path, monkeypatch, model):
+    # D107: the system pays the model; the teacher's wallet is never touched.
     m = boot(tmp_path, monkeypatch, AICEFR_METERING="on", AICEFR_PRICE_UPGRADE_RUNS="1")
-    teacher = login_as(m, "GV-01", "teacher")
-    before = teacher.get("/api/v1/me/credits").json()["free_runs_left"]
-
-    for _ in range(7):
-        assert teacher.post(DRAFT_URL, json=BODY).status_code == 200
-
-    assert teacher.get(DRAFT_URL).json()["daily_left"] is None
-    ledger = m.core_parts.state["metering"].history(account_id(m, "GV-01"))
-    assert not any(e["action"] == "lesson_draft" for e in ledger)
-    assert teacher.get("/api/v1/me/credits").json()["free_runs_left"] == before
-
-
-def test_metered_a_teachers_draft_is_free_five_a_day_when_capped(tmp_path, monkeypatch, model):
-    # D107: with AICEFR_COACH_DRAFT_DAILY=5 the old cap returns; the wallet is never touched.
-    m = boot(
-        tmp_path,
-        monkeypatch,
-        AICEFR_METERING="on",
-        AICEFR_PRICE_UPGRADE_RUNS="1",
-        AICEFR_COACH_DRAFT_DAILY="5",
-    )
     teacher = login_as(m, "GV-01", "teacher")
     assert teacher.get(DRAFT_URL).json()["price"] is None
     before = teacher.get("/api/v1/me/credits").json()["free_runs_left"]
@@ -153,8 +134,9 @@ def test_metered_a_teachers_draft_is_free_five_a_day_when_capped(tmp_path, monke
     assert teacher.get("/api/v1/me/credits").json()["free_runs_left"] == before
 
 
+@pytest.mark.integration
 def test_a_failed_draft_does_not_count_against_the_day(tmp_path, monkeypatch, model):
-    m = boot(tmp_path, monkeypatch, AICEFR_METERING="on", AICEFR_COACH_DRAFT_DAILY="5")
+    m = boot(tmp_path, monkeypatch, AICEFR_METERING="on")
     teacher = login_as(m, "GV-01", "teacher")
     model.fail = True
 
@@ -163,6 +145,7 @@ def test_a_failed_draft_does_not_count_against_the_day(tmp_path, monkeypatch, mo
     assert teacher.get(DRAFT_URL).json()["daily_left"] == 5
 
 
+@pytest.mark.integration
 def test_the_daily_cap_counts_drafts_too(tmp_path, monkeypatch, model):
     m = boot(tmp_path, monkeypatch, AICEFR_COACH_GLOBAL_DAILY="1")
     teacher = login_as(m, "GV-01", "teacher")
@@ -171,6 +154,7 @@ def test_the_daily_cap_counts_drafts_too(tmp_path, monkeypatch, model):
     assert r.status_code == 429 and "hệ thống đã dùng hết" in r.json()["detail"]
 
 
+@pytest.mark.integration
 def test_without_a_language_model_no_draft_is_offered(tmp_path, monkeypatch):
     m = boot(tmp_path, monkeypatch, AICEFR_COACH_PROVIDER="off")
     teacher = login_as(m, "GV-01", "teacher")

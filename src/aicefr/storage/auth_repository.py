@@ -11,6 +11,7 @@ no phone, no photo.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import secrets
@@ -58,6 +59,8 @@ INDEXES = {
         ),
     ],
     "session": [(("token_hash",), True), (("account_id",), False)],
+    # SCRUM-172: the photo a person uploads as their avatar, one per account.
+    "avatar": [(("account_id",), True)],
 }
 SETTING = "identity."  # this part's keys in `system`
 SESSION_KEY = "session_jwt"  # the key session JWTs are signed with (D091)
@@ -77,12 +80,14 @@ ACCOUNT_FIELDS = (
     "password_changed_at",
     "avatar_icon",
     "avatar_color",
-    "daily_goal_s",
+    "daily_goal_seconds",
     "identities",
     "email",
     "email_verified",
     "full_name",
     "email_reminders",
+    "reminder_hour",
+    "avatar_image",
 )
 
 
@@ -133,6 +138,15 @@ EMAIL_CODE_TRIES = 5
 EMAIL_CODE_GAP_S = 60
 EMAIL_CODE_PURPOSES = ("reset", "verify")
 
+# SCRUM-172: a person may upload a photo instead (the owner's decision of
+# 05/12/2026, replacing "never an uploaded photo"). The page shrinks it to a
+# small square before sending; the server keeps only these three formats and
+# shows the photo to its owner alone.
+AVATAR_IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}
+MAX_AVATAR_BYTES = 256 * 1024
+# The hours of the day (Vietnam time) a learner may ask the study reminder for.
+REMINDER_HOURS = (7, 12, 17, 19, 21)
+DEFAULT_REMINDER_HOUR = 19  # what `AICEFR_REMINDER_HOUR` is when nobody sets it
 DAILY_GOALS = (60, 120, 180, 300, 600)
 DEFAULT_DAILY_GOAL = 180
 
@@ -148,11 +162,17 @@ class Account:
     # D029 profile, read with the session so every page can draw the avatar.
     avatar_icon: str | None = None
     avatar_color: str | None = None
-    daily_goal_s: int = DEFAULT_DAILY_GOAL
+    daily_goal_seconds: int = DEFAULT_DAILY_GOAL
     # D060: the providers of the outside identities linked to the account.
     identities: tuple[str, ...] = ()
     # D071: what a teacher reads. None until the owner gives one.
     full_name: str | None = None
+    # SCRUM-172: the version of the uploaded photo, None when the avatar is an icon.
+    avatar_image: str | None = None
+    # D079: whether the owner proved the email is theirs.
+    email_verified: bool = False
+    # D079: whether the daily reminder email is on; on until the owner turns it off.
+    email_reminders: bool = True
 
     @property
     def is_staff(self) -> bool:
@@ -224,7 +244,8 @@ class AuthRepository(MongoStore):
             "password_changed_at": None,
             "avatar_icon": None,
             "avatar_color": None,
-            "daily_goal_s": DEFAULT_DAILY_GOAL,
+            "avatar_image": None,
+            "daily_goal_seconds": DEFAULT_DAILY_GOAL,
             "identities": [],
             # Verified once Google, or a code sent to it, has vouched for it.
             "email_verified": 0,
@@ -570,9 +591,12 @@ class AuthRepository(MongoStore):
             must_change_password=bool(row["must_change_password"]),
             avatar_icon=row["avatar_icon"],
             avatar_color=row["avatar_color"],
-            daily_goal_s=row["daily_goal_s"] or DEFAULT_DAILY_GOAL,
+            daily_goal_seconds=row["daily_goal_seconds"] or DEFAULT_DAILY_GOAL,
             identities=tuple(i["provider"] for i in row["identities"] or []),
             full_name=row["full_name"],
+            avatar_image=row["avatar_image"],
+            email_verified=bool(row["email_verified"]),
+            email_reminders=row["email_reminders"] != 0,
         )
 
     def logout(self, token: str | None) -> None:
@@ -602,6 +626,7 @@ class AuthRepository(MongoStore):
         nothing of the person is left here. The audit log keeps only the account id.
         """
         self.col("session").delete_many({"account_id": account_id})
+        self.col("avatar").delete_many({"account_id": account_id})
         return bool(self.col("account").delete_one({"account_id": account_id}).deleted_count)
 
     # ---------- passwords and account state (D028) ----------
@@ -828,10 +853,14 @@ class AuthRepository(MongoStore):
             account_id, "verify", code, then=lambda: {"email_verified": 1}
         )
 
-    def set_email_reminders(self, account_id: str, on: bool) -> None:
-        self.col("account").update_one(
-            {"account_id": account_id}, {"$set": {"email_reminders": int(on)}}
-        )
+    def set_email_reminders(self, account_id: str, on: bool, hour: int | None = None) -> None:
+        """Turn the study reminder on or off; `hour` also moves it (None keeps the hour)."""
+        changes: dict[str, object] = {"email_reminders": int(on)}
+        if hour is not None:
+            if hour not in range(24):
+                raise ValueError("giờ nhắc học phải từ 0 đến 23")
+            changes["reminder_hour"] = hour
+        self.col("account").update_one({"account_id": account_id}, {"$set": changes})
 
     def reminder_candidates(self, day: str) -> list[dict]:
         """Learners a study reminder may go to today: verified email, reminders on, none sent."""
@@ -843,7 +872,13 @@ class AuthRepository(MongoStore):
                 "email_reminders": {"$ne": 0},
                 "reminder_sent_on": {"$ne": day},
             },
-            {"account_id": 1, "email": 1, "full_name": 1, "daily_goal_s": 1},
+            {
+                "account_id": 1,
+                "email": 1,
+                "full_name": 1,
+                "daily_goal_seconds": 1,
+                "reminder_hour": 1,
+            },
         )
         return [dict(r) for r in rows]
 
@@ -923,7 +958,7 @@ class AuthRepository(MongoStore):
         account_id: str,
         avatar_icon: str | None = None,
         avatar_color: str | None = None,
-        daily_goal_s: int | None = None,
+        daily_goal_seconds: int | None = None,
     ) -> None:
         """Change the parts of the profile that were given; refuse anything off the lists."""
         changes: dict[str, object] = {}
@@ -935,13 +970,59 @@ class AuthRepository(MongoStore):
             if avatar_color not in AVATAR_COLORS:
                 raise ValueError("màu ảnh đại diện không có trong danh sách")
             changes["avatar_color"] = avatar_color
-        if daily_goal_s is not None:
-            if daily_goal_s not in DAILY_GOALS:
+        if daily_goal_seconds is not None:
+            if daily_goal_seconds not in DAILY_GOALS:
                 raise ValueError("mục tiêu mỗi ngày phải là 1, 2, 3, 5 hoặc 10 phút")
-            changes["daily_goal_s"] = daily_goal_s
+            changes["daily_goal_seconds"] = daily_goal_seconds
         if not changes:
             return
         self.col("account").update_one({"account_id": account_id}, {"$set": changes})
+
+    # ---------- the uploaded avatar (SCRUM-172) ----------
+
+    def set_avatar_image(self, account_id: str, kind: str, data: bytes) -> str:
+        """Keep this photo as the account's avatar; returns its version.
+
+        The version is a hash of the bytes: the address of the photo changes
+        when the photo does, so a browser may cache it for good.
+        """
+        if kind not in AVATAR_IMAGE_TYPES:
+            raise ValueError("chỉ nhận ảnh png, jpg hoặc webp")
+        if not data or len(data) > MAX_AVATAR_BYTES:
+            raise ValueError("ảnh đại diện vượt quá 256 KB")
+        version = hashlib.sha256(data).hexdigest()[:16]
+        self.col("avatar").update_one(
+            {"account_id": account_id},
+            {
+                "$set": {
+                    "content_type": AVATAR_IMAGE_TYPES[kind],
+                    "data": data,
+                    "version": version,
+                    "updated_at": _now(),
+                }
+            },
+            upsert=True,
+        )
+        self.col("account").update_one(
+            {"account_id": account_id}, {"$set": {"avatar_image": version}}
+        )
+        return version
+
+    def avatar_image(self, account_id: str) -> dict | None:
+        """The account's photo: `content_type`, `data`, `version`; None without one."""
+        row = self.col("avatar").find_one({"account_id": account_id})
+        if row is None:
+            return None
+        return {
+            "content_type": row["content_type"],
+            "data": bytes(row["data"]),
+            "version": row["version"],
+        }
+
+    def clear_avatar_image(self, account_id: str) -> bool:
+        """Drop the photo; the avatar is the icon and colour again."""
+        self.col("account").update_one({"account_id": account_id}, {"$set": {"avatar_image": None}})
+        return bool(self.col("avatar").delete_many({"account_id": account_id}).deleted_count)
 
     def set_role(self, account_id: str, role: Role) -> str:
         """Give an account another role; returns the role it had."""

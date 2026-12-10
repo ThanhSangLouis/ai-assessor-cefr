@@ -66,11 +66,11 @@ function showPlans(o) {
     const share = Number(now.runs) ? Math.min(100, (Number(now.used) / Number(now.runs)) * 100) : 0;
     nowEl.innerHTML = `<div class="plan-now">
         <div class="plan-now-head"><b>Gói ${escapeHtml(now.name)}</b>
-          <span>còn <b>${num(now.left)}</b>/${num(now.runs)} bài · đến ${dayMonth(now.ends_at)}</span></div>
+          <span>còn <b>${num(now.left)}</b>/${num(now.runs)} lượt · đến ${dayMonth(now.ends_at)}</span></div>
         <div class="plan-meter" role="meter" aria-valuemin="0" aria-valuemax="${Number(now.runs)}"
-             aria-valuenow="${Number(now.used)}" aria-label="Bài đã dùng của gói"><span style="width:${share.toFixed(1)}%"></span></div>
+             aria-valuenow="${Number(now.used)}" aria-label="Lượt đã dùng của gói"><span style="width:${share.toFixed(1)}%"></span></div>
         ${o.next ? `<p class="muted small">Đã gia hạn: gói ${escapeHtml(o.next.name)} chạy từ ${dayMonth(o.next.starts_at)}.</p>` : ""}
-        ${o.upgrade ? `<button type="button" class="button small" id="plan-upgrade">${icon("arrow-up")} Nâng lên ${escapeHtml(o.upgrade.name)} · +${num(o.upgrade.add_runs)} bài · ${vnd(o.upgrade.price_vnd)}</button>` : ""}
+        ${o.upgrade ? `<button type="button" class="button small" id="plan-upgrade">${icon("arrow-up")} Nâng lên ${escapeHtml(o.upgrade.name)} · +${num(o.upgrade.add_runs)} lượt · ${vnd(o.upgrade.price_vnd)}</button>` : ""}
       </div>`;
     const up = document.getElementById("plan-upgrade");
     if (up) up.addEventListener("click", () => order("/api/v1/me/plan-upgrades", {}, up));
@@ -84,11 +84,11 @@ function showPlans(o) {
       const mine = now && now.tier === p.tier;
       const label = o.renews ? "Gia hạn gói này" : "Mua gói này";
       return `<div class="plan-tile${p.runs === most ? " best" : ""}${mine ? " mine" : ""}">
-        ${p.runs === most && o.plans.length > 1 ? '<span class="pack-flag">Nhiều bài nhất</span>' : ""}
+        ${p.runs === most && o.plans.length > 1 ? '<span class="pack-flag">Nhiều lượt nhất</span>' : ""}
         <div class="plan-name">${escapeHtml(p.name)}</div>
-        <div class="pack-runs">${num(p.runs)} bài</div>
+        <div class="pack-runs">${num(p.runs)} lượt</div>
         <div class="pack-price">${vnd(p.price_vnd)}<small> / ${Number(p.days)} ngày</small></div>
-        <div class="muted small">${vnd(Math.round(p.price_vnd / p.runs))}/bài</div>
+        <div class="muted small">${vnd(Math.round(p.price_vnd / p.runs))}/lượt</div>
         ${o.can_buy ? `<button type="button" class="button small" data-tier="${escapeHtml(p.tier)}">${label}</button>` : ""}
       </div>`;
     })
@@ -97,7 +97,7 @@ function showPlans(o) {
     b.addEventListener("click", () => order("/api/v1/me/plan-orders", { tier: b.dataset.tier }, b)),
   );
   document.getElementById("plan-rule").textContent = o.why_not
-    || (o.renews ? "Gói mới chạy tiếp ngay khi gói này hết hạn." : "Mỗi chu kỳ một gói. Hết bài thì mua thêm lượt lẻ.");
+    || (o.renews ? "Gói mới chạy tiếp ngay khi gói này hết hạn." : "Mỗi chu kỳ một gói. Hết lượt của gói thì mua thêm lượt lẻ.");
 }
 
 async function order(url, body, button) {
@@ -125,9 +125,9 @@ const ACTION_ICON = { assessment: "mic", practice: "target", upgrade: "sparkle",
 // charged nothing (a lesson recording) reads "Miễn phí", not −0; D107: an AI
 // answer a scored recording's run paid for reads "Đã gồm trong lượt chấm".
 function ledgerRow(e) {
-  const free = e.state === "charged" && (e.included || e.free_slot || Number(e.charged_runs) === 0);
+  const free = e.state === "charged" && (e.covered_by_run || e.used_free_lesson || Number(e.charged_runs) === 0);
   const amount = free ? "0" : num(e.state === "charged" ? e.charged_runs : e.held_runs);
-  const state = e.included && e.state !== "released"
+  const state = e.covered_by_run && e.state !== "released"
     ? "Đã gồm trong lượt chấm"
     : free ? "Miễn phí" : STATE[e.state] || escapeHtml(e.state);
   return `<li class="ledger-row">

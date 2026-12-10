@@ -43,11 +43,7 @@ async function screen(root: HTMLElement): Promise<ReactNode> {
     }
     case "queue": {
       const { QueueApp } = await import("./queue/QueueApp");
-      return <QueueApp />;
-    }
-    case "insights": {
-      const { InsightsApp } = await import("./insights/InsightsApp");
-      return <InsightsApp />;
+      return <QueueApp isAdmin={d.role === "admin"} />;
     }
     default:
       return null;

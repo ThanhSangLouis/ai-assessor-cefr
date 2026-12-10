@@ -8,6 +8,8 @@ import pytest
 
 from aicefr.storage.activity import bucket_start, local_day, series
 
+pytestmark = pytest.mark.unit
+
 
 def test_local_day_uses_vietnam_time() -> None:
     # 18:30 UTC la 01:30 ngay hom sau o Viet Nam.

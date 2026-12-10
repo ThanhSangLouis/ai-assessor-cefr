@@ -12,8 +12,9 @@ import { api } from "../../api/client";
 import { Icon } from "../../ui/Icon";
 import { pronunciationHtml } from "../legacy";
 import { CardTitle, Hero, LoadError, ResponseRow, ResultsNav, score, SkeletonList, StagePage, StatePanel, TableHead, useTaskTitles } from "../stage";
-import type { Achievement, Progress, ReplayNote } from "../types";
+import type { Achievement, Level, Progress, ReplayNote } from "../types";
 import { HabitChart, HabitMovement, placeOf, shortDate, TrendChart } from "./charts";
+import { levelView } from "./level";
 import { PrintReport } from "./PrintReport";
 import { trendOf, useAchievements, useDrillOverview, useProgress, usePronunciation } from "./queries";
 
@@ -24,6 +25,22 @@ function Metric({ icon, value, text }: { icon: string; value: string | number; t
       <div>
         <b>{value}</b>
         <span>{text}</span>
+      </div>
+    </div>
+  );
+}
+
+// D119: one band for the learner, from several recent responses; a dash and what
+// is missing while there are too few.
+function LevelLine({ level }: { level?: Level }) {
+  if (!level) return null;
+  const v = levelView(level);
+  return (
+    <div className="rs-level" id="current-level" data-state={level.status} data-band={level.band ?? undefined}>
+      <b>{v.value}</b>
+      <div>
+        <strong>Trình độ hiện tại</strong>
+        <span>{v.note}</span>
       </div>
     </div>
   );
@@ -48,10 +65,11 @@ function Results({ d }: { d: Progress }) {
   const label = trendOf(d.trend?.direction);
   return (
     <>
+      <LevelLine level={d.level} />
       <div className="rs-metrics">
         <Metric icon="file-check" value={rows.length} text="Bài đã có điểm" />
         <Metric icon="check-circle" value={Number(d.verified_count) || 0} text="Giảng viên đã xác nhận" />
-        <Metric icon="star" value={score(last.overall_0_6)} text={`Điểm gần nhất · ${last.overall_band || "—"}${placeOf(last)}`} />
+        <Metric icon="star" value={score(last.overall_score)} text={`Điểm gần nhất · ${last.overall_band || "—"}${placeOf(last)}`} />
       </div>
       <p className="rs-legend">
         <span className="rs-legend-verified">● Giảng viên đã xác nhận</span>

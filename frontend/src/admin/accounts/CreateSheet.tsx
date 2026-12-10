@@ -1,10 +1,12 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Created, Role } from "../../api/types";
+import { addEmails, takeEmails } from "../../lib/emails";
 import { notify } from "../../lib/shell";
+import { EmailTags } from "../../ui/EmailTags";
 import { Icon } from "../../ui/Icon";
 import { Sheet } from "../../ui/Sheet";
 import { SubmitButton } from "../../ui/SubmitButton";
-import { parseEmails, ROLE_NAMES, ROLES } from "./rules";
+import { ROLE_NAMES, ROLES } from "./rules";
 import { useCreateAccounts } from "./useAccountMutations";
 
 /** Accounts handed out ready-made (D028, D071): a role and a list of emails. */
@@ -17,20 +19,34 @@ interface CreateSheetProps {
 export function CreateSheet({ open, onClose, onCreated }: CreateSheetProps) {
   const create = useCreateAccounts();
   const [role, setRole] = useState<Role>("student");
+  const [tags, setTags] = useState<string[]>([]);
   const [text, setText] = useState("");
-  const area = useRef<HTMLTextAreaElement>(null);
-  const emails = parseEmails(text);
+  const box = useRef<HTMLInputElement>(null);
+  // SCRUM-182: an address still in the box counts too, so the button works without a last Enter.
+  const typed = takeEmails(text, true);
+  const emails = addEmails(tags, typed.emails);
+
+  // The dialog opens in Sheet's effect, which runs before this one: only now can the box take focus.
+  useEffect(() => {
+    if (open) box.current?.focus();
+  }, [open]);
 
   // React 19 Action: <form action={handleSubmit}>; SubmitButton stays disabled while it runs.
   async function handleSubmit() {
+    if (typed.rest) {
+      notify(`"${typed.rest}" chưa phải email.`, "error");
+      box.current?.focus();
+      return;
+    }
     if (!emails.length) {
       notify("Hãy nhập ít nhất một email.", "error");
-      area.current?.focus();
+      box.current?.focus();
       return;
     }
     try {
       const d = await create.mutateAsync({ role, emails });
       notify(`Đã tạo ${d.created.length} tài khoản. Hãy in hoặc tải phiếu trước khi rời trang.`, "ok");
+      setTags([]);
       setText("");
       onCreated(d);
     } catch (err) {
@@ -40,9 +56,6 @@ export function CreateSheet({ open, onClose, onCreated }: CreateSheetProps) {
 
   return (
     <Sheet id="acc-create-dialog" open={open} onClose={onClose} title="Thêm tài khoản" titleId="acc-create-h">
-      <p className="muted">
-        Mỗi dòng một email. Mật khẩu tạm <b>chỉ hiện một lần</b>, trên phiếu in ra sau khi tạo.
-      </p>
       <form className="adm-form" action={handleSubmit} noValidate>
         <div className="field">
           <label htmlFor="acc-role">Vai trò</label>
@@ -56,16 +69,16 @@ export function CreateSheet({ open, onClose, onCreated }: CreateSheetProps) {
         </div>
         <div className="field">
           <label htmlFor="acc-emails">Email</label>
-          <textarea
+          <EmailTags
             id="acc-emails"
-            ref={area}
-            rows={7}
-            autoComplete="off"
-            spellCheck={false}
-            autoFocus
-            placeholder={"an@truong.edu.vn\nbinh@truong.edu.vn"}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
+            inputRef={box}
+            tags={tags}
+            text={text}
+            placeholder="an@truong.edu.vn, binh@truong.edu.vn"
+            onChange={(nextTags, nextText) => {
+              setTags(nextTags);
+              setText(nextText);
+            }}
           />
         </div>
         <div className="adm-form-foot">

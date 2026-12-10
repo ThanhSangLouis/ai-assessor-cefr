@@ -1,4 +1,4 @@
-%% ERD - các collection sau D060, D075, D078, D081..D090, D103, D104 (lược đồ phiên bản 21): một aggregate root
+%% ERD - các collection sau D060, D075, D078, D081..D090, D103, D104, D129 (lược đồ phiên bản 30): một aggregate root
 %% của sơ đồ lớp là một collection; phần hợp thành nằm trong document của gốc
 %% và được ghi bằng trường kiểu mảng. Đường liền: tham chiếu trong cùng một
 %% database; đường nét đứt: tham chiếu sang database khác (D051) hoặc qua
@@ -6,29 +6,30 @@
 erDiagram
     account ||--o{ session : "đăng nhập"
     account ||--o{ push_subscription : "nhận thông báo (D088)"
+    account ||--o| avatar : "ảnh đại diện tải lên (D117)"
     account ||--o{ response : "nộp"
     account ||--o{ classroom : "dạy, học"
-    account ||..o{ attempt : "luyện"
-    account ||..o{ review_item : "ôn"
+    account ||..o{ step_attempt : "luyện"
+    account ||..o{ practice_item : "ôn"
     account ||..o{ word_drill : "luyện lại từ (D089)"
     account ||..o{ achievement : "đạt"
     account ||..o{ learning_plan : "nhận gợi ý"
     account ||..o| wallet : "ví lượt"
     account ||--o{ order : "mua"
 
-    task ||--o{ response : "đề của"
+    speaking_task ||--o{ response : "đề của"
 
-    path ||--o{ lesson : "chặng gồm bài"
-    lesson ||--o{ attempt : "lượt nói"
-    lesson |o--o{ review_item : "ôn"
+    lesson_path ||--o{ lesson : "chặng gồm bài"
+    lesson ||--o{ step_attempt : "lượt nói"
+    lesson |o--o{ practice_item : "ôn"
     response ||..o{ word_drill : "từ máy nghe chưa rõ"
-    word_drill |o--o| review_item : "đưa vào ôn"
+    word_drill |o--o| practice_item : "đưa vào ôn"
     account ||..o{ drill_passage : "đọc đoạn văn (D090)"
     drill_passage }o--|{ word_drill : "viết quanh 3-5 từ"
     learning_plan }o--o{ lesson : "gợi ý"
 
-    wallet ||--o{ ledger : "bút toán"
-    ledger ||..|| response : "tính lượt cho"
+    wallet ||--o{ run_ledger : "bút toán"
+    run_ledger ||..|| response : "tính lượt cho"
 
     account {
         string account_id PK
@@ -45,10 +46,14 @@ erDiagram
         string endpoint PK
         string account_id
     }
-    task {
+    avatar {
+        string account_id PK
+        string version
+    }
+    speaking_task {
         string task_id PK
         string band
-        int active
+        bool active
     }
     response {
         string response_id PK
@@ -63,9 +68,10 @@ erDiagram
     classroom {
         string class_id PK
         array teacher_ids
-        array members
+        array member_ids
+        array invited_ids
     }
-    path {
+    lesson_path {
         string path_id PK
         string status
         array units "Unit"
@@ -78,17 +84,18 @@ erDiagram
         array versions
         array media
     }
-    attempt {
+    step_attempt {
         string attempt_id PK
         string account_id
         string lesson_id
         int lesson_version
         object result
     }
-    review_item {
+    practice_item {
         string item_id PK
         string account_id
-        string kind "word, talk, phrase (D104)"
+        string item_type "word, talk, phrase (D104)"
+        int leitner_box
         string due_date
         string drill_id "D089, rỗng với từ của bài học"
     }
@@ -124,18 +131,20 @@ erDiagram
         string order_id PK
         string status
         int runs
-        string checkout_ref "phần cổng thanh toán (D104 gộp Payment)"
+        string order_type "pack, plan, plan_upgrade (D114)"
+        string gateway_checkout_id "phần cổng thanh toán (D104 gộp Payment)"
         array events
     }
     wallet {
-        string user_ref PK
+        string account_id PK
         int balance
         int free_used
         array grants
     }
-    ledger {
+    run_ledger {
         string entry_id PK
-        string key UK "bài nói"
+        string account_id
+        string charge_key UK "bài nói"
         string action
         string state
     }

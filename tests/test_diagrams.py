@@ -23,6 +23,8 @@ import re
 
 import pytest
 
+pytestmark = pytest.mark.integration
+
 SRC = pathlib.Path("src/aicefr")
 # Hai dinh dang, mot ly do. So do lop nam o `.drawio` vi day la hinh ma nguoi
 # ta phai keo tha sap xep lai bang tay -- PlantUML tu dat vi tri, khong sua duoc.
@@ -510,7 +512,13 @@ def _snake(name: str) -> str:
 
 
 # Duoc ve du khong ai goi, vi mot ly do rieng phai ghi ra o day.
-OPERATIONS_WITHOUT_A_CALLER: dict[str, str] = {}
+OPERATIONS_WITHOUT_A_CALLER: dict[str, str] = {
+    # D119: khoang tin cay cua mot bai khong con quyet dinh bai co toi giang
+    # vien hay khong, nen phia may chu het noi goi. Thao tac con tren hinh vi
+    # so do lop la nguon chuan va chua duoc ve lai cho D119; man duyet cua giang
+    # vien doc cung y do tu `band_set`. Ve lai hinh thi bo dong nay.
+    "isSingleBand": "D119",
+}
 
 
 @pytest.mark.parametrize("diagram", DIAGRAMS, ids=lambda p: p.name)

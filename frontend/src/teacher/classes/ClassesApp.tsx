@@ -2,19 +2,27 @@
 // with its members and its teachers, the bands each student studies grouped by the band
 // they aim for (D074), and a path to give each group. An administrator sees every class
 // and assigns its teachers; a teacher invites students by email or gives out the join
-// code, and the student joins by their own act.
-import { useState, type FormEvent } from "react";
+// code, and the student joins by their own act. SCRUM-182: people are picked as tags,
+// a sentence that explains a card sits behind an info mark, and a class opens onto its own
+// numbers and waiting responses. D119/SCRUM-187: each student's current level opens onto the
+// responses it was read from.
+import { useRef, useState, type FormEvent } from "react";
+import { localTime } from "../../lib/format";
 import { notify } from "../../lib/shell";
 import { ConfirmProvider, useConfirm } from "../../ui/Confirm";
+import { Icon } from "../../ui/Icon";
 import { TableScroll } from "../../ui/TableScroll";
+import { Hint } from "../Hint";
 import { Loading, PageHead } from "../PageHead";
-import { loadError, say, splitList } from "../support";
+import { PeoplePicker, type PeoplePickerHandle } from "../PeoplePicker";
+import { loadError, say } from "../support";
 import type { ClassDetail, ClassRow, Member } from "../types";
-import { groupsOf, type BandGroup } from "./bands";
+import { NO_BAND, groupsWithNone, type BandGroup } from "./bands";
 import { useClassChanges, useClassDetail, useClassList, useCreateClass, usePublishedPaths } from "./useClassMutations";
 
 const LEDE = "Giảng viên duyệt bài của sinh viên trong lớp mình và thêm sinh viên bằng email.";
 const teacherNames = (c: ClassRow) => (c.teachers ?? []).map((t) => t.name).join(", ");
+const comma = (v: number) => Number(v).toFixed(2).replace(".", ",");
 
 export function ClassesApp({ classId, isAdmin }: { classId: string; isAdmin: boolean }) {
   return <ConfirmProvider>{classId ? <ClassView classId={classId} isAdmin={isAdmin} /> : <ClassList isAdmin={isAdmin} />}</ConfirmProvider>;
@@ -25,13 +33,17 @@ export function ClassesApp({ classId, isAdmin }: { classId: string; isAdmin: boo
 function ClassList({ isAdmin }: { isAdmin: boolean }) {
   const list = useClassList();
   const create = useCreateClass();
+  const teachers = useRef<PeoplePickerHandle>(null);
 
   async function handleCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const data = new FormData(form);
+    const data = new FormData(e.currentTarget);
     const body: { name: string; teachers?: string[] } = { name: String(data.get("name") ?? "") };
-    if (isAdmin) body.teachers = splitList(String(data.get("teachers") ?? ""));
+    if (isAdmin) {
+      const emails = teachers.current?.emails();
+      if (!emails) return;
+      body.teachers = emails;
+    }
     try {
       const made = await create.mutateAsync(body);
       window.location.assign(`/teach/classes/${encodeURIComponent(made.class_id)}`);
@@ -50,14 +62,9 @@ function ClassList({ isAdmin }: { isAdmin: boolean }) {
         <form id="new-class" className="inline-form" onSubmit={handleCreate}>
           <label className="field">
             <span>Tên lớp</span>
-            <input name="name" maxLength={80} required placeholder="Ví dụ: Tiếng Anh 2 · nhóm 03" />
+            <input name="name" maxLength={80} required placeholder="Ví dụ: Tiếng Anh 2, nhóm 03" />
           </label>
-          {isAdmin && (
-            <label className="field">
-              <span>Email giảng viên, cách nhau bằng dấu phẩy</span>
-              <input name="teachers" placeholder="gv.an@truong.edu.vn" />
-            </label>
-          )}
+          {isAdmin && <PeoplePicker ref={teachers} label="Giảng viên" placeholder="Tìm theo tên hoặc email" role="teacher" isAdmin free={false} />}
           <button className="button" type="submit" disabled={create.isPending}>
             Tạo lớp
           </button>
@@ -73,18 +80,23 @@ function ClassList({ isAdmin }: { isAdmin: boolean }) {
             <h2 id="list-h">{isAdmin ? "Tất cả lớp" : "Lớp của tôi"}</h2>
           </div>
           {list.data.length ? (
-            <ul className="plain-list">
+            <ul className="open-rows">
               {list.data.map((c) => (
-                <li className="assign-row" key={c.class_id}>
-                  <div>
-                    <a href={`/teach/classes/${encodeURIComponent(c.class_id)}`}>
+                <li key={c.class_id}>
+                  <a className="open-row" href={`/teach/classes/${encodeURIComponent(c.class_id)}`}>
+                    <span className="open-row-mark">
+                      <Icon name="users" />
+                    </span>
+                    <span className="open-row-main">
                       <b>{c.name}</b>
-                    </a>
-                    <div className="muted small">
-                      {c.members} sinh viên{c.archived ? " · đã lưu trữ" : ""}
-                    </div>
-                    <div className="muted small">Giảng viên: {teacherNames(c) || "chưa phân công"}</div>
-                  </div>
+                      {c.archived && <span className="badge state-off"> Đã lưu trữ</span>}
+                      <span className="open-row-meta">{teacherNames(c) || "Chưa phân công giảng viên"}</span>
+                    </span>
+                    <span className="open-row-count">
+                      <b>{c.members}</b> sinh viên
+                    </span>
+                    <Icon name="chevron-right" />
+                  </a>
                 </li>
               ))}
             </ul>
@@ -121,8 +133,11 @@ function ClassView({ classId, isAdmin }: { classId: string; isAdmin: boolean }) 
 function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; isAdmin: boolean }) {
   const changes = useClassChanges(classId);
   const confirm = useConfirm();
-  const groups = groupsOf(c.members);
+  const groups = groupsWithNone(c.members);
   const paths = usePublishedPaths(groups.length > 0);
+  const members = useRef<PeoplePickerHandle>(null);
+  const teachers = useRef<PeoplePickerHandle>(null);
+  const invited = c.invited ?? [];
 
   // Each change says what it did, and says why when it did not (the server's own sentence).
   async function run<T>(change: Promise<T>, done?: (result: T) => void): Promise<void> {
@@ -139,9 +154,9 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
       on &&
       !(await confirm({
         title: "Lưu trữ lớp này?",
-        message: "Giảng viên của lớp sẽ không còn xem bài của sinh viên trong lớp.",
-        ok: "Lưu trữ",
-        danger: true,
+        message: "Giảng viên của lớp sẽ không còn xem bài của sinh viên trong lớp. Khôi phục được bất cứ lúc nào.",
+        ok: "Lưu trữ lớp",
+        icon: "archive",
       }))
     )
       return;
@@ -149,7 +164,7 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
   }
 
   async function handleNewCode() {
-    if (c.join_code && !(await confirm({ title: "Đổi mã?", message: "Mã cũ sẽ không dùng được nữa.", ok: "Đổi mã" }))) return;
+    if (c.join_code && !(await confirm({ title: "Đổi mã vào lớp?", message: "Mã cũ sẽ không dùng được nữa.", ok: "Đổi mã", icon: "key" }))) return;
     await run(changes.newCode.mutateAsync());
   }
 
@@ -162,37 +177,49 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
 
   async function handleInvite(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const people = splitList(String(new FormData(form).get("list") ?? ""));
-    if (!people.length) return;
+    const people = members.current?.emails();
+    if (!people || !people.length) return;
     await run(changes.invite.mutateAsync(people), (d) => {
-      form.reset();
+      members.current?.clear();
       const parts = [isAdmin ? `Đã thêm ${d.added.length}` : `Đã gửi ${d.invited.length} lời mời`];
       if (d.pending?.length) parts.push(`${d.pending.length} đã mời, đang chờ trả lời`);
       if (d.already.length) parts.push(`${d.already.length} đã ở trong lớp`);
       const notStudents = d.not_students ?? [];
       if (notStudents.length) parts.push(`không phải tài khoản sinh viên: ${notStudents.join(", ")}`);
       if (d.unknown.length) parts.push(`không tìm thấy: ${d.unknown.join(", ")}`);
-      notify(parts.join(" · "), d.unknown.length || notStudents.length ? "warn" : "ok");
+      notify(parts.join("; "), d.unknown.length || notStudents.length ? "warn" : "ok");
     });
   }
 
   async function handleAssignTeacher(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const email = String(new FormData(form).get("email") ?? "").trim();
-    await run(changes.assignTeacher.mutateAsync(email), (d) => {
-      form.reset();
-      notify(d.added ? "Đã phân công giảng viên." : "Giảng viên này đã dạy lớp.", "ok");
-    });
+    const emails = teachers.current?.emails();
+    if (!emails || !emails.length) return;
+    // One request per teacher: the API assigns one at a time and says why it refuses.
+    let added = 0;
+    let done = 0;
+    for (const email of emails) {
+      try {
+        const d = await changes.assignTeacher.mutateAsync(email);
+        done += 1;
+        if (d.added) added += 1;
+      } catch (error) {
+        say(error, true);
+        break;
+      }
+    }
+    if (!done) return;
+    teachers.current?.clear();
+    notify(added ? `Đã phân công ${added} giảng viên.` : "Giảng viên đã dạy lớp này.", "ok");
   }
 
-  async function handleAssignPath(group: BandGroup, pathId: string) {
+  async function handleAssignPath(group: BandGroup, pathId: string, pathTitle: string) {
     if (!pathId) return notify("Hãy chọn một lộ trình đã xuất bản.", "error");
     const ok = await confirm({
-      title: `Giao lộ trình cho nhóm ${group.target}?`,
-      message: `Lộ trình riêng của ${group.people.length} sinh viên trong nhóm sẽ được thay.`,
+      title: `Giao lộ trình cho ${group.people.length} sinh viên?`,
+      message: `“${pathTitle}” sẽ thay lộ trình riêng của ${group.people.map((p) => p.name).join(", ")}.`,
       ok: "Giao lộ trình",
+      icon: "layers",
     });
     if (!ok) return;
     await run(changes.assignPath.mutateAsync({ pathId, accountIds: group.people.map((p) => p.account_id) }), (d) =>
@@ -200,8 +227,9 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
     );
   }
 
-  const invited = c.invited ?? [];
-  const noBand = c.members.filter((m) => !m.bands).length;
+  // SCRUM-182: from a class to its own numbers and its own waiting responses.
+  // D108: an archived class gives its teachers neither, so the links go with it.
+  const own = `?class=${encodeURIComponent(c.class_id)}`;
 
   return (
     <>
@@ -210,8 +238,22 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
         title={c.name}
         lede={
           <>
-            {c.archived ? "Lớp đã lưu trữ. " : ""}
-            <a href="/teach/classes">Tất cả lớp</a>
+            <a className="back-link" href="/teach/classes">
+              <Icon name="chevron-left" />
+              {isAdmin ? "Tất cả lớp" : "Lớp của tôi"}
+            </a>
+            {!c.archived && (
+              <span className="class-ways">
+                <a className="open-link" href={`/teach/stats${own}`}>
+                  <Icon name="chart" />
+                  Thống kê lớp này
+                </a>
+                <a className="open-link" href={`/teach/review${own}`}>
+                  <Icon name="inbox" />
+                  Bài chờ duyệt của lớp
+                </a>
+              </span>
+            )}
           </>
         }
       />
@@ -220,25 +262,28 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
         <section className="card class-state" aria-labelledby="state-h">
           <div className="card-head">
             <h2 id="state-h">Lớp đã lưu trữ</h2>
+            <Hint text="Giảng viên của lớp không xem và không duyệt được bài của sinh viên trong lớp. Kết quả và lịch sử duyệt vẫn giữ nguyên." />
+            <button className="button head-action" type="button" id="class-restore" disabled={changes.restore.isPending} onClick={() => handleArchive(false)}>
+              Khôi phục lớp
+            </button>
           </div>
-          <p className="muted">
-            Giảng viên của lớp không xem và không duyệt được bài của sinh viên trong lớp. Kết quả và lịch sử duyệt vẫn giữ nguyên.
-          </p>
-          <button className="button" type="button" id="class-restore" disabled={changes.restore.isPending} onClick={() => handleArchive(false)}>
-            Khôi phục lớp
-          </button>
         </section>
       ) : (
         <section className="card join-code-card" aria-labelledby="code-h">
           <div className="card-head">
             <h2 id="code-h">Mã vào lớp</h2>
+            <Hint text="Sinh viên nhập mã này ở trang Lớp của tôi để tự vào lớp." />
+            {!c.join_code && (
+              <button className="button secondary head-action" type="button" id="code-new" disabled={changes.newCode.isPending} onClick={handleNewCode}>
+                Bật mã vào lớp
+              </button>
+            )}
           </div>
           {c.join_code ? (
             <>
               <p className="join-code" aria-label={`Mã vào lớp ${c.join_code.split("").join(" ")}`}>
                 {c.join_code}
               </p>
-              <p className="muted small">Sinh viên nhập mã ở trang Lớp của tôi để tự vào lớp.</p>
               <div className="button-row">
                 <button className="button secondary small" type="button" id="code-copy" onClick={handleCopy}>
                   Sao chép
@@ -246,24 +291,13 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
                 <button className="button secondary small" type="button" id="code-new" disabled={changes.newCode.isPending} onClick={handleNewCode}>
                   Đổi mã
                 </button>
-                <button
-                  className="button secondary small"
-                  type="button"
-                  id="code-off"
-                  disabled={changes.codeOff.isPending}
-                  onClick={() => run(changes.codeOff.mutateAsync())}
-                >
+                <button className="button secondary small" type="button" id="code-off" disabled={changes.codeOff.isPending} onClick={() => run(changes.codeOff.mutateAsync())}>
                   Tắt mã
                 </button>
               </div>
             </>
           ) : (
-            <>
-              <p className="muted">Đang tắt. Bật để sinh viên tự vào lớp bằng mã.</p>
-              <button className="button secondary" type="button" id="code-new" disabled={changes.newCode.isPending} onClick={handleNewCode}>
-                Bật mã vào lớp
-              </button>
-            </>
+            <p className="muted">Đang tắt.</p>
           )}
         </section>
       )}
@@ -271,17 +305,21 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
       <section className="card" aria-labelledby="members-h">
         <div className="card-head">
           <h2 id="members-h">Sinh viên ({c.members.length})</h2>
+          {!isAdmin && <Hint text="Sinh viên chấp nhận lời mời thì mới vào lớp." />}
         </div>
         <form id="members-form" className="inline-form" onSubmit={handleInvite}>
-          <label className="field">
-            <span>{isAdmin ? "Thêm sinh viên theo email" : "Mời sinh viên theo email"}, cách nhau bằng dấu phẩy</span>
-            <input name="list" placeholder="an.nguyen@truong.edu.vn, binh.tran@truong.edu.vn" />
-          </label>
+          <PeoplePicker
+            ref={members}
+            label={isAdmin ? "Thêm sinh viên" : "Mời sinh viên theo email"}
+            placeholder={isAdmin ? "Tìm theo tên hoặc email, hoặc dán danh sách email" : "Nhập hoặc dán email"}
+            role="student"
+            isAdmin={isAdmin}
+            skip={[...c.members, ...invited].map((m) => m.account_id)}
+          />
           <button className="button secondary" type="submit" disabled={changes.invite.isPending}>
             {isAdmin ? "Thêm" : "Gửi lời mời"}
           </button>
         </form>
-        {!isAdmin && <p className="muted small">Sinh viên chấp nhận lời mời thì mới vào lớp.</p>}
         {invited.length > 0 && (
           <>
             <h3 className="sub-head">Chờ sinh viên trả lời ({invited.length})</h3>
@@ -292,12 +330,7 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
                     {m.name}
                     {m.email && m.email !== m.name && <span className="cell-sub">{m.email}</span>}
                   </span>
-                  <button
-                    className="button secondary small"
-                    type="button"
-                    data-withdraw={m.account_id}
-                    onClick={() => run(changes.withdraw.mutateAsync(m.account_id))}
-                  >
+                  <button className="button secondary small" type="button" data-withdraw={m.account_id} onClick={() => run(changes.withdraw.mutateAsync(m.account_id))}>
                     Huỷ lời mời
                   </button>
                 </li>
@@ -311,33 +344,12 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
               <thead>
                 <tr>
                   <th>Sinh viên</th>
+                  <th>Trình độ hiện tại</th>
                   <th>Học theo band</th>
                   <th />
                 </tr>
               </thead>
-              <tbody>
-                {c.members.map((m) => (
-                  <tr key={m.account_id}>
-                    <td>
-                      {m.name}
-                      {m.email && m.email !== m.name && <span className="cell-sub">{m.email}</span>}
-                    </td>
-                    <td>
-                      <BandText member={m} />
-                    </td>
-                    <td>
-                      <button
-                        className="button secondary small"
-                        type="button"
-                        data-remove={m.account_id}
-                        onClick={() => run(changes.remove.mutateAsync(m.account_id))}
-                      >
-                        Xoá khỏi lớp
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+              <MemberRows members={c.members} classId={classId} onRemove={(id) => run(changes.remove.mutateAsync(id))} />
             </table>
           </TableScroll>
         ) : (
@@ -355,12 +367,7 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
               <li className="assign-row" key={t.account_id}>
                 <span>{t.name}</span>
                 {isAdmin && (
-                  <button
-                    className="button secondary small"
-                    type="button"
-                    data-unteach={t.account_id}
-                    onClick={() => run(changes.unassignTeacher.mutateAsync(t.account_id))}
-                  >
+                  <button className="button secondary small" type="button" data-unteach={t.account_id} onClick={() => run(changes.unassignTeacher.mutateAsync(t.account_id))}>
                     Bỏ phân công
                   </button>
                 )}
@@ -372,10 +379,7 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
         </ul>
         {isAdmin && (
           <form id="teachers-form" className="inline-form" onSubmit={handleAssignTeacher}>
-            <label className="field">
-              <span>Phân công giảng viên theo email</span>
-              <input name="email" type="email" placeholder="gv.an@truong.edu.vn" required />
-            </label>
+            <PeoplePicker ref={teachers} label="Phân công giảng viên" placeholder="Tìm theo tên hoặc email" role="teacher" isAdmin free={false} skip={c.teachers.map((t) => t.account_id)} />
             <button className="button secondary" type="submit" disabled={changes.assignTeacher.isPending}>
               Phân công
             </button>
@@ -387,27 +391,13 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
         <section className="card" aria-labelledby="bands-h">
           <div className="card-head">
             <h2 id="bands-h">Nhóm theo band mục tiêu</h2>
+            <Hint text="Mỗi sinh viên tự chọn band đang học và band muốn đạt ở trang Lộ trình. Lớp gom sinh viên theo band muốn đạt để bạn giao một lộ trình cho cả nhóm. Lộ trình được giao sẽ thay lộ trình riêng của từng người trong nhóm." />
           </div>
-          <p className="muted">
-            Sinh viên tự chọn band trên trang Lộ trình. Giao lộ trình cho một nhóm sẽ thay lộ trình riêng của từng người trong nhóm.
-          </p>
-          {groups.length ? (
-            <div className="band-groups">
-              {groups.map((g) => (
-                <GroupRow
-                  key={g.target}
-                  group={g}
-                  published={paths.data}
-                  failed={paths.isError}
-                  busy={changes.assignPath.isPending}
-                  onAssign={handleAssignPath}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="muted">Chưa sinh viên nào chọn band.</p>
-          )}
-          {noBand > 0 && <p className="muted small">{noBand} sinh viên chưa chọn band.</p>}
+          <div className="band-groups">
+            {groups.map((g) => (
+              <GroupRow key={g.target} group={g} published={paths.data} failed={paths.isError} busy={changes.assignPath.isPending} onAssign={handleAssignPath} />
+            ))}
+          </div>
         </section>
       )}
 
@@ -415,43 +405,127 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
         <section className="card class-state" aria-labelledby="archive-h">
           <div className="card-head">
             <h2 id="archive-h">Kết thúc lớp</h2>
+            <Hint text="Lưu trữ khi lớp đã học xong: giảng viên không còn xem bài của sinh viên trong lớp. Kết quả vẫn giữ, khôi phục được bất cứ lúc nào." />
+            <button className="button secondary head-action" type="button" id="class-archive" disabled={changes.archive.isPending} onClick={() => handleArchive(true)}>
+              <Icon name="archive" />
+              Lưu trữ lớp
+            </button>
           </div>
-          <p className="muted">
-            Lưu trữ khi lớp đã học xong: giảng viên không còn xem bài của sinh viên trong lớp. Kết quả vẫn giữ, khôi phục được bất cứ lúc nào.
-          </p>
-          <button
-            className="button secondary"
-            type="button"
-            id="class-archive"
-            disabled={changes.archive.isPending}
-            onClick={() => handleArchive(true)}
-          >
-            Lưu trữ lớp
-          </button>
         </section>
       )}
     </>
   );
 }
 
+function Chip({ band }: { band: string }) {
+  return (
+    <span className="band-chip" data-band={band}>
+      {band}
+    </span>
+  );
+}
+
 function BandText({ member }: { member: Member }) {
   const b = member.bands;
   if (!b) return <span className="muted">chưa chọn</span>;
-  const chip = (x: string) => (
-    <span className="band-chip" data-band={x}>
-      {x}
-    </span>
-  );
   return (
     <>
       {b.band_from === b.band_to ? (
-        chip(b.band_from)
+        <Chip band={b.band_from} />
       ) : (
         <>
-          {chip(b.band_from)} → {chip(b.band_to)}
+          <Chip band={b.band_from} /> → <Chip band={b.band_to} />
         </>
       )}
-      {b.assigned_by && <span className="muted small"> · giảng viên giao</span>}
+      {b.assigned_by && <span className="muted small"> giảng viên giao</span>}
+    </>
+  );
+}
+
+/** Each student, and under them (when opened) the responses their level was read from, newest first. */
+function MemberRows({ members, classId, onRemove }: { members: Member[]; classId: string; onRemove: (accountId: string) => void }) {
+  const [open, setOpen] = useState<string[]>([]);
+  const toggle = (id: string) => setOpen((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const from = `?roster=${encodeURIComponent(classId)}`;
+  return (
+    <tbody>
+      {members.map((m) => {
+        const level = m.level;
+        const list = level?.responses ?? [];
+        const shown = open.includes(m.account_id);
+        return (
+          <MemberRow key={m.account_id} member={m} onRemove={onRemove} shown={shown} toggle={() => toggle(m.account_id)}>
+            {list.length > 0 && (
+              <tr className="level-detail" id={`level-${m.account_id}`} hidden={!shown}>
+                <td colSpan={4}>
+                  <ul className="plain-list" aria-label={`Các bài tính vào trình độ của ${m.name}`}>
+                    {list.map((r) => (
+                      <li className="level-response" key={r.response_id}>
+                        <a href={`/teach/review/${encodeURIComponent(r.response_id)}${from}`}>{r.task_title || "Đề"}</a>
+                        <span className="muted small">{localTime(r.created_at)}</span>
+                        <Chip band={r.band} />
+                        <span className="muted small">{comma(r.overall_score)} / 6</span>
+                        {r.teacher_verified ? <span className="badge ok">Đã xác nhận</span> : <span className="badge">Máy chấm</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </td>
+              </tr>
+            )}
+          </MemberRow>
+        );
+      })}
+    </tbody>
+  );
+}
+
+function MemberRow({
+  member: m,
+  shown,
+  toggle,
+  onRemove,
+  children,
+}: {
+  member: Member;
+  shown: boolean;
+  toggle: () => void;
+  onRemove: (accountId: string) => void;
+  children: React.ReactNode;
+}) {
+  const level = m.level;
+  const n = level?.responses?.length ?? 0;
+  return (
+    <>
+      <tr>
+        <td>
+          {m.name}
+          {m.email && m.email !== m.name && <span className="cell-sub">{m.email}</span>}
+        </td>
+        <td>
+          {level ? (
+            <div className="level-cell">
+              <Chip band={level.band} />
+              {level.near_boundary && <span className="badge is-near">Sát ngưỡng</span>}
+              {n > 0 && (
+                <button type="button" className="button secondary small level-open" data-level={m.account_id} aria-expanded={shown} aria-controls={`level-${m.account_id}`} onClick={toggle}>
+                  Xem {n} bài
+                </button>
+              )}
+            </div>
+          ) : (
+            <span className="muted">chưa đủ bài</span>
+          )}
+        </td>
+        <td>
+          <BandText member={m} />
+        </td>
+        <td>
+          <button className="button secondary small" type="button" data-remove={m.account_id} onClick={() => onRemove(m.account_id)}>
+            Xoá khỏi lớp
+          </button>
+        </td>
+      </tr>
+      {children}
     </>
   );
 }
@@ -468,43 +542,53 @@ function GroupRow({
   /** The published paths did not load: the select says so instead of looking empty. */
   failed: boolean;
   busy: boolean;
-  onAssign: (group: BandGroup, pathId: string) => void;
+  onAssign: (group: BandGroup, pathId: string, pathTitle: string) => void;
 }) {
   const [pathId, setPathId] = useState("");
   const id = `assign-${group.target}`;
+  const none = group.target === NO_BAND;
+  const picked = (published ?? []).find((p) => p.path_id === pathId);
   return (
     <div className="band-group" data-target={group.target}>
-      <span className="band-badge">{group.target}</span>
+      {none ? (
+        <span className="band-chip band-none" aria-hidden="true">
+          ?
+        </span>
+      ) : (
+        <Chip band={group.target} />
+      )}
       <div className="who">
-        <b>{group.people.length} sinh viên</b> nhắm tới {group.target}, đang từ {group.from}
+        <b>{group.people.length} sinh viên</b>{" "}
+        {none ? "chưa chọn band" : group.from === group.target ? `đang học ${group.target}` : `đi từ ${group.from} tới ${group.target}`}
         <div className="muted small">{group.people.map((p) => p.name).join(", ")}</div>
       </div>
-      <a
-        className="button secondary small"
-        href={`/teach?compose=1&band_from=${encodeURIComponent(group.from)}&band_to=${encodeURIComponent(group.target)}`}
-      >
-        Soạn lộ trình cho nhóm
-      </a>
-      <label className="visually-hidden" htmlFor={id}>
-        Lộ trình giao cho nhóm {group.target}
-      </label>
-      <select id={id} value={pathId} disabled={failed} onChange={(e) => setPathId(e.target.value)}>
-        <option value="">{failed ? "Không tải được lộ trình" : "Chọn lộ trình đã xuất bản…"}</option>
-        {(published ?? []).map((p) => (
-          <option key={p.path_id} value={p.path_id}>
-            {p.title} ({p.band_from}–{p.band_to})
-          </option>
-        ))}
-      </select>
-      <button
-        className="button small"
-        type="button"
-        data-assign={group.target}
-        disabled={busy}
-        onClick={() => (failed ? notify("Không tải được danh sách lộ trình. Hãy tải lại trang.", "error", true) : onAssign(group, pathId))}
-      >
-        Giao cho nhóm
-      </button>
+      <div className="band-group-actions">
+        <label className="visually-hidden" htmlFor={id}>
+          Lộ trình giao cho nhóm này
+        </label>
+        <select id={id} value={pathId} disabled={failed} onChange={(e) => setPathId(e.target.value)}>
+          <option value="">{failed ? "Không tải được lộ trình" : "Chọn lộ trình…"}</option>
+          {(published ?? []).map((p) => (
+            <option key={p.path_id} value={p.path_id}>
+              {p.title} ({p.band_from}–{p.band_to})
+            </option>
+          ))}
+        </select>
+        <button
+          className="button small"
+          type="button"
+          data-assign={group.target}
+          disabled={busy}
+          onClick={() => (failed ? notify("Không tải được danh sách lộ trình. Hãy tải lại trang.", "error", true) : onAssign(group, pathId, picked?.title ?? ""))}
+        >
+          Giao
+        </button>
+        {!none && (
+          <a className="button secondary small" href={`/teach?compose=1&band_from=${encodeURIComponent(group.from)}&band_to=${encodeURIComponent(group.target)}`}>
+            Soạn mới
+          </a>
+        )}
+      </div>
     </div>
   );
 }

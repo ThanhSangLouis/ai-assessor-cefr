@@ -6,8 +6,9 @@ is aborted. The button's request to `/auth/google/start` is answered by this
 server as usual but stopped before the redirect is followed -- a route cannot
 catch the target of a redirect -- which is enough to see what the browser
 would carry to Google (the PKCE challenge, state and nonce) and what it keeps
-(the signed HttpOnly cookie). The administrator's configuration tab is read
-for the address to register with Google.
+(the signed HttpOnly cookie). The administrator's screen no longer shows the
+Google settings (the card left the Cấu hình area); `GET /api/v1/admin/google`
+still answers them and is tested in `tests/test_google_flow.py`.
 
 Test case ids (TC-GG-Exx) are listed in `docs/test/TEST_PLAN_D036.md`.
 
@@ -53,24 +54,6 @@ def context(browser, live_server):
     ctx.route("https://accounts.google.com/**", lambda route: route.abort())
     yield ctx
     ctx.close()
-
-
-def test_the_config_tab_shows_what_to_register_with_google(context, live_server):
-    page = context.new_page()
-    login(page, live_server, live_server.account("admin"), "/admin")
-
-    page.goto("/admin#config")
-    page.locator("#tab-config").click()
-
-    card = page.locator("#google-setup")
-    expect(card).to_be_visible()
-    expect(card.locator(".card-head")).to_contain_text("Đang bật")
-    expect(card).to_contain_text(f"{live_server.base_url}/auth/google/callback")
-    expect(card).to_contain_text(CLIENT_ID)
-    expect(card).to_contain_text("Đã đặt (không bao giờ hiển thị)")
-    expect(card).to_contain_text("Tài khoản đã liên kết")
-    assert CLIENT_SECRET not in page.content()
-    expect(card.get_by_role("button", name="Sao chép")).to_be_visible()
 
 
 def test_the_google_button_leaves_with_a_pkce_challenge(context, live_server):

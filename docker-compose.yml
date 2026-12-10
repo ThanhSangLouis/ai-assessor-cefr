@@ -36,7 +36,6 @@ x-env: &env
   # D069: the upgraded answer -- Gemini by default (D072), hidden until its key is set.
   AICEFR_COACH_PROVIDER: ${AICEFR_COACH_PROVIDER:-gemini}
   AICEFR_COACH_MODEL: ${AICEFR_COACH_MODEL:-}
-  AICEFR_COACH_DAILY: ${AICEFR_COACH_DAILY:-5}
   AICEFR_COACH_GLOBAL_DAILY: ${AICEFR_COACH_GLOBAL_DAILY:-475}
   AICEFR_PASSAGE_GLOBAL_DAILY: ${AICEFR_PASSAGE_GLOBAL_DAILY:-150}
   AICEFR_PASSAGE_DAILY: ${AICEFR_PASSAGE_DAILY:-3}
@@ -164,6 +163,9 @@ services:
       # shows a warning that the scores are meaningless.
       AICEFR_ASR: ${AICEFR_ASR:-fake}
       AICEFR_FAKE_TRANSCRIPT: ${AICEFR_FAKE_TRANSCRIPT:-}
+      # D127: off | observe | on. "observe" counts the words of an answer by
+      # band and changes no result; "on" also applies the vocabulary ceiling.
+      AICEFR_VOCAB_CEILING: ${AICEFR_VOCAB_CEILING:-observe}
       AICEFR_MODEL_DIR: /models
       # Extra pins: only for the synthetic artifacts of tests/fixtures/models (.env.example).
       AICEFR_MODEL_PINS: ${AICEFR_MODEL_PINS:-}

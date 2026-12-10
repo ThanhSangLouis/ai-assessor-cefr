@@ -5,9 +5,10 @@ import { notify } from "../../lib/shell";
 import { useConfirm } from "../../ui/Confirm";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuItem } from "../../ui/Menu";
-import { PAGE_SIZE, Pager } from "../../ui/Pager";
+import { Pager } from "../../ui/Pager";
 import { Badge, ErrorBox, Loading, Panel } from "../../ui/Panel";
-import { nameOf, useAccounts, useMe, useMetering } from "../queries";
+import { Select } from "../../ui/Select";
+import { nameOf, useAccounts, useMe } from "../queries";
 import { AccountDetail } from "./AccountDetail";
 import { useAccountAction } from "./useAccountAction";
 import { useBulkAccounts, type BulkKind } from "./useAccountMutations";
@@ -15,10 +16,12 @@ import { Avatar } from "./Avatar";
 import { CreateSheet } from "./CreateSheet";
 import {
   accountsCsvRows,
+  PAGE_SIZE,
   ROLE_NAMES,
   ROLES,
   roleCounts,
   STATE_NAMES,
+  stateCounts,
   stateChips,
   visibleAccounts,
   type ListView,
@@ -31,7 +34,6 @@ import { Slips } from "./Slips";
 export function AccountsTab() {
   const accounts = useAccounts();
   const me = useMe();
-  const metering = useMetering();
   const myId = me.data?.account_id ?? "";
   const [view, setView] = useState<ListView>({ query: "", role: "", state: "", sort: "name", dir: 1 });
   const [page, setPage] = useState(0);
@@ -39,7 +41,6 @@ export function AccountsTab() {
   const [creating, setCreating] = useState(false);
   const [slips, setSlips] = useState<Slip[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [focusGrant, setFocusGrant] = useState(false);
 
   const addSlips = (rows: Slip[], role: Role) => {
     setSlips((s) => [...s, ...rows.map((x) => ({ ...x, role: x.role ?? role }))]);
@@ -51,6 +52,7 @@ export function AccountsTab() {
   const all = accounts.data ?? [];
   const rows = visibleAccounts(all, view);
   const counts = roleCounts(all);
+  const states = stateCounts(all);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const at = Math.min(page, pages - 1);
   const shown = rows.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE);
@@ -69,26 +71,24 @@ export function AccountsTab() {
       else n.delete(id);
       return n;
     });
-  const open = (id: string, grant = false) => {
-    setFocusGrant(grant);
-    setOpenId(id);
-  };
 
   const pickable = shown.filter((a) => a.account_id !== myId);
   const allPicked = pickable.length > 0 && pickable.every((a) => picked.has(a.account_id));
 
   function menuFor(a: Account): MenuItem[] {
     const items: MenuItem[] = [
-      { key: "open", icon: "pencil", label: "Xem và sửa", onSelect: () => open(a.account_id) },
+      // SCRUM-182: one way in. The role, runs to grant and the two deletions live in the
+      // sheet this opens; the rest of the menu is what happens at once, without the sheet.
+      { key: "open", icon: "pencil", label: "Xem và sửa", onSelect: () => setOpenId(a.account_id) },
       { key: "reset", icon: "key", label: "Cấp mật khẩu tạm", onSelect: () => run("reset", a) },
       { key: "revoke", icon: "logout", label: "Đăng xuất mọi thiết bị", onSelect: () => run("revoke", a) },
     ];
     if (a.locked_until) items.push({ key: "unlock", icon: "unlock", label: "Gỡ khoá đăng nhập", onSelect: () => run("unlock", a) });
-    if (metering && a.role === "student") items.push({ key: "grant", icon: "gift", label: "Tặng lượt", onSelect: () => open(a.account_id, true) });
+    if (a.google_linked) items.push({ key: "unlinkGoogle", icon: "x", label: "Gỡ liên kết Google", onSelect: () => run("unlinkGoogle", a) });
     items.push(
       a.disabled
         ? { key: "enable", icon: "check", label: "Bật lại tài khoản", apart: true, onSelect: () => run("enable", a) }
-        : { key: "disable", icon: "power", label: "Tắt tài khoản", danger: true, apart: true, onSelect: () => run("disable", a) },
+        : { key: "disable", icon: "power", label: "Tắt tài khoản", apart: true, onSelect: () => run("disable", a) },
     );
     return items;
   }
@@ -155,17 +155,16 @@ export function AccountsTab() {
               </button>
             ))}
           </div>
-          <label className="visually-hidden" htmlFor="acc-state">
-            Lọc theo trạng thái
-          </label>
-          <select id="acc-state" value={view.state} onChange={(e) => change({ state: e.target.value as StateKey })}>
-            <option value="">Mọi trạng thái</option>
-            {Object.entries(STATE_NAMES).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
+          <Select<StateKey>
+            className="acc-state"
+            label="Lọc theo trạng thái"
+            value={view.state}
+            onChange={(state) => change({ state })}
+            options={[
+              { value: "", label: "Mọi trạng thái", count: states[""] },
+              ...(Object.entries(STATE_NAMES) as [Exclude<StateKey, "">, string][]).map(([k, v]) => ({ value: k, label: v, count: states[k] })),
+            ]}
+          />
         </div>
 
         {pickedRows.length > 0 && <BulkBar rows={pickedRows} myId={myId} onDone={() => setPicked(new Set())} />}
@@ -232,7 +231,7 @@ export function AccountsTab() {
                           <span className="account-cell">
                             <Avatar account={a} />
                             <span>
-                              <button type="button" className="link-button account-open" aria-label={`Xem chi tiết ${nameOf(a)}`} onClick={() => open(a.account_id)}>
+                              <button type="button" className="link-button account-open" aria-label={`Xem chi tiết ${nameOf(a)}`} onClick={() => setOpenId(a.account_id)}>
                                 {nameOf(a)}
                               </button>
                               {a.full_name && <span className="cell-sub">{a.email}</span>}
@@ -273,10 +272,10 @@ export function AccountsTab() {
           )}
         </div>
 
-        <Pager at={at} pages={pages} total={rows.length} from={at * PAGE_SIZE} count={shown.length} onPage={setPage} label="Trang danh sách tài khoản" />
+        <Pager label="Trang danh sách tài khoản" page={at} pageSize={PAGE_SIZE} shown={shown.length} total={rows.length} onPage={setPage} />
       </Panel>
 
-      <AccountDetail accountId={openId} myId={myId} focusGrant={focusGrant} onClose={() => setOpenId(null)} onSlip={addSlips} />
+      <AccountDetail accountId={openId} myId={myId} onClose={() => setOpenId(null)} />
     </>
   );
 }
@@ -296,7 +295,7 @@ function BulkBar({ rows, myId, onDone }: BulkBarProps) {
   const ask = useConfirm();
   const bulk = useBulkAccounts();
   const busy = bulk.isPending;
-  const [newRole, setNewRole] = useState("");
+  const [newRole, setNewRole] = useState<Role | "">("");
 
   async function handleBulk(kind: BulkKind, role?: Role) {
     const chosen = rows.filter((a) => a.account_id !== myId);
@@ -332,25 +331,18 @@ function BulkBar({ rows, myId, onDone }: BulkBarProps) {
         Đã chọn {rows.length} tài khoản
       </span>
       <div className="adm-bulk-tools">
-        <label className="visually-hidden" htmlFor="acc-bulk-role">
-          Vai trò mới
-        </label>
-        <select
-          id="acc-bulk-role"
+        <Select<Role | "">
+          className="small"
+          label="Vai trò mới"
+          placeholder="Đổi vai trò…"
           value={newRole}
           disabled={busy}
-          onChange={(e) => {
-            setNewRole(e.target.value);
-            if (e.target.value) handleBulk("role", e.target.value as Role);
+          onChange={(r) => {
+            setNewRole(r);
+            if (r) handleBulk("role", r);
           }}
-        >
-          <option value="">Đổi vai trò…</option>
-          {ROLES.map((r) => (
-            <option key={r} value={r}>
-              {ROLE_NAMES[r]}
-            </option>
-          ))}
-        </select>
+          options={ROLES.map((r) => ({ value: r, label: ROLE_NAMES[r] }))}
+        />
         <button type="button" className="secondary small" disabled={busy} onClick={() => handleBulk("enable")}>
           <Icon name="check" /> Bật lại
         </button>

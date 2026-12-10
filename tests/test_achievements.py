@@ -15,7 +15,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from dbutil import email_of
+from dbutil import email_of, keep_teacher_review
 from test_lessons_integration import (  # noqa: F401  (the fixture `m` is used by name)
     FREE,
     KEYWORDS,
@@ -118,15 +118,14 @@ def test_an_achievement_is_never_taken_back(m):
     assert win["result"]["passed"] is True
     assert {a["code"] for a in win["achievements"]} == {"retry_1"}
 
-    # A teacher finds the pass was not one after all, and the first attempt is
-    # erased (D078: by an administrator only): the facts no longer hold, the
-    # achievements stay.
-    teacher = login_as(m, "GV-01", "teacher")
-    r = teacher.post(
-        f"/api/v1/teach/attempts/{win['attempt_id']}/override",
-        json={"passed": False, "note": "Chưa nghe rõ cụm bus stop."},
+    # A stored teacher review says the pass was not one after all (SCRUM-182: no
+    # endpoint writes one any more, so it is put in the result by hand),
+    # and the first attempt is erased (D078: by an administrator only): the facts
+    # no longer hold, the achievements stay.
+    login_as(m, "GV-01", "teacher")
+    keep_teacher_review(
+        m.lessons, win["attempt_id"], note="Chưa nghe rõ cụm bus stop.", passed=False
     )
-    assert r.status_code == 200
     m.lessons.delete_attempt(miss["attempt_id"])
 
     got = items(student)
@@ -151,7 +150,7 @@ def test_habit_achievements_count_vietnam_days_and_the_learners_goal(m, monkeypa
     )
     assert items(student)["goal_10"]["value"] == 1  # only the 6th reaches 180 seconds
 
-    assert student.patch("/api/v1/me/profile", json={"daily_goal_s": 60}).status_code == 200
+    assert student.patch("/api/v1/me/profile", json={"daily_goal_seconds": 60}).status_code == 200
     got = items(student)
 
     assert got["streak_3"]["unlocked"] and got["streak_7"]["value"] == 5

@@ -370,7 +370,7 @@ def test_a_refused_change_says_why_and_a_closed_form_returns_the_focus(browser, 
         page.context.close()
 
 
-# ---------------------------------------------------------------- statistics, queue, insights
+# ---------------------------------------------------------------- statistics, queue
 # TC-TF-E11..E15: the screens with a chart, a time filter, a paged table; counts in "lượt".
 
 ROWS = 25  # ui/Pager.tsx PAGE_SIZE
@@ -433,7 +433,6 @@ def test_the_teacher_pages_show_no_dollars(browser, live_server):
             "/teach/tasks",
             "/teach/stats",
             "/teach/review",
-            "/teach/insights",
         ):
             page.goto(path)
             expect(page.locator("#teacher-root")).not_to_have_attribute("aria-busy", "true")
@@ -515,48 +514,6 @@ def test_an_empty_queue_says_so_and_next_review_stays_off(browser, live_server):
         page.get_by_role("link", name="Duyệt bài tiếp theo").click(force=True)
         expect(toast(page)).to_contain_text("Không còn bài nào")
         assert page.url.endswith("/teach/review")
-    finally:
-        page.context.close()
-
-
-def test_the_insights_table_of_recent_attempts_pages(browser, live_server):
-    """TC-TF-E15: the recent attempts (up to 60) page 25 at a time on the path insights."""
-    import json
-
-    recent = [
-        {
-            "attempt_id": f"t{i}",
-            "learner": f"SV {i}",
-            "lesson": "Bài 1",
-            "step": "Bước 1",
-            "kind": "read",
-            "round": 1,
-            "passed": i % 2 == 0,
-            "teacher_reviewed": False,
-            "created_at": "2026-12-05T03:00:00+00:00",
-        }
-        for i in range(60)
-    ]
-    body = {
-        "path": {"path_id": "p1", "title": "Lộ trình thử"},
-        "paths": [{"path_id": "p1", "title": "Lộ trình thử"}],
-        "lessons": [],
-        "missed_words": [],
-        "recent": recent,
-    }
-    page = role_page(browser, live_server, "teacher", "/teach")
-    try:
-        page.route(
-            "**/api/v1/teach/insights*",
-            lambda route: route.fulfill(
-                status=200, content_type="application/json", body=json.dumps(body)
-            ),
-        )
-        page.goto("/teach/insights")
-        expect(table_rows(page, "Lượt luyện gần đây")).to_have_count(ROWS)
-        expect(page.get_by_text("Trang 1/3")).to_be_visible()
-        page.get_by_role("button", name="Trang sau").click()
-        expect(table_rows(page, "Lượt luyện gần đây").first).to_contain_text("SV 25")
     finally:
         page.context.close()
 

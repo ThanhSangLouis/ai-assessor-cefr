@@ -8,7 +8,7 @@ Hướng dẫn này đưa hệ thống lên một máy EC2 chạy Ubuntu 24.04. 
 | `deploy/vps/*.sh`, `docker-compose.prod.yml`, `deploy/Caddyfile` | Giữ nguyên như trong hướng dẫn VPS |
 
 ```
-push production ──▶ CI (5 job) ──xanh──▶ Deploy EC2 (ubuntu-latest)
+merge PR vào production ──▶ CI (5 job) ──xanh──▶ Deploy EC2 (ubuntu-latest)
                                         │ ssh + rsync, khoá deploy riêng
                                         ▼
                          EC2: backup.sh ─▶ docker compose up -d --build ─▶ /healthz
@@ -154,7 +154,7 @@ Sau đó làm tiếp [mục 6](TRIEN_KHAI_VPS.md#6-tạo-quản-trị-viên-đ�
 
 ## 8. Triển khai tự động
 
-Từ đây, mỗi pull request được merge vào `production` (từ `dev` hoặc `hotfix/*`, [QUY_TRINH_NHANH.md](QUY_TRINH_NHANH.md)) sẽ đi qua các bước sau:
+Từ đây, mỗi pull request được merge vào `production` (từ `dev` hoặc `hotfix/*`, [GIT_RULES.md](../GIT_RULES.md)) sẽ đi qua các bước sau:
 
 1. CI chạy trên commit mới của `production`.
 2. CI xanh thì `Deploy EC2` bắt đầu. CI đỏ thì không có gì xảy ra.

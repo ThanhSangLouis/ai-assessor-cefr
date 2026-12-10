@@ -21,6 +21,7 @@ left as it was.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from dataclasses import fields as dc_fields
 from pathlib import Path
@@ -50,7 +51,7 @@ INDEXES = {
         (("created_at",), False),
         (("status", "expires_at"), False),
         (("buyer_id",), False),
-        (("checkout_ref",), False),
+        (("gateway_checkout_id",), False),
     ],
 }
 SETTING = "billing."  # this part's keys in `system`
@@ -60,6 +61,38 @@ NO_EVENTS = {"events": 0}  # what a list of orders reads: everything but the gat
 def _known(cls, doc: dict) -> dict:
     names = {f.name for f in dc_fields(cls)}
     return {k: v for k, v in doc.items() if k in names}
+
+
+@dataclass
+class OrderEvent:
+    """One message the gateway sent about an order, kept once (D035, D104).
+
+    `detail` is the gateway's own message, whatever keys it carries;
+    `fingerprint` is that message without "applied", and `repeats` how many
+    more times the very same message came.
+    """
+
+    event_type: str
+    fingerprint: str
+    detail: dict
+    created_at: str
+    repeats: int = 0
+    last_at: str | None = None
+
+    @classmethod
+    def from_doc(cls, doc: dict) -> OrderEvent:
+        return cls(
+            event_type=doc["event_type"],
+            fingerprint=doc.get("fingerprint") or "",
+            detail=dict(doc.get("detail") or {}),
+            created_at=doc["created_at"],
+            repeats=int(doc.get("repeats") or 0),
+            last_at=doc.get("last_at"),
+        )
+
+    def view(self) -> dict:
+        """The event as the screens read it: without its fingerprint."""
+        return {k: v for k, v in asdict(self).items() if k != "fingerprint"}
 
 
 @dataclass
@@ -77,15 +110,16 @@ class Order:
     buyer_id: str  # the account that bought the runs (D110)
     created_at: str
     expires_at: str | None = None
-    credited_at: str | None = None
-    checkout_ref: str | None = None  # the gateway's id for the checkout opened
-    reference: str | None = None  # the gateway's transaction number
+    runs_credited_at: str | None = None  # when the runs reached the wallet or the plan
+    gateway_checkout_id: str | None = None  # the gateway's id for the checkout opened
+    bank_transaction_code: str | None = None  # the gateway's transaction number
+    # When the gateway's result was written: paid, but also failed or cancelled.
     settled_at: str | None = None
-    events: list[dict] = field(default_factory=list)
+    events: list[OrderEvent] = field(default_factory=list)  # what the gateway said
     # D114: what was bought -- "pack" (runs, the default and every order
     # before D114), "plan" (a monthly plan of `runs` recordings for `days`) or
     # "plan_upgrade" (the running plan raised to `tier`, `runs` more).
-    kind: str = "pack"
+    order_type: str = "pack"
     tier: str | None = None
     days: int | None = None
 
@@ -94,6 +128,7 @@ class Order:
         found = _known(cls, doc)
         found["runs"] = int(doc["runs"])
         found["status"] = OrderStatus(doc["status"])
+        found["events"] = [OrderEvent.from_doc(e) for e in doc.get("events") or []]
         return cls(**found)
 
     def to_doc(self) -> dict:
@@ -121,14 +156,16 @@ class BillingRepository(MongoStore):
         return _view(made.to_doc())  # type: ignore[return-value]
 
     def set_checkout_ref(self, order_id: str, reference: str) -> None:
-        self.col("order").update_one({"order_id": order_id}, {"$set": {"checkout_ref": reference}})
+        self.col("order").update_one(
+            {"order_id": order_id}, {"$set": {"gateway_checkout_id": reference}}
+        )
 
     def _views(self, rows: list[dict]) -> list[dict]:
         return [_view(r) for r in rows]  # type: ignore[misc]
 
     def order_by_checkout(self, reference: str) -> dict | None:
         """The order whose checkout the gateway knows by `reference` (a payOS payment link id)."""
-        return _view(self.col("order").find_one({"checkout_ref": reference}, NO_EVENTS))
+        return _view(self.col("order").find_one({"gateway_checkout_id": reference}, NO_EVENTS))
 
     def order(self, order_id: str) -> dict | None:
         return _view(self.col("order").find_one({"order_id": order_id}, NO_EVENTS))
@@ -170,7 +207,7 @@ class BillingRepository(MongoStore):
                 {
                     "buyer_id": account_id,
                     "status": OrderStatus.PENDING.value,
-                    "kind": {"$in": ["plan", "plan_upgrade"]},
+                    "order_type": {"$in": ["plan", "plan_upgrade"]},
                 },
                 NO_EVENTS,
             )
@@ -178,16 +215,45 @@ class BillingRepository(MongoStore):
 
     def recent(self, limit: int = 200, status: str | None = None) -> list[dict]:
         """Every account's run packs, newest first: the administrator's order list (D099)."""
+        return self.page(limit=limit, status=status)[0]
+
+    def page(
+        self,
+        *,
+        limit: int,
+        skip: int = 0,
+        status: str | None = None,
+        since: str | None = None,
+        text: str = "",
+        buyer_ids: list[str] | None = None,
+    ) -> tuple[list[dict], int]:
+        """One page of the administrator's order list, newest first, and how many match.
+
+        `text` is looked for in the order's code and the gateway's reference;
+        `buyer_ids` are the accounts whose name or email matched the same text,
+        so either one finds the order. `since` keeps orders placed from then on.
+        """
         query: dict = {}
         if status:
             query["status"] = status
+        if since:
+            query["created_at"] = {"$gte": since}
+        if text or buyer_ids:
+            either: list[dict] = []
+            if text:
+                like = {"$regex": re.escape(text), "$options": "i"}
+                either += [{"order_id": like}, {"bank_transaction_code": like}]
+            if buyer_ids:
+                either.append({"buyer_id": {"$in": buyer_ids}})
+            query["$or"] = either
         rows = list(
             self.col("order")
             .find(query, NO_EVENTS)
             .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
+            .skip(skip)
             .limit(limit)
         )
-        return self._views(rows)
+        return self._views(rows), self.col("order").count_documents(query)
 
     def count_by_status(self) -> dict[str, int]:
         """How many run packs are in each status, all time (D099)."""
@@ -207,14 +273,14 @@ class BillingRepository(MongoStore):
         """Paid run packs whose runs have not reached the wallet yet (D053)."""
         rows = list(
             self.col("order").find(
-                {"status": OrderStatus.PAID.value, "credited_at": None}, NO_EVENTS
+                {"status": OrderStatus.PAID.value, "runs_credited_at": None}, NO_EVENTS
             )
         )
         return self._views(rows)
 
     def mark_credited(self, order_id: str) -> bool:
         done = self.col("order").update_one(
-            {"order_id": order_id, "credited_at": None}, {"$set": {"credited_at": _now()}}
+            {"order_id": order_id, "runs_credited_at": None}, {"$set": {"runs_credited_at": _now()}}
         )
         return bool(done.modified_count)
 
@@ -260,7 +326,13 @@ class BillingRepository(MongoStore):
         allowed = [s.value for s in sources(status)]
         done = self.col("order").update_one(
             {"order_id": order_id, "status": {"$in": allowed}},
-            {"$set": {"status": status.value, "reference": reference, "settled_at": _now()}},
+            {
+                "$set": {
+                    "status": status.value,
+                    "bank_transaction_code": reference,
+                    "settled_at": _now(),
+                }
+            },
         )
         return bool(done.modified_count)
 
@@ -281,7 +353,7 @@ class BillingRepository(MongoStore):
         fingerprint = json.dumps(
             {k: v for k, v in detail.items() if k != "applied"}, sort_keys=True, ensure_ascii=False
         )
-        same = {"kind": kind, "fingerprint": fingerprint}
+        same = {"event_type": kind, "fingerprint": fingerprint}
         orders = self.col("order")
         now = _now()
         for _ in range(2):
@@ -293,24 +365,14 @@ class BillingRepository(MongoStore):
                 return
             added = orders.update_one(
                 {"order_id": order_id, "events": {"$not": {"$elemMatch": same}}},
-                {"$push": {"events": {**same, "detail": detail, "created_at": now,
-                                      "repeats": 0, "last_at": None}}},
-            )  # fmt: skip
+                {"$push": {"events": asdict(OrderEvent(kind, fingerprint, detail, now))}},
+            )
             if added.modified_count:
                 return
 
     def events(self, order_id: str) -> list[dict]:
         row = self.col("order").find_one({"order_id": order_id}, {"events": 1})
-        return [
-            {
-                "kind": e["kind"],
-                "detail": e["detail"],
-                "created_at": e["created_at"],
-                "repeats": e.get("repeats", 0),
-                "last_at": e.get("last_at"),
-            }
-            for e in (row or {}).get("events", [])
-        ]
+        return [OrderEvent.from_doc(e).view() for e in (row or {}).get("events", [])]
 
     def setting(self, key: str) -> str | None:
         return get_setting(self.db, SETTING + key)

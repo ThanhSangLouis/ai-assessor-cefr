@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 import { explain } from "../api/client";
+import { int } from "../lib/format";
 
 /** A card of the admin page: an icon tile, a title, actions on the right, then the body. */
 export function Panel({
@@ -81,10 +82,24 @@ export function Stat({ value, label, attention = false }: { value: ReactNode; la
   );
 }
 
+/** An amount of dong as a headline figure: the unit is small, so a long amount still fits its tile. */
+export function Dong({ value }: { value: unknown }) {
+  return (
+    <>
+      {int(value)}&nbsp;<small className="adm-unit">VNĐ</small>
+    </>
+  );
+}
+
 export function Badge({ tone = "", title, children }: { tone?: string; title?: string; children: ReactNode }) {
   return (
     <span className={`badge ${tone}`.trim()} title={title}>
       {children}
     </span>
   );
+}
+
+/** Short facts side by side with a thin rule between them (staff.css `.facts`), in place of a middle dot. */
+export function Facts({ className = "", children }: { className?: string; children: ReactNode }) {
+  return <span className={`facts ${className}`.trim()}>{children}</span>;
 }

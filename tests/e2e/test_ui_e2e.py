@@ -111,7 +111,12 @@ def test_each_role_sees_only_its_own_navigation_and_lands_on_its_home(context, l
     try:
         login_home(admin, live_server, live_server.account("admin"), "/admin")
         assert nav_texts(admin) == [
-            "Quản trị",
+            "Tổng quan",
+            "Tài khoản",
+            "Đơn hàng",
+            "AI viết lại",
+            "Mô hình",
+            "Cấu hình",
             "Hàng đợi duyệt",
             "Thống kê",
             "Lớp học",
@@ -189,10 +194,340 @@ def test_uploaded_file_is_heard_back_then_submitted_to_a_report(context, live_se
     # The next step sits in the result card: a practice link for a student.
     practise = page.locator("#report-summary .next-step a").first
     expect(practise).to_have_attribute("href", re.compile(r"^/practice"))
-    # D068: four parts; the machine's workings are one fold at the foot.
+    # D068: the result, what to work on, the recording.
     expect(page.locator("#report-evidence audio")).to_be_attached()
-    expect(page.locator("details#report-detail summary")).to_contain_text("Chi tiết")
+    # SCRUM-195: the machine's workings (versions, audio measurements) are for
+    # the teacher and the administrator; a learner's report does not carry them.
+    expect(page.locator("#report-detail")).to_have_count(0)
+    expect(page.locator(".page-head")).not_to_contain_text("Mã bài")
+    expect(page.locator(".page-tools a[download]")).to_have_count(0)
     expect(page.locator(".site-nav a[aria-current='page']")).to_have_text(re.compile("Kết quả"))
+
+
+def test_back_from_a_report_returns_to_the_submit_page_for_another_take(context, live_server):
+    """The page that waits for the result must not stay in the history.
+
+    It sent the browser on to the report with a new history entry, so Back from
+    the report landed on it and it sent the browser to the same report again:
+    a learner could not go back and record the task once more.
+    """
+    page = student_page(context, live_server, "/")
+    page.get_by_role("button", name="Nói về đề này").click()
+    page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
+    page.get_by_role("button", name="Nộp bài và chấm").click()
+    page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
+    expect(page.locator("#report-summary")).to_be_visible()
+    first = page.url
+
+    page.go_back()
+    page.wait_for_url(lambda url: urlparse(url).path == "/", timeout=10_000)
+    # The recorder is as new: nothing left of the take that was sent.
+    page.get_by_role("button", name="Nói về đề này").click()
+    expect(page.locator("#rec")).to_have_attribute("data-state", "idle")
+    page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
+    page.get_by_role("button", name="Nộp bài và chấm").click()
+    page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
+    assert page.url != first
+
+
+def test_saying_the_task_again_from_a_report_sends_a_new_answer_to_be_scored(context, live_server):
+    """ "Nói lại đề này" opens the same task on the submit page.
+
+    It used to open the three-round drill, which measures pace and pauses and
+    gives no score: the learner said the task again and got no new result.
+    """
+    page = student_page(context, live_server, "/")
+    tasks = page.locator(".task")
+    expect(tasks).not_to_have_count(0)
+    second = tasks.nth(1)
+    task_id = second.locator("input").get_attribute("value")
+    second.click()
+    page.get_by_role("button", name="Nói về đề này").click()
+    page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
+    page.get_by_role("button", name="Nộp bài và chấm").click()
+    page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
+    first = page.url
+
+    again = page.locator("#report-summary").get_by_role("link", name="Nói lại đề này")
+    expect(again).to_have_attribute("href", f"/?task={task_id}")
+    again.click()
+    # The same task, already at the recording step.
+    expect(page.locator("#task_id")).to_have_value(task_id)
+    expect(page.get_by_role("button", name="Bắt đầu ghi âm")).to_be_visible()
+    page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
+    page.get_by_role("button", name="Nộp bài và chấm").click()
+    page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
+    assert page.url != first
+    # Two answers to this task now, each with its own report.
+    mine = page.request.get("/api/v1/me/responses").json()
+    assert [r["task_id"] for r in mine].count(task_id) >= 2
+
+
+def test_the_word_bands_lead_to_the_ai_rewrite_and_its_new_words(context, live_server):
+    """D125. The words of the answer, then the way to practise higher ones.
+
+    The language model is not part of this server, so what the coach endpoint
+    answers is set here, in the shapes `coach_api` sends (`test_d069_coach.py`
+    holds the endpoint itself to them). The report's score and word count are
+    set too: the stand-in models of this server leave the answer unscored, and
+    an unscored answer shows no words.
+    """
+    page = student_page(context, live_server, "/")
+    rid = submit_assessment(page, live_server)
+    coach = {"next_band": None, "upgrade": None, "can_upgrade": False, "upgrade_to": None}
+
+    basic: dict[str, list[str]] = {}  # the A1 and A2 words, once the result keeps them
+
+    def report(route):
+        body = route.fetch().json()
+        body["status"] = "COMPLETED"
+        body["assessment"].update(overall_score=3.2, overall_band="B1")
+        body["assessment"]["vocabulary"] = {
+            "word_list_version": "test",
+            "total_words": 60,
+            "counts": {"A1": 30, "A2": 6, "B1": 2, "B2": 1, "C1": 0, "C2": 0},
+            "words": {**basic, "B1": ["designer", "<b>honestly</b>"], "B2": ["employer"]},
+            "band": "A2",
+            "needed": 3,
+            "is_short": False,
+        }
+        route.fulfill(json=body)
+
+    page.route(re.compile(rf"/api/v1/responses/{rid}$"), report)
+    page.route(re.compile(rf"/api/v1/responses/{rid}/coach$"), lambda r: r.fulfill(json=coach))
+
+    # No rewrite to offer: the words in their own card, and nothing under them.
+    page.reload()
+    card = page.locator("#report-coach")
+    expect(card.get_by_role("heading", level=2)).to_have_text("Vốn từ trong bài")
+    rows = card.locator("> .vocab-words li")
+    expect(rows).to_have_count(3)
+    expect(rows.nth(0)).to_have_text(re.compile(r"A1–A2\s*36 từ"))
+    expect(rows.nth(1)).to_contain_text("<b>honestly</b>")  # shown as text, not as markup
+    expect(page.locator("#coach-body")).to_be_empty()
+
+    # A result that keeps the basic words lists them, A to Z whatever order the
+    # result holds them in: a dozen of a band in the row, the rest it holds
+    # behind "và N từ khác", the rest it does not hold only counted.
+    letters = [chr(ord("a") + i) * 3 for i in range(14)]  # aaa .. nnn
+    basic.update(A1=letters[::-1], A2=["useful"])
+    page.reload()
+    expect(rows).to_have_count(4)
+    a1, a2 = rows.nth(0), rows.nth(1)
+    expect(a1).to_contain_text(re.compile(r"A1\s*30 từ"))
+    shown = a1.locator(".vocab-chips > .word-chip")
+    assert [c.inner_text() for c in shown.all()] == letters[:12]
+    toggle = a1.get_by_role("button", name="và 18 từ khác")
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    expect(a1.get_by_text("nnn", exact=True)).to_be_hidden()
+    toggle.click()
+    expect(a1.get_by_text("nnn", exact=True)).to_be_visible()
+    expect(a1.locator(".vocab-rest .vocab-more")).to_have_text("và 16 từ khác")
+    closing = a1.get_by_role("button", name="Thu gọn")
+    expect(closing).to_have_attribute("aria-expanded", "true")
+    closing.click()
+    expect(a1.get_by_text("nnn", exact=True)).to_be_hidden()
+    expect(a2).to_have_text(re.compile(r"A2\s*6 từ\s*useful\s*và 5 từ khác"))
+
+    # A rewrite can be made: the button under the words names the band it aims at.
+    coach.update(can_upgrade=True, upgrade_to="B2")
+    page.reload()
+    expect(card.get_by_role("button", name="AI viết lại bài này ở mức B2")).to_be_visible()
+    # Next to the button there is the price when one applies, and nothing else.
+    expect(card.locator(".coach-upgrade-row .small-note")).to_have_count(0)
+    coach.update(price={"runs": 1, "covered_by_run": False})
+    page.reload()
+    expect(card.locator(".coach-upgrade-row .small-note")).to_have_text(
+        "1 lượt, chỉ trừ khi AI viết xong"
+    )
+    expect(page.locator("#coach-new-words")).to_have_count(0)
+
+    # The rewrite exists: the words it adds by band, counted in full.
+    listed = [f"word{i}" for i in range(12)]
+    coach.update(
+        can_upgrade=False,
+        upgrade={
+            "from_band": "B1",
+            "to_band": "B2",
+            "rewritten_text": "In my view, the salary is flexible.",
+            "changes": [],
+            "phrases": [],
+            "new_words": {"counts": {"B1": 15, "B2": 1}, "words": {"B1": listed, "B2": ["salary"]}},
+        },
+    )
+    page.reload()
+    expect(card.locator("#coach-upgrade-h")).to_contain_text("ở mức B2")
+    expect(card.get_by_role("button", name=re.compile("AI viết lại"))).to_have_count(0)
+    added = page.locator("#coach-new-words + .vocab-words li")
+    expect(added).to_have_count(2)
+    expect(added.nth(0)).to_contain_text("15 từ")
+    expect(added.nth(0).locator(".word-chip")).to_have_count(12)
+    expect(added.nth(0).locator(".vocab-more")).to_have_text("và 3 từ khác")
+    expect(added.nth(1).locator(".vocab-more")).to_have_count(0)
+    expect(added.nth(1)).to_have_text(re.compile(r"B2\s*1 từ\s*salary"))
+    # The three-round drill is offered here, and named as practice without a score.
+    drill = card.locator(".coach-drill")
+    expect(drill.get_by_role("link", name="Luyện nói lại 3 lượt")).to_have_attribute(
+        "href", f"/responses/{rid}/retell"
+    )
+    expect(drill).to_contain_text("không chấm điểm")
+
+    # A rewrite that adds no such word, or one made with the word count off
+    # (no `new_words` at all): the rewrite, with no word list.
+    coach["upgrade"]["new_words"] = {"counts": {}, "words": {}}
+    page.reload()
+    expect(card.locator("#coach-upgrade-h")).to_be_visible()
+    expect(page.locator("#coach-new-words")).to_have_count(0)
+    del coach["upgrade"]["new_words"]
+    page.reload()
+    expect(card.locator("#coach-upgrade-h")).to_contain_text("ở mức B2")
+    expect(page.locator("#coach-new-words")).to_have_count(0)
+
+
+def test_a_learner_report_is_the_result_the_words_and_the_recording(context, live_server):
+    """D126. Three cards; the measurements and the comments are the staff's.
+
+    The score, the comments and the evidence are set here, as in the test above:
+    the stand-in models of this server leave an answer unscored.
+    """
+    page = student_page(context, live_server, "/")
+    rid = submit_assessment(page, live_server)
+    coach = {
+        "next_band": {
+            "from_band": "B1",
+            "to_band": "B2",
+            "gap": 0.3,
+            "enough": True,
+            "targets": [
+                {
+                    "label": "Tốc độ nói",
+                    "now": 90,
+                    "target": 110,
+                    "unit": "từ/phút",
+                    "direction": "up",
+                }
+            ],
+        },
+        "upgrade": None,
+        "can_upgrade": True,
+        "upgrade_to": "B2",
+        "price": None,
+    }
+
+    def report(route):
+        body = route.fetch().json()
+        body["status"] = "COMPLETED"
+        body["assessment"].update(
+            overall_score=3.2,
+            overall_band="B1",
+            vocabulary=None,  # as with the word count off: the card is the rewrite's alone
+            weakest_criteria=["fluency"],
+            comments=[
+                {"criterion": "range", "text": "Từ còn lặp.", "evidence_refs": []},
+                {"criterion": "fluency", "text": "Bạn nói chậm.", "evidence_refs": []},
+            ],
+            priorities=[
+                {"feature_name": "words_per_sec", "text": "Nói liền hơi hơn.", "impact": 0.21}
+            ],
+            evidence=[
+                {
+                    "evidence_id": "ev-01",
+                    "kind": "pause",
+                    "criterion": "fluency",
+                    "start_s": 3.0,
+                    "end_s": 5.0,
+                    "note": "Ngừng 2 giây.",
+                    "snippet": None,
+                }
+            ],
+        )
+        route.fulfill(json=body)
+
+    page.route(re.compile(rf"/api/v1/responses/{rid}$"), report)
+    page.route(re.compile(rf"/api/v1/responses/{rid}/coach$"), lambda r: r.fulfill(json=coach))
+    page.reload()
+
+    cards = page.locator("#evidence > .card")
+    expect(cards).to_have_count(3)
+    assert [c.get_attribute("id") for c in cards.all()] == [
+        "report-summary",
+        "report-coach",
+        "report-evidence",
+    ]
+    summary = page.locator("#report-summary")
+    expect(summary.locator(".score")).to_have_text("3.20")
+    # The "estimate" line is for the printed report, not for the screen.
+    caption = summary.locator(".score-caption")
+    expect(caption).to_be_hidden()
+    expect(summary.get_by_role("link", name="Band nghĩa là gì?")).to_have_count(0)
+    # On paper the report is the report (it used to print blank: the progress
+    # page's print rule matched this page's "In / PDF" button by its id).
+    page.emulate_media(media="print")
+    expect(summary.locator(".score")).to_be_visible()
+    expect(page.locator("#report-coach")).to_be_visible()
+    expect(caption).to_be_visible()
+    expect(caption).to_have_text("Ước lượng tổng thể của máy · không phải chứng chỉ CEFR")
+    page.emulate_media(media="screen")
+    # What to work on first: the comment on the weakest aspect, named, and the
+    # measurement that costs most. Then three actions with one leading.
+    focus = summary.locator(".focus")
+    expect(focus.get_by_role("heading", level=3)).to_have_text("Cần luyện trước")
+    expect(focus.locator(".comment")).to_have_count(1)
+    expect(focus.locator(".comment")).to_have_text(re.compile(r"Độ trôi chảy\.\s*Bạn nói chậm\."))
+    expect(focus.locator(".priority")).to_have_count(1)
+    actions = summary.locator(".next-step .button-row a")
+    assert [a.inner_text().strip() for a in actions.all()] == [
+        "Luyện độ trôi chảy",
+        "Nói lại đề này",
+        "Bài mới",
+    ]
+    expect(summary.locator(".next-step a.button:not(.secondary)")).to_have_count(1)
+
+    # Gone from a learner's report: the measurements, the comments, the list of
+    # moments, the targets in numbers.
+    for gone in (
+        ".report-facts",
+        ".next-step-line",
+        "#report-comments",
+        "#report-evidence-list",
+        ".coach-targets",
+        "#report-detail",
+    ):
+        expect(page.locator(gone)).to_have_count(0)
+    expect(page.locator("#report-coach")).to_be_visible()
+    expect(page.locator("#coach-h")).to_have_text("Lên band tiếp theo")  # no word count here
+    expect(page.get_by_role("button", name="AI viết lại bài này ở mức B2")).to_have_class(
+        re.compile("secondary")
+    )
+    listen = page.locator("#report-evidence")
+    expect(listen.get_by_role("heading", level=2)).to_have_text("Nghe lại")
+    expect(listen.locator("audio")).to_be_attached()
+    expect(listen.locator("#transcript-body")).to_be_visible()
+
+    # The teacher opens the same report and still reads how the machine got there.
+    staff = context.browser.new_context(base_url=live_server.base_url).new_page()
+    gv = live_server.account("teacher")
+    live_server.teach(gv, page.request.get("/api/v1/me").json()["email"])
+    login(staff, live_server, gv, f"/responses/{rid}")
+    staff.route(re.compile(rf"/api/v1/responses/{rid}$"), report)
+    staff.route(re.compile(rf"/api/v1/responses/{rid}/coach$"), lambda r: r.fulfill(json=coach))
+    staff.goto(f"/responses/{rid}")
+    for kept in (
+        ".report-facts",
+        ".next-step-line",
+        "#report-comments",
+        "#report-evidence-list",
+        ".coach-targets",
+        "#report-detail",
+    ):
+        expect(staff.locator(kept)).to_have_count(1)
+    expect(staff.locator(".focus")).to_have_count(0)
+    expect(staff.locator("#report-comments .comment")).to_have_count(2)
+    expect(staff.locator(".score-caption")).to_be_visible()
+    expect(staff.locator(".score-caption")).to_contain_text("không phải chứng chỉ CEFR")
+    expect(staff.get_by_role("link", name="Band nghĩa là gì?")).to_be_visible()
+    expect(staff.get_by_role("link", name="Nói lại đề này")).to_have_count(0)
+    staff.context.close()
 
 
 def test_chosen_prompt_sits_above_the_record_button(context, live_server):
@@ -288,8 +623,9 @@ def test_admin_edits_a_threshold_and_the_submit_page_follows(context, live_serve
 def test_admin_activation_asks_first_and_only_compatible_models_offer_it(context, live_server):
     admin = context.new_page()
     login(admin, live_server, live_server.account("admin"), "/admin")
-    # Accounts is the first tab since D028; models are one click away.
-    admin.get_by_role("tab", name="Mô hình").click()
+    # The admin areas are sidebar entries; models are one click away.
+    admin.locator('#app-sidebar a[href="/admin/models"]').click()
+    expect(admin.locator("#admin-root h1")).to_have_text("Mô hình")
     rows = admin.locator(".models-table tbody tr")
     expect(rows).not_to_have_count(0)
     active = admin.locator(".models-table tr.row-active")
@@ -301,7 +637,7 @@ def test_admin_activation_asks_first_and_only_compatible_models_offer_it(context
     offer = admin.get_by_role("button", name="Kích hoạt").first
     if not offer.count():
         pytest.skip("chỉ có một mô hình dùng được")
-    before = active.inner_text()
+    before = active.text_content() or ""
     offer.click()
     admin.locator("dialog.confirm-sheet").get_by_role("button", name="Huỷ").click()
     expect(active).to_have_text(before)

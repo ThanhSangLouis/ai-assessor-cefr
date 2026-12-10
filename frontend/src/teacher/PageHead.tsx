@@ -7,10 +7,12 @@ interface PageHeadProps {
   lede: ReactNode;
   /** The buttons beside the title (the path screen's "Tạo lộ trình"…). */
   tools?: ReactNode;
+  /** SCRUM-182: the head of the class-wide screens (statistics, queue), whose tools are a class picker and buttons. */
+  row?: boolean;
 }
 
 /** The title block every teacher page opens with (`.page-head`, as the Jinja pages wrote it). */
-export function PageHead({ icon, title, lede, tools }: PageHeadProps) {
+export function PageHead({ icon, title, lede, tools, row }: PageHeadProps) {
   const copy = (
     <>
       <h1>
@@ -26,7 +28,7 @@ export function PageHead({ icon, title, lede, tools }: PageHeadProps) {
   );
   if (!tools) return <div className="page-head">{copy}</div>;
   return (
-    <div className="page-head teach-head">
+    <div className={row ? "page-head page-head-row" : "page-head teach-head"}>
       <div>{copy}</div>
       {tools}
     </div>

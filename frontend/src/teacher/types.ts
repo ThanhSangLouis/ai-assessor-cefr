@@ -16,8 +16,26 @@ export interface BandChoice {
   assigned_by?: string | null;
 }
 
+/** D119, SCRUM-187: one response the level was read from, for the teacher to listen to and settle. */
+export interface LevelResponse {
+  response_id: string;
+  task_title?: string | null;
+  created_at: string;
+  band: string;
+  overall_score: number;
+  teacher_verified?: boolean;
+}
+
+/** D119: the mean of a learner's most recent scored responses, as ONE band. */
+export interface Level {
+  band: string;
+  near_boundary?: boolean;
+  responses?: LevelResponse[];
+}
+
 export interface Member extends Person {
   bands: BandChoice | null;
+  level?: Level | null;
 }
 
 export interface ClassRow {
@@ -83,10 +101,10 @@ export interface LessonRow {
 export interface UnitRow {
   unit_id: string;
   title: string;
-  function?: string;
+  /** What a student can do after the unit (D129 named it `communicative_function`). */
+  communicative_function?: string;
   band?: string | null;
   topic?: string | null;
-  criterion?: string | null;
   lessons: LessonRow[];
 }
 
@@ -109,10 +127,9 @@ export interface PathBody {
 
 export interface UnitBody {
   title: string;
-  function: string;
+  communicative_function: string;
   band: Band;
   topic: string | null;
-  criterion: string | null;
 }
 
 export interface LessonBody {
@@ -146,7 +163,6 @@ export interface Goal {
   wish: string;
   topics: string[];
   criteria: string[];
-  patterns: string[];
   length: number;
   band_from?: string;
   band_to?: string;
@@ -220,8 +236,6 @@ export interface CohortStats {
   waiting_for_review: number;
   teacher_verified: number;
   by_band: Record<string, number>;
-  by_prompt_band: PromptBandRow[];
-  agreement?: Agreement;
 }
 
 // ---------------------------------------------------------------- review queue (FR-29, D071, D086)
@@ -231,76 +245,13 @@ export interface QueueRow {
   response_id: string;
   task_id: string;
   status: string;
-  overall_0_6?: number | null;
+  overall_score?: number | null;
   overall_band?: string | null;
   created_at: string;
   account_id?: string | null;
   student_name?: string | null;
   locked_by?: string | null;
   duration_s?: number | null;
-}
-
-// ---------------------------------------------------------------- insights by path (D025, M18, FR-49)
-
-export interface InsightStep {
-  step_id: string;
-  title: string;
-  kind: string;
-  attempts: number;
-  learners: number;
-  pass_rate: number | null;
-}
-
-export interface InsightLesson {
-  lesson_id: string;
-  title: string;
-  unit: string;
-  band: string;
-  learners: number;
-  completed: number;
-  attempts: number;
-  steps: InsightStep[];
-  stall_step: string | null;
-}
-
-export interface RecentAttempt {
-  attempt_id: string;
-  learner: string;
-  lesson: string;
-  step: string;
-  kind: string | null;
-  round: number | null;
-  passed: boolean;
-  teacher_reviewed: boolean;
-  created_at: string;
-}
-
-export interface Insights {
-  path: { path_id: string; title: string } | null;
-  paths?: { path_id: string; title: string }[];
-  lessons: InsightLesson[];
-  missed_words: { word: string; count: number; lessons: string[] }[];
-  recent: RecentAttempt[];
-}
-
-export type WordState = "heard" | "unsure" | "missed";
-
-/** `GET /api/v1/teach/attempts/{id}`: one practice attempt, with what a teacher may correct. */
-export interface AttemptDetail {
-  learner: string;
-  created_at: string;
-  round?: number | null;
-  audio_url?: string | null;
-  machine_passed: boolean;
-  overridden_by?: string | null;
-  override?: { words?: Record<string, WordState>; note?: string; passed?: boolean | null } | null;
-  lesson: { title: string };
-  step?: { display_title: string } | null;
-  result: {
-    words: { index: number | string; text: string; status: WordState; teacher?: WordState | null }[];
-    signals?: { text?: string; met?: boolean | null }[];
-    found?: { text: string }[];
-    missing?: string[];
-    transcript?: string;
-  };
+  /** Why it was flagged (SCRUM-182): the queue filters by reason without asking for each response. */
+  reasons?: string[];
 }

@@ -25,7 +25,15 @@ from pathlib import Path
 
 from pymongo.database import Database
 
-from aicefr.storage.db import IntegrityError, database, ensure_indexes, now_iso
+from aicefr.storage.db import (
+    IntegrityError,
+    adopt_legacy_system,
+    database,
+    ensure_indexes,
+    ensure_system,
+    now_iso,
+    setting_once,
+)
 
 COLLECTION = "schema_migrations"
 logger = logging.getLogger(__name__)
@@ -476,8 +484,12 @@ def _d060_learning(db: Database) -> None:
                 {k: v for k, v in u.items() if k not in ("_id", "path_id")}
                 for u in db["lesson_unit"].find({"path_id": p["path_id"]}).sort("position", 1)
             ]
+            # D129: the collection is called `lesson_path` again, and a
+            # repository may have put a path there before this ran; such a path
+            # carries its units already and keeps them. A path of before D060
+            # has no `units`, so nothing changes for it.
             db["path"].update_one(
-                {"path_id": p["path_id"]}, {"$setOnInsert": {**p, "units": units}}, upsert=True
+                {"path_id": p["path_id"]}, {"$setOnInsert": {"units": units, **p}}, upsert=True
             )
         db.drop_collection("lesson_path")
         db.drop_collection("lesson_unit")
@@ -1290,6 +1302,321 @@ def _d110_order_buyer(db: Database, target: str) -> None:
     db["order"].create_index([("buyer_id", 1)], name="i_buyer_id")
 
 
+def _scrum172_avatar(db: Database, target: str) -> None:
+    """The photo a person uploads as their avatar: `avatar` (SCRUM-172).
+
+    One document per account, holding the small square the browser cut (at
+    most 256 KB) and its version; `account.avatar_image` repeats the version
+    so a page can address the photo without reading it. Nothing to move: the
+    collection is new, and an account without a photo keeps its icon.
+    """
+    ensure_indexes(db, {"avatar": [(("account_id",), True)]}, "migration-27")
+
+
+def _d129_teacher_review(db: Database) -> None:
+    """A teacher's correction of an attempt becomes part of the attempt's result.
+
+    `override` was `{words: {position: status}, note, passed}` beside the
+    machine's result, put on top of it at every read. Nothing has written one
+    since SCRUM-182, so the result is kept as the learner reads it: the words
+    carry the teacher's status, the verdict is the teacher's when it was
+    changed, and the note stays. The machine's first verdict on a corrected
+    attempt is not kept.
+    """
+    attempts = db["attempt"]
+    for row in attempts.find({"override": {"$ne": None}}, {"result": 1, "override": 1}):
+        override = row["override"]
+        if not isinstance(override, dict) or not override:
+            continue
+        result = dict(row["result"])
+        fixes = {int(k): v for k, v in (override.get("words") or {}).items()}
+        result["words"] = [
+            {**w, "teacher": fixes[w["index"]]} if w.get("index") in fixes else w
+            for w in result.get("words") or []
+        ]
+        result["teacher_reviewed"] = True
+        result["teacher_note"] = str(override.get("note") or "")
+        if "passed" in override:
+            result["passed"] = bool(override["passed"])
+        attempts.update_one(
+            {"_id": row["_id"]}, {"$set": {"result": result}, "$unset": {"override": ""}}
+        )
+    attempts.update_many({}, {"$unset": {"override": "", "overridden_by": "", "overridden_at": ""}})
+    # A result nobody reviewed is kept without the teacher's two fields.
+    attempts.update_many(
+        {"result.teacher_reviewed": {"$ne": True}},
+        {"$unset": {"result.teacher_reviewed": "", "result.teacher_note": ""}},
+    )
+
+
+def _d129_lesson_id(db: Database) -> None:
+    """A lesson's id is its document's: not repeated in the draft or in a version."""
+    repeated = {"$or": [{"draft.lesson_id": {"$exists": True}},
+                        {"versions.lesson.lesson_id": {"$exists": True}}]}  # fmt: skip
+    for row in db["lesson"].find(repeated, {"draft": 1, "versions": 1}):
+        sets = {
+            "versions": [
+                {**v, "lesson": {k: x for k, x in (v.get("lesson") or {}).items()
+                                 if k != "lesson_id"}}
+                for v in row.get("versions") or []
+            ]
+        }  # fmt: skip
+        if isinstance(row.get("draft"), dict):
+            sets["draft"] = {k: x for k, x in row["draft"].items() if k != "lesson_id"}
+        db["lesson"].update_one({"_id": row["_id"]}, {"$set": sets})
+
+
+def _d129_unread_fields(db: Database, target: str) -> None:
+    """Fields nothing reads, or that another field gives, go (D129).
+
+    An attempt's teacher correction beside its result (now in the result) and
+    who made it when; a response's weakest criteria, window spread and
+    "calibrated" mark (read from its indicators, its windows and its
+    calibration version); the lesson id repeated inside a lesson's draft and
+    versions; a plan's count of lessons looked at, its order model and the
+    title of the path it came from (read from the path); and the mark on the
+    long talk P5 that it was retired once, now a setting of the store. Approved
+    by the project owner on 10/12/2026.
+    """
+    if _has(db, "attempt"):
+        _d129_teacher_review(db)
+    if _has(db, "lesson"):
+        _d129_lesson_id(db)
+    unset = {
+        "response": (
+            "assessment.is_calibrated",
+            "assessment.weakest_criteria",
+            "assessment.window_spread",
+        ),
+        "learning_plan": ("plan.candidates", "plan.order_model", "goal.path_title"),
+    }
+    for collection, names in unset.items():
+        if _has(db, collection):
+            db[collection].update_many({}, {"$unset": {n: "" for n in names}})
+    if _has(db, "task"):
+        if db["task"].find_one({"retired": {"$exists": True}}, {"_id": 1}):
+            ensure_system(db)
+            setting_once(db, "task.long_talk_retired", "D076")
+        db["task"].update_many({}, {"$unset": {"retired": ""}})
+
+
+def _renamed(record: dict, names: dict[str, str]) -> dict:
+    """`record` with the keys of `names` renamed; order and values stay."""
+    return {names.get(k, k): v for k, v in record.items()}
+
+
+def _rename_fields(db: Database, collection: str, names: dict[str, str]) -> None:
+    """Top-level keys of every document of `collection` renamed; values stay."""
+    for old, new in names.items():
+        db[collection].update_many({old: {"$exists": True}}, {"$rename": {old: new}})
+
+
+def _rename_in_list(db: Database, collection: str, field: str, names: dict[str, str]) -> None:
+    """Keys of the records in the list `field` renamed, document by document.
+
+    One document at a time, in Python: the in-memory store of the tests has no
+    array filters, and a server's `$rename` does not reach inside a list.
+    """
+    old = {"$or": [{f"{field}.{k}": {"$exists": True}} for k in names]}
+    for row in db[collection].find(old, {field: 1}):
+        records = [_renamed(r, names) if isinstance(r, dict) else r for r in row[field]]
+        db[collection].update_one({"_id": row["_id"]}, {"$set": {field: records}})
+
+
+_D129_RESPONSE = {"asr": "speech_recognition", "qc": "audio_quality", "audio_path": "audio_key"}
+_D129_SCORE = {"overall_0_6": "overall_score"}
+_D129_ORDER = {
+    "kind": "order_type",
+    "reference": "bank_transaction_code",
+    "checkout_ref": "gateway_checkout_id",
+    "credited_at": "runs_credited_at",
+}
+_D129_LEDGER = {
+    "user_ref": "account_id",
+    "key": "charge_key",
+    "day": "lesson_day",
+    "period": "billing_period",
+    "free_slot": "used_free_lesson",
+    "included": "covered_by_run",
+}
+
+
+def _d129_response_names(db: Database) -> None:
+    responses = db["response"]
+    _drop_index(db, "response", "i_reviews.created_at")
+    _rename_fields(db, "response", _D129_RESPONSE)
+    old = {
+        "$or": [
+            {"assessment.overall_0_6": {"$exists": True}},
+            {"assessment.windows.overall_0_6": {"$exists": True}},
+            {"coach_upgrade.upgraded": {"$exists": True}},
+        ]
+    }
+    for row in responses.find(old, {"assessment": 1, "coach_upgrade": 1}):
+        sets: dict = {}
+        assessment = row.get("assessment")
+        if isinstance(assessment, dict):
+            assessment = _renamed(assessment, _D129_SCORE)
+            if isinstance(assessment.get("windows"), list):
+                assessment["windows"] = [_renamed(w, _D129_SCORE) for w in assessment["windows"]]
+            sets["assessment"] = assessment
+        if isinstance(row.get("coach_upgrade"), dict):
+            sets["coach_upgrade"] = _renamed(row["coach_upgrade"], {"upgraded": "rewritten_text"})
+        responses.update_one({"_id": row["_id"]}, {"$set": sets})
+    _rename_in_list(db, "response", "reviews", {"created_at": "decided_at"})
+    responses.create_index([("reviews.decided_at", 1)], name="i_reviews.decided_at")
+
+
+def _d129_order_names(db: Database) -> None:
+    orders = db["order"]
+    _drop_index(db, "order", "i_checkout_ref")
+    _rename_fields(db, "order", _D129_ORDER)
+    # An event's own type, and the order's type its "created" event repeats.
+    for row in orders.find({"events.kind": {"$exists": True}}, {"events": 1}):
+        events = []
+        for event in row["events"]:
+            event = _renamed(event, {"kind": "event_type"})
+            if isinstance(event.get("detail"), dict):
+                event["detail"] = _renamed(event["detail"], {"kind": "order_type"})
+            events.append(event)
+        orders.update_one({"_id": row["_id"]}, {"$set": {"events": events}})
+    orders.create_index([("gateway_checkout_id", 1)], name="i_gateway_checkout_id")
+
+
+def _d129_names(db: Database, target: str) -> None:
+    """Stored fields named for what they hold (D129). Only keys change, no value.
+
+    Chosen by the project owner on 10/12/2026 from the audit of the stored
+    documents. An index on a renamed field is dropped before the rename (a
+    unique one would otherwise see every document as the same empty key) and
+    made again under the new name. Collections renamed by migration 30 are
+    still under their old names here. `task.active` becomes a boolean: it held
+    0 or 1. Running it twice changes nothing more.
+    """
+    if _has(db, "response"):
+        _d129_response_names(db)
+    if _has(db, "account"):
+        _rename_fields(db, "account", {"daily_goal_s": "daily_goal_seconds"})
+    if _has(db, "classroom"):
+        _drop_index(db, "classroom", "i_members")
+        _drop_index(db, "classroom", "i_invited")
+        _rename_fields(db, "classroom", {"members": "member_ids", "invited": "invited_ids"})
+        db["classroom"].create_index([("member_ids", 1)], name="i_member_ids")
+        db["classroom"].create_index([("invited_ids", 1)], name="i_invited_ids")
+    if _has(db, "order"):
+        _d129_order_names(db)
+    if _has(db, "wallet"):
+        _drop_index(db, "wallet", "u_user_ref")
+        _rename_fields(db, "wallet", {"user_ref": "account_id", "period": "billing_period"})
+        _rename_in_list(db, "wallet", "grants", {"units": "milli_runs"})
+        _rename_in_list(db, "wallet", "plans", {"units": "milli_runs"})
+        db["wallet"].create_index([("account_id", 1)], unique=True, name="u_account_id")
+    if _has(db, "ledger"):
+        _drop_index(db, "ledger", "i_user_ref_created_at")
+        _drop_index(db, "ledger", "u_key_action")
+        _rename_fields(db, "ledger", _D129_LEDGER)
+    if _has(db, "review_item"):
+        _drop_index(db, "review_item", "u_account_id_kind_lesson_id_step_id_word")
+        _rename_fields(db, "review_item", {"kind": "item_type", "box": "leitner_box"})
+    if _has(db, "path"):
+        _rename_in_list(db, "path", "units", {"function": "communicative_function"})
+    if _has(db, "task"):
+        for row in db["task"].find({"active": {"$exists": True}}, {"active": 1}):
+            if not isinstance(row["active"], bool):
+                db["task"].update_one(
+                    {"_id": row["_id"]}, {"$set": {"active": bool(row["active"])}}
+                )
+
+
+# D129: each collection renamed, the key its documents are told apart by, and
+# the indexes of the collection under its new name.
+_D129_COLLECTIONS: tuple[tuple[str, str, str, tuple], ...] = (
+    ("path", "lesson_path", "path_id", ((("path_id",), True), (("units.unit_id",), False))),
+    (
+        "attempt",
+        "step_attempt",
+        "attempt_id",
+        (
+            (("attempt_id",), True),
+            (("account_id", "lesson_id"), False),
+            (("created_at",), False),
+        ),
+    ),
+    ("task", "speaking_task", "task_id", ((("task_id",), True), (("active",), False))),
+    (
+        "ledger",
+        "run_ledger",
+        "entry_id",
+        (
+            (("entry_id",), True),
+            (("charge_key", "action"), True),
+            (("account_id", "created_at"), False),
+            (("state", "created_at"), False),
+        ),
+    ),
+    (
+        "review_item",
+        "practice_item",
+        "item_id",
+        (
+            (("item_id",), True),
+            (("account_id", "item_type", "lesson_id", "step_id", "word"), True),
+            (("account_id", "done", "due_date"), False),
+        ),
+    ),
+)
+
+
+def _move(db: Database, old: str, new: str, key: str) -> None:
+    """Every document of `old` goes to `new`, then `old` is dropped.
+
+    Copied, not renamed on the server: `new` may exist already, made by a
+    repository of this release before the migration ran. It may even hold
+    documents (a sample path, the built-in tasks); a document of `old` then
+    replaces the one of the same `key`, since it is the one people worked on.
+    Stopped half way, the next run carries on.
+    """
+    if not _has(db, old):
+        return
+    rows = db[old].find({}, {"_id": 0})
+    if db[new].estimated_document_count() == 0:
+        batch: list[dict] = []
+        for row in rows:
+            batch.append(row)
+            if len(batch) == 1000:
+                db[new].insert_many(batch)
+                batch = []
+        if batch:
+            db[new].insert_many(batch)
+    else:
+        for row in rows:
+            db[new].replace_one({key: row[key]}, row, upsert=True)
+    db.drop_collection(old)
+
+
+def _d129_collections(db: Database, target: str) -> None:
+    """Collections named for what they hold (D129). Documents are moved as they are.
+
+    `path` -> `lesson_path`, `attempt` -> `step_attempt`, `task` ->
+    `speaking_task`, `ledger` -> `run_ledger`, `review_item` ->
+    `practice_item` (a word or a talk to practise again; `review` is the
+    teacher's decision on a response), `system` -> `system_setting`. Chosen by
+    the project owner on 10/12/2026. Running it twice changes nothing more.
+    """
+    for old, new, key, indexes in _D129_COLLECTIONS:
+        # Always, even with nothing to move: on a new store migration 7 took
+        # `lesson_path` and `step_attempt` for the collections of before D060
+        # and removed them with the indexes their repository had made.
+        for keys, unique in indexes:
+            db[new].create_index(
+                [(k, 1) for k in keys],
+                unique=unique,
+                name=("u_" if unique else "i_") + "_".join(keys),
+            )
+        _move(db, old, new, key)
+    adopt_legacy_system(db)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(1, "baseline: the collections of D044", _baseline),
     Migration(
@@ -1339,6 +1666,12 @@ MIGRATIONS: tuple[Migration, ...] = (
         25, "classroom.join_code: a student joins by code or invitation (D109)", _d109_join_code
     ),
     Migration(26, "order.created_by renamed buyer_id (D110)", _d110_order_buyer),
+    Migration(27, "avatar: the photo a person uploads (SCRUM-172)", _scrum172_avatar),
+    Migration(
+        28, "fields nothing reads or another field gives removed (D129)", _d129_unread_fields
+    ),
+    Migration(29, "stored fields named for what they hold (D129)", _d129_names),
+    Migration(30, "collections named for what they hold (D129)", _d129_collections),
 )
 
 LATEST = MIGRATIONS[-1].version

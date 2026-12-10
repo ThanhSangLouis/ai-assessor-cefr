@@ -90,11 +90,14 @@ async function check() {
     messageEl.textContent = "Đang nhận dạng và chấm điểm.";
   } else {
     // Done. Move on to the report so the user does not have to click again.
+    // The report takes this page's place in the history: left there, Back from
+    // the report opened this page, which sent the reader forward to the same
+    // report again, and nobody could go back to record the task once more.
     finished = true;
     markSteps(4, "done");
     messageEl.textContent = "Đã xử lý xong, đang mở báo cáo…";
     window.toast("Đã chấm xong. Đang mở báo cáo…", "ok");
-    location.href = `/responses/${ID}`;
+    location.replace(`/responses/${ID}`);
     return;
   }
 

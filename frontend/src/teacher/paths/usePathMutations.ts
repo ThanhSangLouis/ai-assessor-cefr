@@ -31,10 +31,6 @@ export function usePathChanges() {
         api.patch("/api/v1/teach/paths/{path_id}", body, { slots: { path_id: pathId } }),
       onSuccess: reload,
     }),
-    importPath: useMutation({
-      mutationFn: (body: Record<string, unknown>) => api.post("/api/v1/teach/paths/import", body as never),
-      onSuccess: reload,
-    }),
     addUnit: useMutation({
       mutationFn: ({ pathId, body }: { pathId: string; body: UnitBody }) =>
         api.post("/api/v1/teach/paths/{path_id}/units", body as never, { slots: { path_id: pathId } }),
@@ -66,7 +62,7 @@ export function usePathChanges() {
   };
 }
 
-/** A lesson is written whole by the form, or from a few fields by the class's missed words (insights). */
+/** A lesson is written whole by the form (or by the AI draft the teacher then corrects). */
 export function useAddLesson() {
   return useMutation({
     mutationFn: ({ unitId, body }: { unitId: string; body: Partial<LessonBody> & Pick<LessonBody, "title"> }) =>

@@ -1,16 +1,10 @@
 {% extends "base.html" %}
-{% from "_subnav.html" import subnav %}
 {% from "_icons.html" import icon %}
 {% block title %}Thống kê lớp · SpeakUp{% endblock %}
 {% block content %}
-{{ subnav('Thống kê', [['/teach/stats', 'Cả lớp', 'stats'], ['/teach/insights', 'Theo lộ trình', 'insights']], 'stats') }}
 {#- FR-29. SCRUM-172: the figures, the activity chart and the pronunciation patterns are
     drawn in React (frontend/src/teacher/stats); the heading stays here, where the
     server-side page test reads it. -#}
-<div class="page-head">
-  <h1><span class="head-icon">{{ icon("chart") }}</span>Thống kê lớp</h1>
-  <p class="lede">Bức tranh chung của cả lớp. Không xếp hạng sinh viên hay giảng viên.</p>
-</div>
 <div id="teacher-root" data-screen="stats" data-role="{{ account.role.value if account else '' }}" aria-busy="true">
   <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>
 </div>

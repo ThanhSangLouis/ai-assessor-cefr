@@ -3,7 +3,7 @@
 {% block content %}
 {#- FR-29. SCRUM-172: the head, the filters and both views (the week sheet and the paged
     table) are drawn in React (frontend/src/teacher/queue) into the root below. -#}
-<div id="teacher-root" data-screen="queue" aria-busy="true">
+<div id="teacher-root" data-screen="queue" data-role="{{ account.role.value if account else '' }}" aria-busy="true">
   <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>
 </div>
 {% endblock %}

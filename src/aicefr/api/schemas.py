@@ -71,7 +71,7 @@ class QueueItem(BaseModel):
     account_id: str | None
     task_id: str
     status: str
-    overall_0_6: float | None
+    overall_score: float | None
     overall_band: str | None
     teacher_verified: bool
     created_at: str
@@ -81,6 +81,9 @@ class QueueItem(BaseModel):
     # How long the recording is, in seconds: the week view draws each waiting
     # response as tall as it is long. None before audio checks ran.
     duration_s: float | None = None
+    # SCRUM-182: why it was flagged, so the queue page filters by reason without
+    # asking for each response in turn.
+    reasons: list[str] = Field(default_factory=list)
 
 
 class ReviewClose(BaseModel):

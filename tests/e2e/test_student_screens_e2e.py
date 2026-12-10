@@ -23,6 +23,7 @@ pytest.importorskip("playwright.sync_api")
 
 from dbutil import email_of  # noqa: E402
 from playwright.sync_api import expect  # noqa: E402
+from test_lessons_e2e import live_server as speech_server  # noqa: E402, F401  (a fixture)
 from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
     browser,
     context,
@@ -221,23 +222,33 @@ def test_retell_draws_the_rounds_the_server_gives(context, live_server):
     expect(page.locator(".pr-back a")).to_have_attribute("href", f"/responses/{rid}")
 
 
-def test_a_retell_round_sent_from_a_file_moves_the_stepper(context, live_server):
-    page = context.new_page()
-    login(page, live_server, live_server.account(), "/practice")
-    rid = scored_response(page, live_server)
-    page.goto(f"/responses/{rid}/retell")
-    expect(page.locator("#retell-rounds li")).to_have_count(3)
+def test_a_retell_round_sent_from_a_file_moves_the_stepper(browser, speech_server):
+    # The recording is a sine wave. Silero, where it is installed, hears no
+    # speech in it and the round is not counted; `speech_server` is the lesson
+    # tests' server, which listens with the energy detector on every machine.
+    ctx = browser.new_context(base_url=speech_server.base_url, locale="vi-VN")
+    ctx.set_default_timeout(20_000)
+    try:
+        page = ctx.new_page()
+        login(page, speech_server, speech_server.account(), "/practice")
+        rid = scored_response(page, speech_server)
+        page.goto(f"/responses/{rid}/retell")
+        expect(page.locator("#retell-rounds li")).to_have_count(3)
 
-    page.locator(".rec-upload summary").click()
-    page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
-    page.locator("#rec-submit").click()
-    # The fake recogniser hears the fixture transcript, so the round is measured
-    # and counted: the stepper moves on and the comparison card appears.
-    expect(page.locator("#retell-rounds li.is-done")).to_have_count(1, timeout=30_000)
-    expect(page.locator("#retell-rounds li").nth(1)).to_have_class(re.compile(r"\bis-current\b"))
-    expect(page.locator("#retell-results")).to_be_visible()
-    expect(page.locator("#retell-results .retell-round")).to_have_count(1)
-    expect(page.locator("#retell-round-no")).to_have_text("2")
+        page.locator(".rec-upload summary").click()
+        page.set_input_files("#audio", str(speech_server.files / "full-35s.wav"))
+        page.locator("#rec-submit").click()
+        # The fake recogniser hears the fixture transcript, so the round is measured
+        # and counted: the stepper moves on and the comparison card appears.
+        expect(page.locator("#retell-rounds li.is-done")).to_have_count(1, timeout=30_000)
+        expect(page.locator("#retell-rounds li").nth(1)).to_have_class(
+            re.compile(r"\bis-current\b")
+        )
+        expect(page.locator("#retell-results")).to_be_visible()
+        expect(page.locator("#retell-results .retell-round")).to_have_count(1)
+        expect(page.locator("#retell-round-no")).to_have_text("2")
+    finally:
+        ctx.close()
 
 
 # ---------------------------------------------------------------- drill, passage (159, 160)
@@ -272,10 +283,14 @@ def test_passage_asks_for_three_open_words_before_writing(context, live_server):
 # ---------------------------------------------------------------- account (SCRUM-161)
 
 
-def test_a_student_has_three_tabs_and_a_teacher_two_without_push_or_data(browser, live_server):
-    for role, tabs in (
-        ("student", ["Hồ sơ", "Bảo mật", "Dữ liệu"]),
-        ("teacher", ["Hồ sơ", "Bảo mật"]),
+def test_the_account_is_one_page_and_a_teacher_has_no_push_or_data(browser, live_server):
+    """SCRUM-172: no tabs; a student's data sits at the foot of the same page."""
+    for role, cards in (
+        (
+            "student",
+            ["Hồ sơ", "Đổi mật khẩu", "Dữ liệu của tôi", "Xoá tài khoản"],
+        ),
+        ("teacher", ["Hồ sơ", "Đổi mật khẩu"]),
     ):
         ctx = browser.new_context(base_url=live_server.base_url, locale="vi-VN")
         ctx.set_default_timeout(15_000)
@@ -288,10 +303,12 @@ def test_a_student_has_three_tabs_and_a_teacher_two_without_push_or_data(browser
                 "/account" if role == "student" else "/teach/review",
             )
             page.goto("/account")
-            expect(page.get_by_role("tab")).to_have_text(tabs)
+            expect(page.get_by_role("tab")).to_have_count(0)
+            expect(page.locator(".rs-card:visible .rs-title")).to_have_text(cards)
             if role == "teacher":
                 expect(page.locator("#push-card")).to_have_count(0)
-                expect(page.locator("#panel-data")).to_have_count(0)
+                expect(page.locator("#remind-card")).to_have_count(0)
+                expect(page.locator("#data")).to_have_count(0)
         finally:
             ctx.close()
 
@@ -300,7 +317,6 @@ def test_delete_wakes_only_for_the_email_typed_again(context, live_server):
     student = live_server.account()
     page = context.new_page()
     login(page, live_server, student, "/account")
-    page.get_by_role("tab", name="Dữ liệu").click()
     button, typed = page.locator("#delete-button"), page.locator("#delete-confirm")
     expect(button).to_be_disabled()
     typed.fill("someone-else@example.com")
@@ -317,25 +333,32 @@ def test_changing_the_theme_keeps_what_was_typed(context, live_server):
     login(page, live_server, live_server.account(), "/account")
     name = page.locator("#contact-name")
     name.fill("Tên đang gõ dở")
-    page.evaluate(
-        "const s = document.getElementById('pref-theme');"
-        " s.value = 'dark'; s.dispatchEvent(new Event('change', { bubbles: true }))"
+    # SCRUM-182: the display card is gone; the theme is the toggle in the account menu.
+    before = page.locator("html").get_attribute("data-theme")
+    page.locator("details:has(#theme-toggle) > summary").click()
+    page.locator("#theme-toggle").click()
+    expect(page.locator("html")).to_have_attribute(
+        "data-theme", "light" if before == "dark" else "dark"
     )
-    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
     expect(name).to_have_value("Tên đang gõ dở")
 
 
-def test_a_password_mismatch_is_said_in_the_form(context, live_server):
+def test_a_refused_password_is_said_in_the_form(context, live_server):
     page = context.new_page()
     login(page, live_server, live_server.account(), "/account")
-    page.get_by_role("tab", name="Bảo mật").click()
+    # A new password that breaks a rule never leaves the page.
     page.locator("#pw-current").fill(live_server.password)
-    page.locator("#pw-new").fill("mot cau ngan de nho")
-    page.locator("#pw-again").fill("mot cau khac han")
+    page.locator("#pw-new").fill(live_server.password)
+    expect(page.locator("#pw-rules li.met")).to_have_count(2)
     page.locator("#pw-save").click()
-    expect(page.locator("#pw-message .error")).to_contain_text("chưa khớp")
-    expect(page.locator("#pw-again")).to_be_focused()
+    expect(page.locator("#pw-message .error")).to_contain_text("chưa đạt")
+    expect(page.locator("#pw-new")).to_be_focused()
+    # A wrong current password is the server's to refuse, and it says so here.
+    page.locator("#pw-current").fill("khong phai mat khau")
+    page.locator("#pw-new").fill("mot cau ngan de nho")
     expect(page.locator("#pw-rules li.met")).to_have_count(3)
+    page.locator("#pw-save").click()
+    expect(page.locator("#pw-message .error")).to_be_visible()
 
 
 # ---------------------------------------------------------------- every route, narrow
@@ -358,7 +381,12 @@ def test_the_seven_routes_fit_a_narrow_screen(context, live_server, width):
     ):
         page.goto(url)
         page.wait_for_load_state("networkidle")
-        expect(page.locator(".rs-hero")).to_be_visible()
+        # The account page is a settings page: a plain heading, no banner art.
+        if url == "/account":
+            expect(page.locator(".rs-hero")).to_have_count(0)
+            expect(page.locator("#main h1")).to_be_visible()
+        else:
+            expect(page.locator(".rs-hero")).to_be_visible()
         assert page.evaluate("document.scrollingElement.scrollWidth <= window.innerWidth"), (
             url,
             width,

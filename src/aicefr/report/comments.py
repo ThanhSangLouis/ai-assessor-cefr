@@ -189,8 +189,10 @@ class CommentBuilder:
                 Comment(
                     criterion=Criterion.RANGE,
                     text=(
-                        f"Tỷ lệ từ khác nhau trên tổng số từ là {ttr:.2f}."
-                        " Con số càng thấp nghĩa là bài càng lặp lại một nhóm từ nhỏ."
+                        # SCRUM-195: the same measurement, said the way a
+                        # learner counts it. A ratio of 0.52 means nothing to them.
+                        f"Cứ 100 từ bạn nói thì có khoảng {ttr * 100:.0f} từ khác nhau."
+                        " Dùng thêm từ mới thay cho từ đã nói để bài bớt lặp."
                     ),
                     evidence_refs=lex_refs,
                 )
@@ -209,8 +211,8 @@ class CommentBuilder:
                         # Speed is fluency. Length is not coherence (D061).
                         criterion=Criterion.FLUENCY,
                         text=(
-                            f"Bài dài {dur:.0f} giây với {words:.0f} từ,"
-                            f" tốc độ khoảng {wps:.1f} từ mỗi giây."
+                            f"Bạn nói {words:.0f} từ trong {dur:.0f} giây,"
+                            f" khoảng {wps * 60:.0f} từ mỗi phút."
                         ),
                         evidence_refs=any_ref[:1],
                     )
@@ -239,8 +241,8 @@ class CommentBuilder:
                 Comment(
                     criterion=None,
                     text=(
-                        "Độ tin cậy của kết quả thấp, nên bài này cần giảng viên xác nhận"
-                        " trước khi dùng điểm. Không kết luận trình độ từ con số hiện tại."
+                        "Máy nghe chưa rõ nhiều chỗ trong bài, nên bài cần giảng viên xác nhận"
+                        " trước khi bạn dùng điểm này."
                     ),
                     evidence_refs=conf_refs or _refs(evidence)[:1],
                 )
@@ -250,9 +252,10 @@ class CommentBuilder:
                 Comment(
                     criterion=None,
                     text=(
-                        "Bộ nhận dạng tiếng nói đang chạy khác bộ đã dùng lúc huấn luyện"
-                        " mô hình, nên điểm chỉ mang tính tham khảo và được chuyển giảng"
-                        " viên duyệt."
+                        # SCRUM-195: the cause stays on the reason code, which
+                        # the teacher and the administrator read. A learner
+                        # needs to know what happens to the score, not why.
+                        "Điểm bài này chỉ để tham khảo và đã được chuyển giảng viên duyệt."
                     ),
                     evidence_refs=_refs(evidence)[:1],
                 )

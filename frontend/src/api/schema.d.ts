@@ -147,6 +147,25 @@ export interface paths {
         patch: operations["change_my_profile_api_v1_me_profile_patch"];
         trace?: never;
     };
+    "/api/v1/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Avatar */
+        get: operations["my_avatar_api_v1_me_avatar_get"];
+        put?: never;
+        /** Upload My Avatar */
+        post: operations["upload_my_avatar_api_v1_me_avatar_post"];
+        /** Remove My Avatar */
+        delete: operations["remove_my_avatar_api_v1_me_avatar_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/contact": {
         parameters: {
             query?: never;
@@ -717,7 +736,12 @@ export interface paths {
         };
         /**
          * Admin Credit Orders
-         * @description Every run pack, newest first, how many are in each status, and the money of each day.
+         * @description The orders, newest first, a page at a time; the counts by status and each day's money.
+         *
+         *     `status`, `q` (the order's code, the gateway's reference, or the buyer's name
+         *     or email) and `days` (placed in the last N days, today included; 0 = ever)
+         *     narrow the list; `total` is how many orders match. The counts and the daily
+         *     money are of every order, whatever the filter.
          */
         get: operations["admin_credit_orders_api_v1_admin_credit_orders_get"];
         put?: never;
@@ -762,7 +786,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        get: operations["billing_notify_api_v1_billing_notify__gateway__post"];
+        get: operations["billing_notify_api_v1_billing_notify__gateway__get"];
         put?: never;
         /**
          * Billing Notify
@@ -771,7 +795,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        post: operations["billing_notify_api_v1_billing_notify__gateway__post"];
+        post: operations["billing_notify_api_v1_billing_notify__gateway__get"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1087,6 +1111,10 @@ export interface paths {
          *
          *     D071: a teacher's queue holds the work of their classes' students, by
          *     name; an administrator's holds everyone's, students in no class included.
+         *
+         *     SCRUM-182: `class_id` keeps it to the members of one class. The rows are the
+         *     oldest `limit`; the header `X-Total-Count` says how many wait in all, so a
+         *     long queue is never read as a short one.
          */
         get: operations["review_queue_api_v1_review_queue_get"];
         put?: never;
@@ -1194,6 +1222,10 @@ export interface paths {
          *
          *     Teacher-only rather than admin-only on purpose: this is the screen that
          *     tells a teacher whether the machine is worth trusting on their own class.
+         *
+         *     SCRUM-182: without `class_id` the numbers add up every class the account
+         *     reads (a teacher's classes, everyone for an administrator); with it, the
+         *     members of that one class.
          */
         get: operations["cohort_stats_api_v1_review_stats_get"];
         put?: never;
@@ -1216,7 +1248,8 @@ export interface paths {
          * @description Lượt nộp, đã chấm, đã duyệt theo ngày/tuần/tháng trong một khoảng ngày. FR-29.
          *
          *     Không đặt khoảng thì lấy 30 ngày gần nhất tính theo giờ Việt Nam. Chỉ đếm bài, không
-         *     xếp hạng ai, và trong phạm vi sinh viên của các lớp giảng viên (D071).
+         *     xếp hạng ai, và trong phạm vi sinh viên của các lớp giảng viên (D071). SCRUM-182: có
+         *     `class_id` thì chỉ các thành viên của lớp đó.
          */
         get: operations["review_activity_api_v1_review_activity_get"];
         put?: never;
@@ -1859,8 +1892,7 @@ export interface paths {
          * Lesson Draft Offer
          * @description Whether a teacher can ask the model for a lesson draft now, and how many are left.
          *
-         *     Free for the teacher. No cap by default; `AICEFR_COACH_DRAFT_DAILY` brings back a daily
-         *     one (D107 used 5), and then `daily` and `daily_left` are numbers, else both are None.
+         *     D107: free for the teacher, `AICEFR_COACH_DRAFT_DAILY` a day (5).
          */
         get: operations["lesson_draft_offer_api_v1_teach_lessons_draft_get"];
         put?: never;
@@ -1868,8 +1900,8 @@ export interface paths {
          * Write Lesson Draft
          * @description A first draft of a lesson by the language model, for the teacher to correct (D075).
          *
-         *     Free for the teacher and, by default, not capped per teacher (see
-         *     `lesson_draft_offer`); the same tier, global cap and day's counters as a learner's
+         *     D107: free for the teacher, at most `AICEFR_COACH_DRAFT_DAILY` (5) in 24
+         *     hours; the same tier, global cap and day's counters as a learner's
          *     upgraded answer. Nothing is saved: the draft fills the "Bài học mới" form.
          */
         post: operations["write_lesson_draft_api_v1_teach_lessons_draft_post"];
@@ -1888,7 +1920,10 @@ export interface paths {
         };
         /**
          * Coach Dashboard
-         * @description The language model's use: today against the cap, and the last 14 days.
+         * @description The language model's use: today against the cap, and the days asked for.
+         *
+         *     `start` and `end` (provider days, both included) pick the history; without
+         *     them it is the last 14 days. Today's figures never depend on the range.
          */
         get: operations["coach_dashboard_api_v1_admin_coach_get"];
         put?: never;
@@ -1912,7 +1947,9 @@ export interface paths {
          * @description Switch the language model between the free quota and a paid daily budget (D073).
          *
          *     The administrator's call, made on the dashboard: who and when are kept
-         *     with the setting and in the audit log.
+         *     with the setting and in the audit log. On the free tier `budget_usd` is
+         *     the overflow budget (SCRUM-172): what the paid key may spend a day once
+         *     the free quota is gone; left out, the one already set is kept.
          */
         put: operations["set_coach_tier_api_v1_admin_coach_tier_put"];
         post?: never;
@@ -2204,29 +2241,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/teach/pronunciation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Class Pronunciation
-         * @description The same patterns over every learner's attempts, for planning a lesson. FR-76.
-         *
-         *     A class figure only: examples keep the word and what was heard, never the
-         *     attempt, the date or anything else that leads back to one learner.
-         */
-        get: operations["class_pronunciation_api_v1_teach_pronunciation_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/teach/paths": {
         parameters: {
             query?: never;
@@ -2260,40 +2274,6 @@ export interface paths {
         head?: never;
         /** Teach Patch Path */
         patch: operations["teach_patch_path_api_v1_teach_paths__path_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/teach/paths/{path_id}/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Teach Export */
-        get: operations["teach_export_api_v1_teach_paths__path_id__export_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/teach/paths/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Teach Import */
-        post: operations["teach_import_api_v1_teach_paths_import_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/teach/paths/{path_id}/units": {
@@ -2492,63 +2472,6 @@ export interface paths {
          * @description A teacher tries a draft step. The recording is measured and thrown away.
          */
         post: operations["teach_preview_attempt_api_v1_teach_preview_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/teach/insights": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Teach Insights
-         * @description How the class moves through a path. Totals per lesson; no ranking of people. FR-49.
-         */
-        get: operations["teach_insights_api_v1_teach_insights_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/teach/attempts/{attempt_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Teach Attempt */
-        get: operations["teach_attempt_api_v1_teach_attempts__attempt_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/teach/attempts/{attempt_id}/override": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Teach Override
-         * @description A teacher corrects the machine on one attempt. Never a score, never blocking. FR-49.
-         */
-        post: operations["teach_override_api_v1_teach_attempts__attempt_id__override_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3470,26 +3393,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/teach/insights": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Page Teach Insights
-         * @description How the class moves through a path; listen and correct the machine (D025, M18).
-         */
-        get: operations["page_teach_insights_teach_insights_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/teach/lessons/{lesson_id}": {
         parameters: {
             query?: never;
@@ -3683,6 +3586,11 @@ export interface components {
             /** Round */
             round?: number | null;
         };
+        /** Body_upload_my_avatar_api_v1_me_avatar_post */
+        Body_upload_my_avatar_api_v1_me_avatar_post: {
+            /** Image */
+            image: string;
+        };
         /** ClassIn */
         ClassIn: {
             /** Name */
@@ -3819,6 +3727,16 @@ export interface components {
              * @default 0.8
              */
             pass_ratio: number;
+            /**
+             * Published Version
+             * @default 0
+             */
+            published_version: number;
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
         };
         /** LessonIn */
         LessonIn: {
@@ -3895,20 +3813,6 @@ export interface components {
         MoveIn: {
             /** Direction */
             direction: number;
-        };
-        /** OverrideIn */
-        OverrideIn: {
-            /** Words */
-            words?: {
-                [key: string]: components["schemas"]["WordStatus"];
-            };
-            /** Passed */
-            passed?: boolean | null;
-            /**
-             * Note
-             * @default
-             */
-            note: string;
         };
         /** PackIn */
         PackIn: {
@@ -4045,8 +3949,8 @@ export interface components {
             avatar_icon?: string | null;
             /** Avatar Color */
             avatar_color?: string | null;
-            /** Daily Goal S */
-            daily_goal_s?: number | null;
+            /** Daily Goal Seconds */
+            daily_goal_seconds?: number | null;
         };
         /** PromptIn */
         PromptIn: {
@@ -4097,8 +4001,8 @@ export interface components {
             task_id: string;
             /** Status */
             status: string;
-            /** Overall 0 6 */
-            overall_0_6: number | null;
+            /** Overall Score */
+            overall_score: number | null;
             /** Overall Band */
             overall_band: string | null;
             /** Teacher Verified */
@@ -4111,11 +4015,15 @@ export interface components {
             student_name?: string | null;
             /** Duration S */
             duration_s?: number | null;
+            /** Reasons */
+            reasons?: string[];
         };
         /** RemindersIn */
         RemindersIn: {
             /** On */
             on: boolean;
+            /** Hour */
+            hour?: number | null;
         };
         /**
          * Review
@@ -4139,8 +4047,8 @@ export interface components {
             new_band?: components["schemas"]["Band"] | null;
             /** Reason */
             reason: string;
-            /** Created At */
-            created_at: string;
+            /** Decided At */
+            decided_at: string;
             /** Review Id */
             review_id?: number | null;
         };
@@ -4339,10 +4247,10 @@ export interface components {
             /** Title */
             title: string;
             /**
-             * Function
+             * Communicative Function
              * @default
              */
-            function: string;
+            communicative_function: string;
             band: components["schemas"]["Band"];
             criterion?: components["schemas"]["Criterion"] | null;
             topic?: components["schemas"]["Topic"] | null;
@@ -4365,11 +4273,6 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
-        /**
-         * WordStatus
-         * @enum {string}
-         */
-        WordStatus: "heard" | "missed" | "unsure";
         /** CodeIn */
         aicefr__services__core__assessment__classes_api__CodeIn: {
             /** Code */
@@ -4587,6 +4490,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_avatar_api_v1_me_avatar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    upload_my_avatar_api_v1_me_avatar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_my_avatar_api_v1_me_avatar_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_my_avatar_api_v1_me_avatar_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -5481,6 +5461,10 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string;
+                q?: string;
+                days?: number;
+                page?: number;
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -5543,7 +5527,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__post: {
+    billing_notify_api_v1_billing_notify__gateway__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5574,7 +5558,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__post: {
+    billing_notify_api_v1_billing_notify__gateway__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6013,6 +5997,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                /** @description Chỉ một lớp; bỏ trống là mọi lớp được xem. */
+                class_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -6209,7 +6195,10 @@ export interface operations {
     };
     cohort_stats_api_v1_review_stats_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Chỉ một lớp; bỏ trống là mọi lớp được xem. */
+                class_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6227,6 +6216,15 @@ export interface operations {
                     };
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     review_activity_api_v1_review_activity_get: {
@@ -6235,6 +6233,8 @@ export interface operations {
                 granularity?: "day" | "week" | "month";
                 from?: string | null;
                 to?: string | null;
+                /** @description Chỉ một lớp; bỏ trống là mọi lớp được xem. */
+                class_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -7456,7 +7456,10 @@ export interface operations {
     };
     coach_dashboard_api_v1_admin_coach_get: {
         parameters: {
-            query?: never;
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7472,6 +7475,15 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -7999,28 +8011,6 @@ export interface operations {
             };
         };
     };
-    class_pronunciation_api_v1_teach_pronunciation_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
     teach_paths_api_v1_teach_paths_get: {
         parameters: {
             query?: never;
@@ -8111,59 +8101,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    teach_export_api_v1_teach_paths__path_id__export_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                path_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    teach_import_api_v1_teach_paths_import_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
         };
@@ -8641,109 +8578,6 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_teach_preview_attempt_api_v1_teach_preview_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    teach_insights_api_v1_teach_insights_get: {
-        parameters: {
-            query?: {
-                path_id?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    teach_attempt_api_v1_teach_attempts__attempt_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                attempt_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    teach_override_api_v1_teach_attempts__attempt_id__override_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                attempt_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OverrideIn"];
             };
         };
         responses: {
@@ -10007,26 +9841,6 @@ export interface operations {
         };
     };
     page_teach_teach_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/html": string;
-                };
-            };
-        };
-    };
-    page_teach_insights_teach_insights_get: {
         parameters: {
             query?: never;
             header?: never;

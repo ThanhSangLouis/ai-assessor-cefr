@@ -47,6 +47,13 @@
 | **1.21** | **03/11/2026** | **D090.** +1 FR: FR-98 đoạn đọc viết quanh 3–5 từ đang luyện dở: mô hình ngôn ngữ viết theo band (học viên trả 0,1 lượt mỗi đoạn mới, đọc lại miễn phí) hoặc ghép từ cụm của chính học viên (miễn phí); mỗi lần đọc là một lượt của từng từ. Collection `drill_passage` (lược đồ phiên bản 19). | D090 (APPROVED) |
 | **1.22** | **04/11/2026** | **D091.** Phiên đăng nhập mang bằng JWT (HS256) trong cookie `HttpOnly`, `SameSite=Lax`, ký bằng khoá của bản triển khai; mỗi token vẫn ứng với một bản ghi `session` nên đăng xuất, đổi mật khẩu, tắt tài khoản vẫn thu hồi phiên ngay (BR-09 giữ nguyên). NFR-07 sửa theo; thay QD-07. Phiên mở trước bản này phải đăng nhập lại một lần. | D091 (APPROVED) |
 | **1.33** | **16/11/2026** | **D108.** Lưu trữ lớp là thu lại quyền: giảng viên của lớp đã lưu trữ không còn xem, duyệt bài hay giao lộ trình cho học viên của lớp đó; khôi phục lớp thì có lại. Thêm học viên bằng email của giảng viên hay quản trị viên báo "không phải tài khoản sinh viên". Sửa FR-88, thêm AC-88.4, AC-88.5 | D108 |
+| **1.44** | **09/12/2026** | **D126. Không thêm FR.** Sửa hai lỗi khiến nói lại một đề không được chấm lại (Back từ báo cáo quay về đúng báo cáo cũ; "Nói lại đề này" mở bài luyện không chấm điểm). Báo cáo của người học (FR-27, UC-04) còn ba thẻ: kết quả (có khối "Cần luyện trước": nhận xét của khía cạnh yếu nhất và các ưu tiên), vốn từ (liệt kê cả từ A1, A2) và bản AI viết lại, nghe lại; số đo bản ghi, nhận xét của các khía cạnh khác, danh sách bằng chứng và mục tiêu bằng số chỉ còn trên báo cáo giảng viên và quản trị viên mở. Sửa AC-27.5, thêm AC-27.6, AC-27.7. US-05 và US-07 từ nay do báo cáo phía giảng viên đáp ứng. Không đổi cách chấm, ngưỡng band, giá, API hay dữ liệu đã lưu | D126 |
+| **1.43** | **09/12/2026** | **D125. Không thêm FR.** Bổ sung FR-27 và UC-25: khối "Vốn từ trong bài" thêm dòng A1–A2 và một dòng gợi ý dẫn tới bản AI viết lại của chính bài đó; bản AI viết lại nêu các từ B1 trở lên mà nó thêm vào, theo band. Thêm AC-27.4, AC-27.5. Số từ theo band là nhận xét, không vào điểm. Không đổi cách chấm, ngưỡng band, giá hay dữ liệu đã lưu | D125 |
+| **1.42** | **09/12/2026** | **D127 (SCRUM-195). Không thêm FR.** Sửa FR-27: bảy trường phiên bản hiện ở màn hình của giảng viên và quản trị viên và trong JSON; báo cáo của người học không hiện khối này, cũng không hiện mã bài, nút tải JSON hay câu nào nhắc tới mô hình. Báo cáo thêm khối "Vốn từ trong bài" (từ khác nhau theo band, theo một danh sách từ A1–C2) và dòng các từ máy nghe chưa rõ; nhận xét viết bằng lời người học. Luật trần từ vựng có trong mã, mặc định chỉ đếm, không đổi điểm. Không đổi mô hình, ngưỡng band, giá, cách tính lượt hay dữ liệu đã lưu | D127 |
+| **1.41** | **08/12/2026** | **D121 (SCRUM-189). Không thêm FR.** Sửa năm lỗi của lõi chấm điểm tìm được khi rà ngày 08/12. Bài dài hơn một cửa sổ được chấm nguyên bài khi mô hình tự nhận độ dài đó, chỉ cắt cửa sổ khi quá mức ấy (thêm AC-21a.6, AC-21a.7; đúng mô tả FR-21a). Band luôn đọc từ điểm đã làm tròn hai chữ số, ở từng bài, ở điểm gộp và ở trình độ (thêm AC-21.4, AC-106.16). Bài máy không ra điểm và không ra band thì không "đồng ý" được: giảng viên nhập điểm hoặc band, hoặc đóng bài (thêm AC-30.6). `snr_db` vẫn đo được khi nhiễu nền to tới mức không còn khung im lặng (thêm AC-06.4). Bộ tách tiếng dùng chung cho nhiều bài chấm cùng lúc chạy lần lượt từng bài. Không đổi mô hình, ngưỡng band, ngưỡng QC, giá, cách tính lượt hay dữ liệu đã lưu | D121 |
+| **1.40** | **07/12/2026** | **D120 (SCRUM-187). Không thêm FR.** Bổ sung FR-106 và FR-30 sau khi rà luồng D119. Danh sách lớp: mỗi trình độ mở ra các bài đã tạo nên nó, mỗi bài dẫn tới trang duyệt. Giảng viên xác nhận hoặc sửa được bài đã chấm xong mà chưa ai xác nhận, mỗi bài một lần. Giảng viên đổi band mà không nhập điểm thì bài đó không vào trình độ. Trang Tiến độ ghi số **đề** còn thiếu và nói rõ khi có bài chờ giảng viên hoặc đề làm lại. Không đổi mô hình, ngưỡng band, giá, cách tính lượt hay dữ liệu đã lưu | D120 |
+| **1.39** | **07/12/2026** | **D119 (SCRUM-185).** +1 FR: FR-106 trình độ hiện tại. Mỗi bài nói vẫn có điểm và một band. Trang Tiến độ thêm "Trình độ hiện tại": trung bình 3 đến 4 bài có điểm gần nhất trong 30 ngày, mỗi đề tính một lần, đổi ra một band. Khoảng tin cậy của một bài không còn tự chuyển bài sang giảng viên; giảng viên xem bài có cờ kỹ thuật và học viên có trình độ cách ngưỡng band không quá 0,25 điểm (nhãn "Sát ngưỡng" ở danh sách lớp). Báo cáo của người học bỏ dòng khoảng tin cậy; trang duyệt của giảng viên giữ. Không đổi mô hình, ngưỡng band, giá, cách tính lượt hay dữ liệu đã lưu | D119 |
+| **1.38** | **05/12/2026** | **SCRUM-172. Không thêm FR.** Trang `/account` thành một trang không tab, thêm ảnh đại diện tải từ máy và giờ nhắc học (sửa AC-56.4, thêm AC-56.5). Khu quản trị: sáu vùng là sáu mục ở thanh bên thay thanh tab; danh sách đơn tìm theo mã đơn hoặc người mua, lọc theo thời gian, đọc từng trang (sửa AC-102.4, thêm AC-102.7); bỏ khung "Đăng nhập bằng Google" ở Cấu hình, API giữ nguyên (gỡ AC-74.7); gói tháng ghi đơn vị "lượt" thay "bài" (1 bài = 1 lượt, D114) | D114, D115 |
 | **1.37** | **28/11/2026** | **D113.** Bài học dễ theo bậc: A1–B1 thêm bước mô tả tranh và khung câu giữa bước từ khoá và bài nói dài; A1–A2 bắt đầu từ đoạn mẫu, nói tự do hai lượt cùng chủ đề, chấm mức Dễ, cần 60 % số bước; 9 tranh nhóm tự vẽ; bài mẫu chưa ai sửa được thay tại chỗ. Thêm FR-105 (AC-105.1..AC-105.8); sửa AC-47.1 | D113 |
 | **1.36** | **28/11/2026** | **Không thêm FR.** Đối chiếu tài liệu với mã đang chạy: ghi chú tên đề tài đã duyệt (A2–B2) và phạm vi hiển thị A1–C2 của D059; mục 1.2 ghi mô hình chấm `fusion_resp_v4` (Ridge v4 + DeBERTa-LoRA), 18 đặc trưng, thang 1–6, thanh toán payOS là phần mở rộng ngoài KPI; FR-20 thêm trạng thái hiện thực | — |
 | **1.35** | **21/11/2026** | **Mở rộng D101.** FR-104 thêm đường quản trị viên xoá tài khoản mọi vai trò ở trang quản trị: gõ lại email (hoặc mã tài khoản), không tự xoá mình, nhật ký `by=admin`; thêm AC-104.6..AC-104.10 | D101 |
@@ -399,6 +406,7 @@ Ký hiệu ưu tiên MoSCoW: **M** = Must (bắt buộc, W4–W8), **S** = Shoul
 | **AC-06.1** — *Given* một file audio hợp lệ, *When* chạy QC, *Then* bản ghi `qc_metrics` chứa đủ 5 trường số thực nêu trên cùng `qc_config_version`. |
 | **AC-06.2** — *Given* file fixture đã biết trước có 12% mẫu đạt biên độ ≥ 0,99, *When* chạy QC, *Then* `clipping_ratio` trả về trong khoảng 0,11–0,13. |
 | **AC-06.3** — *Given* chạy QC hai lần trên cùng file với cùng `qc_config_version`, *When* so sánh kết quả, *Then* 5 chỉ số giống nhau tới 4 chữ số thập phân. |
+| **AC-06.4** — *(D121)* *Given* bản ghi có nhiễu nền từ ngưỡng im lặng (−40 dBFS) trở lên nên không khung nào được tính là im lặng, *When* chạy QC, *Then* `snr_db` vẫn có giá trị: nền nhiễu lấy từ 10 % khung nhỏ nhất, tín hiệu từ các khung còn lại, và ngưỡng của FR-07 được áp như thường (`LOW_SNR`). `snr_db` chỉ để trống khi mọi khung gần như cùng một mức (chênh dưới 1 dB), vì khi đó không tách được nền với tín hiệu. |
 
 ### FR-07 — Áp ngưỡng QC và sinh reason code
 
@@ -431,6 +439,8 @@ Ngưỡng mặc định (`qc_config_version = "qc-v1"`, là ngưỡng candidate,
 | --- |
 | **AC-08.1** — *Given* admin sửa `snr_db.reject` từ 5 sang 8 và tăng version lên `qc-v2`, *When* chấm bài mới, *Then* bản ghi QC ghi `qc_config_version = "qc-v2"`; các bản ghi cũ vẫn giữ `qc-v1`. |
 | **AC-08.2** — *Given* file cấu hình thiếu trường `version`, *When* ứng dụng khởi động, *Then* ứng dụng dừng với lỗi rõ ràng, không chạy với giá trị mặc định ngầm. |
+
+**Ghi chú (SCRUM-182, 06/12/2026):** trên trang `/admin/config`, mỗi ô ngưỡng và mỗi ô giá được kiểm tra ngay khi gõ, trước khi gửi lên máy chủ: ô trống, số ngoài khoảng cho phép, ngưỡng chuyển duyệt vượt ngưỡng từ chối, giá không phải số nguyên, số bản ghi miễn phí mỗi ngày lớn hơn số tối đa, gói lượt trùng số lượt. Lỗi hiện ngay dưới ô; bấm lưu khi còn ô sai không gửi gì và không xoá số vừa gõ (`test_config_fields_say_what_is_wrong_and_keep_what_was_typed`). Máy chủ vẫn kiểm tra lại toàn bộ và từ chối lần lưu không có thay đổi nào (`test_luu_nguong_khong_co_thay_doi_khong_tao_phien_ban`).
 
 ### FR-09 — Hiển thị chẩn đoán QC cho người dùng
 
@@ -590,6 +600,7 @@ Ngưỡng mặc định (`qc_config_version = "qc-v1"`, là ngưỡng candidate,
 | **AC-21.1** — *Given* `score_final = 3,10`, *When* quy band, *Then* `band = "B1"` và `boundary_distance` = min(\|3,10 − 2,50\|, \|3,10 − 4,20\|) = 0,60. |
 | **AC-21.2** — *Given* `score_final = 2,45`, *When* quy band, *Then* `band = "A2"` và `boundary_distance` = 0,05. |
 | **AC-21.3** — *Given* kết quả bất kỳ, *When* đọc payload, *Then* có `band_map_version` và trường `band_status = "estimated"`; không tồn tại trường nào mang nghĩa "certified" hoặc "final". |
+| **AC-21.4** — *(D121)* *Given* điểm mô hình tính ra nằm dưới một ngưỡng band chưa tới 0,005 điểm, *When* lưu kết quả, *Then* điểm được làm tròn hai chữ số trước và band là band của điểm **đã làm tròn**; điểm và band trong một kết quả không bao giờ lệch nhau. Áp dụng cho điểm một bài, điểm gộp các cửa sổ (FR-21a), trình độ (FR-106) và điểm giảng viên nhập khi duyệt (FR-30): điểm giảng viên cũng được lưu hai chữ số, band gửi kèm phải khớp điểm đã làm tròn. |
 
 ### FR-21a — Chấm bài dài bằng cách cắt cửa sổ
 
@@ -614,6 +625,8 @@ Ba ràng buộc lên phép cắt, mỗi ràng buộc chặn một cách ra số 
 | **AC-21a.3** — *Given* một bài được chấm theo cửa sổ, *When* router quyết định trạng thái, *Then* trạng thái là `REVIEW_REQUIRED` kể cả khi không cửa sổ nào gắn cờ gì khác. |
 | **AC-21a.4** — *Given* một bài được chấm theo cửa sổ, *When* người học mở báo cáo, *Then* báo cáo **không** chứa `OUT_OF_DISTRIBUTION` ở bất kỳ đâu — một con số điểm nằm cạnh dòng chữ "bài dài quá nên không chấm được" là báo cáo tự mâu thuẫn. |
 | **AC-21a.5** — *Given* một bài được chấm theo cửa sổ, *When* giảng viên mở màn duyệt, *Then* màn hình hiện từng cửa sổ kèm điểm riêng và khoảng cách giữa cửa sổ cao nhất với thấp nhất, vẽ theo đúng tỷ lệ thời gian. |
+| **AC-21a.6** — *(D121)* *Given* bản ghi dài hơn một cửa sổ (60 giây) nhưng chưa quá mức mô hình tự nhận trong một lần, ví dụ bài ghi âm tự dừng ở 60 giây nên file dài 60,2 giây, *When* pipeline chấm, *Then* bài được chấm nguyên bài: `windows` rỗng, không có `SCORE_AGGREGATED`, và bài đi cùng đường với một bài ngắn hơn nó một chút. Mức mô hình tự nhận đọc từ chính artifact (`max_direct_seconds`), cùng phép tính với lá chắn ngoài phân bố và với cảnh báo trước khi nộp. |
+| **AC-21a.7** — *(D121)* *Given* bản ghi như AC-21a.6 nhưng chấm nguyên bài thì một phép đo khác nằm ngoài phân bố, *When* pipeline chấm, *Then* hệ thống chấm theo cửa sổ như bài dài, thay vì trả báo cáo không điểm. |
 
 ### FR-22 — Tính độ tin cậy
 
@@ -675,12 +688,17 @@ Các loại evidence: `LONG_PAUSE`, `FILLER_CLUSTER`, `LOW_CONFIDENCE_WORD`, `TR
 
 ### FR-27 — Hiển thị version trên báo cáo
 
-**Mô tả:** Mọi báo cáo hiển thị `model_version`, `feature_version`, `asr_model`, `band_map_version`, `calibration_version`, `qc_config_version`, `scored_at`.
+**Mô tả:** Mọi báo cáo mang `model_version`, `feature_version`, `asr_model`, `band_map_version`, `calibration_version`, `qc_config_version`, `scored_at`. *(Sửa bởi D127)* Các trường này hiện với **giảng viên và quản trị viên** (thẻ "Chi tiết kỹ thuật") và luôn có trong JSON; báo cáo của **người học** không hiện khối này.
 **Ưu tiên:** M
 
 | Acceptance Criteria |
 | --- |
-| **AC-27.1** — *Given* mở một báo cáo bất kỳ, *When* xem phần chân trang, *Then* đủ 7 trường version/thời gian nêu trên đều có giá trị khác rỗng. |
+| **AC-27.1** — *(Sửa bởi D127)* *Given* giảng viên hoặc quản trị viên mở một báo cáo bất kỳ, *When* mở thẻ "Chi tiết kỹ thuật", *Then* đủ 7 trường version/thời gian nêu trên đều có giá trị khác rỗng. |
+| **AC-27.3** — *(D127)* *Given* người học mở báo cáo của mình, *When* trang hiện xong, *Then* không có thẻ "Chi tiết kỹ thuật", không có dòng "Mã bài", không có nút tải JSON. |
+| **AC-27.4** — *(D125)* *Given* một bài đã có bản AI viết lại và đếm vốn từ không tắt, *When* đọc `GET /api/v1/responses/{id}/coach` hoặc `POST /api/v1/responses/{id}/upgrade`, *Then* bản viết lại có `new_words` gồm `counts` (band → số từ, đếm đủ) và `words` (band → các từ, tối đa 12 từ mỗi band): các từ B1 trở lên mà bản viết lại dùng còn bài nói thì không; từ đề bài đã cho không tính; không có gì được lưu thêm. Tắt đếm vốn từ thì không có `new_words`. Khi bài viết lại được, `coach` trả `upgrade_to` là band bản viết lại sẽ nhắm tới (một band trên band kết quả), ngược lại là rỗng (`test_the_words_a_rewrite_adds_are_the_b1_and_above_words_the_answer_lacks`, `test_a_rewrite_that_adds_no_higher_word_adds_nothing`, `test_words_the_prompt_gave_are_not_counted_as_added`, `test_the_added_words_are_counted_in_full_and_listed_up_to_the_cap`, `test_the_upgrade_names_the_higher_band_words_it_adds`, `test_the_rewrite_band_follows_the_band_of_the_result_not_the_plan`, `test_the_added_words_are_left_out_when_the_vocabulary_count_is_off`). |
+| **AC-27.5** — *(D125, D126)* *Given* người học mở báo cáo có số từ theo band, *When* trang hiện xong, *Then* thẻ "Vốn từ trong bài" có dòng A1 và dòng A2 liệt kê từ theo A đến Z (12 từ đầu, phần còn lại mở bằng "và N từ khác"), hoặc một dòng A1–A2 chỉ có số đếm với bài chấm trước khi kết quả giữ các từ này; dưới các dòng có nút "AI viết lại bài này ở mức X" khi bài viết lại được và chưa có bản viết lại (X là `upgrade_to`), hoặc bản AI viết lại khi đã có; bài không viết lại được và chưa có bản viết lại thì dưới các dòng không có gì. Bản AI viết lại có phần "Từ mới ở band cao hơn" khi nó thêm từ, và nút "Luyện nói lại 3 lượt" ghi rõ không chấm điểm (`test_the_word_bands_lead_to_the_ai_rewrite_and_its_new_words`, trả lời của mô hình ngôn ngữ được đặt sẵn trong trình duyệt). |
+| **AC-27.6** — *(D126)* *Given* người học mở báo cáo của một bài có điểm, *When* trang hiện xong, *Then* báo cáo có đúng ba thẻ theo thứ tự kết quả, vốn từ và bản AI viết lại, nghe lại; thẻ kết quả có điểm, band, khối "Cần luyện trước" gồm nhận xét của khía cạnh yếu nhất kèm tên khía cạnh và tối đa hai ưu tiên (FR-26), và ba nút trong đó một nút chính; trên màn hình không có dòng "ước lượng" (bản in vẫn có, BR-01), không có ô số đo bản ghi, thẻ nhận xét, danh sách khoảnh khắc, mục tiêu bằng số hay chi tiết kỹ thuật. Giảng viên mở cùng báo cáo vẫn thấy các phần đó (`test_a_learner_report_is_the_result_the_words_and_the_recording`). |
+| **AC-27.7** — *(D126)* *Given* người học đang ở báo cáo của một bài vừa nộp, *When* bấm Back của trình duyệt, *Then* trang Nộp bài mở lại với bộ ghi âm ở trạng thái ban đầu và nộp lần nữa ra một bài mới (`test_back_from_a_report_returns_to_the_submit_page_for_another_take`); *When* bấm "Nói lại đề này", *Then* trang Nộp bài mở đúng đề đó ở bước ghi âm, bài nộp là một bài mới của cùng đề (`test_saying_the_task_again_from_a_report_sends_a_new_answer_to_be_scored`). |
 | **AC-27.2** — *Given* báo cáo xuất ra JSON, *When* kiểm tra schema, *Then* các trường version nằm trong object `provenance` và JSON hợp lệ theo `schemas/report_v1.json`. |
 
 ## 3.7. Module M7 — Cờ chuyển giảng viên và duyệt (`src/aicefr/review/`)
@@ -745,6 +763,8 @@ Yêu cầu khó của màn hình này không phải vẽ biểu đồ mà là **
 | **AC-30.2** — *Given* giảng viên đổi band từ B1 sang B2 nhưng để trống ô lý do, *When* bấm lưu, *Then* hệ thống từ chối với thông báo "Bắt buộc nhập lý do khi sửa kết quả AI" và không tạo bản ghi. |
 | **AC-30.3** — *Given* giảng viên đã sửa band, *When* xem lại báo cáo, *Then* hiển thị đồng thời `ai_band` và `final_band`, ghi rõ "Kết quả đã được giảng viên điều chỉnh". |
 | **AC-30.4** — *Given* một response đã có `teacher_verified = true`, *When* chạy lại pipeline chấm, *Then* kết quả AI mới được lưu thành version mới nhưng **không** ghi đè `final_band` đã duyệt. |
+| **AC-30.5** — *(D120)* *Given* một bài `COMPLETED` có điểm và chưa có `teacher_verified`, *When* giảng viên lưu quyết định có lý do, *Then* quyết định được ghi như với bài đang chờ duyệt và bài giữ `COMPLETED`; bài đã có quyết định thì không nhận quyết định thứ hai (xem AC-106.12, AC-106.13). |
+| **AC-30.6** — *(D121)* *Given* bài đang chờ duyệt mà máy không ra điểm và không ra band (không có kết quả, hoặc có kết quả nhưng thiếu phép đo hay ngoài phân bố), *When* giảng viên mở trang duyệt, *Then* không có nút "Đồng ý với kết quả AI"; giảng viên nhập điểm hoặc band của mình, hoặc đóng bài (bài thành `REJECTED`). Quyết định không có điểm lẫn band bị từ chối với HTTP 409 và bài vẫn chờ duyệt. |
 
 ### FR-31 — Audit trail cho mọi thay đổi kết quả
 
@@ -936,7 +956,7 @@ Thay lộ trình 15 nhiệm vụ của M9 bằng các bài học có thứ tự.
 
 ### FR-47 — Giáo viên soạn bài học
 
-**Mô tả:** Giáo viên tạo và sắp xếp lộ trình, chặng, bài học. Từ một đoạn văn mẫu, các từ khóa và một đề tự do, hệ thống dựng bài học bảy bước theo luật cố định (không dùng mô hình sinh nội dung); giáo viên sửa mọi bước. Bộ soát lỗi khi soạn cảnh báo: chữ số, cách viết Anh/Mỹ, câu quá dài so với band, văn bản quá dài so với thời gian, từ khóa không có trong văn bản, chỗ trống mà đáp án và từ gây nhiễu chỉ khác đuôi từ. Giáo viên tự ghi giọng mẫu; hệ thống chép lại giọng mẫu và cảnh báo khi nó lệch văn bản. Lộ trình xuất và nhập được dạng JSON. Chỉ giảng viên và quản trị viên được soạn.
+**Mô tả:** Giáo viên tạo và sắp xếp lộ trình, chặng, bài học. Từ một đoạn văn mẫu, các từ khóa và một đề tự do, hệ thống dựng bài học bảy bước theo luật cố định (không dùng mô hình sinh nội dung); giáo viên sửa mọi bước. Bộ soát lỗi khi soạn cảnh báo: chữ số, cách viết Anh/Mỹ, câu quá dài so với band, văn bản quá dài so với thời gian, từ khóa không có trong văn bản, chỗ trống mà đáp án và từ gây nhiễu chỉ khác đuôi từ. Giáo viên tự ghi giọng mẫu; hệ thống chép lại giọng mẫu và cảnh báo khi nó lệch văn bản. Lộ trình không xuất hay nhập dưới dạng tệp (chủ dự án gỡ tính năng này ngày 05/12/2026). Chỉ giảng viên và quản trị viên được soạn.
 **Ưu tiên:** S
 
 | Acceptance Criteria |
@@ -945,7 +965,7 @@ Thay lộ trình 15 nhiệm vụ của M9 bằng các bài học có thứ tự.
 | **AC-47.2** — *Given* văn bản có chữ số và từ "colour", *When* soát lỗi, *Then* có một mục soát lỗi cho từng chỗ: chữ số ở mức cảnh báo vì máy chép lúc ra số lúc ra chữ, cách viết Anh ở mức lưu ý vì bộ đo đã coi hai cách viết là một (`test_linter_warns_about_asr_traps`). |
 | **AC-47.3** — *Given* tài khoản sinh viên, *When* gọi API soạn bài, *Then* nhận HTTP 403 (`test_students_cannot_edit_paths`). |
 | **AC-47.4** — *Given* giọng mẫu mà máy chép ra lệch văn bản, *When* tải lên, *Then* có cảnh báo kèm tỷ lệ từ nghe ra (`test_model_audio_that_does_not_match_its_text_is_flagged`). |
-| **AC-47.5** — *Given* một lộ trình, *When* xuất rồi nhập lại, *Then* lộ trình mới có cùng chặng, bài và bước, ở trạng thái nháp (`test_path_export_import_roundtrip`). |
+| **AC-47.5** — *Given* một lộ trình, *When* gọi địa chỉ xuất hoặc nhập tệp của bản trước, *Then* máy chủ trả 404 hoặc 405: lộ trình chỉ được soạn trên trang, tính năng xuất/nhập JSON đã gỡ ngày 05/12/2026 (`test_paths_are_not_exported_or_imported_as_files`). |
 
 ### FR-48 — Ôn tập giãn cách
 
@@ -962,9 +982,21 @@ Thay lộ trình 15 nhiệm vụ của M9 bằng các bài học có thứ tự.
 **Mô tả:** Giáo viên xem tỷ lệ hoàn thành theo bài, bước sinh viên hay dừng, từ cả lớp hay bị bỏ, và danh sách lượt luyện. Giáo viên nghe lại lượt luyện (sinh viên đã đồng thuận) và sửa nhận định từng từ hay kết luận đạt/chưa đạt; sửa đổi được ghi nhật ký kiểm toán và hiện cho sinh viên là "giáo viên đã xem lại". Việc này **không chặn** sinh viên và không tạo điểm. Không có bảng xếp hạng. Lượt luyện không vào hàng đợi duyệt và không vào bản xuất nghiên cứu.
 **Ưu tiên:** C
 
+**Cập nhật 06/12/2026 (SCRUM-182), phần giảng viên theo dõi và sửa đã gỡ:** theo quyết định của chủ dự án, đoạn mô tả ở trên là lịch sử. Đã gỡ trong cùng ngày:
+
+- màn hình `/teach/insights` (tab "Theo lộ trình" của Thống kê); địa chỉ cũ chuyển về `/teach/stats`;
+- `GET /api/v1/teach/insights` (số liệu gộp theo bài và danh sách lượt luyện): nó cộng mọi lớp của giảng viên và không còn trang nào gọi;
+- `GET /api/v1/teach/attempts/{id}` (xem một lượt luyện) và `POST /api/v1/teach/attempts/{id}/override` (sửa nhận định): không còn trang nào gọi. Cả ba địa chỉ giờ trả 404 cho giảng viên và quản trị viên; không còn dòng nhật ký `lesson.override` mới.
+
+Phần còn chạy của FR-49:
+
+- nhận định giáo viên **đã lưu từ trước** vẫn nằm trên lượt luyện: sinh viên mở lại bài vẫn thấy "Giáo viên đã xem lại", ghi chú và từ được đánh dấu; kết luận đạt/chưa đạt đã sửa vẫn được tính vào bước đã đạt. Không còn cách nào ghi nhận định mới. Dữ liệu cũ không bị xoá hay đổi;
+- lượt luyện không vào hàng đợi duyệt và thống kê lớp (AC-49.2);
+- bản ghi của một lượt luyện chỉ chủ lượt, quản trị viên và giảng viên dạy lớp của người đó tải được qua `GET /api/v1/learn/attempts/{id}/audio`, có ghi nhật ký; hiện không màn hình nào của giảng viên dẫn tới bản ghi này.
+
 | Acceptance Criteria |
 | --- |
-| **AC-49.1** — *Given* giáo viên sửa một từ từ "máy chưa nghe ra" thành "nghe ra", *When* sinh viên mở lại kết quả, *Then* thấy nhận định mới kèm dấu giáo viên đã xem, và nhật ký có dòng tương ứng (`test_teacher_override_updates_the_result_and_is_audited`). |
+| **AC-49.1** — *(Đổi ngày 06/12/2026, SCRUM-182.)* *Given* một lượt luyện của sinh viên, *When* giảng viên hoặc quản trị viên gọi `GET /api/v1/teach/attempts/{id}` hay `POST /api/v1/teach/attempts/{id}/override`, *Then* nhận 404 và kết quả của sinh viên không đổi; *And* một nhận định giáo viên đã lưu từ trước vẫn hiện cho sinh viên kèm dấu giáo viên đã xem (`test_a_stored_teacher_review_still_reaches_the_learner_and_no_endpoint_writes_one`). |
 | **AC-49.2** — *Given* sinh viên có lượt luyện theo bài học, *When* giảng viên mở hàng đợi và thống kê lớp (D078 gỡ bản xuất nghiên cứu), *Then* không có lượt luyện nào (`test_lesson_attempts_stay_out_of_queue_and_class_statistics`). |
 
 ### FR-50 — Tiến độ hằng ngày và bài học nên học tiếp
@@ -1054,11 +1086,16 @@ Chủ dự án yêu cầu ngày 07/10/2026 làm đầy đủ trang quản lý t�
 | **AC-56.1** — *Given* sinh viên đã đăng nhập, *When* chọn biểu tượng, màu và mục tiêu 5 phút, *Then* hồ sơ lưu đúng ba giá trị; biểu tượng, màu hay mục tiêu ngoài danh sách nhận 422; nhật ký ghi các trường đã sửa (`test_a_profile_takes_only_listed_avatars_and_goals`). |
 | **AC-56.2** — *Given* sinh viên đổi mục tiêu từ 3 lên 10 phút, *When* mở trang Luyện tập, *Then* mục tiêu ngày là 600 giây (`test_the_daily_goal_sets_the_target_on_the_path_page`). |
 | **AC-56.3** — *Given* người dùng chọn ảnh đại diện, *When* mở trang bất kỳ, *Then* thanh điều khiển vẽ đúng biểu tượng và màu đó (`test_the_sidebar_draws_the_chosen_avatar`). |
-| **AC-56.4** — *Given* sinh viên và giảng viên, *When* mở `/account`, *Then* sinh viên có ba mục (Hồ sơ, Bảo mật kèm lịch sử hoạt động, Dữ liệu), giảng viên có hai mục; mục tiêu nói mỗi ngày chọn ở thẻ "Hôm nay" của trang Luyện tập (D068) (`test_the_account_page_has_three_parts_for_a_student_and_two_for_staff`). |
+| **AC-56.4** — *Given* sinh viên và giảng viên, *When* mở `/account`, *Then* cả hai thấy một trang không chia tab (Hồ sơ, Đổi mật khẩu, Hiển thị), không có danh sách phiên, lịch sử hoạt động hay ảnh banner; chỉ sinh viên có thêm Nhắc học, Dữ liệu của tôi và Xoá tài khoản; mục tiêu nói mỗi ngày chọn ở thẻ "Hôm nay" của trang Luyện tập (D068) (SCRUM-172, thay bố cục ba mục cũ) (`test_the_account_page_is_one_page_and_only_a_student_has_the_data_part`). |
+| **AC-56.5** — *Given* người dùng đã đăng nhập, *When* tải lên một ảnh png, jpg hoặc webp không quá 256 KB, *Then* ảnh thành ảnh đại diện trên thanh điều khiển và trang tài khoản, chỉ chính người đó lấy lại được ảnh; tệp không phải ba định dạng này (kể cả SVG, HTML đổi tên) nhận 415, tệp quá cỡ nhận 413; xoá ảnh thì biểu tượng trở lại; xoá tài khoản xoá luôn ảnh (SCRUM-172) (`test_a_person_uploads_a_photo_and_only_they_get_it_back`, `test_an_avatar_is_a_small_picture_and_nothing_else`, `test_deleting_the_account_deletes_the_photo`). |
 
 ### FR-57 — Phiên đăng nhập xem được và đăng xuất được từng phiên
 
-**Mô tả:** Mục Bảo mật liệt kê các phiên đang mở của tài khoản: tên thiết bị ở mức thô (trình duyệt · hệ điều hành, không lưu chuỗi user-agent đầy đủ), cách đăng nhập (mật khẩu hay Google), lúc bắt đầu, lúc hết hạn, và đánh dấu "Máy này". Người dùng đăng xuất được từng phiên; đăng xuất phiên đang dùng là đăng xuất. Không đụng được phiên của tài khoản khác.
+**Ghi chú (SCRUM-172, 05/12/2026):** trang `/account` không còn liệt kê phiên và lịch sử hoạt động; các API `/api/v1/me/sessions…` và `/api/v1/me/activity` giữ nguyên. Đổi mật khẩu vẫn đăng xuất mọi thiết bị khác.
+
+**Ghi chú (SCRUM-182, 06/12/2026):** trang `/account` xếp lại thành một cột các mục (Hồ sơ, Nhắc học, Đổi mật khẩu, Google, Dữ liệu của tôi, Xoá tài khoản): tiêu đề mục ở bên trái, ô nhập ở bên phải, nút vừa cỡ chữ. Không đổi chức năng, không đổi API.
+
+**Mô tả:** API liệt kê các phiên đang mở của tài khoản: tên thiết bị ở mức thô (trình duyệt · hệ điều hành, không lưu chuỗi user-agent đầy đủ), cách đăng nhập (mật khẩu hay Google), lúc bắt đầu, lúc hết hạn, và đánh dấu "Máy này". Người dùng đăng xuất được từng phiên; đăng xuất phiên đang dùng là đăng xuất. Không đụng được phiên của tài khoản khác.
 **Ưu tiên:** C
 
 | Acceptance Criteria |
@@ -1332,7 +1369,7 @@ Chủ dự án hỏi đăng nhập Google có dùng OAuth PKCE không và nhờ 
 | **AC-74.4** — *Given* một CSDL, *When* hai kho đọc khoá ký, đọc một khoá tên khác, và một luồng bắt đầu trước khi khởi động lại rồi hoàn tất sau đó, *Then* khoá dài 32 byte và như nhau, khoá tên khác thì khác, luồng hoàn tất được (`test_the_signing_key_is_made_once_and_kept`). |
 | **AC-74.5** — *Given* ví dụ ở Phụ lục B của RFC 7636, *When* tính thử thách PKCE, *Then* ra đúng giá trị của RFC; verifier mới dài 43–128 ký tự trong bảng chữ không dành riêng và không lặp; địa chỉ tới Google có S256 và không chứa verifier (`test_the_pkce_challenge_is_s256_as_rfc_7636_shows`). |
 | **AC-74.6** — *Given* khoá Google đã đặt, *When* quản trị viên mở trạng thái trên `http://testserver`, rồi với `AICEFR_PUBLIC_URL=https://…` và TLS, rồi với địa chỉ IP, rồi khi chưa đặt khoá, *Then* lần lượt thấy địa chỉ chuyển hướng kèm lời nhắc về `http://`; với `https` chưa bật TLS thì lời nhắc về `AICEFR_HTTPS_ONLY` và nút Google từ chối với mã `insecure`, bật rồi thì không còn lỗi, cookie `__Host-` và nút đi tới Google; lời nhắc về địa chỉ IP; `http://[::1]` không lỗi; hai biến còn thiếu. Client secret không bao giờ có trong câu trả lời; giảng viên nhận 403, khách 401 (`test_the_administrator_sees_what_to_register_with_google`). |
-| **AC-74.7** — *Given* khoá Google đã đặt, *When* quản trị viên mở tab Cấu hình trên trình duyệt, *Then* khung "Đăng nhập bằng Google" ghi đang bật, địa chỉ chuyển hướng của máy, Client ID, "Đã đặt (không bao giờ hiển thị)", PKCE (S256), có nút Sao chép, và client secret không có trên trang (`test_the_config_tab_shows_what_to_register_with_google`). |
+| ~~AC-74.7~~ *(gỡ ngày 05/12/2026, SCRUM-172: chủ dự án bỏ khung "Đăng nhập bằng Google" khỏi vùng Cấu hình)* — trạng thái, địa chỉ chuyển hướng, Client ID và việc còn thiếu vẫn đọc được qua `GET /api/v1/admin/google` (AC-74.6, `test_the_administrator_sees_what_to_register_with_google`); client secret không bao giờ được trả về. |
 | **AC-74.8** — *Given* trang đăng nhập có nút Google, *When* bấm nút, *Then* trình duyệt sẽ tới Google với `response_type=code`, `scope=openid email`, `code_challenge_method=S256` và thử thách 43 ký tự, `state` khác `nonce`, `prompt=select_account`, địa chỉ chuyển hướng của máy; cookie luồng là HttpOnly, `SameSite=Lax`, đường dẫn `/auth/google`, có chữ ký (`test_the_google_button_leaves_with_a_pkce_challenge`). |
 
 ## 3.9j. Bằng chứng học tập: phát âm, thực nghiệm phản hồi, thời gian giảng viên, tiến bộ đáng tin — D039..D042
@@ -1356,13 +1393,13 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 
 ### FR-76 — Phát âm của cả lớp, không chỉ ra ai
 
-**Mô tả:** Giảng viên và quản trị viên xem bản gộp FR-75 trên mọi sinh viên ở trang Thống kê lớp, kèm số người học có dữ liệu, để chọn nội dung luyện chung. Ví dụ chỉ còn từ và chữ máy nghe; không có bút danh, mã tài khoản hay đường dẫn tới bài của ai (BR-39). `GET /api/v1/teach/pronunciation`, 4000 lượt gần nhất.
+**Mô tả:** Giảng viên và quản trị viên xem bản gộp FR-75 trên mọi sinh viên ở trang Thống kê lớp, kèm số người học có dữ liệu, để chọn nội dung luyện chung. Ví dụ chỉ còn từ và chữ máy nghe; không có bút danh, mã tài khoản hay đường dẫn tới bài của ai (BR-39). `GET /api/v1/teach/pronunciation`, 4000 lượt gần nhất. *Ngày 05/12/2026 chủ dự án gỡ thẻ này khỏi trang Thống kê lớp. Ngày 06/12/2026 (SCRUM-182) gỡ nốt `GET /api/v1/teach/pronunciation`: nó cộng mọi lớp của giảng viên và không trang nào gọi. Yêu cầu này hiện không còn phần nào chạy; bản của từng sinh viên (FR-75) không đổi.*
 **Ưu tiên:** C
 
 | Acceptance Criteria |
 | --- |
-| **AC-76.1** — *Given* hai sinh viên cùng mắc lỗi âm cuối, *When* giảng viên mở bản của lớp, *Then* thấy 2 người học, 2 lỗi, ví dụ chỉ có `word` và `said`, không có bút danh hay mã tài khoản; sinh viên nhận 403 (`test_class_profile_is_for_staff_and_names_nobody`). |
-| **AC-76.2** — *Given* giảng viên và quản trị viên, *When* mở trang Thống kê, *Then* thẻ "Phát âm của cả lớp" tải được; thẻ "Hiệu quả cho giảng viên" chỉ quản trị viên thấy (D068) (`test_class_page_shows_class_pronunciation`). |
+| **AC-76.1** — *(Đổi ngày 06/12/2026, SCRUM-182.)* *Given* một sinh viên đã có lượt luyện, *When* giảng viên hoặc quản trị viên gọi `GET /api/v1/teach/pronunciation`, *Then* nhận 404 vì bản của lớp đã gỡ; bản của chính sinh viên vẫn có dữ liệu (`test_the_class_wide_practice_figures_have_no_endpoint`). |
+| **AC-76.2** — *Given* giảng viên, *When* mở trang Thống kê, *Then* trang tải xong số liệu của lớp và không có thẻ "Phát âm của cả lớp" (chủ dự án gỡ thẻ này ngày 05/12/2026) hay thẻ "Hiệu quả cho giảng viên" (gỡ bởi D078) (`test_class_page_has_no_class_pronunciation`). |
 
 ### FR-77 — Thực nghiệm phản hồi: chia nhóm và giữ phản hồi lại
 
@@ -1449,7 +1486,7 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 
 ### FR-82 — Giảng viên ghép lộ trình từ bài có sẵn
 
-**Mô tả:** Ở trang Soạn bài, giảng viên mô tả lộ trình muốn có: mục tiêu, band từ–đến, chủ đề, tiêu chí, âm cần luyện, số bài (3–30). Model chọn trong các bài đã xuất bản của mọi lộ trình chưa lưu trữ. Model chấm mức phù hợp theo sáu tín hiệu: band, tiêu chí, chủ đề, từ khớp, âm cần luyện và, với sinh viên, tiến độ. Model trải đều các bài giống nhau và tính một lần bài trùng giữa hai lộ trình. Thứ tự **học từ các lộ trình hiện có**: hồi quy logistic theo cặp trên các bài liền nhau. Khi chưa đủ 12 cặp, hoặc thứ tự học được không xếp đúng các lộ trình hiện có hơn quy tắc cố định (band rồi độ khó), model dùng quy tắc cố định và nói rõ. Giảng viên xem đề xuất kèm lý do, bỏ bớt bài, đặt tên và lưu thành lộ trình **nháp** gồm bản sao các bài; sinh viên chỉ thấy khi giảng viên xuất bản. Có nhật ký `lesson.path.compose`. `POST /api/v1/teach/paths/compose`, `POST /api/v1/teach/paths/compose/{plan_id}/save`.
+**Mô tả:** Ở trang Soạn bài, giảng viên mô tả lộ trình muốn có: mục tiêu, band từ–đến, chủ đề, tiêu chí, số bài (3–30). Form không còn ô chọn âm cần luyện (SCRUM-182); âm nêu trong câu mục tiêu vẫn được đọc. Model chọn trong các bài đã xuất bản của mọi lộ trình chưa lưu trữ. Model chấm mức phù hợp theo sáu tín hiệu: band, tiêu chí, chủ đề, từ khớp, âm cần luyện và, với sinh viên, tiến độ. Model trải đều các bài giống nhau và tính một lần bài trùng giữa hai lộ trình. Thứ tự **học từ các lộ trình hiện có**: hồi quy logistic theo cặp trên các bài liền nhau. Khi chưa đủ 12 cặp, hoặc thứ tự học được không xếp đúng các lộ trình hiện có hơn quy tắc cố định (band rồi độ khó), model dùng quy tắc cố định và nói rõ. Giảng viên xem đề xuất kèm lý do, bỏ bớt bài, đặt tên và lưu thành lộ trình **nháp** gồm bản sao các bài; sinh viên chỉ thấy khi giảng viên xuất bản. Có nhật ký `lesson.path.compose`. `POST /api/v1/teach/paths/compose`, `POST /api/v1/teach/paths/compose/{plan_id}/save`.
 **Ưu tiên:** S
 
 | Acceptance Criteria |
@@ -1549,6 +1586,8 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 | **AC-88.12** — *Given* một lớp, *When* học viên chấp nhận lời mời hoặc nhập mã, *Then* giảng viên của lớp nhận email nêu học viên, cách vào và sĩ số; vào lại khi đã là thành viên không gửi (`test_the_teachers_hear_when_a_student_accepts_or_joins_by_code`). |
 | **AC-88.13** — *Given* bus giao lại cùng một sự kiện, *When* xử lý lần hai, *Then* không có email thứ hai (`test_a_second_delivery_of_an_event_sends_no_second_email`). |
 
+**Ghi chú (SCRUM-182, 06/12/2026):** trang lớp gom sinh viên theo band muốn đạt; sinh viên chưa chọn band cũng là một nhóm để giảng viên giao lộ trình (API giao lộ trình vốn nhận mọi thành viên của lớp, `test_a_class_shows_each_learners_bands_and_a_teacher_assigns_a_path`). Danh sách lớp mở bằng cả hàng, câu giải thích của từng khối nằm sau dấu ⓘ, các câu hỏi xác nhận dùng hộp thoại của ứng dụng.
+
 ### FR-89 — Nhắc việc trong ứng dụng (D055)
 
 **Mô tả:** Trang Luyện tập hiện tối đa 3 lời nhắc, gấp trước: chuỗi ngày, ôn tập đến hạn, mục tiêu hôm nay, hết lượt (D075 bỏ nhắc bài được giao).
@@ -1581,7 +1620,7 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 | **AC-91.2** — *Given* quản trị viên, *When* tạo 60 tài khoản học viên, *Then* thành công: không có giới hạn chỗ (`test_accounts_are_not_limited_by_seats`). |
 | **AC-91.3** — *Given* bản mới, *When* gọi API gói, báo giá, đặt gói, cài mã giấy phép, *Then* 404 hoặc 405 (`test_the_plan_routes_are_gone`). |
 | **AC-91.4** — *Given* giảng viên, *When* nhờ AI viết nháp bài A2 về một chủ đề, *Then* nhận tên, tóm tắt, đoạn văn mẫu, từ khóa có trong đoạn văn và đề nói tự do, không lưu gì; bộ đếm ngày ghi một bản soạn bài (`test_a_teacher_gets_a_draft_for_the_form`). |
-| **AC-91.5** — *Given* bản tính lượt, *When* giảng viên nhờ AI viết nháp, *Then* không trừ lượt nào của giảng viên (D107: hệ thống trả tiền mô hình); mặc định giảng viên không bị giới hạn số bản nháp (`test_a_teachers_drafts_are_free_and_not_capped_by_default`); đặt `AICEFR_COACH_DRAFT_DAILY=5` thì bản thứ 6 trong 24 giờ nhận 429 và bản mô hình viết lỗi không tính (`test_metered_a_teachers_draft_is_free_five_a_day_when_capped`). |
+| **AC-91.5** — *Given* bản tính lượt, *When* giảng viên nhờ AI viết nháp, *Then* không trừ lượt nào của giảng viên (D107: hệ thống trả tiền mô hình); mỗi giảng viên được tối đa 5 bản nháp trong 24 giờ (`AICEFR_COACH_DRAFT_DAILY`), bản thứ 6 nhận 429; bản mô hình viết lỗi không tính (`test_metered_a_teachers_draft_is_free_five_a_day`). |
 | **AC-91.6** — *Given* trang Lượt của tôi, *When* học viên mua gói 10 lượt qua cổng thử, *Then* trang kết quả báo 10 lượt và có biên nhận (`test_a_learner_buys_a_pack_and_gets_a_receipt`). |
 
 ### FR-92 — Đặt lại mật khẩu bằng mã gửi qua email (D079)
@@ -1724,7 +1763,8 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 | **AC-102.1** — *Given* người mua đã chuyển khoản trên payOS nhưng webhook không tới và họ đóng trang, *When* vòng đối soát chạy, *Then* đơn được chốt đã thanh toán, lượt vào ví đúng một lần, lần chạy sau không đổi gì (`test_reconcile_credits_a_payment_nobody_reported`). |
 | **AC-102.2** — *Given* link payOS chưa được trả, *When* vòng đối soát chạy, *Then* đơn vẫn chờ và không có sự kiện nào được ghi thêm (`test_reconcile_leaves_an_unpaid_link_waiting`). |
 | **AC-102.3** — *Given* một tài khoản đã có năm đơn chờ trong mười phút, *When* đặt đơn thứ sáu, *Then* nhận 429, không link nào được mở, người khác vẫn đặt được (`test_too_many_waiting_orders_are_refused`). |
-| **AC-102.4** — *Given* có đơn đã trả và đơn đang chờ, *When* quản trị viên mở trang Đơn hàng, *Then* thấy đơn mới nhất trước với mã người mua, số đơn theo trạng thái, doanh thu từng ngày trong 14 ngày, lọc được theo trạng thái và xem được sự kiện của từng đơn (`test_the_administrator_sees_every_order_and_the_money_of_each_day`). |
+| **AC-102.4** — *Given* có đơn đã trả và đơn đang chờ, *When* quản trị viên mở vùng Đơn hàng, *Then* thấy đơn mới nhất trước với mã người mua, số đơn theo trạng thái, doanh thu từng ngày trong 14 ngày, lọc được theo trạng thái và xem được sự kiện của từng đơn (`test_the_administrator_sees_every_order_and_the_money_of_each_day`). |
+| **AC-102.7** — *Given* danh sách đơn dài hơn một trang, *When* quản trị viên đọc danh sách, *Then* mỗi trang 20 đơn (API nhận `page`, `page_size` tối đa 100 và trả `total`); tìm theo mã đơn không phân biệt hoa thường hoặc theo tên, email người mua; lọc theo số ngày gần đây tính theo giờ Việt Nam; chữ tìm kiếm không bao giờ được đọc như một mẫu; số đơn theo trạng thái và doanh thu từng ngày không đổi theo bộ lọc; `page`, `page_size`, `days` sai nhận 422 (`test_the_administrator_finds_orders_and_reads_them_a_page_at_a_time`). |
 | **AC-102.5** — *Given* sinh viên hoặc giảng viên, *When* gọi danh sách đơn hay sự kiện của một đơn, *Then* bị từ chối 403 (`test_only_the_administrator_reads_the_orders`). |
 | **AC-102.6** — *Given* bất kỳ ai, kể cả chưa đăng nhập, *When* mở `/payment-terms`, *Then* thấy dòng không hoàn tiền (D102) và không còn lời hứa hoàn tiền nào, lưu ý biên nhận không phải hoá đơn VAT và email liên hệ đã cấu hình; trang Lượt của tôi có liên kết tới đó (`test_the_terms_are_open_and_linked_from_the_buy_page`). |
 
@@ -1777,6 +1817,30 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 | **AC-105.7** — *Given* khoá ảnh có `..`, chữ hoa, dấu `/` hoặc không có tiền tố `art:`, *When* đổi ra đường dẫn tĩnh, *Then* không có đường dẫn nào (`test_only_plain_art_names_become_static_urls`). |
 | **AC-105.8** — *Given* một bài mẫu chưa ai sửa và một bài giáo viên đã sửa, *When* cài bản có bố cục mẫu mới, *Then* bài thứ nhất lên phiên bản 2 đúng thang mới, bài thứ hai giữ nguyên, và việc nâng cấp chỉ chạy một lần (`test_upgrade_replaces_untouched_sample_lessons_and_keeps_edited_ones`). |
 
+### FR-106 — Trình độ hiện tại từ các bài gần nhất (D119)
+
+**Mô tả:** Một bài nói là một đề trong một ngày: band của bài là ước lượng cho bản ghi đó, chưa phải cho người nói. Hệ thống tính **trình độ hiện tại** của học viên bằng trung bình điểm 0–6 của tối đa 4 bài có điểm gần nhất trong 30 ngày, mỗi đề chỉ tính bài mới nhất, rồi đổi ra **một** band theo bảng ngưỡng đang dùng. Dưới 3 bài thì chưa nêu trình độ và ghi còn thiếu mấy bài. Bài đang mang một mã thuộc tập chuyển giảng viên của `ReviewRouter`, hoặc bị bước kiểm chất lượng yêu cầu người nghe lại, không được tính cho tới khi giảng viên xác nhận. Trình độ không lưu trong cơ sở dữ liệu: tính lại mỗi lần đọc (`report/level.py`). Từ D119, `SCORE_NEAR_BOUNDARY` không thuộc tập chuyển giảng viên và bộ chấm không gắn mã này: khoảng tin cậy của một bài đi kèm kết quả để giảng viên đọc, không tự đưa bài vào hàng đợi. Ở danh sách lớp, giảng viên thấy trình độ của từng học viên; trình độ cách một ngưỡng band không quá 0,25 điểm có nhãn "Sát ngưỡng". Người học thấy một band trên báo cáo, không thấy khoảng tin cậy; trang duyệt của giảng viên vẫn hiện khoảng này. Bài chấm trước D119 giữ trạng thái và mã lý do cũ. **Bổ sung D120 (SCRUM-187):** ở danh sách lớp, trình độ mở ra các bài đã tạo nên nó để giảng viên nghe lại; giảng viên xác nhận hoặc sửa được bài đã chấm xong mà chưa ai xác nhận (FR-30). Bài mà giảng viên đổi band nhưng không nhập điểm thì không vào trình độ. Khi chưa đủ căn cứ, người học được biết còn thiếu mấy **đề**, có bài nào đang chờ giảng viên và có đề nào làm lại.
+**Ưu tiên:** S
+
+| Acceptance Criteria |
+| --- |
+| **AC-106.1** — *Given* học viên có 2 bài có điểm, *When* đọc trình độ, *Then* trạng thái là chưa đủ, không có band, không có điểm; có bài thứ 3 thì có trình độ (`test_fewer_than_three_responses_state_no_level`, `test_the_progress_page_states_a_level_only_from_three_responses`). |
+| **AC-106.2** — *Given* 3 bài có điểm trên 3 đề, *When* tính trình độ, *Then* điểm là trung bình làm tròn 2 chữ số và kết quả là đúng một band (`test_the_level_is_the_mean_of_the_recent_responses_as_one_band`). |
+| **AC-106.3** — *Given* học viên có hơn 4 bài có điểm, hoặc làm một đề nhiều lần, hoặc có bài cũ hơn 30 ngày, *When* tính trình độ, *Then* chỉ 4 bài mới nhất được tính, mỗi đề một lần (bài mới nhất), bài cũ hơn 30 ngày bị bỏ (`test_only_the_newest_four_count`, `test_the_same_task_answered_again_is_one_measurement`, `test_a_response_older_than_the_window_is_who_the_learner_was`). |
+| **AC-106.4** — *Given* một bài mang mã thuộc tập chuyển giảng viên hoặc có kiểm chất lượng ở mức cần người nghe lại, *When* tính trình độ, *Then* bài đó không được tính; sau khi giảng viên xác nhận thì được tính với điểm đã xác nhận. Bài cũ chỉ mang `SCORE_NEAR_BOUNDARY` vẫn được tính; bài không có điểm thì không (`test_a_score_the_machine_flagged_stays_out_until_a_teacher_settles_it`, `test_a_quality_check_that_asked_for_a_human_stays_out`, `test_the_old_per_response_boundary_flag_does_not_keep_a_score_out`, `test_a_response_without_a_score_is_not_a_measurement`, `test_the_level_reads_what_is_stored_flags_age_and_all`). |
+| **AC-106.5** — *Given* trình độ cách một ngưỡng band không quá 0,25 điểm, *When* giảng viên mở lớp, *Then* học viên đó có `near_boundary = true`; học viên xa ngưỡng thì `false`; học viên chưa đủ bài không có trình độ (`test_a_level_close_to_a_boundary_is_marked_for_a_teacher`, `test_the_class_roster_shows_each_level_and_marks_the_ones_near_a_boundary`). |
+| **AC-106.6** — *Given* hai học viên, *When* mỗi người đọc trang Tiến độ, *Then* trình độ chỉ tính từ bài của chính người đó; lớp đã lưu trữ không trả trình độ của thành viên (D108) (`test_a_level_is_built_only_from_the_learners_own_responses`, `test_an_archived_class_shows_no_level`). |
+| **AC-106.7** — *Given* một bài chỉ mang `SCORE_NEAR_BOUNDARY`, *When* router quyết định, *Then* trạng thái là `COMPLETED`; bài mang một mã khác của tập chuyển giảng viên vẫn là `REVIEW_REQUIRED` (`test_score_near_boundary_alone_no_longer_goes_to_teacher`, `test_a_flag_about_the_whole_assessment_still_goes_to_teacher`, `test_what_the_scorer_says_about_a_score_reaches_the_router`). |
+| **AC-106.8** — *Given* một bài có khoảng tin cậy chạm hai band, *When* chấm bằng Ridge hoặc bằng fusion, *Then* kết quả có khoảng tin cậy và không có `SCORE_NEAR_BOUNDARY`; không có hiệu chuẩn thì không có khoảng và không có mã này (`test_an_interval_touching_two_bands_no_longer_flags_the_response`, `test_the_same_response_at_a_looser_alpha_touches_fewer_bands`, `test_without_a_calibration_there_is_no_interval_and_no_boundary_flag`, `test_wide_interval_is_reported_but_does_not_flag_the_response`). |
+| **AC-106.9** — *Given* báo cáo một bài có khoảng tin cậy chạm sang band kế bên, *When* người học mở báo cáo, *Then* bục band chỉ tô band ước lượng và không có dòng khoảng tin cậy (`test_the_report_marks_the_estimated_band_among_the_six`). |
+| **AC-106.10** — *Given* dữ liệu trình độ ở trạng thái đủ bài và chưa đủ bài, *When* trang Tiến độ dựng dòng "Trình độ hiện tại", *Then* đủ bài thì hiện band và "Trung bình N bài gần nhất"; chưa đủ thì hiện "—" và số bài còn thiếu (`frontend/src/student/results/level.test.ts`). |
+| **AC-106.11** — *Given* học viên đủ bài, *When* giảng viên mở lớp, *Then* trình độ của học viên kèm danh sách các bài đã tính (mới nhất trước), mỗi bài có tên đề, thời điểm nộp, điểm, band và đã được giảng viên xác nhận hay chưa; trên trang, nút "Xem N bài" mở danh sách và mỗi bài dẫn tới trang duyệt (`test_the_level_names_the_responses_it_was_read_from_newest_first`, `test_the_roster_names_the_responses_a_level_was_read_from`, `test_a_teacher_opens_the_responses_behind_a_level_and_confirms_one`). |
+| **AC-106.12** — *Given* một bài `COMPLETED` có điểm và chưa được giảng viên xác nhận, *When* giảng viên của lớp lưu quyết định, *Then* bài có `teacher_verified = true`, giữ `COMPLETED`, có một dòng lịch sử, và trình độ đọc điểm đã xác nhận; quyết định lần hai bị từ chối (409) (`test_a_teacher_confirms_or_corrects_a_completed_response`, `test_two_concurrent_decisions_on_a_completed_result_cannot_both_win`). |
+| **AC-106.13** — *Given* một bài ở trạng thái `REJECTED`, `FAILED`, `QUEUED` hoặc `RUNNING`, hoặc bài của học viên ngoài lớp mình dạy, *When* giảng viên lưu quyết định, *Then* bị từ chối (409, hoặc 404 với bài ngoài lớp) và bài không đổi (`test_only_a_waiting_or_a_machine_only_result_takes_a_decision`, `test_a_completed_response_outside_the_teachers_classes_is_not_theirs_to_decide`). |
+| **AC-106.14** — *Given* giảng viên đổi band của một bài có điểm mà không nhập điểm mới, *When* tính trình độ, *Then* bài đó không được tính (điểm của máy đã bị bác, chưa có điểm thay thế); trang duyệt nhắc nhập cả điểm ngay khi chọn band khác (`test_a_band_a_teacher_moved_without_a_score_is_no_measurement`, `test_a_band_moved_without_a_score_takes_the_response_out_of_the_level`). |
+| **AC-106.15** — *Given* học viên chưa đủ căn cứ, *When* đọc trình độ, *Then* dữ liệu có `waiting` (số bài có điểm đang chờ giảng viên) và `repeats` (số bài bị bỏ vì đề đã có bài mới hơn); trang Tiến độ ghi "Cần thêm N đề có điểm trong 30 ngày", kèm "làm lại một đề chỉ tính một lần" và "N bài đang chờ giảng viên" khi có (`test_the_level_says_what_waits_for_a_teacher_and_what_was_answered_again`, `test_the_progress_page_says_what_waits_and_what_was_answered_again`, `frontend/src/student/results/level.test.ts`). |
+| **AC-106.16** — *(D121)* *Given* trung bình các bài là 2,7475 với ngưỡng A2/B1 là 2,75, *When* tính trình độ, *Then* điểm hiển thị là 2,75 và band là B1: band và khoảng cách tới ngưỡng đọc từ điểm đã làm tròn. Bài giảng viên đã xác nhận trước D121 mà điểm lưu đúng bằng ngưỡng còn band là band kề dưới vẫn được tính, vì cặp đó do máy làm tròn chứ không do giảng viên đổi band. |
+
 ## 3.10. Yêu cầu xác nhận KHÔNG cài đặt (Won't)
 
 | Mã | Nội dung | Lý do |
@@ -1816,7 +1880,7 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 | UC-17 | Đăng nhập và kết thúc phiên | Sinh viên, Giảng viên, Quản trị viên | — | FR-32, FR-51 (D028), FR-56..FR-59 (D029), FR-74 (D036) | M |
 | ~~UC-18~~ *(gỡ bởi D068, D078)* | Sinh viên luyện tập theo nhiệm vụ gợi ý | Sinh viên | — | FR-40..FR-44 (D023) | — |
 | UC-19 | Sinh viên học theo lộ trình band | Sinh viên | — | FR-45, FR-46, FR-48, FR-50 (D025), FR-65, FR-66 (D032), FR-81 (D074) | S |
-| UC-20 | Giảng viên soạn lộ trình theo band và theo dõi lượt luyện | Giảng viên | — | FR-45, FR-47, FR-49 (D025), FR-82, D074, D078 | S |
+| UC-20 | Giảng viên soạn lộ trình theo band | Giảng viên | — | FR-45, FR-47, FR-82, D074, D078 *(đến 06/12/2026 tên còn có "và theo dõi lượt luyện"; phần đó gỡ bởi SCRUM-182, xem FR-49)* | S |
 | ~~UC-21~~ *(gỡ bởi D078)* | Giảng viên chấm mù bài nói trong đợt chấm | Giảng viên | — | FR-62, FR-63 (D030) | — |
 | ~~UC-22~~ *(gỡ bởi D078)* | Quản trị viên tổ chức đợt chấm mù và xem độ đồng thuận | Quản trị viên | — | FR-61, FR-63, FR-64 (D030) | — |
 | ~~UC-23~~ *(gỡ bởi D075)* | Quản trị viên mua, nâng cấp hoặc gia hạn gói dịch vụ | Quản trị viên | Cổng thanh toán | FR-67..FR-70 (D034) | — |
@@ -1827,7 +1891,7 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 | UC-28 | Giảng viên nhờ AI soạn nháp bài học | — *(use case mở rộng của UC-20)* | — | FR-91 (D075) | C |
 | UC-29 | Giảng viên quản lý ngân hàng đề theo band | Giảng viên | — | FR-01, D076, D078 | S |
 | UC-30 | Giảng viên quản lý lớp và giao lộ trình band | Giảng viên, Quản trị viên | — | FR-88 (D054, D071, D075, D108, D109), D074 | S |
-| UC-31 | Giảng viên xem thống kê lớp theo band | Giảng viên | — | FR-29, FR-76, D078 | S |
+| UC-31 | Giảng viên xem thống kê lớp theo band | Giảng viên | — | FR-29, D078 *(FR-76 gỡ ngày 06/12/2026, SCRUM-182)* | S |
 | UC-32 | Quản trị viên đặt giá lượt và gói lượt | Quản trị viên | — | FR-85, FR-87, D078 | S |
 | UC-33 | Quản trị viên theo dõi AI viết lại và chọn gói nhà cung cấp | Quản trị viên | — | D072, D073 | S |
 | UC-34 | Quản trị viên cộng lượt cho một tài khoản | Quản trị viên | — | FR-85 (D049) | C |
@@ -2451,19 +2515,20 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 | --- | --- |
 | **Mã** | UC-31 |
 | **Actor chính** | Giảng viên |
-| **Mô tả** | Xem bài nộp, bài chờ duyệt, phân bố band và, theo band của đề, bao nhiêu bài đạt đúng band, thấp hơn, cao hơn; kèm phát âm của cả lớp (D078) |
+| **Mô tả** | Xem số bài nộp, bài máy chấm được, số người nộp, bài chờ duyệt và phân bố band, của mọi lớp hoặc của từng lớp *(sửa ngày 06/12/2026, SCRUM-182: bỏ "phát âm của cả lớp" và bảng theo band của đề, thêm xem từng lớp)* |
 | **Tiền điều kiện** | Đã đăng nhập với vai trò giảng viên |
 | **Kích hoạt** | Giảng viên mở trang Thống kê |
 
 **Luồng chính:**
 
 1. Hệ thống tính số liệu trên học viên các lớp của giảng viên (quản trị viên: mọi học viên).
-2. Hệ thống hiện phân bố band và bảng theo band của đề.
-3. Hệ thống hiện phát âm của cả lớp, không chỉ ra ai.
+2. Hệ thống hiện bốn ô số và phân bố band.
+3. Giảng viên chọn một lớp ở đầu trang (ô chọn có khi dạy từ hai lớp; quản trị viên: từ một lớp); hệ thống tính lại trên thành viên của lớp đó và ghi lớp vào địa chỉ trang.
 
 **Luồng thay thế:**
 
-- **1a. Chưa có bài nào:** Hiện trạng thái trống.
+- **1a. Chưa có bài nào:** Hiện trạng thái trống, kèm tên lớp đang xem.
+- **3a. Lớp không được xem** (lớp của giảng viên khác, lớp đã lưu trữ với giảng viên, lớp không tồn tại): hệ thống trả 404, trang báo không tải được.
 
 **Hậu điều kiện:** Không có số liệu nào xếp hạng học viên hay giảng viên.
 
@@ -2768,7 +2833,7 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 | US-32 | Là **quản trị viên của khoa**, tôi muốn trả tiền gói qua cổng thanh toán quen thuộc và có biên nhận | **G** tôi đã chọn gói Chuẩn 100 sinh viên 12 tháng — **W** tôi thanh toán thành công trên trang của cổng — **T** tôi quay về trang báo thành công, gói có hiệu lực ngay, biên nhận ghi giá, phần giảm theo năm và số đã trả | FR-69 | S |
 
 | US-33 | Là **quản trị viên của khoa**, tôi muốn chọn trả qua Stripe, VNPay hay MoMo và biết cổng nào đang ở môi trường thử | **G** bản triển khai bật Stripe và MoMo ở môi trường thử — **W** tôi mở ô "Thanh toán qua" — **T** tôi thấy từng cổng với cách trả, nhãn "Thử" và cách trả thử; cổng thiếu khoá được nói rõ tên biến còn thiếu | FR-71 | S |
-| US-34 | Là **quản trị viên hệ thống**, tôi muốn biết phải đăng ký địa chỉ nào với Google và còn thiếu gì để bật đăng nhập Google | **G** chưa đặt khoá Google — **W** tôi mở tab Cấu hình — **T** tôi thấy trạng thái, địa chỉ chuyển hướng để sao chép và tên biến còn thiếu; client secret không bao giờ hiện | FR-74 | C |
+| US-34 | Là **quản trị viên hệ thống**, tôi muốn biết phải đăng ký địa chỉ nào với Google và còn thiếu gì để bật đăng nhập Google | **G** chưa đặt khoá Google — **W** tôi đọc `GET /api/v1/admin/google` (khung ở vùng Cấu hình đã bỏ ngày 05/12/2026) — **T** tôi thấy trạng thái, địa chỉ chuyển hướng và tên biến còn thiếu; client secret không bao giờ hiện | FR-74 | C |
 
 **Tổng: 34 user story, 34 acceptance criteria — tỷ lệ bao phủ 100%.**
 
@@ -2912,6 +2977,7 @@ Kết quả của chính người học xếp theo thời gian (FR-27a).
 
 - Bảng danh sách: cột `Mã bài`, `Đề bài`, `Band AI`, `Độ tin cậy`, `Lý do gắn cờ`, `Ngày nộp`, `Trạng thái khóa`. Mặc định sắp xếp độ tin cậy tăng dần.
 - Bộ lọc theo reason code và theo band AI.
+- **Cập nhật 06/12/2026 (SCRUM-182), duyệt từng lớp:** đầu trang có ô chọn lớp khi tài khoản có từ hai lớp trở lên (quản trị viên: từ một lớp). `GET /api/v1/review/queue` nhận `?class_id=` (lớp không được xem trả 404, như thống kê lớp); lớp đang chọn nằm trong địa chỉ (`?class=`), đi theo sang trang duyệt một bài, nên "Duyệt bài tiếp theo" và bài mở sau khi lưu vẫn ở trong lớp đó. Mỗi dòng của API mang sẵn `reasons`, trang không còn gọi riêng từng bài để lấy lý do. Trang tải 200 bài cũ nhất; header `X-Total-Count` cho biết tổng số bài chờ, khi nhiều hơn thì trang ghi rõ "đang hiện 200 bài cũ nhất" (trước đây trang chỉ tải 50 bài và ghi 50 là tổng). Trang lớp có hai lối tắt sang thống kê và hàng đợi của chính lớp đó. Kiểm thử: `test_the_review_queue_narrows_to_one_class_and_says_how_many_wait`, TC-AD-E22.
 - Chỉ báo "Đang được [tên] xem" cho bài đang bị khóa (US-18).
 
 ## 8.5. Màn hình S5 — Duyệt một bài (vai trò Giảng viên)
@@ -2930,6 +2996,8 @@ Bức tranh chung của cả lớp, phục vụ FR-29 ở mức lớp thay vì m
 - Khối **"giảng viên và máy có đồng ý với nhau không"**: số lượt duyệt, số lần giữ nguyên band, số lần đổi, tỷ lệ đồng ý. Đây là con số duy nhất trong toàn hệ thống cho biết mô hình đáng tin đến đâu **trên chính lớp này**, và nó chỉ lộ ra khi cộng dồn hàng chục quyết định — không màn hình chấm từng bài nào cho thấy được.
 - Phân bố band và bảng theo đề, mỗi bảng kèm một câu nói rõ đọc nó thế nào là sai.
 - **Không** có bảng xếp hạng sinh viên và **không** có bảng xếp hạng giảng viên: màn hình xếp hạng người thì sẽ được dùng để xếp hạng người.
+- **Cập nhật 06/12/2026 (SCRUM-182):** theo yêu cầu của chủ dự án, màn hình chỉ còn các ô số và phân bố band. Khối "giảng viên và máy có đồng ý với nhau không", câu ghi chú dưới phân bố band và bảng theo đề đã bỏ khỏi giao diện; `GET /api/v1/review/stats` vẫn trả `agreement` và `by_prompt_band`. Ở trang hàng đợi duyệt, ô lọc lý do chỉ hiện khi bài đang chờ có lý do gắn cờ để chọn.
+- **Cập nhật 06/12/2026 (SCRUM-182), xem từng lớp:** `GET /api/v1/review/stats` nhận thêm `?class_id=`. Bỏ trống thì cộng mọi lớp tài khoản được xem (giảng viên: các lớp đang dạy; quản trị viên: toàn hệ thống, gồm cả sinh viên không thuộc lớp nào). Có `class_id` thì chỉ tính thành viên của lớp đó; lớp của giảng viên khác, lớp không tồn tại và, với giảng viên, lớp đã lưu trữ (D108) đều trả 404; quản trị viên xem được mọi lớp. Trang `/teach/stats` có ô chọn lớp ở đầu trang khi có từ hai lớp trở lên (quản trị viên: từ một lớp); lớp đang xem nằm trong địa chỉ (`?class=`), hiện ở tiêu đề khối và trên bản in. Kiểm thử: `test_class_statistics_narrow_to_one_class_the_account_may_read`, TC-AD-E21.
 
 ## 8.6. Màn hình S6 — Quản trị (vai trò Quản trị viên)
 
@@ -3079,6 +3147,7 @@ Cột "Module code" ghi **đường dẫn có thật trong repository** tại th
 | FR-19 BERT grader | UC-03, UC-12 | TC-50 `test_text_grader_range`, TC-51 `test_truncation_flag`, TC-52 `test_backbone_frozen` | **chưa hiện thực** (chưa có mô hình chấm trên văn bản) |
 | FR-20 Late fusion | UC-03 | TC-53 `test_fusion_arithmetic`, TC-54 `test_feature_only_mode`, TC-55 `test_missing_fusion_config_aborts` | **chưa hiện thực** (chưa có late fusion; hiện chỉ chấm trên đặc trưng) |
 | FR-21 Quy band | UC-03 | TC-56 `test_band_mapping_b1`, TC-57 `test_boundary_distance`, TC-58 `test_band_status_is_estimated` | `src/aicefr/scoring/scorer.py` (`to_band`), `src/aicefr/contracts.py` (`Band`) |
+| FR-106 Trình độ hiện tại (D119) | UC-03, UC-15, UC-30 | `tests/test_d119_level.py`, `tests/test_evidence_router.py`, `tests/test_conformal.py`, `tests/test_deberta_scorer.py`, `tests/test_reliability.py`, `frontend/src/student/results/level.test.ts`, `tests/test_review_medium.py`, `tests/e2e/test_ui_depth_e2e.py` (D120); kế hoạch `docs/test/TEST_PLAN_D119.md` | `src/aicefr/report/level.py`, `src/aicefr/review/router.py` (`REVIEW_TRIGGERS`), `src/aicefr/storage/repository.py` (`level_rows`), `src/aicefr/services/core/assessment/responses_api.py`, `classes_api.py`; D120: `src/aicefr/storage/repository.py` (`apply_review`, `_claim_decision`), `src/aicefr/api/static/classes.js`, `src/aicefr/api/static/review_one.js` |
 | FR-22 Độ tin cậy | UC-03 | TC-59 `test_low_confidence_near_boundary`, TC-60 `test_high_confidence_clean_case`, TC-61 `test_calibration_version_present` | `src/aicefr/scoring/scorer.py` (`near_boundary`, `out_of_distribution`), `src/aicefr/contracts.py` (`CriterionCoverage.confidence`) |
 | FR-23 Không chấm Interaction | UC-03 | TC-62 `test_interaction_always_null`, TC-63 `test_interaction_excluded_from_overall` | `src/aicefr/contracts.py` (`Criterion` — 5 giá trị, không có `interaction`) |
 | FR-24 Sinh evidence | UC-01, UC-05 | TC-64 `test_long_pause_evidence`, TC-65 `test_evidence_refs_resolve`, TC-66 `test_no_evidence_from_null_feature`, TC-67 `test_evidence_count_cap` | `src/aicefr/report/evidence.py` (`build`), `src/aicefr/contracts.py` (`Evidence`) |
@@ -3106,14 +3175,14 @@ Cột "Module code" ghi **đường dẫn có thật trong repository** tại th
 | FR-46 Chín dạng bước, bộ đo bằng luật | UC-19 | `test_read_aloud_marks_each_reference_word_heard_missed_or_unsure`, `test_keyword_counts_any_form_of_the_word`, `test_gap_classifies_each_blank`, `test_words_outside_speech_are_not_counted`, `test_free_step_compares_rounds`, `test_practice_clip_qc_accepts_short_recordings_assessment_does_not` | `src/aicefr/lessons/checks.py`, `src/aicefr/lessons/align.py`, `src/aicefr/lessons/text.py`, `src/aicefr/lessons/runner.py` |
 | FR-47 Giáo viên soạn bài | UC-20 | `test_generator_builds_the_four_stage_ladder_from_one_text`, `test_linter_warns_about_asr_traps`, `test_students_cannot_edit_paths`, `test_model_audio_that_does_not_match_its_text_is_flagged`, `test_path_export_import_roundtrip` | `src/aicefr/lessons/generate.py`, `src/aicefr/lessons/lint.py`, `src/aicefr/api/lessons_api.py`, `src/aicefr/api/static/teach_*.js` |
 | FR-48 Ôn tập giãn cách | UC-19 | `test_missed_words_are_scheduled_for_tomorrow`, `test_review_boxes_follow_leitner_intervals` | `src/aicefr/lessons/review.py`, `src/aicefr/api/lessons_api.py` (`_schedule_reviews`, `_review_steps`) |
-| FR-49 Theo dõi và sửa nhận định | UC-20 | `test_teacher_override_updates_the_result_and_is_audited`, `test_lesson_attempts_stay_out_of_queue_and_class_statistics` | `src/aicefr/api/lessons_api.py` (`teach_insights`, `teach_override`), `src/aicefr/storage/lesson_repository.py` (`apply_override`) |
+| FR-49 Theo dõi và sửa nhận định *(phần theo dõi và sửa gỡ ngày 06/12/2026, SCRUM-182)* | — *(trước là UC-20)* | `test_a_stored_teacher_review_still_reaches_the_learner_and_no_endpoint_writes_one`, `test_lesson_attempts_stay_out_of_queue_and_class_statistics` | `src/aicefr/storage/lesson_repository.py` (`apply_override`, đọc nhận định đã lưu); `src/aicefr/services/core/learning/lessons_api.py` (`attempt_audio`) |
 | FR-50 Tiến độ ngày, bài nên học | UC-19 | `test_daily_goal_counts_seconds_spoken`, `test_next_lesson_follows_the_weakest_criterion` | `src/aicefr/lessons/progress.py` (`today_summary`, `next_lesson`) |
 | FR-51 Đổi mật khẩu, quản lý phiên | UC-17 | `test_password_change_needs_the_current_password_and_ends_other_sessions`, `test_a_wrong_current_password_is_refused_and_counts_towards_the_lockout`, `test_the_password_policy_says_what_is_wrong`, `test_signing_out_other_devices_keeps_this_one`, `test_the_account_page_needs_a_login_and_shows_the_email` | `src/aicefr/api/accounts_api.py`, `src/aicefr/storage/auth_repository.py` (`change_password`, `revoke_sessions`), `src/aicefr/auth/passwords.py` (`check_new_password`) |
 | FR-52 Quản lý tài khoản trên web | UC-10 | `test_accounts_are_made_from_a_list_of_emails_with_one_time_passwords`, `test_a_temporary_password_opens_nothing_but_the_password_change`, `test_a_reset_ends_the_sessions_and_issues_a_new_one_time_password`, `test_a_disabled_account_is_signed_out_and_cannot_sign_in`, `test_creating_accounts_is_all_or_nothing_and_checks_emails`, `test_only_an_administrator_manages_accounts`, `test_an_administrator_lifts_a_lockout` | `src/aicefr/api/accounts_api.py`, `src/aicefr/storage/auth_repository.py` (`create_with_temporary_passwords`, `set_temporary_password`, `set_disabled`), `src/aicefr/api/deps.py` (`PASSWORD_CHANGE_PATHS`), `frontend/src/admin/accounts/` (D115) |
 | FR-53 Đếm việc đang chờ | UC-04, UC-05 | `test_a_student_badge_counts_reviews_due_and_class_invitations`, `test_a_teacher_sees_how_many_responses_wait_for_review`, `test_the_sidebar_carries_a_slot_for_each_count` | `src/aicefr/api/accounts_api.py` (`my_badges`), `src/aicefr/storage/repository.py` (`seen_marker`, `count_reviewed_since`), `src/aicefr/api/static/common.js` |
 | FR-54 Trang giải thích band | UC-04 | `test_the_band_page_labels_what_the_machine_does_not_measure`, `test_the_report_links_its_band_to_the_band_page` | `src/aicefr/report/bands.py`, `src/aicefr/api/templates/bands.html` |
 | FR-55 Chuẩn bị trước khi nói | UC-01 | `test_the_submit_page_offers_thirty_seconds_of_preparation`, `test_thirty_seconds_of_preparation_then_the_answer_is_recorded` | `src/aicefr/api/static/submit.js`, `src/aicefr/api/static/recorder.js` (`startNow`) |
-| FR-56 Hồ sơ cá nhân | UC-17 | `test_a_profile_takes_only_listed_avatars_and_goals`, `test_the_daily_goal_sets_the_target_on_the_path_page`, `test_the_sidebar_draws_the_chosen_avatar`, `test_the_account_page_has_four_parts_for_a_student_and_three_for_staff` | `src/aicefr/storage/auth_repository.py` (`update_profile`, `AVATAR_ICONS`, `DAILY_GOALS`), `src/aicefr/api/accounts_api.py` (`change_my_profile`), `src/aicefr/api/static/account.js` |
+| FR-56 Hồ sơ cá nhân | UC-17 | `test_a_profile_takes_only_listed_avatars_and_goals`, `test_the_daily_goal_sets_the_target_on_the_path_page`, `test_the_sidebar_draws_the_chosen_avatar`, `test_the_account_page_is_one_page_and_only_a_student_has_the_data_part` | `src/aicefr/storage/auth_repository.py` (`update_profile`, `AVATAR_ICONS`, `DAILY_GOALS`), `src/aicefr/api/accounts_api.py` (`change_my_profile`), `frontend/src/student/account/` (màn React, SCRUM-171 và SCRUM-172) |
 | FR-57 Phiên đăng nhập | UC-17 | `test_a_person_sees_their_sessions_and_ends_one`, `test_sessions_of_one_account_cannot_be_ended_by_another` | `src/aicefr/storage/auth_repository.py` (`sessions`, `revoke_session`), `src/aicefr/auth/sessions.py` (`device_label`) |
 | FR-58 Lịch sử hoạt động | UC-17 | `test_the_history_shows_sign_ins_failed_attempts_and_changes`, `test_what_an_administrator_did_shows_as_an_administrator`, `test_an_unknown_email_leaves_nothing_in_the_audit_log` | `src/aicefr/storage/repository.py` (`account_activity`), `src/aicefr/api/main.py` (`login`), `src/aicefr/api/accounts_api.py` (`my_activity`) |
 | FR-59 Đăng nhập Google | UC-17 | `test_google_is_off_until_configured`, `test_start_sends_the_browser_to_google_with_state_nonce_and_pkce`, `test_linking_then_signing_in_with_google`, `test_with_sign_up_off_an_unlinked_google_account_cannot_sign_in_or_create_one`, `test_an_unlinked_google_account_signs_up_as_a_student`, `test_a_forged_or_stale_round_trip_is_refused`, `test_one_google_account_links_to_one_account`, `test_the_domain_restriction_requires_a_verified_school_account`, `test_a_disabled_account_cannot_sign_in_with_google`, `test_unlinking_google_by_the_person_or_an_administrator` | `src/aicefr/auth/google.py`, `src/aicefr/api/google_api.py`, `src/aicefr/storage/auth_repository.py` (`account_identity`, `login_with_identity`) |
@@ -3131,7 +3200,7 @@ Cột "Module code" ghi **đường dẫn có thật trong repository** tại th
 | FR-71 Chọn cổng cho từng đơn | UC-23 | `test_the_buyer_picks_the_gateway_and_the_problems_are_logged`, `test_the_registry_builds_what_the_settings_ask_for`, `test_real_money_needs_to_be_switched_on`, `test_real_money_is_never_a_default`, `test_one_gateway_cannot_settle_another_gateways_order`, `test_the_buyer_picks_the_gateway_and_pays_through_it`, `test_the_gateway_choice_fits_a_phone` | `src/aicefr/billing/registry.py`, `src/aicefr/billing/service.py` (`place_order`, `settle`), `src/aicefr/api/billing_api.py`, `src/aicefr/api/static/admin_billing.js` |
 | ~~FR-72 Stripe Checkout~~ (gỡ bởi D097) | UC-23 | test đã gỡ cùng Stripe; luật chung còn ở `test_a_gateway_that_will_not_open_fails_the_order_with_a_reason`, `test_a_return_the_gateway_cannot_confirm_says_so`; payOS ở FR-100 | `src/aicefr/billing/payos_gateway.py`, `src/aicefr/billing/transport.py`, `src/aicefr/services/core/billing/billing_api.py`, `src/aicefr/api/templates/billing_result.html` |
 | FR-73 Ví MoMo | UC-23 | `test_momo_signs_the_create_request_as_documented`, `test_momo_results_map_to_outcomes_and_forgeries_are_refused`, `test_momo_is_paid_through_its_ipn_answered_204` | `src/aicefr/billing/momo_gateway.py` |
-| FR-74 Luồng Google có chữ ký, khung cấu hình | UC-17 | `test_the_flow_cookie_is_signed_and_any_change_breaks_it`, `test_the_pkce_challenge_is_s256_as_rfc_7636_shows`, `test_a_flow_cookie_this_server_did_not_sign_is_ignored`, `test_behind_tls_the_flow_cookie_is_a_host_cookie`, `test_the_signing_key_is_made_once_and_kept`, `test_the_administrator_sees_what_to_register_with_google`, `test_the_config_tab_shows_what_to_register_with_google`, `test_the_google_button_leaves_with_a_pkce_challenge` | `src/aicefr/auth/google.py` (`encode_flow`, `decode_flow`, `cookie_name`), `src/aicefr/api/google_api.py` (`_cookie`, `google_status`), `src/aicefr/storage/auth_repository.py` (`secret`, `count_identities`), `frontend/src/admin/config/GoogleSetup.tsx` (D115) |
+| FR-74 Luồng Google có chữ ký, khung cấu hình | UC-17 | `test_the_flow_cookie_is_signed_and_any_change_breaks_it`, `test_the_pkce_challenge_is_s256_as_rfc_7636_shows`, `test_a_flow_cookie_this_server_did_not_sign_is_ignored`, `test_behind_tls_the_flow_cookie_is_a_host_cookie`, `test_the_signing_key_is_made_once_and_kept`, `test_the_administrator_sees_what_to_register_with_google`, `test_the_google_button_leaves_with_a_pkce_challenge` | `src/aicefr/auth/google.py` (`encode_flow`, `decode_flow`, `cookie_name`), `src/aicefr/api/google_api.py` (`_cookie`, `google_status`), `src/aicefr/storage/auth_repository.py` (`secret`, `count_identities`) |
 
 **Truy vết NFR:**
 

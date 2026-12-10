@@ -1,16 +1,33 @@
-import { useQuery, useQueries, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api } from "../../api/client";
 import type { QueueRow } from "../types";
-import type { Reasons } from "./rules";
 
 const queueKey = ["teach", "queue"] as const;
-// The flag reasons come from each response's own endpoint, so a long backlog is capped:
-// a short list, never hundreds of requests at once.
-export const MAX_REASONS = 60;
+/** The page asks for the oldest PAGE responses; the server says how many wait in all. */
+export const PAGE = 200;
 
-export const useQueue = () =>
-  useQuery({ queryKey: queueKey, queryFn: () => api.get("/api/v1/review/queue", { query: { limit: "200" } }) as Promise<QueueRow[]> });
+export interface Queue {
+  rows: QueueRow[];
+  /** Responses waiting, of which `rows` are the oldest. */
+  total: number;
+}
+
+/** SCRUM-182: one class at a time. The rows carry their flag reasons. */
+/** `ready`: the class list has answered, so the class in the address is known to be one this account reads. */
+export const useQueue = (classId: string, ready: boolean) =>
+  useQuery({
+    queryKey: [...queueKey, classId],
+    enabled: ready,
+    queryFn: async (): Promise<Queue> => {
+      const query: Record<string, string> = { limit: String(PAGE) };
+      if (classId) query.class_id = classId;
+      const { data, total } = await api.getCounted("/api/v1/review/queue", { query });
+      const rows = Array.isArray(data) ? (data as QueueRow[]) : [];
+      return { rows, total: Math.max(total, rows.length) };
+    },
+    placeholderData: keepPreviousData,
+  });
 
 /** The prompt's title and band by task, which make a row readable at a glance (D078). */
 export const useTaskNames = () =>
@@ -22,30 +39,6 @@ export const useTaskNames = () =>
     },
     staleTime: 5 * 60_000,
   });
-
-/** Flag reasons of the first rows; a row not fetched yet is absent, one that failed has none. */
-export function useReasons(rows: readonly QueueRow[]): Reasons {
-  const results = useQueries({
-    queries: rows.slice(0, MAX_REASONS).map((r) => ({
-      queryKey: ["teach", "reasons", r.response_id],
-      queryFn: async () => {
-        try {
-          const d = (await api.get("/api/v1/responses/{response_id}", { slots: { response_id: r.response_id } })) as { reasons?: string[] };
-          return Array.isArray(d.reasons) ? d.reasons : [];
-        } catch {
-          return [];
-        }
-      },
-      staleTime: 60_000,
-    })),
-  });
-  const out: Reasons = {};
-  rows.slice(0, MAX_REASONS).forEach((r, i) => {
-    const got = results[i]?.data;
-    if (got) out[r.response_id] = got;
-  });
-  return out;
-}
 
 /**
  * D086: a response flagged, locked, decided or closed by anyone changes this queue.

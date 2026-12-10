@@ -16,7 +16,7 @@ export interface ResultRow {
   task_id: string;
   status: string;
   created_at: string;
-  overall_0_6?: number | null;
+  overall_score?: number | null;
   overall_band?: string | null;
   teacher_verified?: boolean;
   band_position?: { part: "low" | "mid" | "high" } | null;
@@ -30,8 +30,25 @@ export interface Habit {
   movement?: { delta: number; first: number; last: number; n: number; toward_better: boolean } | null;
 }
 
+/** D119: the band of the learner's recent responses taken together (report/level.py). */
+export interface Level {
+  status: "ok" | "chua_du";
+  score: number | null;
+  band: string | null;
+  count: number;
+  needed: number;
+  max: number;
+  days: number;
+  near_boundary: boolean;
+  /** SCRUM-187: scored responses in the window a teacher has yet to settle. */
+  waiting?: number;
+  /** SCRUM-187: responses left out because their task has a newer one. */
+  repeats?: number;
+}
+
 export interface Progress {
-  results: (ResultRow & { overall_0_6: number })[];
+  results: (ResultRow & { overall_score: number })[];
+  level?: Level;
   verified_count?: number;
   trend?: { direction?: string; note?: string };
   note?: string;
@@ -132,7 +149,7 @@ export interface Retell {
   rounds: number[];
   prompt: string;
   done?: RetellAttempt[];
-  upgraded?: string | null;
+  rewritten_text?: string | null;
 }
 
 // ---------------------------------------------------------------- drill (D089)
@@ -190,7 +207,7 @@ export interface PassageState {
   pass_streak: number;
   daily_left: number;
   words: PassageWord[];
-  offer?: { available?: boolean; price?: { included?: boolean; left?: number; runs?: number } | null };
+  offer?: { available?: boolean; price?: { covered_by_run?: boolean; left?: number; runs?: number } | null };
   passage?: PassageText | null;
 }
 
@@ -230,25 +247,12 @@ export interface MyAccount {
   google?: { linked?: boolean; linked_at?: string | null; domain?: string | null };
 }
 
-export interface MySession {
-  session_id: string;
-  device?: string | null;
-  method: string;
-  current: boolean;
-  created_at: string;
-  expires_at: string;
-}
-
-export interface MyActivity {
-  action: string;
-  detail?: string | null;
-  by_self?: boolean;
-  created_at: string;
-}
-
 export interface MyEmail {
   email?: string | null;
   verified?: boolean;
   sending?: boolean;
   reminders?: boolean;
+  /** The hour of the day the study reminder goes out, and the hours on offer (SCRUM-172). */
+  reminder_hour?: number;
+  reminder_hours?: number[];
 }

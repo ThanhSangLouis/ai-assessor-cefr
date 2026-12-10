@@ -24,3 +24,12 @@ export function groupsOf(members: Member[]): BandGroup[] {
     return g ? [g] : [];
   });
 }
+
+/** SCRUM-182: the students who chose no band are a group too, so a teacher can give them a path. */
+export const NO_BAND = "none";
+
+/** The groups by target band, then the students with no band when there are any. */
+export function groupsWithNone(members: Member[]): BandGroup[] {
+  const none = members.filter((m) => !m.bands);
+  return none.length ? [...groupsOf(members), { target: NO_BAND, from: "", people: none }] : groupsOf(members);
+}

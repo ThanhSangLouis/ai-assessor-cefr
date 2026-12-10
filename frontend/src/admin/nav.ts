@@ -1,13 +1,15 @@
-import { createContext, use } from "react";
+export type TabKey = "overview" | "accounts" | "orders" | "ai" | "models" | "config";
 
-export type TabKey = "overview" | "accounts" | "orders" | "ai" | "models" | "config" | "erasure";
-
-export interface AdminNav {
-  open: (tab: TabKey) => void;
-  /** Opens the Data tab with this learner's email filled in (from an account's sheet). */
-  eraseFor: (email: string) => void;
-  eraseEmail: string;
-}
-
-export const NavContext = createContext<AdminNav>({ open: () => {}, eraseFor: () => {}, eraseEmail: "" });
-export const useNav = (): AdminNav => use(NavContext);
+/**
+ * The areas of the admin screen, in the order the sidebar lists them. The links
+ * themselves are drawn by base.html (the "Quản trị" group); the names here are the
+ * page titles and must stay the same words.
+ */
+export const TAB_NAMES: Record<TabKey, string> = {
+  overview: "Tổng quan",
+  accounts: "Tài khoản",
+  orders: "Đơn hàng",
+  ai: "AI viết lại",
+  models: "Mô hình",
+  config: "Cấu hình",
+};

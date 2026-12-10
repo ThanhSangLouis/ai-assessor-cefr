@@ -14,6 +14,7 @@ Run:  pytest -m e2e   (developer machines only; CI skips this layer)
 from __future__ import annotations
 
 import re
+from urllib.parse import urlparse
 
 import pytest
 
@@ -86,7 +87,7 @@ def scored(live_server, response_id: str) -> None:
     assessment = report.assessment or Assessment(model_version="test")
     report.assessment = assessment.model_copy(
         update={
-            "overall_0_6": 3.62,
+            "overall_score": 3.62,
             "overall_band": Band("B1"),
             "interval": ScoreInterval(
                 low=3.3,
@@ -124,8 +125,10 @@ def test_the_report_marks_the_estimated_band_among_the_six(context, live_server)
     expect(podium).to_have_attribute("aria-hidden", "true")
     expect(podium.locator(".cube")).to_have_count(6)  # A1 to C2 (D059)
     expect(podium.locator(".cube.is-band")).to_have_text("B1")
-    expect(podium.locator(".cube.is-possible")).to_have_text("B2")
-    expect(podium.locator(".cube.is-dim")).to_have_text(["A1", "A2", "C1", "C2"])
+    # D119: one band for the learner. The stored interval reaches B2, and the
+    # report neither shades that band nor prints the interval.
+    expect(podium.locator(".cube.is-dim")).to_have_text(["A1", "A2", "B2", "C1", "C2"])
+    expect(page.locator(".interval-line")).to_have_count(0)
     # The score, the band beside it, and where it stands inside the band (D078).
     expect(page.locator(".score")).to_have_text("3.62")
     expect(page.locator(".score-band")).to_have_text("B1")
@@ -151,3 +154,177 @@ def test_roboto_is_the_face_on_the_screen(browser, live_server):
         assert all(url.startswith(live_server.base_url + "/static/fonts/") for url in woff2)
     finally:
         ctx.close()
+
+
+def _machine_result(live_server, response_id: str, task_id: str, score: float, band: str) -> None:
+    """A clean machine result on a response submitted through the API: the fake
+    recogniser's transcript is never scored, so the score is set where the
+    pipeline writes it (`assessment`, `status`, `reasons`, `qc.qc_status`)."""
+    from aicefr.storage.db import database
+
+    responses = database(live_server.db_path)["response"]
+    doc = responses.find_one({"response_id": response_id})
+    assessment = {
+        **(doc.get("assessment") or {"model_version": "test"}),
+        "overall_score": score,
+        "overall_band": band,
+        "teacher_verified": False,
+    }
+    responses.update_one(
+        {"response_id": response_id},
+        {
+            "$set": {
+                "assessment": assessment,
+                "task_id": task_id,
+                "status": "COMPLETED",
+                "reasons": [],
+                "audio_quality": {**(doc.get("audio_quality") or {}), "qc_status": "PASS"},
+            }
+        },
+    )
+
+
+def test_a_teacher_opens_the_responses_behind_a_level_and_confirms_one(context, live_server):
+    """SCRUM-187 (TC-LV-E02): "Sát ngưỡng" on the roster leads to the responses
+    the level was read from, and listening to one can end in a decision."""
+    learner = context.new_page()
+    email = live_server.account()
+    login(learner, live_server, email, "/")
+    tasks = [t["task_id"] for t in learner.request.get("/api/v1/tasks").json()][:3]
+    assert len(tasks) == 3, "cần ba đề đang mở để dựng một trình độ"
+    ids = []
+    for task in tasks:
+        r = learner.request.post(
+            "/api/v1/responses",
+            multipart={
+                "task_id": task,
+                "audio": {
+                    "name": "answer.wav",
+                    "mimeType": "audio/wav",
+                    "buffer": (live_server.files / "full-35s.wav").read_bytes(),
+                },
+            },
+        )
+        assert r.status == 202, r.text()
+        ids.append(r.json()["response_id"])
+    for rid, task in zip(ids, tasks, strict=True):
+        _machine_result(live_server, rid, task, 3.7, "B1")
+    quiet = live_server.account("student")
+
+    teacher = context.browser.new_context(base_url=live_server.base_url).new_page()
+    try:
+        gv = live_server.account("teacher")
+        cid = live_server.teach(gv, email, quiet)
+        login(teacher, live_server, gv, f"/teach/classes/{cid}")
+
+        # The roster: one band, the mark for a level close to a threshold, and
+        # a way to the responses; a student without enough responses has none.
+        row = teacher.locator("tbody tr", has_text=email)
+        expect(row.locator(".band-chip[data-band='B1']")).to_be_visible()
+        expect(row.locator(".badge.is-near")).to_have_text("Sát ngưỡng")
+        other = teacher.locator("tbody tr", has_text=quiet)
+        expect(other).to_contain_text("chưa đủ bài")
+        expect(other.locator(".badge.is-near, button[data-level]")).to_have_count(0)
+
+        opener = row.get_by_role("button", name="Xem 3 bài")
+        expect(opener).to_have_attribute("aria-expanded", "false")
+        listed = teacher.locator("tr.level-detail .level-response")
+        expect(listed.first).to_be_hidden()
+        opener.click()
+        expect(opener).to_have_attribute("aria-expanded", "true")
+        expect(listed).to_have_count(3)
+        expect(listed.locator(".badge", has_text="Máy chấm")).to_have_count(3)
+
+        # Newest first; it opens on the review screen, which knows the way back.
+        newest = ids[-1]
+        link = listed.first.get_by_role("link")
+        expect(link).to_have_attribute("href", f"/teach/review/{newest}?roster={cid}")
+        link.click()
+        teacher.wait_for_url(re.compile(rf"/teach/review/{newest}\?roster="))
+        expect(teacher.locator(".crumb a")).to_have_attribute("href", f"/teach/classes/{cid}")
+        expect(teacher.locator("#save-button")).to_be_enabled()
+
+        # A band moved without a number would leave the level without this response: say so.
+        hint = teacher.locator("#bd-hint")
+        expect(hint).to_be_hidden()
+        teacher.locator("#bd").select_option("B2")
+        expect(hint).to_be_visible()
+        teacher.locator("#sc").fill("4")
+        expect(hint).to_be_hidden()
+        teacher.locator("#ly").fill("Đã nghe lại: máy chấm thấp hơn thực tế.")
+        teacher.locator("#save-button").click()
+        teacher.wait_for_url(lambda url: urlparse(url).path == f"/teach/classes/{cid}")
+
+        # Back on the roster the level reads the teacher's score: (4.0 + 3.7 + 3.7) / 3 is B2.
+        row = teacher.locator("tbody tr", has_text=email)
+        expect(row.locator(".band-chip[data-band='B2']")).to_be_visible()
+        row.get_by_role("button", name="Xem 3 bài").click()
+        listed = teacher.locator("tr.level-detail .level-response")
+        expect(listed.locator(".badge", has_text="Đã xác nhận")).to_have_count(1)
+        expect(listed.locator(".badge", has_text="Máy chấm")).to_have_count(2)
+
+        # Decided once: the same response opens to be read, not decided again.
+        teacher.goto(f"/teach/review/{newest}?roster={cid}")
+        expect(teacher.locator("#decided-note")).to_contain_text("đã có quyết định")
+        expect(teacher.locator("#save-button")).to_have_count(0)
+    finally:
+        teacher.context.close()
+
+
+def test_a_result_without_a_score_is_scored_or_closed_never_agreed_with(context, live_server):
+    """SCRUM-189: the machine left a result with no score and no band.
+
+    The review screen used to offer "Đồng ý với kết quả AI" for it, and pressing
+    it stored a verified response with no score, for good. Now it says the
+    machine could not score, and the teacher scores it or closes it.
+    """
+    learner = context.new_page()
+    email = live_server.account()
+    login(learner, live_server, email, "/")
+    task = learner.request.get("/api/v1/tasks").json()[0]["task_id"]
+    r = learner.request.post(
+        "/api/v1/responses",
+        multipart={
+            "task_id": task,
+            "audio": {
+                "name": "answer.wav",
+                "mimeType": "audio/wav",
+                "buffer": (live_server.files / "full-35s.wav").read_bytes(),
+            },
+        },
+    )
+    assert r.status == 202, r.text()
+    rid = r.json()["response_id"]
+    responses = database(live_server.db_path)["response"]
+    for _ in range(100):
+        doc = responses.find_one({"response_id": rid})
+        if doc["status"] not in ("QUEUED", "RUNNING"):
+            break
+        learner.wait_for_timeout(100)
+    # What the stand-in recogniser's transcript gets: a result, and no score in it.
+    assert doc["status"] == "REVIEW_REQUIRED"
+    assert doc["assessment"] is not None and doc["assessment"]["overall_score"] is None
+
+    teacher = context.browser.new_context(base_url=live_server.base_url).new_page()
+    try:
+        gv = live_server.account("teacher")
+        live_server.teach(gv, email)
+        login(teacher, live_server, gv, f"/teach/review/{rid}")
+        expect(teacher.locator("#save-button")).to_be_enabled()
+        expect(teacher.locator(".notice", has_text="Máy không chấm được bài này")).to_be_visible()
+        expect(teacher.locator("#agree-button")).to_have_count(0)
+        expect(teacher.locator("#close-button")).to_be_enabled()
+
+        # A decision with neither a score nor a band is refused, and says why.
+        teacher.locator("#ly").fill("Đã nghe lại toàn bài.")
+        teacher.locator("#save-button").click()
+        expect(teacher.locator("#tb .error")).to_contain_text("máy không chấm được bài này")
+        assert responses.find_one({"response_id": rid})["status"] == "REVIEW_REQUIRED"
+
+        teacher.locator("#close-button").click()
+        teacher.wait_for_url(lambda url: urlparse(url).path != f"/teach/review/{rid}")
+        closed = responses.find_one({"response_id": rid})
+        assert closed["status"] == "REJECTED"
+        assert not closed["assessment"].get("teacher_verified")
+    finally:
+        teacher.context.close()

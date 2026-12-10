@@ -13,15 +13,19 @@ And the phrase book built from those upgrades (D070, `coach/phrasebook.py`):
 `GET /api/v1/me/phrases` lists the cards and the few due today, `POST
 /api/v1/me/phrases/review` records one self-judged review.
 
-Only the owner, only a scored assessment with a transcript, and a daily cap per
-student so a free tier stays inside its limits.
+Only the owner and only a scored assessment with a transcript. SCRUM-172: no
+cap per student any more -- each response is upgraded once, and a run already
+paid for it (D107), so a learner who paid is never told "come back tomorrow".
 
 D072: what it costs. A cap for everyone together keeps the system under the
 provider's free daily quota: every request sent, retries and failures
 included, in the provider's day (`coach/usage.py`); on a paid tier a daily
 budget in USD replaces it. `GET /api/v1/admin/coach` gives the administrator
 those counters for the last days; D073: `PUT /api/v1/admin/coach/tier` is the
-administrator's switch between the two, with the paid tier's own key. On the
+administrator's switch between the two, with the paid tier's own key.
+SCRUM-172: on the free tier, once the free quota is used up, the paid key
+carries on up to the budget the administrator set (0 turns that off), and the
+administrators get an email at 80% and at 100% of each cap. On the
 metered channel an upgrade costs `AICEFR_PRICE_UPGRADE_RUNS` runs: held
 before the model is asked, charged when the upgrade is made, released when the
 model fails. The provider's own token
@@ -30,6 +34,7 @@ counts go to the ledger entry and the day's counters, not into the upgrade.
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
@@ -40,12 +45,15 @@ from aicefr.api.deps import ADMIN_ONLY, STAFF_ONLY, require_login
 from aicefr.coach import lesson_draft, passage, phrasebook, usage
 from aicefr.coach.providers import OPENAI_COMPATIBLE, PAID_KEY_ENV, provider_from
 from aicefr.coach.upgrade import UpgradeError, parse, user_message
-from aicefr.contracts import Band, Criterion, ResponseStatus
+from aicefr.contracts import COACH_QUOTA, Band, CoachUpgrade, Criterion, ResponseStatus
 from aicefr.observability import count
 from aicefr.report.next_band import next_band_plan
+from aicefr.scoring.vocabulary import VocabularyMode, new_words
 from aicefr.services.core.assessment.context import can_view, name_of, svc
 from aicefr.storage.auth_repository import Account
+from aicefr.storage.db import now_iso, setting_once
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 SCORED = (ResponseStatus.COMPLETED, ResponseStatus.REVIEW_REQUIRED)
@@ -65,7 +73,7 @@ def _scored(response_id: str, account: Account, owner_only: bool):
 
 def _plan(report) -> dict | None:
     a = report.assessment
-    if a is None or a.overall_0_6 is None or report.features is None or not a.model_version:
+    if a is None or a.overall_score is None or report.features is None or not a.model_version:
         return None
     from aicefr.scoring.scorer import load_model
 
@@ -75,19 +83,19 @@ def _plan(report) -> dict | None:
         return None
     # After a review the teacher's band is the one the plan climbs from.
     band = a.overall_band.value if a.teacher_verified and a.overall_band else None
-    return next_band_plan(model, report.features, a.overall_0_6, band)
+    return next_band_plan(model, report.features, a.overall_score, band)
 
 
 @router.get("/api/v1/responses/{response_id}/coach", tags=["student"])
 def coach(response_id: str, account: Account = Depends(require_login)) -> dict:
     report, owner = _scored(response_id, account, owner_only=False)
     if report.status not in SCORED:
-        return {"next_band": None, "upgrade": None, "can_upgrade": False}
+        return {"next_band": None, "upgrade": None, "can_upgrade": False, "upgrade_to": None}
     upgrade = svc().repo.upgrade_of(response_id)
     can = (
         owner == account.account_id
         and _provider(_tier()) is not None
-        and bool(report.asr and report.asr.text.strip())
+        and bool(report.speech_recognition and report.speech_recognition.text.strip())
         and report.assessment is not None
         and report.assessment.overall_band is not None
         and report.assessment.overall_band.value in NEXT
@@ -96,7 +104,31 @@ def coach(response_id: str, account: Account = Depends(require_login)) -> dict:
     price = (
         metering.upgrade_price(response_id=response_id) if metering is not None and can else None
     )
-    return {"next_band": _plan(report), "upgrade": upgrade, "can_upgrade": can, "price": price}
+    return {
+        "next_band": _plan(report),
+        "upgrade": _with_new_words(upgrade, report),
+        "can_upgrade": can,
+        # D125: the band the rewrite would be written at. It follows the band of
+        # the result, as the rewrite does; `next_band` may start from another.
+        "upgrade_to": NEXT[report.assessment.overall_band.value] if can else None,
+        "price": price,
+    }
+
+
+def _with_new_words(upgrade: dict | None, report) -> dict | None:
+    """The upgrade, with the words of B1 and above it adds to the learner's own (D125).
+
+    Counted on read from the two texts, so an upgrade made before D125 gets it
+    too and nothing new is stored. Left out when the vocabulary count is off.
+    """
+    s = svc()
+    if not upgrade or VocabularyMode.read(s.settings.vocab_ceiling) is VocabularyMode.OFF:
+        return upgrade
+    status = s.repo.status_of(report.response_id) or {}
+    task = s.tasks.get(status.get("task_id") or "")
+    said = report.speech_recognition.text if report.speech_recognition else ""
+    added = new_words(upgrade.get("rewritten_text") or "", said, task.prompt_text if task else "")
+    return {**upgrade, "new_words": added}
 
 
 @router.post("/api/v1/responses/{response_id}/upgrade", tags=["student"])
@@ -105,13 +137,13 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
     report, _ = _scored(response_id, account, owner_only=True)
     kept = s.repo.upgrade_of(response_id)
     if kept:
-        return kept
+        return _with_new_words(kept, report)
     a = report.assessment
     if (
         report.status not in SCORED
         or a is None
         or a.overall_band is None
-        or not (report.asr and report.asr.text.strip())
+        or not (report.speech_recognition and report.speech_recognition.text.strip())
     ):
         raise HTTPException(409, "bài này chưa có kết quả và bản chép lời để nâng cấp")
     band = a.overall_band.value
@@ -121,18 +153,11 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
     provider = _provider(tier)
     if provider is None:
         raise HTTPException(503, "máy chủ chưa bật tính năng bản nâng cấp")
-    day = usage.provider_day()
-    since = (datetime.now(UTC) - timedelta(days=1)).isoformat(timespec="seconds")
-    if s.repo.upgrades_since(account.account_id, since) >= s.settings.coach_daily:
-        s.repo.record_coach(day, refused_user=1)
-        raise HTTPException(
-            429, f"mỗi ngày tạo được tối đa {s.settings.coach_daily} bản nâng cấp, hãy thử lại sau"
-        )
-    refusal = usage.global_refusal(s.settings, tier, s.repo.coach_days([day])[0])
-    if refusal:
+    day, serve, provider = _next_request(tier)
+    if serve is None:
         s.repo.record_coach(day, refused_global=1)
         count("coach_upgrade_global_cap_total")
-        raise HTTPException(429, refusal)
+        raise HTTPException(429, usage.refusal(tier))
     metering = getattr(s.peers, "metering", None)
     key = f"upgrade-{response_id}"
     if metering is not None:
@@ -143,7 +168,7 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
             raise HTTPException(402, refusal)
     status = s.repo.status_of(response_id) or {}
     task = s.tasks.get(status.get("task_id") or "")
-    transcript = report.asr.text.strip()
+    transcript = report.speech_recognition.text.strip()
     message = user_message(task.prompt_text if task else "", transcript, band, NEXT[band])
     calls = usage.Calls()
     used: dict = {}
@@ -161,26 +186,27 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
             account_id=account.account_id,
             error=str(e),
             failed=1,
-            **_counts(s.settings, tier, calls, used),
+            **_counts(s.settings, serve, calls, used),
         )
         if metering is not None:
             metering.settle_upgrade(key=key, result=False)
         count("coach_upgrade_failed_total")
         raise HTTPException(502, str(e)) from e
-    kept = {
-        "from_band": band,
-        "to_band": NEXT[band],
-        "upgraded": made.upgraded,
-        "changes": made.changes,
-        "phrases": made.phrases,
-        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-    }
+    # Kept as documents: a change is `{from, to, why_vi}`, a phrase `{phrase, meaning_vi}`.
+    kept = CoachUpgrade(
+        from_band=Band(band),
+        to_band=Band(NEXT[band]),
+        rewritten_text=made.upgraded,
+        changes=made.changes,
+        phrases=made.phrases,
+        created_at=datetime.now(UTC).isoformat(timespec="seconds"),
+    ).model_dump(mode="json", by_alias=True)
     s.repo.save_upgrade(response_id, kept)
     s.repo.record_coach(
         day,
         account_id=account.account_id,
         upgrades=1,
-        **_counts(s.settings, tier, calls, used),
+        **_counts(s.settings, serve, calls, used),
     )
     if metering is not None:
         metering.settle_upgrade(
@@ -189,7 +215,7 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
         )
     s.repo.write_audit(account.account_id, "coach.upgrade", response_id, provider.name)
     count("coach_upgrade_total")
-    return kept
+    return _with_new_words(kept, report)
 
 
 def _tier() -> usage.Tier:
@@ -199,6 +225,62 @@ def _tier() -> usage.Tier:
 def _provider(tier: usage.Tier):
     """The provider serving `tier`: the paid tier asks with the paid key (D073)."""
     return provider_from(svc().settings, paid=tier.paid)
+
+
+def _next_request(tier: usage.Tier):
+    """The provider day, and the tier and provider the next request goes on.
+
+    The tier is None when today's caps are spent (`usage.serving_tier`): the
+    caller refuses. On the free tier past its quota it is the paid tier, with
+    the paid key, up to the overflow budget (SCRUM-172). The administrators
+    hear of each cap as it nears (`_warn_admins`).
+    """
+    s = svc()
+    day = usage.provider_day()
+    today = s.repo.coach_days([day])[0]
+    paid_ready = provider_from(s.settings, paid=True) is not None
+    serve = usage.serving_tier(s.settings, tier, today, paid_ready)
+    _warn_admins(tier, today, paid_ready, day)
+    return day, serve, (_provider(serve) if serve is not None else None)
+
+
+def _warn_admins(tier: usage.Tier, today: dict, paid_ready: bool, day: str) -> None:
+    """Announce each cap notice today's counts reached, once a provider day (SCRUM-172).
+
+    The identity service, which has the administrators' addresses, emails
+    them (`notify/coach.py`). Read before a request, so a notice goes with the
+    request after the one that crossed the line. A bus that is down loses the
+    notice, never the learner's request.
+    """
+    s = svc()
+    bus = getattr(s, "bus", None)
+    if bus is None:
+        return
+    due = usage.alerts_due(s.settings, tier, today, paid_ready)
+    for kind in ("free", "paid"):
+        # Claim every level reached, send the highest new one: a small cap can
+        # pass 80% and 100% between two requests, and one email says both.
+        reached = [n for n in due if n["level"].startswith(kind)]
+        fresh = [
+            n
+            for n in reached
+            if setting_once(s.repo.db, f"coach_alert.{day}.{n['level']}", now_iso())[1]
+        ]
+        if not fresh:
+            continue
+        budget = tier.budget_usd if tier.paid else usage.overflow_budget(s.settings, tier)
+        payload = {
+            **fresh[-1],
+            "day": day,
+            "tier": tier.name,
+            "overflow": not tier.paid and paid_ready and budget > 0,
+            "budget_usd": budget,
+            "resets_at": usage.resets_at(),
+        }
+        try:
+            bus.publish(COACH_QUOTA, payload)
+        except Exception:  # noqa: BLE001 - the dashboard still shows it
+            logger.exception("could not announce %s", payload["level"])
 
 
 def _counts(settings, tier: usage.Tier, calls: usage.Calls, used: dict) -> dict:
@@ -217,14 +299,9 @@ class DraftIn(BaseModel):
     topic: str = Field(min_length=3, max_length=300)
 
 
-def _drafts_left(account: Account) -> int | None:
-    """The lesson drafts this teacher may still ask for in the last 24 hours (D107).
-
-    None when no cap is set (`AICEFR_COACH_DRAFT_DAILY` = 0, the default).
-    """
+def _drafts_left(account: Account) -> int:
+    """D107: the lesson drafts this teacher may still ask for in the last 24 hours."""
     s = svc()
-    if s.settings.coach_draft_daily <= 0:
-        return None
     since = (datetime.now(UTC) - timedelta(days=1)).isoformat(timespec="seconds")
     return max(0, s.settings.coach_draft_daily - s.repo.drafts_since(account.account_id, since))
 
@@ -233,14 +310,13 @@ def _drafts_left(account: Account) -> int | None:
 def lesson_draft_offer(account: Account = STAFF_ONLY) -> dict:
     """Whether a teacher can ask the model for a lesson draft now, and how many are left.
 
-    Free for the teacher. No cap by default; `AICEFR_COACH_DRAFT_DAILY` brings back a daily
-    one (D107 used 5), and then `daily` and `daily_left` are numbers, else both are None.
+    D107: free for the teacher, `AICEFR_COACH_DRAFT_DAILY` a day (5).
     """
     available = _provider(_tier()) is not None
     return {
         "available": available,
         "price": None,
-        "daily": svc().settings.coach_draft_daily or None,
+        "daily": svc().settings.coach_draft_daily,
         "daily_left": _drafts_left(account),
     }
 
@@ -249,8 +325,8 @@ def lesson_draft_offer(account: Account = STAFF_ONLY) -> dict:
 def write_lesson_draft(body: DraftIn, account: Account = STAFF_ONLY) -> dict:
     """A first draft of a lesson by the language model, for the teacher to correct (D075).
 
-    Free for the teacher and, by default, not capped per teacher (see
-    `lesson_draft_offer`); the same tier, global cap and day's counters as a learner's
+    D107: free for the teacher, at most `AICEFR_COACH_DRAFT_DAILY` (5) in 24
+    hours; the same tier, global cap and day's counters as a learner's
     upgraded answer. Nothing is saved: the draft fills the "Bài học mới" form.
     """
     s = svc()
@@ -258,13 +334,11 @@ def write_lesson_draft(body: DraftIn, account: Account = STAFF_ONLY) -> dict:
     provider = _provider(tier)
     if provider is None:
         raise HTTPException(503, "máy chủ chưa bật mô hình ngôn ngữ")
-    day = usage.provider_day()
-    refusal = usage.global_refusal(s.settings, tier, s.repo.coach_days([day])[0])
-    if refusal:
+    day, serve, provider = _next_request(tier)
+    if serve is None:
         s.repo.record_coach(day, refused_global=1)
-        raise HTTPException(429, refusal)
-    left = _drafts_left(account)
-    if left is not None and left <= 0:
+        raise HTTPException(429, usage.refusal(tier))
+    if _drafts_left(account) <= 0:
         s.repo.record_coach(day, refused_user=1)
         raise HTTPException(
             429,
@@ -283,11 +357,11 @@ def write_lesson_draft(body: DraftIn, account: Account = STAFF_ONLY) -> dict:
     except UpgradeError as e:
         s.repo.record_coach(
             day, account_id=account.account_id, error=str(e), failed=1,
-            **_counts(s.settings, tier, calls, used),
+            **_counts(s.settings, serve, calls, used),
         )  # fmt: skip
         raise HTTPException(502, str(e)) from e
     s.repo.record_coach(
-        day, account_id=account.account_id, drafts=1, **_counts(s.settings, tier, calls, used)
+        day, account_id=account.account_id, drafts=1, **_counts(s.settings, serve, calls, used)
     )
     s.repo.write_audit(account.account_id, "coach.lesson_draft", None, body.band.value)
     count("coach_lesson_draft_total")
@@ -323,10 +397,10 @@ def write_passage(account_id: str, band: str | None, words: list[str], key: str)
     provider = _provider(tier)
     if provider is None:
         return {"refused": "máy chủ chưa bật mô hình ngôn ngữ", "status": 503}
-    day = usage.provider_day()
+    day, serve, provider = _next_request(tier)
     today = s.repo.coach_days([day])[0]
     refusal = None
-    if usage.global_refusal(s.settings, tier, today):
+    if serve is None:
         # The shared cap's own sentence speaks of upgrades; this one of passages.
         refusal = (
             "hôm nay hệ thống đã dùng hết lượt AI trong ngày: hãy ghép đoạn từ cụm của bạn"
@@ -356,14 +430,14 @@ def write_passage(account_id: str, band: str | None, words: list[str], key: str)
     except UpgradeError as e:
         s.repo.record_coach(
             day, account_id=account_id, error=str(e), failed=1,
-            **_counts(s.settings, tier, calls, used),
+            **_counts(s.settings, serve, calls, used),
         )  # fmt: skip
         if metering is not None:
             metering.settle_upgrade(key=key, result=False, action="drill_passage")
         count("coach_passage_failed_total")
         return {"refused": str(e), "status": 502}
     s.repo.record_coach(
-        day, account_id=account_id, passages=1, **_counts(s.settings, tier, calls, used)
+        day, account_id=account_id, passages=1, **_counts(s.settings, serve, calls, used)
     )
     if metering is not None:
         metering.settle_upgrade(
@@ -378,18 +452,40 @@ def write_passage(account_id: str, band: str | None, words: list[str], key: str)
 # ================================================================= the dashboard (D072)
 
 DASHBOARD_DAYS = 14
+# The longest history one request reads: a year and a little, for a "by month" view.
+MAX_HISTORY_DAYS = 400
+
+
+def _history(start: date | None, end: date | None) -> list[str]:
+    """The provider days the dashboard's history covers; the last 14 by default."""
+    today = date.fromisoformat(usage.provider_day())
+    if start is None and end is None:
+        return usage.last_days(DASHBOARD_DAYS)
+    end = min(end or today, today)
+    start = start or end - timedelta(days=DASHBOARD_DAYS - 1)
+    if start > end:
+        raise HTTPException(422, "ngày bắt đầu phải trước ngày kết thúc")
+    if (end - start).days + 1 > MAX_HISTORY_DAYS:
+        raise HTTPException(422, f"chọn tối đa {MAX_HISTORY_DAYS} ngày")
+    return usage.days_between(start, end)
 
 
 @router.get("/api/v1/admin/coach", tags=["admin"], dependencies=[ADMIN_ONLY])
-def coach_dashboard() -> dict:
-    """The language model's use: today against the cap, and the last 14 days."""
+def coach_dashboard(start: date | None = None, end: date | None = None) -> dict:
+    """The language model's use: today against the cap, and the days asked for.
+
+    `start` and `end` (provider days, both included) pick the history; without
+    them it is the last 14 days. Today's figures never depend on the range.
+    """
     st = svc().settings
     tier = _tier()
     provider = _provider(tier)
     free = provider_from(st)
     name = st.coach_provider
     preset = OPENAI_COMPATIBLE.get(name)
-    days = svc().repo.coach_days(usage.last_days(DASHBOARD_DAYS))
+    repo = svc().repo
+    today = repo.coach_days([usage.provider_day()])[0]
+    days = repo.coach_days(_history(start, end))
     model = st.coach_model or (preset.model if preset else "")
     return {
         "provider": name,
@@ -408,14 +504,22 @@ def coach_dashboard() -> dict:
         "paid_key_env": PAID_KEY_ENV,
         "daily_requests": st.coach_global_daily,
         "budget_usd": tier.budget_usd or st.coach_budget_usd,
-        "used_today": usage.used_today(tier, days[-1]),
+        "used_today": usage.used_today(tier, today),
         "cap_today": usage.cap_of(st, tier),
-        "free_used_up": days[-1]["free_requests"] >= st.coach_global_daily,
-        "per_student_daily": st.coach_daily,
+        "free_used_up": today["free_requests"] >= st.coach_global_daily,
+        # SCRUM-172: on the free tier, what the paid key may spend once the free
+        # quota is gone (0: nothing, requests are refused), and spent so far.
+        "overflow_budget_usd": 0.0 if tier.paid else usage.overflow_budget(st, tier),
+        "overflow_on": (
+            not tier.paid
+            and usage.overflow_budget(st, tier) > 0
+            and provider_from(st, paid=True) is not None
+        ),
+        "overflow_used_usd": 0.0 if tier.paid else today.get("paid_cost_usd", 0.0),
         "passage_daily": st.passage_global_daily,
         "price_input_usd": st.coach_price_input_usd,
         "price_output_usd": st.coach_price_output_usd,
-        "today": days[-1],
+        "today": today,
         "resets_at": usage.resets_at(),
         "days": days,
     }
@@ -424,7 +528,8 @@ def coach_dashboard() -> dict:
 class TierIn(BaseModel):
     tier: Literal["free", "paid"]
     # A ceiling against a runaway day, not a forecast: well above any real use.
-    budget_usd: float | None = Field(default=None, gt=0, le=500)
+    # On the free tier it is the overflow budget (SCRUM-172): 0 turns it off.
+    budget_usd: float | None = Field(default=None, ge=0, le=500)
 
 
 @router.put("/api/v1/admin/coach/tier", tags=["admin"])
@@ -432,20 +537,23 @@ def set_coach_tier(body: TierIn, account: Account = ADMIN_ONLY) -> dict:
     """Switch the language model between the free quota and a paid daily budget (D073).
 
     The administrator's call, made on the dashboard: who and when are kept
-    with the setting and in the audit log.
+    with the setting and in the audit log. On the free tier `budget_usd` is
+    the overflow budget (SCRUM-172): what the paid key may spend a day once
+    the free quota is gone; left out, the one already set is kept.
     """
     s = svc()
     paid = body.tier == "paid"
-    if paid and body.budget_usd is None:
+    if paid and not body.budget_usd:
         raise HTTPException(422, "hãy đặt ngân sách mỗi ngày cho gói trả phí")
-    if paid and provider_from(s.settings, paid=True) is None:
+    spends = paid or bool(body.budget_usd)
+    if spends and provider_from(s.settings, paid=True) is None:
         raise HTTPException(
             409, f"máy chủ chưa có khoá trả phí: thêm {PAID_KEY_ENV} vào .env rồi khởi động lại"
         )
-    budget = body.budget_usd if paid else (_tier().budget_usd or 0.0)
+    budget = body.budget_usd if body.budget_usd is not None else (_tier().budget_usd or 0.0)
     value = usage.tier_value(paid, budget)
     s.repo.set_config(usage.TIER_KEY, value, body.tier, account.account_id)
-    detail = f"tier={body.tier} budget_usd={budget}" if paid else "tier=free"
+    detail = f"tier={body.tier} budget_usd={budget}"
     s.repo.write_audit(account.account_id, "coach.tier", None, detail)
     return coach_dashboard()
 

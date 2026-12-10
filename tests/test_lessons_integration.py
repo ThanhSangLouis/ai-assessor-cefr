@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from dbutil import email_of, one_school
+from dbutil import email_of, keep_teacher_review, one_school
 from fastapi.testclient import TestClient
 
 from aicefr.asr.fake import FakeAsrEngine
@@ -37,6 +37,7 @@ from aicefr.contracts import (
     Assessment,
     Band,
     Criterion,
+    CriterionIndicator,
     QcStatus,
     ReasonCode,
     Response,
@@ -183,7 +184,16 @@ def scored(response_id: str, band: Band, weakest: list[Criterion]) -> Response:
         status=ResponseStatus.COMPLETED,
         config_version="v1",
         assessment=Assessment(
-            overall_0_6=3.2, overall_band=band, model_version="test", weakest_criteria=weakest
+            overall_score=3.2,
+            overall_band=band,
+            model_version="test",
+            # D129: the weakest criteria are read from the indicators.
+            indicators=[
+                CriterionIndicator(
+                    criterion=c, feature="x", value=0.0, percentile=0.1, higher_is_better=True
+                )
+                for c in weakest
+            ],
         ),
     )
 
@@ -288,9 +298,14 @@ def test_attempt_records_lesson_version_and_rules_version(m):
     draft["steps"][3]["keywords"] = ["evening", "bus", "home"]
     teacher.put(f"/api/v1/teach/lessons/{SAMPLE}", json=draft)
     assert teacher.post(f"/api/v1/teach/lessons/{SAMPLE}/publish").json() == {"version": 3}
-    seen = teacher.get(f"/api/v1/teach/attempts/{body['attempt_id']}").json()
-    assert seen["step"]["keywords"] == ["morning", "walk", "home"]
-    assert [h["text"] for h in seen["result"]["found"]] == ["morning", "walk", "home"]
+    # SCRUM-182: staff have no endpoint that reads one attempt; the store is asked.
+    kept = m.lessons.published(SAMPLE, row["lesson_version"])[0].step(row["step_id"])
+    assert kept.keywords == ["morning", "walk", "home"]
+    assert [h.text for h in m.lessons.attempt(body["attempt_id"])["result"].found] == [
+        "morning",
+        "walk",
+        "home",
+    ]
 
 
 def test_archived_lesson_is_hidden_from_learners_but_its_attempts_stay_readable(m):
@@ -303,8 +318,11 @@ def test_archived_lesson_is_hidden_from_learners_but_its_attempts_stay_readable(
     assert student.get(f"/api/v1/learn/lessons/{SAMPLE}").status_code == 404
     record(student, SAMPLE, KEYWORDS, expect=404)
     assert student.get("/api/v1/learn").json()["path"]["lessons_total"] == 45
-    seen = teacher.get(f"/api/v1/teach/attempts/{attempt_id}").json()
-    assert seen["lesson"]["title"] == "Khu phố của tôi" and seen["step"]["kind"] == "keywords"
+    # The attempt and the version it was measured against are still in the store.
+    kept = m.lessons.attempt(attempt_id)
+    lesson = m.lessons.published(SAMPLE, kept["lesson_version"])[0]
+    assert lesson.title == "Khu phố của tôi"
+    assert lesson.step(kept["step_id"]).kind is StepKind.KEYWORDS
     exported = student.get("/api/v1/me/export.json").json()["lesson_attempts"]
     assert [a["attempt_id"] for a in exported] == [attempt_id]
 
@@ -480,7 +498,7 @@ def test_last_free_round_result_carries_the_comparison_with_round_one(m):
         "Quãng ngừng dài nhất giảm từ 3,0 giây còn 1,2 giây, tốt hơn lượt đầu"
         in last["result"]["changes"]
     )
-    assert [(i["kind"], i["step_id"]) for i in m.lessons.open_reviews(acc)] == [("talk", FREE)]
+    assert [(i["item_type"], i["step_id"]) for i in m.lessons.open_reviews(acc)] == [("talk", FREE)]
 
 
 # ================================================================= authoring (FR-47)
@@ -488,7 +506,6 @@ def test_last_free_round_result_carries_the_comparison_with_round_one(m):
 
 def test_students_cannot_edit_paths(m):
     student = login_as(m, "SV-001")
-    exported = login_as(m, "GV-01", "teacher").get(f"/api/v1/teach/paths/{SAMPLE_PATH_ID}/export")
     lesson_json = m.lessons.draft(SAMPLE)[0].model_dump(mode="json")
 
     answers = [
@@ -502,8 +519,6 @@ def test_students_cannot_edit_paths(m):
         student.put(f"/api/v1/teach/lessons/{SAMPLE}", json={**lesson_json, "title": "Bài sửa"}),
         student.post(f"/api/v1/teach/lessons/{SAMPLE}/publish"),
         student.delete(f"/api/v1/teach/lessons/{SAMPLE}"),
-        student.post("/api/v1/teach/paths/import", content=exported.content),
-        student.get(f"/api/v1/teach/paths/{SAMPLE_PATH_ID}/export"),
     ]
 
     assert [r.status_code for r in answers] == [403] * len(answers)
@@ -521,7 +536,6 @@ def test_lesson_endpoints_check_login_and_role(m):
         "/api/v1/learn/review",
         "/api/v1/teach/paths",
         f"/api/v1/teach/lessons/{SAMPLE}",
-        "/api/v1/teach/insights",
     ):
         assert anonymous.get(url).status_code == 401, url
 
@@ -665,105 +679,16 @@ def test_teacher_preview_attempt_stores_nothing(m):
     assert denied.status_code == 403
 
 
-def _shape(m, path_id: str) -> list:
-    """Units, lessons and steps of a path, without ids or media."""
-    return [
-        (
-            u["title"],
-            u["function"],
-            u["band"],
-            u["criterion"],
-            u["topic"],
-            [
-                (
-                    item["lesson"].title,
-                    item["lesson"].band,
-                    item["lesson"].criterion,
-                    item["lesson"].model_text,
-                    item["lesson"].keywords,
-                    [
-                        (s.kind, s.text, s.hint_words, s.answers, s.keywords, s.markers, s.rounds)
-                        for s in item["lesson"].steps
-                    ],
-                )
-                for item in u["lessons"]
-            ],
-        )
-        for u in m.lessons.outline(path_id, published_only=False)
-    ]
-
-
-def test_path_export_import_roundtrip(m):
-    teacher = login_as(m, "GV-01", "teacher")
-    say(m, REPEAT_TEXT)
-    teacher.post(
-        f"/api/v1/teach/lessons/{SAMPLE}/steps/{REPEAT}/model-audio",
-        files={"audio": ("model.wav", wav(3.0), "audio/wav")},
-    )
-
-    exported = teacher.get(f"/api/v1/teach/paths/{SAMPLE_PATH_ID}/export")
-    assert exported.status_code == 200
-    assert "attachment" in exported.headers["content-disposition"]
-    data = exported.json()
-    steps = [s for u in data["units"] for ls in u["lessons"] for s in ls["steps"]]
-    assert all(s["model_audio"] is None and "step_id" not in s for s in steps)  # no media, no ids
-
-    new_id = teacher.post("/api/v1/teach/paths/import", content=exported.content).json()["path_id"]
-
-    assert new_id != SAMPLE_PATH_ID and m.lessons.path(new_id)["status"] == "draft"
-    assert _shape(m, new_id) == _shape(m, SAMPLE_PATH_ID)
-    imported = [i for u in m.lessons.outline(new_id, published_only=False) for i in u["lessons"]]
-    original = [i for u in m.lessons.outline(SAMPLE_PATH_ID) for i in u["lessons"]]
-    assert len(imported) == 46
-    assert all(i["published_version"] == 0 for i in imported)  # drafts, nothing published
-    assert not {i["lesson"].lesson_id for i in imported} & {i["lesson"].lesson_id for i in original}
-    learner_paths = login_as(m, "SV-001").get("/api/v1/learn").json()["paths"]
-    assert [p["path_id"] for p in learner_paths] == [SAMPLE_PATH_ID]
-
-
-def test_import_rejects_a_file_that_is_not_a_path_object(m):
+def test_paths_are_not_exported_or_imported_as_files(m):
+    """SCRUM-172: the JSON export and import of a path are gone, for staff too."""
     teacher = login_as(m, "GV-01", "teacher", raise_errors=False)
-    for body in ([1, 2, 3], {"format": "aicefr-lesson-path", "title": "X", "units": ["oops"]}):
-        r = teacher.post("/api/v1/teach/paths/import", content=json.dumps(body).encode())
-        assert r.status_code == 422, (body, r.status_code)
-
-
-def test_rejected_import_leaves_no_half_built_path(m):
-    teacher = login_as(m, "GV-01", "teacher")
-    data = {
-        "format": "aicefr-lesson-path",
-        "title": "Lộ trình nhập lỗi",
-        "units": [
-            {"title": "Chặng 1", "band": "B1", "lessons": []},
-            {"title": "Chặng 2", "band": "D1", "lessons": []},
-        ],
-    }
-
-    r = teacher.post("/api/v1/teach/paths/import", content=json.dumps(data).encode())
-
-    assert r.status_code == 422
+    assert teacher.get(f"/api/v1/teach/paths/{SAMPLE_PATH_ID}/export").status_code == 404
+    body = json.dumps({"format": "aicefr-lesson-path", "title": "X", "units": []}).encode()
+    assert teacher.post("/api/v1/teach/paths/import", content=body).status_code in (404, 405)
     assert [p["path_id"] for p in m.lessons.paths()] == [SAMPLE_PATH_ID]
 
 
-def test_import_gives_new_ids_and_drops_media_keys(m):
-    teacher = login_as(m, "GV-01", "teacher")
-    exported = teacher.get(f"/api/v1/teach/paths/{SAMPLE_PATH_ID}/export").json()
-    first = exported["units"][0]["lessons"][0]
-    first["lesson_id"] = SAMPLE  # an id this installation already has
-    first["steps"][0]["model_audio"] = "m-someone-elses-recording"
-    first["steps"][0]["image"] = "m-someone-elses-picture"
-
-    r = teacher.post("/api/v1/teach/paths/import", content=json.dumps(exported).encode())
-
-    assert r.status_code == 200, r.text
-    outline = m.lessons.outline(r.json()["path_id"], published_only=False)
-    imported = outline[0]["lessons"][0]["lesson"]
-    assert imported.lesson_id != SAMPLE
-    assert imported.steps[0].model_audio is None and imported.steps[0].image is None
-    assert m.lessons.draft(SAMPLE)[0].title == "Khu phố của tôi"  # the original is untouched
-
-
-def test_units_carry_their_topic_through_the_api_export_and_import(m):
+def test_units_carry_their_topic_through_the_api(m):
     teacher = login_as(m, "GV-01", "teacher")
     pid = teacher.post("/api/v1/teach/paths", json={"title": "Lộ trình chủ đề"}).json()["path_id"]
     uid = teacher.post(
@@ -777,12 +702,6 @@ def test_units_carry_their_topic_through_the_api_export_and_import(m):
     assert m.lessons.unit(uid)["topic"] == "environment"
     unknown = {"title": "Sao chiếu mệnh", "topic": "astrology"}
     assert teacher.post(f"/api/v1/teach/paths/{pid}/units", json=unknown).status_code == 422
-
-    exported = teacher.get(f"/api/v1/teach/paths/{pid}/export").json()
-    assert exported["units"][0]["topic"] == "environment"
-    copy = teacher.post("/api/v1/teach/paths/import", content=json.dumps(exported).encode())
-    copied = m.lessons.outline(copy.json()["path_id"], published_only=False)
-    assert [u["topic"] for u in copied] == ["environment"]
 
     # Every unit of the sample path tells the learner what it is about.
     home = login_as(m, "SV-001").get("/api/v1/learn").json()
@@ -805,11 +724,11 @@ def _old_sample_path(db: Path) -> LessonRepository:
     repo = LessonRepository(db, seed=False)
     # The documents of the time (in the D060 layout): no topic, no record of the layout.
     units = [
-        {"unit_id": uid, "title": f"Chặng cũ {band}", "function": "", "band": band,
+        {"unit_id": uid, "title": f"Chặng cũ {band}", "communicative_function": "", "band": band,
          "criterion": None, "position": pos, "created_at": "2026-10-01"}
         for pos, (uid, band) in enumerate(OLD_SAMPLE_UNITS.items(), 1)
     ]  # fmt: skip
-    repo.col("path").insert_one(
+    repo.col("lesson_path").insert_one(
         {"path_id": SAMPLE_PATH_ID, "title": "Lộ trình mẫu cũ", "description": "Mô tả cũ",
          "band_from": "A2", "band_to": "B2", "status": "published", "sample": 1,
          "created_by": "system", "created_at": "2026-10-01T00:00:00+00:00",
@@ -871,7 +790,7 @@ def test_missed_words_are_scheduled_for_tomorrow(m, monkeypatch):
 
     assert body["result"]["missing"] == ["walk", "bus stop"]
     items = m.lessons.open_reviews(account_id(m, "SV-001"))
-    assert sorted((i["word"], i["kind"], i["box"], i["due_date"]) for i in items) == [
+    assert sorted((i["word"], i["item_type"], i["leitner_box"], i["due_date"]) for i in items) == [
         ("bus stop", "word", 1, "2026-10-07"),
         ("walk", "word", 1, "2026-10-07"),
     ]
@@ -902,7 +821,7 @@ def test_review_session_moves_words_through_the_leitner_boxes(m, monkeypatch):
     outcome = {i["word"]: (i["passed"], i["due"]) for i in r.json()["items"]}
     assert outcome == {"walk": (True, "2026-10-10"), "bus stop": (False, "2026-10-08")}
     boxes = {
-        i["word"]: (i["box"], i["due_date"])
+        i["word"]: (i["leitner_box"], i["due_date"])
         for i in m.lessons.open_reviews(account_id(m, "SV-001"))
     }
     assert boxes == {"walk": (2, "2026-10-10"), "bus stop": (1, "2026-10-08")}
@@ -924,36 +843,44 @@ def test_review_items_of_an_archived_lesson_are_closed(m, monkeypatch):
     assert m.lessons.open_reviews(acc) == []
 
 
-# ================================================================= teachers follow (FR-49)
+# ================================================================= teacher reviews (FR-49)
 
 
-def test_teacher_override_updates_the_result_and_is_audited(m):
+def test_a_stored_teacher_review_still_reaches_the_learner_and_no_endpoint_writes_one(m):
     say(m, "I like my neighborhood because the people friendly")
     student = login_as(m, "SV-001")
     attempt = record(student, SAMPLE, REPEAT)
     are = next(w for w in attempt["result"]["words"] if w["text"] == "are")
     assert are["status"] == "missed" and are["teacher"] is None
     teacher = login_as(m, "GV-01", "teacher")
+    admin = login_as(m, "AD-01", "admin")
 
-    r = teacher.post(
-        f"/api/v1/teach/attempts/{attempt['attempt_id']}/override",
-        json={"words": {str(are["index"]): "heard"}, "note": "Em đọc rõ từ này."},
+    # SCRUM-182: neither a teacher nor an administrator can read or correct an attempt.
+    one = f"/api/v1/teach/attempts/{attempt['attempt_id']}"
+    change = {"words": {str(are["index"]): "heard"}, "note": "Em đọc rõ từ này."}
+    for staff in (teacher, admin):
+        assert staff.get(one).status_code == 404
+        assert staff.post(one + "/override", json=change).status_code in (404, 405)
+    seen = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()["latest"][REPEAT]["result"]
+    assert seen["teacher_reviewed"] is False and seen["teacher_note"] == ""
+    logged = [e for e in admin.get("/api/v1/audit").json() if e["action"] == "lesson.override"]
+    assert logged == []
+
+    # A review stored before the endpoint went is still shown, next to the machine's.
+    keep_teacher_review(
+        m.lessons, attempt["attempt_id"], words={are["index"]: "heard"}, note=change["note"]
     )
 
-    assert r.status_code == 200
     seen = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()["latest"][REPEAT]["result"]
     mark = next(w for w in seen["words"] if w["index"] == are["index"])
     assert mark["teacher"] == "heard" and mark["status"] == "missed"  # both views are kept
     assert seen["teacher_reviewed"] is True and seen["teacher_note"] == "Em đọc rõ từ này."
-    view = teacher.get(f"/api/v1/teach/attempts/{attempt['attempt_id']}").json()
-    assert view["overridden_by"] == email_of("GV-01")  # the name, else the email
-    assert view["override"]["words"] == {str(are["index"]): "heard"}
-    entries = audit_entries(m, attempt["attempt_id"])
-    teacher_id = account_id(m, "GV-01")
-    assert [(e["actor_id"], e["action"]) for e in entries] == [(teacher_id, "lesson.override")]
+    # D129: the review is part of the result; no second record sits beside it.
+    row = m.lessons.col("step_attempt").find_one({"attempt_id": attempt["attempt_id"]})
+    assert "override" not in row and "overridden_by" not in row
 
 
-def test_passed_steps_and_the_teacher_view_respect_overrides(m):
+def test_passed_steps_respect_stored_teacher_reviews(m):
     student = login_as(m, "SV-001")
     teacher = login_as(m, "GV-01", "teacher")
     first = record(student, SAMPLE, KEYWORDS)  # all three key words: passed
@@ -967,19 +894,20 @@ def test_passed_steps_and_the_teacher_view_respect_overrides(m):
     assert view["latest"][KEYWORDS]["passed"] is False  # the latest attempt...
     assert view["passed_steps"] == [KEYWORDS]  # ...does not undo an earlier pass
 
-    override = f"/api/v1/teach/attempts/{repeat['attempt_id']}/override"
-    assert teacher.post(override, json={"passed": True, "note": "Đọc đủ ý."}).json()["passed"]
-    corrected = teacher.get(f"/api/v1/teach/attempts/{repeat['attempt_id']}").json()
-    assert corrected["passed"] is True and corrected["machine_passed"] is False
-    assert corrected["override"] == {"words": {}, "note": "Đọc đủ ý.", "passed": True}
-    untouched = teacher.get(f"/api/v1/teach/attempts/{first['attempt_id']}").json()
-    assert untouched["override"] is None and untouched["machine_passed"] is True
+    keep_teacher_review(m.lessons, repeat["attempt_id"], note="Đọc đủ ý.", passed=True)
+    corrected = m.lessons.attempt(repeat["attempt_id"])
+    assert corrected["passed"] is True and corrected["result"].teacher_note == "Đọc đủ ý."
+    untouched = m.lessons.attempt(first["attempt_id"])
+    assert untouched["passed"] is True and untouched["result"].teacher_reviewed is False
+    # D129: a result nobody reviewed is kept without the teacher's two fields.
+    kept = m.lessons.col("step_attempt").find_one({"attempt_id": first["attempt_id"]})["result"]
+    assert "teacher_reviewed" not in kept and "teacher_note" not in kept
 
     view = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()
     assert view["passed_steps"] == sorted([KEYWORDS, REPEAT])
     assert view["progress"]["passed"] == 2
-    # A correction the other way takes a pass away.
-    teacher.post(f"/api/v1/teach/attempts/{first['attempt_id']}/override", json={"passed": False})
+    # A review the other way takes a pass away.
+    keep_teacher_review(m.lessons, first["attempt_id"], passed=False)
     view = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()
     assert view["passed_steps"] == [REPEAT] and view["progress"]["passed"] == 1
     preview = teacher.get(f"/api/v1/teach/lessons/{SAMPLE}/preview").json()
@@ -995,8 +923,8 @@ def test_teacher_word_correction_keeps_its_status_type(tmp_path):
         words=[WordMark(index=0, text="are", status=WordStatus.MISSED)],
     )
     attempt_id = repo.add_attempt("acc-1", "lesson-x", 1, machine)
-    # Stored exactly as POST .../override stores it.
-    repo.set_override(attempt_id, {"words": {0: WordStatus.HEARD.value}, "note": ""}, by="GV-01")
+    # In the result, as a store holds a review written before SCRUM-182.
+    keep_teacher_review(repo, attempt_id, words={0: WordStatus.HEARD.value})
 
     result = repo.attempt(attempt_id)["result"]
 

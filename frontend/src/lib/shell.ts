@@ -17,7 +17,14 @@ export function notify(message: string, tone: Tone = "info", sticky = false): ()
   return typeof dismiss === "function" ? dismiss : () => {};
 }
 
-/** The icon sprite's URL, versioned by base.html on <body data-icons>. */
+const SPRITE = "/static/icons.svg";
+
+/**
+ * The icon sprite's URL, versioned by base.html on <body data-icons>. Only a path of
+ * this site is taken (one leading "/", plain path and query characters): the value
+ * is read from the page, so it never becomes a scheme or another host.
+ */
 export function spriteUrl(): string {
-  return document.body?.dataset.icons || "/static/icons.svg";
+  const url = document.body?.dataset.icons ?? "";
+  return /^\/(?!\/)[\w./-]*(\?[\w.=&-]*)?$/.test(url) ? url : SPRITE;
 }

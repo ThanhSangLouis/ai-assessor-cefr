@@ -33,6 +33,8 @@ export interface ListView {
   dir: 1 | -1;
 }
 
+export const PAGE_SIZE = 25;
+
 const SORT_KEY: Record<SortKey, (a: Account) => string> = {
   name: (a) => nameOf(a).toLowerCase(),
   role: (a) => a.role,
@@ -54,6 +56,13 @@ export function visibleAccounts(all: Account[], v: ListView): Account[] {
     .sort((x, y) => (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0) * v.dir);
 }
 
+/** How many accounts each state filter keeps; "" counts them all. */
+export function stateCounts(all: Account[]): Record<StateKey, number> {
+  const counts = { "": all.length } as Record<StateKey, number>;
+  for (const k of Object.keys(STATE_TEST) as Exclude<StateKey, "">[]) counts[k] = all.filter(STATE_TEST[k]).length;
+  return counts;
+}
+
 export function roleCounts(all: Account[]): Record<Role | "", number> {
   const counts: Record<Role | "", number> = { "": all.length, student: 0, teacher: 0, admin: 0 };
   all.forEach((a) => (counts[a.role] += 1));
@@ -72,11 +81,6 @@ export function stateChips(a: Account): Chip[] {
   if (a.must_change_password) chips.push({ label: "Chờ đổi mật khẩu tạm", tone: "REVIEW_REQUIRED" });
   if (a.google_linked) chips.push({ label: "Có Google", tone: "QUEUED" });
   return chips;
-}
-
-/** One email per line (commas, semicolons and spaces work too), lower case, no duplicates. */
-export function parseEmails(text: string): string[] {
-  return [...new Set(text.split(/[\s,;]+/).map((v) => v.trim().toLowerCase()).filter(Boolean))];
 }
 
 /** Who exists and in what state: no password, no hash, nothing that opens an account. */

@@ -392,8 +392,8 @@ Luật 91/2025/QH15.
 .venv/bin/python -m pytest -q --ignore=tests/e2e
 ```
 
-Định dạng, lint và toàn bộ test đơn vị — đúng những gì CI chạy trên mỗi PR.
-Đẩy thẳng lên `dev` hay `production` thì CI chỉ báo đỏ sau khi đã muộn: luôn đi qua PR vào `dev` ([QUY_TRINH_NHANH.md](QUY_TRINH_NHANH.md)).
+Định dạng, lint và toàn bộ test đơn vị — đúng những gì CI chạy trên mỗi PR. Trước khi push, kiểm tra tên nhánh có mã Jira và mọi commit bắt đầu bằng `SCRUM-<số>:` theo [GIT_RULES.md](../GIT_RULES.md).
+Đẩy thẳng lên `dev` hay `production` thì CI chỉ báo đỏ sau khi đã muộn: luôn đi qua PR vào `dev` ([GIT_RULES.md](../GIT_RULES.md)).
 
 ### Các biến môi trường hay dùng
 
@@ -481,10 +481,10 @@ Model đang được tải hoặc nạp. Xem terminal chạy server; nếu có t
 tải thì cứ đợi. Tránh bằng cách tải trước ở bước B.3.
 
 **Điểm ra nhưng báo cáo ghi `REVIEW_REQUIRED`**
-Thường là bình thường, không phải hỏng. Đọc mã lý do trong báo cáo. Ba mã hay
-gặp nhất: `ASR_VERSION_MISMATCH` (giải thích ở B.5), `SCORE_NEAR_BOUNDARY`
-(điểm sát ranh giới hai band nên hệ thống không dám tự quyết),
-`ASR_LOW_CONFIDENCE` (bộ nhận dạng không chắc về lời nói).
+Thường là bình thường, không phải hỏng. Đọc mã lý do trong báo cáo. Hai mã hay
+gặp nhất: `ASR_VERSION_MISMATCH` (giải thích ở B.5) và `ASR_LOW_CONFIDENCE` (bộ
+nhận dạng không chắc về lời nói). Từ D119, `SCORE_NEAR_BOUNDARY` (điểm sát ranh
+giới hai band) không còn chuyển bài sang giảng viên.
 
 **Bản chép lời lặp một từ hàng trăm lần**
 Đó là hiện tượng ảo giác của Whisper trên đoạn im lặng dài. Hệ thống đã có bộ
@@ -504,8 +504,8 @@ ngược lại. Test này cố ý bắt lỗi lệch giữa tài liệu và mã.
 | `docs/srs/SRS.md` | hệ thống *phải* làm gì — khi SRS mâu thuẫn SDD thì SRS thắng |
 | `docs/sdd/SDD.md` | thiết kế, các sơ đồ lớp/tuần tự/hoạt động |
 | `docs/sources/research-preparation/21_week1_decision_log.md` | các quyết định đã chốt (D001…) và lý do |
-| `docs/plan/QUY_TRINH_NHANH.md` | nhánh, commit, PR, phát hành |
-| `docs/CODING_CONVENTION.md` | quy ước code Python, Jinja, React |
+| `docs/GIT_RULES.md` | nhánh, commit, PR, phát hành |
+| `docs/CODING_CONVENTION_RULES.md` | quy ước code Python, Jinja, React |
 | `docs/sdd/SCALING.md` | vì sao tầng nghiệp vụ không biết gì về kho lưu trữ hay đĩa cứng |
 | `docs/plan/TAI_LIEU_NOI_BO.md` | các tệp SRS, SDD có nhắc nhưng giữ ngoài repo (số đo Speak & Improve) |
 | `docs/evidence/tc2-3-ai-usage/` | nhật ký dùng AI theo tuần (mỗi người một sheet) — rubric yêu cầu |

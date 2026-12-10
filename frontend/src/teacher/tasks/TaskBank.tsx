@@ -133,7 +133,6 @@ function Rows({ rows, onEdit }: { rows: TaskRow[]; onEdit: (task: TaskRow) => vo
           <tr>
             <th scope="col">Đề bài</th>
             <th scope="col">Từ khóa</th>
-            <th scope="col">Bản</th>
             <th scope="col">
               <span className="visually-hidden">Thao tác</span>
             </th>
@@ -146,14 +145,15 @@ function Rows({ rows, onEdit }: { rows: TaskRow[]; onEdit: (task: TaskRow) => vo
                 {t.prompt_text}
               </td>
               <td className="num">{(t.topic_keywords ?? []).length}</td>
-              <td className="num">{t.prompt_version}</td>
-              <td className="bank-actions">
-                <button type="button" className="icon-only" data-edit={t.task_id} aria-label="Sửa đề" title="Sửa" onClick={() => onEdit(t)}>
-                  <Icon name="pencil" />
-                </button>
-                <button type="button" className="secondary small" data-toggle={t.task_id} disabled={toggle.isPending} onClick={() => handleToggle(t)}>
-                  {t.active ? "Tắt" : "Bật"}
-                </button>
+              <td>
+                <div className="bank-actions">
+                  <button type="button" className="secondary small" data-edit={t.task_id} onClick={() => onEdit(t)}>
+                    Sửa
+                  </button>
+                  <button type="button" className="secondary small" data-toggle={t.task_id} disabled={toggle.isPending} onClick={() => handleToggle(t)}>
+                    {t.active ? "Tắt" : "Bật"}
+                  </button>
+                </div>
               </td>
             </tr>
           ))}
@@ -164,16 +164,27 @@ function Rows({ rows, onEdit }: { rows: TaskRow[]; onEdit: (task: TaskRow) => vo
 }
 
 function TaskDialog({ editing, band, onClose, onSaved }: { editing: Editing; band: string; onClose: () => void; onSaved: (band: string) => void }) {
-  const { save } = useTaskMutations();
   const task = editing?.task ?? null;
+  return (
+    <Dialog id="task-dialog" open={editing !== null} onClose={onClose} titleId="task-dialog-h" form>
+      <TaskForm task={task} band={band} onClose={onClose} onSaved={onSaved} />
+    </Dialog>
+  );
+}
+
+/** Mounted only while the sheet is open, so every opening starts from the task being edited. */
+function TaskForm({ task, band, onClose, onSaved }: { task: TaskRow | null; band: string; onClose: () => void; onSaved: (band: string) => void }) {
+  const { save } = useTaskMutations();
+  const [chosen, setChosen] = useState<string>(task?.band ?? band);
+  const [text, setText] = useState(task?.prompt_text ?? "");
+  const [keywords, setKeywords] = useState((task?.topic_keywords ?? []).join(", "));
 
   async function handleSave(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
     const body = {
-      band: asBand(data.get("band")) ?? BANDS[0],
-      prompt_text: String(data.get("prompt_text")),
-      topic_keywords: String(data.get("topic_keywords")),
+      band: asBand(chosen) ?? BANDS[0],
+      prompt_text: text,
+      topic_keywords: keywords,
     };
     if (body.prompt_text.trim().length < 10) return notify("Đề bài cần ít nhất 10 ký tự.", "error");
     try {
@@ -186,53 +197,84 @@ function TaskDialog({ editing, band, onClose, onSaved }: { editing: Editing; ban
     }
   }
 
+  const words = keywords.split(",").filter((w) => w.trim()).length;
   return (
-    <Dialog id="task-dialog" open={editing !== null} onClose={onClose} titleId="task-dialog-h" wide>
-      <form id="task-form" className="stack" onSubmit={handleSave} noValidate>
-        <h2 id="task-dialog-h">{task ? "Sửa đề" : "Thêm đề"}</h2>
-        <label htmlFor="task-band">Band</label>
-        <select id="task-band" name="band" defaultValue={task?.band ?? band}>
-          {BANDS.map((b) => (
-            <option key={b} value={b}>
-              {b}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="task-text">
-          Đề bài <span className="muted">(tiếng Việt; học viên nói tiếng Anh 40–60 giây, nêu quan điểm hoặc kể một quá trình)</span>
-        </label>
-        <textarea
-          id="task-text"
-          name="prompt_text"
-          rows={3}
-          maxLength={600}
-          required
-          data-autofocus
-          defaultValue={task?.prompt_text ?? ""}
-          placeholder="Ví dụ: Bạn thích sống ở thành phố hay nông thôn? Vì sao?"
-        />
-        <label htmlFor="task-keywords">
-          Từ khóa tiếng Anh <span className="muted">(cách nhau bằng dấu phẩy)</span>
-        </label>
-        <input
-          id="task-keywords"
-          name="topic_keywords"
-          maxLength={600}
-          lang="en"
-          autoComplete="off"
-          defaultValue={(task?.topic_keywords ?? []).join(", ")}
-          placeholder="city, countryside, village, quiet, traffic, nature"
-        />
-        <p className="field-hint">Bài nói không chạm từ nào sẽ bị gắn cờ lạc đề. Đổi lời đề sẽ tạo phiên bản mới; báo cáo cũ giữ lời đề cũ.</p>
-        <div className="button-row">
-          <button type="submit" id="task-save" disabled={save.isPending}>
-            Lưu
-          </button>
-          <button type="button" className="secondary" id="task-cancel" onClick={onClose}>
-            Huỷ
-          </button>
+    <form id="task-form" className="sheet-form" onSubmit={handleSave} noValidate>
+      <div className="sheet-top">
+        <div>
+          <h2 id="task-dialog-h">{task ? "Sửa đề" : "Thêm đề"}</h2>
+          <p>Học viên nói tiếng Anh 40–60 giây.</p>
         </div>
-      </form>
-    </Dialog>
+        <button type="button" className="icon-only sheet-close" id="task-cancel-x" aria-label="Đóng" onClick={onClose}>
+          <Icon name="x" />
+        </button>
+      </div>
+      <div className="sheet-body">
+        <fieldset className="f">
+          <legend>Band</legend>
+          <div className="seg" id="task-band">
+            {BANDS.map((b) => (
+              <label key={b}>
+                <input type="radio" name="band" value={b} checked={chosen === b} onChange={() => setChosen(b)} />
+                <span>{b}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="f">
+          <label htmlFor="task-text">Đề bài</label>
+          <textarea
+            id="task-text"
+            name="prompt_text"
+            rows={4}
+            maxLength={600}
+            required
+            data-autofocus
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Ví dụ: Bạn thích sống ở thành phố hay nông thôn? Vì sao?"
+          />
+          <div className="f-foot">
+            <p className="f-hint">Viết bằng tiếng Việt: nêu quan điểm hoặc kể một quá trình.</p>
+            <span className="f-count" id="task-text-count" aria-hidden="true">
+              {text.length}/600
+            </span>
+          </div>
+        </div>
+        <div className="f">
+          <label htmlFor="task-keywords">Từ khóa tiếng Anh</label>
+          <input
+            id="task-keywords"
+            name="topic_keywords"
+            maxLength={600}
+            lang="en"
+            autoComplete="off"
+            value={keywords}
+            onChange={(e) => setKeywords(e.target.value)}
+            placeholder="city, countryside, village, quiet, traffic, nature"
+          />
+          <div className="f-foot">
+            <p className="f-hint">Cách nhau bằng dấu phẩy. Bài nói không chạm từ nào sẽ bị gắn cờ lạc đề.</p>
+            <span className="f-count" id="task-keywords-count" aria-hidden="true">
+              {words} từ
+            </span>
+          </div>
+        </div>
+      </div>
+      <div className="sheet-foot">
+        {/* Shown while editing: a new wording is a new version. */}
+        {task && (
+          <p className="sheet-foot-note" id="task-version-note">
+            Đổi lời đề sẽ tạo phiên bản mới.
+          </p>
+        )}
+        <button type="button" className="secondary" id="task-cancel" onClick={onClose}>
+          Huỷ
+        </button>
+        <button type="submit" id="task-save" disabled={save.isPending}>
+          Lưu đề
+        </button>
+      </div>
+    </form>
   );
 }

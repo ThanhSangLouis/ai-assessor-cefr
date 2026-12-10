@@ -7,7 +7,7 @@
 > (phần riêng của AWS) và [TRIEN_KHAI_VPS.md](TRIEN_KHAI_VPS.md) (phần chung của mọi máy chủ).
 >
 > Cập nhật 30/10/2026, ứng với `main` sau #85. Từ 28/11/2026 `main` đổi tên thành `production` và có thêm
-> nhánh tích hợp `dev`: [QUY_TRINH_NHANH.md](QUY_TRINH_NHANH.md). Thấy tài liệu khác thực tế (tệp, tên job,
+> nhánh tích hợp `dev`: [GIT_RULES.md](../GIT_RULES.md). Thấy tài liệu khác thực tế (tệp, tên job,
 > tên biến) thì tin code, rồi báo người dùng để sửa tài liệu.
 
 ## 0. Sự thật phải biết
@@ -96,8 +96,8 @@ Không đặt `AICEFR_PUBLIC_URL` hay `AICEFR_HTTPS_ONLY`: `docker-compose.prod.
 | Ở đâu | Cái gì |
 |---|---|
 | Settings → Environments → `production` | Chỉ nhánh `production` được deploy. Secret: `EC2_HOST`, `EC2_SSH_KEY` (khoá deploy riêng, chỉ để SSH vào người dùng `aicefr`), `EC2_KNOWN_HOSTS` (host key được ghim). `EC2_USER` không đặt, mặc định `aicefr` |
-| Settings → Branches → `dev`, `production` | Bắt buộc các check CI theo **đúng tên job** (`production` thêm check nhánh nguồn của PR); chặn force push và xoá nhánh; admin bỏ qua được; không bắt review |
-| Settings → General | Bật *Allow auto-merge*: PR có thể đặt tự merge khi CI xanh |
+| Settings → Branches → `dev`, `production` | Bắt buộc các check CI theo **đúng tên job** (`production` thêm check nhánh nguồn của PR); chặn force push và xoá nhánh; bắt buộc 1 lượt duyệt của thành viên khác người mở PR (từ 08/12/2026); admin bỏ qua được trên GitHub nhưng nhóm không dùng ([GIT_RULES.md](../GIT_RULES.md)) |
+| Settings → General | Bật *Allow auto-merge*: PR có thể đặt tự merge khi CI xanh và đã có lượt duyệt |
 | Settings → Actions → General | PR từ fork của mọi người ngoài đều cần duyệt trước khi chạy workflow |
 
 ## 6. Việc thường gặp

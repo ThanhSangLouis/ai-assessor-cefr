@@ -24,9 +24,17 @@ from dbutil import email_of, one_school
 from fastapi.testclient import TestClient
 
 import aicefr
-from aicefr.contracts import FeatureSet, QcResult, QcStatus, Response, ResponseStatus
+from aicefr.contracts import (
+    FeatureSet,
+    QcResult,
+    QcStatus,
+    ReasonCode,
+    Response,
+    ResponseStatus,
+)
 from aicefr.review.router import ReviewRouter
-from aicefr.scoring.scorer import RidgeScorer, load_model, near_boundary
+from aicefr.scoring.band_map import near_boundary
+from aicefr.scoring.scorer import RidgeScorer, load_model
 from aicefr.storage.auth_repository import Role
 from aicefr.storage.repository import InvalidStateError, Repository
 
@@ -93,9 +101,9 @@ def features_scoring_at(target: float) -> tuple[FeatureSet, object]:
     for _ in range(40):
         mid = (low + high) / 2
         _fs, assessment = at(mid)
-        if assessment.overall_0_6 is None:
+        if assessment.overall_score is None:
             break
-        if assessment.overall_0_6 < target:
+        if assessment.overall_score < target:
             low = mid
         else:
             high = mid
@@ -105,7 +113,8 @@ def features_scoring_at(target: float) -> tuple[FeatureSet, object]:
 # ------------------------------------------------------------------ producer/consumer
 
 
-def test_a_score_on_a_band_boundary_reaches_the_teacher() -> None:
+@pytest.mark.unit
+def test_what_the_scorer_says_about_a_score_reaches_the_router() -> None:
     """The real scorer and the real router, with no hand-built objects between.
 
     SCORE_NEAR_BOUNDARY was raised into a local variable that was then dropped,
@@ -116,11 +125,18 @@ def test_a_score_on_a_band_boundary_reaches_the_teacher() -> None:
 
     The existing test passed because it injected the flag by hand into an
     Assessment the scorer would never have produced.
+
+    D119 changes what is expected, not the path under test. One response's
+    interval usually reaches more than one band, so a score on a boundary is
+    no longer held:
+    the learner's level, the mean of several responses, is what gets compared
+    with the boundaries. A flag raised about the assessment as a whole must
+    still arrive, which the second half checks on the same real objects.
     """
     fs, assessment = features_scoring_at(3.75)
     model = load_model()
     assert near_boundary(
-        assessment.overall_0_6, model["band_thresholds"], model["boundary_margin"]
+        assessment.overall_score, model["band_thresholds"], model["boundary_margin"]
     ), "chưa dựng được ca sát ranh giới"
 
     qc = QcResult(
@@ -132,10 +148,17 @@ def test_a_score_on_a_band_boundary_reaches_the_teacher() -> None:
         qc_status=QcStatus.PASS,
     )
     decision = ReviewRouter().route(qc, assessment, fs)
+    assert ReasonCode.SCORE_NEAR_BOUNDARY not in assessment.reasons
+    assert decision.status is ResponseStatus.COMPLETED
+
+    assessment.reasons = [*assessment.reasons, ReasonCode.SCORE_AGGREGATED]
+    decision = ReviewRouter().route(qc, assessment, fs)
     assert decision.status is ResponseStatus.REVIEW_REQUIRED
+    assert ReasonCode.SCORE_AGGREGATED in decision.reasons
     assert decision.needs_teacher
 
 
+@pytest.mark.unit
 def test_every_module_imports() -> None:
     """A smoke test for the whole package.
 
@@ -152,6 +175,7 @@ def test_every_module_imports() -> None:
 # ------------------------------------------------------------------ state machine
 
 
+@pytest.mark.integration
 @pytest.mark.parametrize(
     "status", [ResponseStatus.REJECTED, ResponseStatus.FAILED, ResponseStatus.COMPLETED]
 )
@@ -169,6 +193,7 @@ def test_only_a_response_awaiting_review_can_be_decided(app, status) -> None:
         m.repo.apply_review(rid, "gv", None, None, "thu duyet bai sai trang thai")
 
 
+@pytest.mark.integration
 def test_the_api_answers_409_for_an_undecidable_response(app) -> None:
     from aicefr.api import main as m
 
@@ -183,6 +208,7 @@ def test_the_api_answers_409_for_an_undecidable_response(app) -> None:
     assert r.status_code == 409
 
 
+@pytest.mark.integration
 def test_changing_the_score_moves_the_band_with_it(app) -> None:
     """5.5 paired with A2 is not a result, it is a contradiction."""
     student = login_as(app, "SV-001", "student")
@@ -201,6 +227,7 @@ def test_changing_the_score_moves_the_band_with_it(app) -> None:
 # ------------------------------------------------------------------ state left behind
 
 
+@pytest.mark.integration
 def test_a_verified_result_is_never_overwritten_by_a_later_job(app) -> None:
     """A teacher's decision outranks anything the machine produces afterwards.
 
@@ -214,20 +241,24 @@ def test_a_verified_result_is_never_overwritten_by_a_later_job(app) -> None:
     student = login_as(app, "SV-001", "student")
     rid = submit(student).json()["response_id"]
     teacher = login_as(app, "GV-01", "teacher")
-    r = teacher.post(f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"})
+    # The stand-in recording gets no machine score: the decision carries one (SCRUM-189).
+    r = teacher.post(
+        f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau", "new_score": 3.0}
+    )
     if r.status_code == 409:
         pytest.skip("bài không ở trạng thái chờ duyệt trong lần chạy này")
 
     stale = m.repo.get(rid)
     stale.assessment.teacher_verified = False
-    stale.assessment.overall_0_6 = 1.0
+    stale.assessment.overall_score = 1.0
     m.repo.save(stale, "P3")
 
     after = m.repo.get(rid)
     assert after.assessment.teacher_verified is True
-    assert after.assessment.overall_0_6 != 1.0
+    assert after.assessment.overall_score != 1.0
 
 
+@pytest.mark.integration
 def test_saving_again_keeps_the_submission_time(app) -> None:
     """created_at is when the student submitted, not when we last wrote a row."""
     from aicefr.api import main as m
@@ -241,6 +272,7 @@ def test_saving_again_keeps_the_submission_time(app) -> None:
     assert m.repo.status_of(rid)["created_at"] == first
 
 
+@pytest.mark.integration
 def test_saving_without_the_owner_does_not_erase_it(app) -> None:
     """The trap that orphaned reports once already, fixed at the cause.
 
@@ -261,6 +293,7 @@ def test_saving_without_the_owner_does_not_erase_it(app) -> None:
 # ------------------------------------------------------------------ concurrency
 
 
+@pytest.mark.integration
 def test_only_one_teacher_wins_a_contested_lock(tmp_path) -> None:
     """Two teachers claiming at the same instant: exactly one may succeed.
 
@@ -290,6 +323,7 @@ def test_only_one_teacher_wins_a_contested_lock(tmp_path) -> None:
     assert sum(1 for granted, _ in results if granted) == 1, f"cả hai cùng thắng: {results}"
 
 
+@pytest.mark.integration
 def test_an_expired_lock_is_reclaimed(tmp_path) -> None:
     repo = Repository(tmp_path / "t.db")
     repo.save(
@@ -304,6 +338,7 @@ def test_an_expired_lock_is_reclaimed(tmp_path) -> None:
 # ------------------------------------------------------------------ background failures
 
 
+@pytest.mark.integration
 def test_a_missing_audio_file_does_not_leave_the_job_running(app) -> None:
     """Nothing may escape a background job.
 
@@ -320,7 +355,7 @@ def test_a_missing_audio_file_does_not_leave_the_job_running(app) -> None:
 
     student = login_as(app, "SV-001", "student")
     rid = submit(student).json()["response_id"]
-    audio = m.repo.audio_path_of(rid)
+    audio = m.repo.audio_key_of(rid)
     _pathlib.Path(audio).unlink()
     m.repo.set_status(rid, ResponseStatus.QUEUED)  # a job still waiting when its file vanished
 
@@ -342,6 +377,7 @@ def test_a_missing_audio_file_does_not_leave_the_job_running(app) -> None:
 # ------------------------------------------------------------------ audio handling
 
 
+@pytest.mark.integration
 @pytest.mark.parametrize("source_rate", [16_000, 44_100, 48_000])
 def test_common_recording_rates_are_accepted(source_rate) -> None:
     """44.1 and 48 kHz are what phones and laptops actually record.
@@ -359,6 +395,7 @@ def test_common_recording_rates_are_accepted(source_rate) -> None:
     assert result.qc_status is QcStatus.PASS
 
 
+@pytest.mark.unit
 def test_missing_word_probabilities_are_reported_as_unknown() -> None:
     """Unknown is not zero.
 
@@ -381,6 +418,7 @@ def test_missing_word_probabilities_are_reported_as_unknown() -> None:
 # ------------------------------------------------------------------ model/runtime pairing
 
 
+@pytest.mark.integration
 def test_a_different_recogniser_is_flagged_for_review() -> None:
     """The model was fitted on features from one recogniser, not any recogniser.
 
@@ -411,6 +449,7 @@ def test_a_different_recogniser_is_flagged_for_review() -> None:
     assert ReasonCode.VAD_VERSION_MISMATCH in flags
 
 
+@pytest.mark.integration
 def test_a_matching_recogniser_raises_nothing() -> None:
     from aicefr.asr.fake import FakeAsrEngine
     from aicefr.contracts import Transcript
@@ -430,6 +469,7 @@ def test_a_matching_recogniser_raises_nothing() -> None:
     assert processor._version_mismatches(same) == []  # noqa: SLF001
 
 
+@pytest.mark.unit
 def test_unscorable_responses_still_carry_their_flags() -> None:
     """The branch that gives up used to drop everything said about the run.
 
@@ -447,7 +487,7 @@ def test_unscorable_responses_still_carry_their_flags() -> None:
         qc_status=QcStatus.PASS,
     )
     assessment = Assessment(
-        overall_0_6=None,
+        overall_score=None,
         overall_band=None,
         model_version="ridge_resp_v1",
         reasons=[ReasonCode.ASR_VERSION_MISMATCH],
@@ -456,6 +496,7 @@ def test_unscorable_responses_still_carry_their_flags() -> None:
     assert ReasonCode.ASR_VERSION_MISMATCH in decision.reasons
 
 
+@pytest.mark.unit
 def test_the_boundary_margin_is_wide_enough_for_the_error() -> None:
     """A margin narrower than the model's own error catches too little.
 
@@ -471,6 +512,7 @@ def test_the_boundary_margin_is_wide_enough_for_the_error() -> None:
 # ------------------------------------------------------------------ recogniser loops
 
 
+@pytest.mark.unit
 def test_a_repetition_loop_is_detected_and_cut() -> None:
     """Whisper does not stay quiet on silence: it repeats a token, sometimes hundreds of times.
 
@@ -499,6 +541,7 @@ def test_a_repetition_loop_is_detected_and_cut() -> None:
     assert finding.keep_until_index == len(real), "phải cắt đúng chỗ vòng lặp bắt đầu"
 
 
+@pytest.mark.unit
 def test_normal_speech_is_not_mistaken_for_a_loop() -> None:
     """Real English repeats words. "the" is about 6% of ordinary speech."""
     from aicefr.asr.hallucination import detect_repetition
@@ -515,6 +558,7 @@ def test_normal_speech_is_not_mistaken_for_a_loop() -> None:
     assert detect_repetition(words).detected is False
 
 
+@pytest.mark.unit
 def test_silence_at_the_ends_is_trimmed_but_pauses_are_kept() -> None:
     """Only the ends. Pauses inside the response are the fluency signal itself.
 
@@ -535,6 +579,7 @@ def test_silence_at_the_ends_is_trimmed_but_pauses_are_kept() -> None:
     assert 10.9 < kept < 11.1, "phải giữ trọn khoảng nói kể cả quãng ngừng bên trong"
 
 
+@pytest.mark.unit
 def test_trimming_does_nothing_without_speech() -> None:
     import numpy as np
 
@@ -546,6 +591,7 @@ def test_trimming_does_nothing_without_speech() -> None:
     assert len(trimmed) == len(pcm)
 
 
+@pytest.mark.unit
 def test_an_out_of_range_report_says_which_measurement_and_by_how_much() -> None:
     """ "Not enough reliable evidence" is true but useless.
 
@@ -563,14 +609,15 @@ def test_an_out_of_range_report_says_which_measurement_and_by_how_much() -> None
     values["total_dur"] = 95.0  # far beyond anything trained on
 
     assessment = RidgeScorer().score(feature_set(values))
-    assert assessment.overall_0_6 is None
-    offenders = {item["feature"] for item in assessment.out_of_range}
+    assert assessment.overall_score is None
+    offenders = {item.feature for item in assessment.out_of_range}
     assert "total_dur" in offenders
-    item = next(i for i in assessment.out_of_range if i["feature"] == "total_dur")
-    assert item["too"] == "high"
-    assert item["accepted_high"] < 95.0
+    item = next(i for i in assessment.out_of_range if i.feature == "total_dur")
+    assert item.too == "high"
+    assert item.accepted_high < 95.0
 
 
+@pytest.mark.unit
 def test_no_duplicate_function_names_in_a_module() -> None:
     """A redefined name silently deletes the first definition.
 
@@ -598,6 +645,7 @@ def test_no_duplicate_function_names_in_a_module() -> None:
     assert not offenders, f"hàm bị định nghĩa hai lần, bản đầu bị xoá âm thầm: {offenders}"
 
 
+@pytest.mark.integration
 def test_loi_ngoai_du_kien_khi_luu_van_dong_bai_lai(app, monkeypatch) -> None:
     """Whatever fails, the response must not be left at RUNNING.
 
@@ -620,6 +668,7 @@ def test_loi_ngoai_du_kien_khi_luu_van_dong_bai_lai(app, monkeypatch) -> None:
     assert reports == [{"response_id": "r-loi", "failed": "PROCESSING_INTERRUPTED"}]
 
 
+@pytest.mark.unit
 def test_bat_duoc_vong_lap_ca_cum_tu_chu_khong_chi_mot_tu() -> None:
     """Whisper lặp nguyên một cụm, không phải một token.
 
@@ -644,6 +693,7 @@ def test_bat_duoc_vong_lap_ca_cum_tu_chu_khong_chi_mot_tu() -> None:
     assert "lặp 3 lần" in f.describe()
 
 
+@pytest.mark.unit
 def test_nguoi_noi_nhac_lai_mot_cum_hai_lan_thi_khong_bi_cat() -> None:
     """Nhắc lại để nhấn mạnh là chuyện bình thường của người nói.
 
@@ -659,6 +709,7 @@ def test_nguoi_noi_nhac_lai_mot_cum_hai_lan_thi_khong_bi_cat() -> None:
     assert detect_repetition(words).detected is False
 
 
+@pytest.mark.unit
 def test_duoi_ban_chep_loi_toan_tu_do_tin_cay_bang_khong_thi_bi_cat() -> None:
     """Whisper đánh dấu từ nó bịa bằng xác suất gần 0.
 
@@ -682,6 +733,7 @@ def test_duoi_ban_chep_loi_toan_tu_do_tin_cay_bang_khong_thi_bi_cat() -> None:
     assert f.keep_until_index == len(that)
 
 
+@pytest.mark.unit
 def test_ban_chep_loi_binh_thuong_khong_bi_cat_nham() -> None:
     from aicefr.asr.hallucination import detect_repetition
     from aicefr.contracts import Word
@@ -696,6 +748,7 @@ def test_ban_chep_loi_binh_thuong_khong_bi_cat_nham() -> None:
     assert detect_repetition(words).detected is False
 
 
+@pytest.mark.unit
 def test_bat_duoc_khi_dong_ho_dung_lai_o_duoi_ban_chep_loi() -> None:
     """Chữ ký chắc chắn nhất của ảo giác: mốc thời gian không nhích.
 
@@ -727,6 +780,7 @@ def test_bat_duoc_khi_dong_ho_dung_lai_o_duoi_ban_chep_loi() -> None:
     assert "mốc thời gian" in f.describe()
 
 
+@pytest.mark.unit
 def test_noi_nhanh_that_khong_bi_coi_la_dong_ho_dung() -> None:
     """Nói nhanh vẫn tiêu tốn thời gian; ngưỡng đặt ở 0,05 giây mỗi từ."""
     from aicefr.asr.hallucination import detect_repetition
@@ -738,6 +792,7 @@ def test_noi_nhanh_that_khong_bi_coi_la_dong_ho_dung() -> None:
     assert detect_repetition(nhanh).detected is False
 
 
+@pytest.mark.integration
 def test_ten_file_noi_doi_van_giai_ma_duoc() -> None:
     """File tên .wav nhưng ruột là WebM — đúng thứ bộ ghi âm trên web tạo ra.
 
@@ -766,6 +821,7 @@ def test_ten_file_noi_doi_van_giai_ma_duoc() -> None:
 # ---------------------------------------------------------------- cấu hình giải mã
 
 
+@pytest.mark.unit
 def test_whisper_khong_tu_moi_minh_ke_tiep_cau_chuyen() -> None:
     """`condition_on_previous_text=False` phải được truyền xuống, không phải để mặc định.
 
@@ -786,6 +842,7 @@ def test_whisper_khong_tu_moi_minh_ke_tiep_cau_chuyen() -> None:
     assert CT2_DECODE_OPTIONS["condition_on_previous_text"] is False
 
 
+@pytest.mark.unit
 def test_cau_hinh_giai_ma_that_su_di_toi_bo_nhan_dang(monkeypatch) -> None:
     """Khai báo một hằng số mà quên truyền đi là một cách hỏng rất yên lặng."""
     import sys

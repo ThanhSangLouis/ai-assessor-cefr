@@ -31,14 +31,14 @@ def _report(rid: str, status: ResponseStatus = ResponseStatus.COMPLETED) -> Resp
         response_id=rid,
         status=status,
         config_version="v1",
-        asr=Transcript(
+        speech_recognition=Transcript(
             text="um my name is nguyen van a",
             words=[Word(text="um", start_s=0.0, end_s=0.2, prob=0.4)],
             engine="fake",
             model_version="fake-v1",
         ),
         assessment=Assessment(
-            overall_0_6=3.2,
+            overall_score=3.2,
             overall_band=Band.B1,
             model_version="ridge_resp_v2",
             evidence=[
@@ -66,6 +66,7 @@ def _report(rid: str, status: ResponseStatus = ResponseStatus.COMPLETED) -> Resp
 # ------------------------------------------- muc 11: retention con trich doan
 
 
+@pytest.mark.integration
 def test_retention_also_removes_the_speech_quoted_in_evidence(tmp_path) -> None:
     repo = Repository(tmp_path / "t.db")
     repo.save(_report("r1"), "P3")
@@ -77,6 +78,7 @@ def test_retention_also_removes_the_speech_quoted_in_evidence(tmp_path) -> None:
     assert "nguyen" not in repo.get("r1").model_dump_json()
 
 
+@pytest.mark.integration
 def test_retention_clears_the_audio_pointer_of_a_rejected_recording(tmp_path) -> None:
     """Bai QC tu choi khong co transcript: truoc day file bi xoa ma con tro van con."""
     repo = Repository(tmp_path / "t.db")
@@ -85,26 +87,28 @@ def test_retention_clears_the_audio_pointer_of_a_rejected_recording(tmp_path) ->
     repo.save(
         Response(response_id="r1", status=ResponseStatus.REJECTED, config_version="v1"),
         "P3",
-        audio_path=str(audio),
+        audio_key=str(audio),
     )
     apply_retention(repo, days=-1, dry_run=False)
     assert not audio.exists()
-    assert repo.audio_path_of("r1") is None
+    assert repo.audio_key_of("r1") is None
 
 
 # ------------------------------------------- muc 12: orphans xoa nham
 
 
+@pytest.mark.integration
 def test_a_relative_audio_path_is_not_mistaken_for_an_orphan(tmp_path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
     uploads = tmp_path / "uploads"
     uploads.mkdir()
     (uploads / "live.wav").write_bytes(b"RIFF")
     repo = Repository(tmp_path / "t.db")
-    repo.save(_report("r1"), "P3", audio_path="uploads/live.wav")  # tuong doi
+    repo.save(_report("r1"), "P3", audio_key="uploads/live.wav")  # tuong doi
     assert orphaned_recordings(repo, uploads.resolve()) == []
 
 
+@pytest.mark.integration
 def test_an_upload_in_progress_is_not_an_orphan(tmp_path) -> None:
     uploads = tmp_path / "uploads"
     uploads.mkdir()
@@ -115,6 +119,7 @@ def test_an_upload_in_progress_is_not_an_orphan(tmp_path) -> None:
 # ------------------------------------------- muc 10: hai quyet dinh cung duoc chap nhan
 
 
+@pytest.mark.integration
 def test_two_concurrent_decisions_cannot_both_win(tmp_path) -> None:
     from concurrent.futures import ThreadPoolExecutor
 
@@ -138,9 +143,40 @@ def test_two_concurrent_decisions_cannot_both_win(tmp_path) -> None:
         assert len(repo.review_history(f"r{i}")) == 1
 
 
+@pytest.mark.integration
+def test_two_concurrent_decisions_on_a_completed_result_cannot_both_win(tmp_path) -> None:
+    """SCRUM-187: a COMPLETED result only the machine stands behind takes one decision.
+
+    Its status does not change when it is decided, so the claim is on
+    `teacher_verified`; two teachers who both read "nobody confirmed this"
+    must not both be recorded.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    repo = Repository(tmp_path / "t.db")
+    for i in range(30):
+        repo.save(_report(f"r{i}", ResponseStatus.COMPLETED), "P3")
+
+    def decide(args):
+        rid, who = args
+        try:
+            repo.apply_review(rid, who, None, None, "giu nguyen ket qua")
+            return 1
+        except InvalidStateError:
+            return 0
+
+    jobs = [(f"r{i}", who) for i in range(30) for who in ("gv1", "gv2")]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        wins = list(pool.map(decide, jobs))
+    assert sum(wins) == 30
+    assert all(len(repo.review_history(f"r{i}")) == 1 for i in range(30))
+    assert all(repo.get(f"r{i}").assessment.teacher_verified for i in range(30))
+
+
 # ------------------------------------------- muc 19: diem va band mau thuan
 
 
+@pytest.mark.integration
 def test_a_score_and_a_band_that_disagree_are_refused(tmp_path) -> None:
     repo = Repository(tmp_path / "t.db")
     repo.save(_report("r1", ResponseStatus.REVIEW_REQUIRED), "P3")
@@ -154,6 +190,7 @@ def test_a_score_and_a_band_that_disagree_are_refused(tmp_path) -> None:
 # ------------------------------------------- muc 14: transcript lot vao log
 
 
+@pytest.mark.integration
 def test_a_repetition_loop_is_logged_without_the_words(tmp_path, caplog) -> None:
     import logging
 
@@ -184,6 +221,7 @@ def test_a_repetition_loop_is_logged_without_the_words(tmp_path, caplog) -> None
 # ------------------------------------------- muc 15: uu tien luyen tap khi khong cham
 
 
+@pytest.mark.integration
 def test_no_practice_priorities_are_given_when_the_machine_did_not_score(tmp_path) -> None:
     import numpy as np
 
@@ -203,7 +241,7 @@ def test_no_practice_priorities_are_given_when_the_machine_did_not_score(tmp_pat
     pcm = (0.2 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
     # Ban chep gia lap 24 tu cho bai 40 giay: ngoai phan bo, may khong cham.
     r = ResponseProcessor(FakeAsrEngine(), vad=EnergyVad()).process(req, pcm, 16_000)
-    assert r.assessment is not None and r.assessment.overall_0_6 is None
+    assert r.assessment is not None and r.assessment.overall_score is None
     assert r.assessment.priorities == []
     # muc 16: ban de di theo ket qua
     assert r.prompt_version == "v7"
@@ -212,6 +250,7 @@ def test_no_practice_priorities_are_given_when_the_machine_did_not_score(tmp_pat
 # ------------------------------------------- muc 13: nguong band theo mo hinh cua bai
 
 
+@pytest.mark.unit
 def test_band_thresholds_follow_the_model_that_scored_the_response() -> None:
     from aicefr.scoring.band_map import thresholds_of
     from aicefr.scoring.scorer import load_model
@@ -223,6 +262,7 @@ def test_band_thresholds_follow_the_model_that_scored_the_response() -> None:
     assert _band_thresholds(None) == thresholds_of(load_model()["band_thresholds"])
 
 
+@pytest.mark.integration
 def test_the_model_list_hides_the_calibration_artifact(tmp_path) -> None:
     import importlib
 
@@ -242,6 +282,7 @@ def test_the_model_list_hides_the_calibration_artifact(tmp_path) -> None:
 # ------------------------------------------- muc 18: AICEFR_MAX_UPLOAD
 
 
+@pytest.mark.integration
 def test_the_upload_limit_comes_from_the_environment(monkeypatch) -> None:
     import importlib
     import inspect
@@ -266,6 +307,7 @@ def test_the_upload_limit_comes_from_the_environment(monkeypatch) -> None:
 # ------------------------------------------- muc 17: train_scorer khong tai lap artifact
 
 
+@pytest.mark.unit
 def test_the_training_script_writes_the_metadata_of_the_deployed_model() -> None:
     import importlib.util
     import json
