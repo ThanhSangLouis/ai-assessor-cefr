@@ -786,7 +786,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        get: operations["billing_notify_api_v1_billing_notify__gateway__post"];
+        get: operations["billing_notify_api_v1_billing_notify__gateway__get"];
         put?: never;
         /**
          * Billing Notify
@@ -795,7 +795,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        post: operations["billing_notify_api_v1_billing_notify__gateway__post"];
+        post: operations["billing_notify_api_v1_billing_notify__gateway__get"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1228,6 +1228,30 @@ export interface paths {
          *     members of that one class.
          */
         get: operations["cohort_stats_api_v1_review_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/review/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review Activity
+         * @description Lượt nộp, đã chấm, đã duyệt theo ngày/tuần/tháng trong một khoảng ngày. FR-29.
+         *
+         *     Không đặt khoảng thì lấy 30 ngày gần nhất tính theo giờ Việt Nam. Chỉ đếm bài, không
+         *     xếp hạng ai, và trong phạm vi sinh viên của các lớp giảng viên (D071). SCRUM-182: có
+         *     `class_id` thì chỉ các thành viên của lớp đó.
+         */
+        get: operations["review_activity_api_v1_review_activity_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5503,7 +5527,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__post: {
+    billing_notify_api_v1_billing_notify__gateway__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5534,7 +5558,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__post: {
+    billing_notify_api_v1_billing_notify__gateway__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6172,6 +6196,43 @@ export interface operations {
     cohort_stats_api_v1_review_stats_get: {
         parameters: {
             query?: {
+                /** @description Chỉ một lớp; bỏ trống là mọi lớp được xem. */
+                class_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_activity_api_v1_review_activity_get: {
+        parameters: {
+            query?: {
+                granularity?: "day" | "week" | "month";
+                from?: string | null;
+                to?: string | null;
                 /** @description Chỉ một lớp; bỏ trống là mọi lớp được xem. */
                 class_id?: string | null;
             };

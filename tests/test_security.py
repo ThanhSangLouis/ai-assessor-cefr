@@ -89,12 +89,16 @@ def test_an_inbound_request_id_is_kept(app) -> None:
 
 @pytest.mark.unit
 def test_queue_screen_escapes_every_user_value() -> None:
-    """The review queue was the one screen missing escaping."""
-    source = pathlib.Path("src/aicefr/api/static/queue.js").read_text(encoding="utf-8")
+    """The review queue shows names a student chose. Since SCRUM-172 it is a React screen:
+    a value is escaped by being a text node, so what must never appear is raw HTML."""
+    folder = pathlib.Path("frontend/src/teacher/queue")
+    for source_file in folder.glob("*.tsx"):
+        source = source_file.read_text(encoding="utf-8")
+        assert "dangerouslySetInnerHTML" not in source, f"{source_file.name}: HTML chen tho"
+        assert "innerHTML" not in source, f"{source_file.name}: innerHTML"
+    table = (folder / "QueueApp.tsx").read_text(encoding="utf-8")
     for field in ("student_name", "locked_by", "overall_band"):
-        assert f"escapeHtml(r.{field}" in source, f"{field} chua duoc escape"
-    # D078: the prompt is shown by its band title, escaped like the rest.
-    assert "escapeHtml(titles[r.task_id]" in source
+        assert f"r.{field}" in table, f"{field} khong duoc hien thi nhu van ban"
 
 
 @pytest.mark.unit

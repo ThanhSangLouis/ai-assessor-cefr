@@ -197,7 +197,7 @@ def test_stats_and_audit_endpoints_work(app):
 @pytest.mark.integration
 def test_queue_and_report_pages_render(client_teacher):
     client = client_teacher
-    assert "Bài chờ duyệt" in client.get("/teach/review").text
+    assert 'data-screen="queue"' in client.get("/teach/review").text
     assert "abc123" in client.get("/responses/abc123").text
 
 

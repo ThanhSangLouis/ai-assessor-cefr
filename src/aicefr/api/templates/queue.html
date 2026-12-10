@@ -1,74 +1,10 @@
 {% extends "base.html" %}
-{% from "_icons.html" import icon %}
 {% block title %}Hàng đợi duyệt · SpeakUp{% endblock %}
 {% block content %}
-<div class="page-head page-head-row">
-  <div>
-    <h1><span class="head-icon">{{ icon("inbox") }}</span>Hàng đợi duyệt</h1>
-    <p class="lede" id="queue-lede">Bài máy chưa chắc chắn. Mọi lần sửa được ghi lại kèm lý do.</p>
-  </div>
-  <div class="button-row head-tools" id="queue-tools" data-role="{{ account.role.value if account else '' }}">
-    {#- SCRUM-182: one class at a time. Shown by queue.js only when there is
-        more than one thing to pick; the class picked is kept in the address. -#}
-    <div class="filter stats-class" id="class-filter" hidden>
-      <label class="visually-hidden" for="filter-class">Lớp</label>
-      <select id="filter-class"><option value="">Tất cả lớp</option></select>
-    </div>
-    {#- Two views of the same rows: the calendar places each waiting response
-        on the day and hour it arrived; the table lists them oldest first. -#}
-    <div class="view-switch" role="group" aria-label="Cách xem">
-      <button type="button" data-view="calendar" aria-pressed="true">Lịch</button>
-      <button type="button" data-view="table" aria-pressed="false">Bảng</button>
-    </div>
-    <button type="button" class="secondary" id="queue-refresh">Tải lại</button>
-    {#- Enabled by queue.js once it knows which response is free to take. -#}
-    <a class="button" id="next-review" href="/teach/review" aria-disabled="true">Duyệt bài tiếp theo</a>
-  </div>
+{#- FR-29. SCRUM-172: the head, the filters and both views (the week sheet and the paged
+    table) are drawn in React (frontend/src/teacher/queue) into the root below. -#}
+<div id="teacher-root" data-screen="queue" data-role="{{ account.role.value if account else '' }}" aria-busy="true">
+  <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>
 </div>
-
-<section class="card" aria-labelledby="queue-h">
-  {#- The count lives in the page head; the heading stays for screen readers. -#}
-  <h2 id="queue-h" class="visually-hidden">Bài chờ duyệt <span class="count" id="queue-count"></span></h2>
-
-  {#- SCRUM-172: which days are on screen (a day, a week, a month, any range),
-      and one filter. Who is reviewing a response is drawn on the response. -#}
-  <div class="filter-bar queue-bar" id="filters" hidden>
-    <div class="view-switch" role="radiogroup" aria-label="Khoảng thời gian" id="period">
-      <button type="button" role="radio" data-period="day" aria-checked="false">Ngày</button>
-      <button type="button" role="radio" data-period="week" aria-checked="true">Tuần</button>
-      <button type="button" role="radio" data-period="month" aria-checked="false">Tháng</button>
-      <button type="button" role="radio" data-period="custom" aria-checked="false">Tùy chọn</button>
-    </div>
-    <div class="range-step" id="range-step">
-      <button type="button" class="icon-only" id="range-prev" aria-label="Lùi một tuần">{{ icon("chevron-left") }}</button>
-      <button type="button" class="icon-only" id="range-next" aria-label="Tới một tuần">{{ icon("chevron-right") }}</button>
-      <button type="button" class="secondary small" id="range-today">Hôm nay</button>
-    </div>
-    <div class="range-custom" id="custom-range" hidden>
-      <label for="range-from">Từ</label>
-      <input type="date" id="range-from">
-      <label for="range-to">đến</label>
-      <input type="date" id="range-to">
-    </div>
-    <b class="range-label" id="range-label" aria-live="polite"></b>
-    <span class="spacer"></span>
-    {# SCRUM-182: shown by queue.js only when the waiting responses carry a reason to pick. #}
-    <div class="filter" id="reason-filter" hidden>
-      <label class="visually-hidden" for="filter-reason">Lý do gắn cờ</label>
-      <select id="filter-reason">
-        <option value="">Mọi lý do</option>
-      </select>
-    </div>
-    <p class="result-count" id="filter-count"></p>
-  </div>
-  <p class="queue-outside" id="outside-note" hidden></p>
-
-  <div id="ds" aria-busy="true">
-    <div class="skeleton skeleton-row"></div>
-    <div class="skeleton skeleton-row"></div>
-    <div class="skeleton skeleton-row"></div>
-    <div class="skeleton skeleton-row"></div>
-  </div>
-</section>
 {% endblock %}
-{% block scripts %}<script src="{{ asset('queue.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('app/teacher.js') }}"></script>{% endblock %}

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Collection, Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from pymongo import ASCENDING, DESCENDING
@@ -31,6 +31,7 @@ from aicefr.contracts import (
     weakest,
 )
 from aicefr.infra.blobs import key_of
+from aicefr.storage.activity import series
 from aicefr.storage.audit_repository import prepare as prepare_audit
 from aicefr.storage.audit_repository import recent_entries, write_audit
 from aicefr.storage.db import (
@@ -513,6 +514,34 @@ class Repository(MongoStore):
         )
         # The latest `limit`, in time order: "the last three results" must be.
         return [_pick(r, names) for r in reversed(list(rows))]  # type: ignore[misc]
+
+    def review_activity(
+        self, first: date, last: date, granularity: str, owners: set[str] | None = None
+    ) -> list[dict]:
+        """Lượt nộp, lượt đã chấm và lượt giảng viên đã duyệt, theo ngày/tuần/tháng.
+
+        Đếm theo bài (một lượt là một bài nộp), không theo người. `owners` giới hạn trong
+        sinh viên của các lớp giảng viên (D071); None là mọi người (quản trị).
+        """
+        scope: dict = {} if owners is None else {"account_id": {"$in": sorted(owners)}}
+        submitted: list[str | None] = []
+        scored: list[str | None] = []
+        reviewed: list[str | None] = []
+        for row in self.col("response").find(
+            scope, {"created_at": 1, "assessment": 1, "reviews": 1}
+        ):
+            submitted.append(row.get("created_at"))
+            if (row.get("assessment") or {}).get("overall_band") is not None:
+                scored.append(row.get("created_at"))
+            reviewed.extend(
+                r.get("decided_at") or r.get("created_at") for r in row.get("reviews") or []
+            )
+        return series(
+            {"submitted": submitted, "scored": scored, "reviewed": reviewed},
+            first,
+            last,
+            granularity,
+        )
 
     def level_rows(self, account_ids: Collection[str], since: str) -> dict[str, list[dict]]:
         """What `report.level.current_level` reads, per learner, newest first (D119).

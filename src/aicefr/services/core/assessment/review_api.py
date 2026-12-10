@@ -7,12 +7,16 @@ the request, so the audit log can prove who changed a score.
 
 from __future__ import annotations
 
+from datetime import date, datetime, timedelta
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 
 from aicefr.api.deps import STAFF_ONLY
 from aicefr.api.schemas import QueueItem, ReviewClose, ReviewDecision
 from aicefr.contracts import ResponseStatus, Review
+from aicefr.practice.streak import LOCAL_TZ
 from aicefr.services.core.assessment import live_api
 from aicefr.services.core.assessment.context import (
     in_view,
@@ -20,6 +24,7 @@ from aicefr.services.core.assessment.context import (
     students_of_class,
     svc,
 )
+from aicefr.storage.activity import MAX_DAYS
 from aicefr.storage.auth_repository import Account
 from aicefr.storage.repository import InvalidStateError
 
@@ -160,3 +165,34 @@ def cohort_stats(
     """
     owners = students_in_view(account) if class_id is None else students_of_class(account, class_id)
     return svc().repo.cohort_stats(owners=owners)
+
+
+@router.get("/api/v1/review/activity", tags=["teacher"])
+def review_activity(
+    granularity: Literal["day", "week", "month"] = "day",
+    first: date | None = Query(None, alias="from"),
+    last: date | None = Query(None, alias="to"),
+    class_id: str | None = Query(None, description="Chỉ một lớp; bỏ trống là mọi lớp được xem."),
+    account: Account = STAFF_ONLY,
+) -> dict:
+    """Lượt nộp, đã chấm, đã duyệt theo ngày/tuần/tháng trong một khoảng ngày. FR-29.
+
+    Không đặt khoảng thì lấy 30 ngày gần nhất tính theo giờ Việt Nam. Chỉ đếm bài, không
+    xếp hạng ai, và trong phạm vi sinh viên của các lớp giảng viên (D071). SCRUM-182: có
+    `class_id` thì chỉ các thành viên của lớp đó.
+    """
+    today = datetime.now(LOCAL_TZ).date()
+    last = last or today
+    first = first or last - timedelta(days=29)
+    if first > last:
+        raise HTTPException(422, "ngày bắt đầu phải trước hoặc bằng ngày kết thúc")
+    if (last - first).days >= MAX_DAYS:
+        raise HTTPException(422, f"khoảng thời gian tối đa {MAX_DAYS} ngày")
+    owners = students_in_view(account) if class_id is None else students_of_class(account, class_id)
+    buckets = svc().repo.review_activity(first, last, granularity, owners)
+    return {
+        "granularity": granularity,
+        "from": first.isoformat(),
+        "to": last.isoformat(),
+        "buckets": buckets,
+    }

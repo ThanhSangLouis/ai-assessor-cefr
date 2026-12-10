@@ -97,15 +97,15 @@ def test_the_feedback_study_screen_is_gone(m):
 
 @pytest.mark.unit
 def test_class_statistics_show_only_the_counts_and_the_band_spread() -> None:
-    """SCRUM-182: the agreement block, the note under the bands and the table by
+    """SCRUM-182 (React sources): the agreement block, the note under the bands and the table by
     prompt band left the screen; the review queue hides a filter with no choice."""
     from pathlib import Path
 
-    static = Path(__file__).resolve().parents[1] / "src" / "aicefr" / "api" / "static"
-    stats = (static / "cohort_stats.js").read_text(encoding="utf-8")
+    teacher = Path(__file__).resolve().parents[1] / "frontend" / "src" / "teacher"
+    stats = (teacher / "stats" / "StatsApp.tsx").read_text(encoding="utf-8")
     code = "\n".join(line for line in stats.splitlines() if not line.lstrip().startswith("//"))
     for gone in ("đồng ý với nhau", "Theo band của đề", "máy ước lượng", "d.agreement"):
         assert gone not in code, gone
     assert "Phân bố band" in code
-    queue = (static / "queue.js").read_text(encoding="utf-8")
-    assert 'getElementById("reason-filter").hidden = seen.size === 0' in queue
+    queue = (teacher / "queue" / "QueueApp.tsx").read_text(encoding="utf-8")
+    assert "{seen.length > 0 && (" in queue and 'id="reason-filter"' in queue

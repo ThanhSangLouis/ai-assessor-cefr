@@ -233,6 +233,46 @@ def test_sinh_vien_khong_xem_duoc_thong_ke_lop(app) -> None:
     assert login_as(app, "SV-001", "student").get("/api/v1/review/stats").status_code == 403
 
 
+def test_bieu_do_theo_thoi_gian_dem_luot_nop_va_da_cham(app) -> None:
+    a = login_as(app, "SV-001", "student")
+    _submit(a)  # máy không chấm được: vẫn là một lượt nộp
+    _force_score(app, _submit(a), 3.5)
+
+    t = login_as(app, "GV-01", "teacher")
+    for g in ("day", "week", "month"):
+        body = t.get("/api/v1/review/activity", params={"granularity": g}).json()
+        assert body["granularity"] == g
+        assert sum(b["submitted"] for b in body["buckets"]) == 2
+        assert sum(b["scored"] for b in body["buckets"]) == 1
+        assert sum(b["reviewed"] for b in body["buckets"]) == 0
+    day = t.get("/api/v1/review/activity").json()
+    assert len(day["buckets"]) == 30  # mặc định: 30 ngày gần nhất
+
+
+def test_bieu_do_theo_khoang_tuy_chon_va_khoang_khong_hop_le(app) -> None:
+    t = login_as(app, "GV-01", "teacher")
+    ok = t.get("/api/v1/review/activity", params={"from": "2020-01-01", "to": "2020-01-10"})
+    assert ok.status_code == 200
+    assert [b["start"] for b in ok.json()["buckets"]][0] == "2020-01-01"
+    assert (
+        t.get(
+            "/api/v1/review/activity", params={"from": "2020-02-01", "to": "2020-01-01"}
+        ).status_code
+        == 422
+    )
+    assert (
+        t.get(
+            "/api/v1/review/activity", params={"from": "2010-01-01", "to": "2020-01-01"}
+        ).status_code
+        == 422
+    )
+    assert t.get("/api/v1/review/activity", params={"granularity": "year"}).status_code == 422
+
+
+def test_sinh_vien_khong_xem_duoc_bieu_do_theo_thoi_gian(app) -> None:
+    assert login_as(app, "SV-001", "student").get("/api/v1/review/activity").status_code == 403
+
+
 def test_signed_in_pages_mark_the_current_nav_item_for_each_role(app) -> None:
     """`aria-current` on every screen of each role's own navigation.
 
