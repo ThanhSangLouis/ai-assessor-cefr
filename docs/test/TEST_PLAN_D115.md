@@ -68,10 +68,10 @@
 | TC-AD-A03 | `/admin/ops` cũ (SCRUM-165) | 301 về `/admin`, mở tab Tổng quan |
 | TC-TF-E01 | Giảng viên tạo lớp, mời sinh viên (một email có, một không), huỷ lời mời, bật/đổi/tắt mã vào lớp, lưu trữ rồi khôi phục (SCRUM-172) | Lớp mở ngay sau khi tạo; đổi mã và lưu trữ hỏi trước; báo "không tìm thấy"; ô nhập trống lại sau khi gửi |
 | TC-TF-E02 | Bấm "Tạo lớp" khi tên trống | Trình duyệt chặn (`required`), không có yêu cầu nào tới máy chủ |
-| TC-TF-E03 | Sinh viên chọn band A2 → B1; giảng viên xem nhóm B1, chưa chọn lộ trình rồi bấm giao, chọn lộ trình đã xuất bản rồi giao | Báo "Hãy chọn một lộ trình…"; hộp xác nhận; "Đã giao…"; liên kết "Soạn lộ trình cho nhóm" mang đúng band |
-| TC-TF-E04 | Quản trị viên tạo lớp kèm giảng viên, phân công thêm một người, bỏ phân công | Số giảng viên 1 → 2 → 1; quản trị viên "Thêm" sinh viên trực tiếp |
+| TC-TF-E03 | Sinh viên chọn band A2 → B1; giảng viên xem nhóm B1, chưa chọn lộ trình rồi bấm giao, chọn lộ trình đã xuất bản rồi giao | Báo "Hãy chọn một lộ trình…"; hộp xác nhận; "Đã giao…"; liên kết "Soạn mới" mang đúng band; nhóm hiện "đi từ A2 tới B1" |
+| TC-TF-E04 | Quản trị viên tạo lớp kèm giảng viên (chọn từ danh sách), phân công thêm một người, bỏ phân công | Số giảng viên 1 → 2 → 1; quản trị viên "Thêm" sinh viên trực tiếp |
 | TC-TF-E05 | Ngân hàng đề: thêm đề ngắn quá, thêm đề đúng, sửa, tìm theo từ khoá (không phân biệt hoa thường), tắt, lọc "Đã tắt", tải lại | Báo đủ 10 ký tự; tab theo band vừa lưu; từ khoá về chữ thường; tab nhớ qua lần tải lại |
-| TC-TF-E06 | Lộ trình: tạo, thêm hai chặng, đưa chặng lên, xoá chặng trống, huỷ rồi xác nhận xuất bản, gỡ xuất bản | Mỗi bước đổi dữ liệu hỏi trước; trạng thái "Nháp"/"Sinh viên đang thấy" đúng; có liên kết Xuất JSON |
+| TC-TF-E06 | Lộ trình: tạo, thêm hai chặng, đưa chặng lên, xoá chặng trống, huỷ rồi xác nhận xuất bản, gỡ xuất bản | Mỗi bước đổi dữ liệu hỏi trước; huy hiệu "Nháp"/"Đang xuất bản" đúng; chặng đổi chỗ qua menu "Thao tác khác"; không còn Xuất JSON (SCRUM-182) |
 | TC-TF-E07 | Mở `/teach?compose=1&band_from=A2&band_to=B1` (từ nhóm band của lớp) | Hộp Ghép lộ trình mở sẵn, hai ô band đã chọn |
 | TC-TF-E08 | Sinh viên gọi API soạn lộ trình | 403 |
 | TC-TF-E09 | `/teach`, `/teach/tasks`, `/teach/classes` ở 390 px và 1440 px | Không cuộn ngang; không lỗi trình duyệt, không API lỗi |

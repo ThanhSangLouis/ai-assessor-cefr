@@ -10,8 +10,12 @@ Các màn hình đã chuyển sang React + TypeScript:
   (`results_stage.css`, `practice_stage.css`, `classes_stage.css`, `account_stage.css`). Bộ ghi âm (`recorder.js`)
   và giọng đọc (`shadow.js`) vẫn dùng chung với các trang chưa chuyển; React gọi qua `student/legacy.ts`.
 
-- **Ba form giảng viên** (entry `teacher`, SCRUM-172): Lớp học (`/teach/classes`, `/teach/classes/{id}`), Đề đánh giá
-  (`/teach/tasks`), Lộ trình luyện (`/teach`, kèm hộp thoại chặng, bài học và Ghép lộ trình). Template chỉ còn
+- **Các màn giảng viên** (entry `teacher`, SCRUM-172 và SCRUM-198): Lớp học (`/teach/classes`, `/teach/classes/{id}`), Đề đánh giá
+  (`/teach/tasks`), Lộ trình luyện (`/teach`, kèm hộp thoại chặng, bài học và Ghép lộ trình), Thống kê lớp
+  (`/teach/stats`) và Hàng đợi duyệt (`/teach/review`, lịch theo kỳ và bảng). Từ SCRUM-182 hai màn thống kê và hàng đợi lọc theo
+  lớp bằng `?class=`; hộp thoại là form-sheet (`teacher/Dialog.tsx`); chọn người bằng thẻ ở `PeoplePicker.tsx`
+  (logic thuần ở `people.ts`); lộ trình và chặng thu gọn được, trạng thái nhớ ở `paths/folds.ts`. Màn Insights, API của nó và
+  nhập/xuất lộ trình đã bỏ (dev, SCRUM-182). Template chỉ còn
   `<div id="teacher-root" data-screen="…">`; `teacher/main.tsx` gắn đúng màn. Giữ `style.css` và `staff.css`.
   **Bảng:** đặt `<table>` trong `ui/TableScroll` (`.table-scroll`), nếu không `common.js` tự bọc bảng và React lỗi `removeChild`.
 
@@ -68,6 +72,7 @@ src/
     accounts/ models/ config/ orders/ data/ coach/ ops/
   student/    main.tsx (gắn màn theo data-screen), stage.tsx (phần dùng chung), Recorder.tsx, legacy.ts, types.ts
     results/ classes/ practice/ account/
-  teacher/    main.tsx (gắn màn theo data-screen), catalog.ts, types.ts, support.ts, Dialog.tsx, PageHead.tsx
-    classes/ tasks/ paths/
+  teacher/    main.tsx (gắn màn theo data-screen), catalog.ts, types.ts, support.ts, Dialog.tsx, PageHead.tsx,
+              PeoplePicker.tsx, people.ts, ClassFilter.tsx, Paging.tsx, Hint.tsx
+    classes/ tasks/ paths/ stats/ queue/
 ```

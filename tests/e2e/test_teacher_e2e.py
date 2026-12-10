@@ -67,6 +67,12 @@ def role_page(browser, live_server, role: str, home: str, width: int = 1440) -> 
     return page
 
 
+def pick_person(page: Page, label: str, email: str) -> None:
+    """SCRUM-182: an administrator picks a person from the directory's list, not by typing."""
+    page.get_by_role("combobox", name=label, exact=True).fill(email)
+    page.get_by_role("option").filter(has_text=email).first.click()
+
+
 def confirm(page: Page, button: str) -> None:
     sheet = page.locator("dialog.confirm-sheet")
     expect(sheet).to_be_visible()
@@ -92,12 +98,15 @@ def test_a_teacher_makes_a_class_invites_and_gives_out_its_code(browser, live_se
         expect(page.locator("#teachers-h")).to_contain_text("Giảng viên (1)")
         expect(page.locator("#teachers-form")).to_have_count(0)
 
-        page.fill("#members-form input[name=list]", f"{invitee}, nobody-here@test.speakup.vn")
+        # SCRUM-182: emails become tags in the picker; Enter (or a comma) makes the tag.
+        invite = page.get_by_role("combobox", name="Mời sinh viên theo email")
+        invite.fill(f"{invitee}, nobody-here@test.speakup.vn,")
+        expect(page.locator("#members-form .people-tag")).to_have_count(2)
         page.get_by_role("button", name="Gửi lời mời").click()
         expect(toast(page)).to_contain_text("Đã gửi 1 lời mời")
         expect(toast(page)).to_contain_text("không tìm thấy: nobody-here@test.speakup.vn")
         expect(page.locator("[data-withdraw]")).to_have_count(1)
-        expect(page.locator("#members-form input[name=list]")).to_have_value("")
+        expect(page.locator("#members-form .people-tag")).to_have_count(0)
         page.locator("[data-withdraw]").click()
         expect(page.locator("[data-withdraw]")).to_have_count(0)
 
@@ -114,9 +123,9 @@ def test_a_teacher_makes_a_class_invites_and_gives_out_its_code(browser, live_se
 
         # Archive asks first; an archived class offers its restore.
         page.locator("#class-archive").click()
-        confirm(page, "Lưu trữ")
+        confirm(page, "Lưu trữ lớp")
         expect(page.locator("#class-restore")).to_be_visible()
-        expect(page.locator("#page-lede")).to_contain_text("Lớp đã lưu trữ")
+        expect(page.locator("#state-h")).to_have_text("Lớp đã lưu trữ")
         page.locator("#class-restore").click()
         expect(page.locator("#class-archive")).to_be_visible()
         assert page.problems == []  # type: ignore[attr-defined]
@@ -149,16 +158,16 @@ def test_a_teacher_gives_a_published_path_to_a_band_group(browser, live_server, 
         page.goto("/teach/classes")
         page.get_by_role("link", name=re.compile("Lớp của")).first.click()
         group = page.locator('.band-group[data-target="B1"]')
-        expect(group).to_contain_text("1 sinh viên nhắm tới B1, đang từ A2")
+        expect(group).to_contain_text("1 sinh viên đi từ A2 tới B1")
         expect(page.locator("tbody tr").first).to_contain_text("A2")
-        link = group.get_by_role("link", name="Soạn lộ trình cho nhóm")
+        link = group.get_by_role("link", name="Soạn mới")
         assert "compose=1&band_from=A2&band_to=B1" in (link.get_attribute("href") or "")
-        group.get_by_role("button", name="Giao cho nhóm").click()
+        group.get_by_role("button", name="Giao", exact=True).click()
         expect(toast(page)).to_contain_text("Hãy chọn một lộ trình đã xuất bản.")
         select = group.locator("select")
         expect(select.locator("option")).not_to_have_count(1)  # the published paths arrive
         select.select_option(index=1)
-        group.get_by_role("button", name="Giao cho nhóm").click()
+        group.get_by_role("button", name="Giao", exact=True).click()
         confirm(page, "Giao lộ trình")
         expect(toast(page)).to_contain_text("Đã giao")
         assert page.problems == []  # type: ignore[attr-defined]
@@ -175,13 +184,13 @@ def test_an_administrator_assigns_and_unassigns_a_teacher(browser, live_server):
         page.goto("/teach/classes")
         expect(page.locator("#list-h")).to_have_text("Tất cả lớp")
         page.fill("#new-class input[name=name]", "TF admin")
-        page.fill("#new-class input[name=teachers]", teacher)
+        pick_person(page, "Giảng viên", teacher)
         page.get_by_role("button", name="Tạo lớp", exact=True).click()
         page.wait_for_url(re.compile(r"/teach/classes/[^/]+$"))
         expect(page.locator("#teachers-h")).to_contain_text("Giảng viên (1)")
-        page.fill("#teachers-form input[name=email]", other)
+        pick_person(page, "Phân công giảng viên", other)
         page.get_by_role("button", name="Phân công", exact=True).click()
-        expect(toast(page)).to_contain_text("Đã phân công giảng viên.")
+        expect(toast(page)).to_contain_text("Đã phân công 1 giảng viên.")
         expect(page.locator("#teachers-h")).to_contain_text("Giảng viên (2)")
         page.locator("[data-unteach]").first.click()
         expect(page.locator("#teachers-h")).to_contain_text("Giảng viên (1)")
@@ -203,7 +212,7 @@ def test_a_teacher_adds_edits_turns_off_and_searches_a_prompt(browser, live_serv
         page.locator("#bank-add").click()
         dialog = page.locator("#task-dialog")
         expect(dialog.locator("#task-text")).to_be_focused()
-        page.select_option("#task-band", "C1")
+        page.locator("#task-band input[value=C1]").check(force=True)  # the radio is drawn as a chip
         page.fill("#task-text", "Ngắn")
         page.locator("#task-save").click()
         expect(toast(page)).to_contain_text("Đề bài cần ít nhất 10 ký tự.")
@@ -255,7 +264,7 @@ def test_a_teacher_adds_edits_turns_off_and_searches_a_prompt(browser, live_serv
 
 
 def test_a_teacher_publishes_a_path_after_a_confirmation(browser, live_server):
-    """TC-TF-E06: publish and unpublish ask first; a path can be exported and moved about."""
+    """TC-TF-E06: publish and unpublish ask first; units move about and an empty one is deleted."""
     page = role_page(browser, live_server, "teacher", "/teach")
     try:
         page.locator("#new-path").click()
@@ -264,9 +273,9 @@ def test_a_teacher_publishes_a_path_after_a_confirmation(browser, live_server):
         page.locator("#path-form button[type=submit]").click()
         expect(toast(page)).to_contain_text("Đã tạo lộ trình")
         card = page.locator(".t-path", has_text="TF lộ trình")
-        expect(card).to_contain_text("Nháp: sinh viên chưa thấy")
+        # A path just made opens; the badge says whether students see it.
+        expect(card.locator(".badge.state-off")).to_have_text("Nháp")
         expect(card).to_contain_text("Lộ trình chưa có chặng nào.")
-        assert "/export" in (card.get_by_role("link", name="Xuất JSON").get_attribute("href") or "")
 
         for title in ("Chặng một", "Chặng hai"):
             card.get_by_role("button", name="Thêm chặng").click()
@@ -274,24 +283,27 @@ def test_a_teacher_publishes_a_path_after_a_confirmation(browser, live_server):
             page.locator("#unit-form button[type=submit]").click()
             expect(toast(page)).to_contain_text("Đã lưu chặng.")
             expect(card).to_contain_text(title)
-        units = card.locator(".t-unit h3")
+        units = card.locator(".t-unit .t-fold-title")
         expect(units).to_have_text(["Chặng một", "Chặng hai"])
-        card.get_by_label("Đưa chặng Chặng hai lên trên").click()
+        # The row menu (a <details>) holds the moves and the delete.
+        card.get_by_label("Thao tác khác với chặng Chặng hai").click()
+        card.get_by_role("button", name="Đưa lên trên").click()
         expect(units).to_have_text(["Chặng hai", "Chặng một"])
         # An empty unit can be deleted, after asking.
-        card.get_by_role("button", name="Xoá chặng").first.click()
+        card.get_by_label("Thao tác khác với chặng Chặng hai").click()
+        card.get_by_role("button", name="Xoá chặng").click()
         confirm(page, "Xoá chặng")
         expect(units).to_have_count(1)
 
-        card.get_by_role("button", name="Xuất bản lộ trình").click()
+        card.get_by_role("button", name="Xuất bản", exact=True).click()
         page.locator("dialog.confirm-sheet").get_by_role("button", name="Huỷ").click()
-        expect(card).to_contain_text("Nháp: sinh viên chưa thấy")
-        card.get_by_role("button", name="Xuất bản lộ trình").click()
+        expect(card.locator(".badge.state-off")).to_have_text("Nháp")
+        card.get_by_role("button", name="Xuất bản", exact=True).click()
         confirm(page, "Xuất bản")
-        expect(card).to_contain_text("Sinh viên đang thấy lộ trình này")
+        expect(card.locator(".badge.state-on")).to_have_text("Đang xuất bản")
         card.get_by_role("button", name="Gỡ xuất bản").click()
         confirm(page, "Gỡ xuất bản")
-        expect(card).to_contain_text("Nháp: sinh viên chưa thấy")
+        expect(card.locator(".badge.state-off")).to_have_text("Nháp")
         assert page.problems == []  # type: ignore[attr-defined]
     finally:
         page.context.close()
@@ -445,7 +457,10 @@ def test_the_teacher_pages_show_no_dollars(browser, live_server):
 
 def fake_queue(count: int) -> str:
     import json
+    from datetime import datetime, timedelta, timezone
 
+    # The queue shows the days on screen (this week at first), so the rows are all recent.
+    now = datetime.now(timezone.utc)
     rows = [
         {
             "response_id": f"r{i:03d}",
@@ -455,7 +470,9 @@ def fake_queue(count: int) -> str:
             "overall_0_6": None if i % 3 == 0 else 3.5,
             "overall_band": None if i % 3 == 0 else "B1",
             "teacher_verified": False,
-            "created_at": f"2026-12-0{1 + i % 7}T0{i % 9}:30:00+00:00",
+            "created_at": (now - timedelta(seconds=20 * i)).isoformat(),
+            # SCRUM-182: each row says why the machine flagged it.
+            "reasons": ["SHORT_AUDIO"] if i % 10 == 0 else ["LOW_CONFIDENCE"],
             # A name is whatever a student typed: it must stay text.
             "student_name": "<img src=x onerror=window.__xss=1>" if i == 0 else f"SV {i}",
             "locked_by": "GV Lan" if i == 1 else None,
@@ -487,8 +504,11 @@ def test_the_queue_pages_its_table_and_draws_names_as_text(browser, live_server)
         page.get_by_role("button", name="Trang sau").click()
         expect(table_rows(page, "Bài chờ duyệt")).to_have_count(10)
 
-        page.get_by_label("Người đang xem").select_option("free")
-        expect(page.get_by_text("Hiện 59 / 60 bài")).to_be_visible()
+        page.get_by_label("Lý do gắn cờ").select_option("SHORT_AUDIO")
+        expect(page.locator("#filter-count")).to_have_text("6 / 60 bài")
+        expect(table_rows(page, "Bài chờ duyệt")).to_have_count(6)  # one page: no pager
+        page.get_by_label("Lý do gắn cờ").select_option("")
+        expect(page.locator("#filter-count")).to_have_text("60 / 60 bài")
         expect(page.get_by_text("Trang 1/3")).to_be_visible()  # back on the first page
         assert page.evaluate("window.__xss === undefined")
         assert page.locator("img[src='x']").count() == 0
