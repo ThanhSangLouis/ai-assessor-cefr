@@ -260,9 +260,11 @@ def test_d082_moves_the_lock_and_the_visits_into_a_review_session(db):
 
 def test_d104_keeps_only_the_reports_own_fields(db):
     """A report from before D083 also held `practice`: it must not become a field."""
-    from aicefr.contracts import Response
+    from aicefr.storage.repository import REPORT_KEYS
 
-    assert set(migrations.D104_REPORT_KEYS) == set(Response.model_fields) - {"reviews", "upgrade"}
+    # The keys a stored response keeps of its report: the contract `Response`
+    # without what the store keeps beside it (reviews, upgrade, speaker, task).
+    assert set(migrations.D104_REPORT_KEYS) == set(REPORT_KEYS)
     report = {"response_id": "r1", "status": "COMPLETED", "config_version": "v1", "practice": None}
     db["response"].insert_one({"response_id": "r1", "report_json": json.dumps(report),
                                "overall_0_6": 3.0, "teacher_verified": 0})  # fmt: skip

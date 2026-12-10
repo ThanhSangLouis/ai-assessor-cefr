@@ -67,7 +67,7 @@ class MeteringFacade:
     @exposed
     def run_packs(self) -> list[list[int]]:
         """The run packs on sale, `[[runs, price_vnd], ...]` (D078: set on the dashboard)."""
-        return [list(p) for p in self.book.packs()]
+        return [[p.runs, p.price_vnd] for p in self.book.packs()]
 
     @exposed
     def is_enabled(self) -> bool:
@@ -356,7 +356,7 @@ class MeteringFacade:
     @exposed
     def plans(self) -> list[dict]:
         """The monthly plans on sale, cheapest first."""
-        return self.book.plans() if self.enabled else []
+        return [p.as_dict() for p in self.book.plans()] if self.enabled else []
 
     @staticmethod
     def _plan_view(plan: dict | None) -> dict | None:

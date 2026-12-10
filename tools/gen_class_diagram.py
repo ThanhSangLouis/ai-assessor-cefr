@@ -134,11 +134,7 @@ CLASSES = [
             "- role: Role",
             "- mustChangePassword: bool",
             "- dailyGoalS: int",
-            "- identities: List<str>",
-            "- emailCodes: List<str>",
             "- emailReminders: bool",
-            "- reminderSentOn: date",
-            "+ isStaff(): bool",
         ],
     ),
     _e(
@@ -163,24 +159,11 @@ CLASSES = [
             "- speaker: Account [1]",
             "- task: Task [1]",
             "- status: ResponseStatus",
-            "- reasonCodes: List<str>",
-            "- durationMs: int",
             "- transcript: str",
-            "- overall06: float",
-            "- overallBand: Band",
-            "- criterionScores: List<float>",
-            "- intervalLow: float",
-            "- intervalHigh: float",
-            "- feedback: List<str>",
-            "- replayLabels: List<str>",
+            "- assessment: Assessment [0..1]",
             "- reviews: Review [0..*]",
             "- upgrade: CoachUpgrade [0..1]",
-            "- modelVersion: str",
-            "- teacherVerified: bool",
-            "- createdAt: datetime",
-            "- lockedBy: Account [0..1]",
-            "- lockedUntil: datetime",
-            "+ isSingleBand(): bool",
+            "- configVersion: str",
         ],
     ),
     _e(
@@ -197,11 +180,6 @@ CLASSES = [
             "- decidedAt: datetime",
         ],
     ),
-    # D104: who may decide on a response now is part of it again
-    # (`Response.lockedBy`), no ReviewSession apart (D082).
-    # D069: the learner's answer rewritten one band higher, made once on request
-    # and kept with the response; D070: its phrases feed the phrase book, whose
-    # boxes are review items (D104).
     _e(
         "Upgrade",
         "CoachUpgrade",
@@ -209,9 +187,25 @@ CLASSES = [
             "- fromBand: Band",
             "- toBand: Band",
             "- upgraded: str",
-            "- changes: List<str>",
-            "- phrases: List<str>",
-            "- createdAt: datetime",
+            "- changes: UpgradeChange [0..*]",
+            "- phrases: UpgradePhrase [0..*]",
+        ],
+    ),
+    _e(
+        "UChange",
+        "UpgradeChange",
+        [
+            "- before: str",
+            "- after: str",
+            "- whyVi: str",
+        ],
+    ),
+    _e(
+        "UPhrase",
+        "UpgradePhrase",
+        [
+            "- phrase: str",
+            "- meaningVi: str",
         ],
     ),
     _e(
@@ -220,11 +214,9 @@ CLASSES = [
         [
             "- classId: str",
             "- name: str",
-            # D109: the code a student types to join; none while it is off.
             "- joinCode: str",
             "- teachers: Account [0..*]",
             "- members: Account [0..*]",
-            # D109: invited by a teacher, not yet answered; gives no access.
             "- invited: Account [0..*]",
             "- archived: bool",
         ],
@@ -235,6 +227,7 @@ CLASSES = [
         [
             "- pathId: str",
             "- title: str",
+            "- description: str",
             "- bandFrom: Band",
             "- bandTo: Band",
             "- status: PathStatus",
@@ -260,14 +253,14 @@ CLASSES = [
         [
             "- lessonId: str",
             "- title: str",
+            "- summary: str",
+            "- keywords: List<str>",
             "- band: Band",
             "- criterion: Criterion",
             "- modelText: str",
             "- passRatio: float",
             "- steps: Step [1..12]",
             "- publishedVersion: int",
-            "- versions: List<str>",
-            "- media: List<str>",
             "- archived: bool",
         ],
     ),
@@ -277,11 +270,25 @@ CLASSES = [
         [
             "- stepId: str",
             "- kind: StepKind",
+            "- title: str",
+            "- instruction: str",
             "- text: str",
             "- hintWords: List<str>",
-            "- modelAudio: str",
+            "- answers: List<str>",
+            "- keywords: List<str>",
+            "- starter: str",
+            "- outline: List<str>",
+            "- useAtLeast: int",
+            "- minWords: int",
+            "- prepSeconds: int",
+            "- showSeconds: int",
+            "- minSeconds: int",
+            "- maxSeconds: int",
             "- rounds: List<int>",
-            "- strictness: str",
+            "- strictness: Strictness",
+            "- modelAudio: str",
+            "- image: str",
+            "- tip: str",
         ],
     ),
     _e(
@@ -290,17 +297,24 @@ CLASSES = [
         [
             "- attemptId: str",
             "- learner: Account [1]",
-            "- step: Step [1]",
-            "- lessonVersion: int",
-            "- round: int",
-            "- passed: bool",
-            "- speakingS: float",
-            "- result: List<str>",
-            "- createdAt: datetime",
+            "- result: StepResult [1]",
+            "- reviewItem: ReviewItem [0..1]",
         ],
     ),
-    # D089: a word the machine heard unclearly in a recording, said again until
-    # it comes through clearly twice in a row. Its takes live and go with it.
+    _e(
+        "SResult",
+        "StepResult",
+        [
+            "- step: Step [1]",
+            "- kind: StepKind",
+            "- passed: bool",
+            "- measured: bool",
+            "- round: int",
+            "- speakingS: float",
+            "- transcript: str",
+            "- tip: str",
+        ],
+    ),
     _e(
         "Drill",
         "WordDrill",
@@ -312,26 +326,20 @@ CLASSES = [
             "- phrase: str",
             "- streak: int",
             "- passed: bool",
-            "- takes: List<str>",
-            "- createdAt: datetime",
         ],
     ),
-    # D090: a passage written around some open drills and read aloud;
-    # a reading is one take of each of its words. Its readings live with it.
     _e(
         "Passage",
         "DrillPassage",
         [
             "- passageId: str",
             "- learner: Account [1]",
-            "- words: WordDrill [1..*]",
+            "- drills: WordDrill [1..*]",
+            "- words: List<str>",
             "- text: str",
             "- source: str",
-            "- takes: List<str>",
-            "- createdAt: datetime",
         ],
     ),
-    # A word to review comes from a lesson step or, since D089, from a drill.
     _e(
         "RevItem",
         "ReviewItem",
@@ -340,10 +348,12 @@ CLASSES = [
             "- learner: Account [1]",
             "- lesson: Lesson [0..1]",
             "- drill: WordDrill [0..1]",
+            "- step: Step [0..1]",
             "- kind: str",
             "- word: str",
             "- box: int",
             "- dueDate: date",
+            "- done: bool",
             "+ isDue(today: date): bool",
         ],
     ),
@@ -353,7 +363,6 @@ CLASSES = [
         [
             "- code: str",
             "- learner: Account [1]",
-            "- unlockedAt: datetime",
         ],
     ),
     _e(
@@ -362,13 +371,46 @@ CLASSES = [
         [
             "- planId: str",
             "- owner: Account [1]",
-            "- goal: str",
+            "- goal: PlanGoal [1]",
             "- audience: Role",
-            "- lessons: Lesson [1..*]",
+            "- units: PlannedUnit [0..*]",
             "- active: bool",
         ],
     ),
-    # D075: one centre, no plans -- every order is a pack of runs for its buyer.
+    _e(
+        "PGoal",
+        "PlanGoal",
+        [
+            "- bandFrom: Band",
+            "- bandTo: Band",
+            "- wish: str",
+            "- length: int",
+            "- assignedBy: str",
+            "- pathTitle: str",
+        ],
+    ),
+    _e(
+        "PUnit",
+        "PlannedUnit",
+        [
+            "- title: str",
+            "- topic: str",
+            "- lessons: PlannedLesson [0..*]",
+        ],
+    ),
+    _e(
+        "PLesson",
+        "PlannedLesson",
+        [
+            "- lesson: Lesson [1]",
+            "- title: str",
+            "- summary: str",
+            "- fromPath: str",
+            "- steps: int",
+            "- relevance: float",
+            "- reasons: List<str>",
+        ],
+    ),
     _e(
         "Order",
         "Order",
@@ -377,16 +419,8 @@ CLASSES = [
             "- runs: int",
             "- amountVnd: int",
             "- status: OrderStatus",
-            "- buyer: Account [1]",  # D110: the code's `buyer_id`
-            "- createdAt: datetime",
+            "- buyer: Account [1]",
             "- expiresAt: datetime",
-            "- creditedAt: datetime",
-            # D104: the gateway's part, D084's Payment folded back in.
-            "- checkoutRef: str",
-            "- reference: str",
-            "- settledAt: datetime",
-            "- events: List<str>",
-            # D114: what was bought -- a pack, a monthly plan or an upgrade.
             "- kind: str",
             "- tier: str",
             "- days: int",
@@ -403,30 +437,37 @@ CLASSES = [
             "- lessonDay: str",
             "- lessonUsed: int",
             "- lessonFreeUsed: int",
-            "- grants: List<str>",
-            "- plans: MonthlyPlan [0..*]",  # D114
+            "- grants: Grant [0..*]",
+            "- plans: MonthlyPlan [0..*]",
             "+ available(): int",
         ],
     ),
-    # D114: a monthly plan, a part of its wallet: a cycle of recordings.
+    _e(
+        "Grant",
+        "Grant",
+        [
+            "- grantId: str",
+            "- units: int",
+            "- source: str",
+            "- ref: str",
+            "- createdAt: datetime",
+        ],
+    ),
     _e(
         "MPlan",
         "MonthlyPlan",
         [
             "- planId: str",
-            "- order: Order [1]",  # the order that bought it
+            "- order: Order [1]",
             "- tier: str",
             "- name: str",
             "- units: int",
             "- used: int",
             "- startsAt: datetime",
             "- endsAt: datetime",
-            "- upgrades: List<str>",
             "+ left(): int",
         ],
     ),
-    # D078: the prices an administrator sets on the dashboard, one version at a
-    # time.
     _e(
         "Price",
         "PriceList",
@@ -441,9 +482,71 @@ CLASSES = [
             "- lessonDailyCap: int",
             "- idpointPerRun: int",
             "- freeRuns: float",
-            "- packs: List<str>",
-            "- plans: List<str>",  # D114: the monthly plans on sale
-            "- changedAt: datetime",
+            "- packs: RunPack [0..*]",
+            "- plans: PlanOffer [0..*]",
+        ],
+    ),
+    _e(
+        "RPack",
+        "RunPack",
+        [
+            "- runs: int",
+            "- priceVnd: int",
+        ],
+    ),
+    _e(
+        "POffer",
+        "PlanOffer",
+        [
+            "- tier: str",
+            "- name: str",
+            "- runs: int",
+            "- priceVnd: int",
+            "- days: int",
+        ],
+    ),
+    _e(
+        "Assess",
+        "Assessment",
+        [
+            "- overall06: float",
+            "- overallBand: Band",
+            "- interval: ScoreInterval [0..1]",
+            "- indicators: CriterionIndicator [0..*]",
+            "- comments: Comment [0..*]",
+            "- modelVersion: str",
+            "- teacherVerified: bool",
+        ],
+    ),
+    _e(
+        "Interval",
+        "ScoreInterval",
+        [
+            "- low: float",
+            "- high: float",
+            "- bandSet: List<Band>",
+            "- coverage: float",
+            "+ isSingleBand(): bool",
+        ],
+    ),
+    _e(
+        "Indic",
+        "CriterionIndicator",
+        [
+            "- criterion: Criterion",
+            "- feature: str",
+            "- value: float",
+            "- percentile: float",
+            "- higherIsBetter: bool",
+        ],
+    ),
+    _e(
+        "Comment",
+        "Comment",
+        [
+            "- criterion: Criterion",
+            "- text: str",
+            "- evidenceRefs: List<str>",
         ],
     ),
 ]
@@ -481,6 +584,7 @@ ENUMS = [
         ],
     ),
     _n("OrderSt", "OrderStatus", ["PENDING", "PAID", "FAILED", "CANCELLED", "EXPIRED"]),
+    _n("Strict", "Strictness", ["EASY", "NORMAL", "STRICT"]),
 ]
 
 # (lop giu quan he, lop kia, "boi so lop giu : boi so lop kia", kieu). Lop giu
@@ -491,7 +595,11 @@ EDGES = [
     ("Resp", "Review", "1 : 0..*", "comp"),
     ("Resp", "Upgrade", "1 : 0..1", "comp"),
     ("Review", "Account", "0..* : 1", "assoc"),
-    ("Resp", "Account", "0..* : lockedBy 0..1", "assoc"),
+    # The score of a response is a part of it, with its own parts.
+    ("Resp", "Assess", "1 : 0..1", "comp"),
+    ("Assess", "Interval", "1 : 0..1", "comp"),
+    ("Assess", "Indic", "1 : 0..*", "comp"),
+    ("Assess", "Comment", "1 : 0..*", "comp"),
     # D071: a class has its teachers and its members, both many-to-many; the
     # role name at the far end tells the two lines apart.
     ("Class", "Account", "0..* : teachers 0..*", "nn"),
@@ -502,22 +610,35 @@ EDGES = [
     ("Unit", "Lesson", "1 : 0..*", "comp"),
     ("Lesson", "Step", "1 : 1..12", "comp"),
     ("Attempt", "Account", "0..* : 1", "assoc"),
-    ("Attempt", "Step", "0..* : 1", "assoc"),
+    ("Attempt", "SResult", "1 : 1", "comp"),
+    ("SResult", "Step", "0..* : 1", "assoc"),
     ("RevItem", "Account", "0..* : 1", "assoc"),
     ("RevItem", "Lesson", "0..* : 0..1", "assoc"),
     ("RevItem", "Drill", "0..1 : 0..1", "assoc"),
+    ("RevItem", "Step", "0..* : 0..1", "assoc"),
+    ("Attempt", "RevItem", "0..* : 0..1", "assoc"),
     ("Drill", "Account", "0..* : 1", "assoc"),
     ("Drill", "Resp", "0..* : 1", "assoc"),
     ("Passage", "Account", "0..* : 1", "assoc"),
     ("Passage", "Drill", "0..* : 1..*", "assoc"),
     ("Achv", "Account", "0..* : 1", "assoc"),
     ("Plan", "Account", "0..* : 1", "assoc"),
-    ("Plan", "Lesson", "0..* : 1..*", "assoc"),
+    ("Plan", "PGoal", "1 : 1", "comp"),
+    ("Plan", "PUnit", "1 : 0..*", "comp"),
+    ("PUnit", "PLesson", "1 : 0..*", "comp"),
+    ("PLesson", "Lesson", "0..* : 1", "assoc"),
     ("Order", "Account", "0..* : 1", "assoc"),
-    ("Wallet", "Account", "0..1 : 1", "assoc"),
+    # D128: every account has its one wallet.
+    ("Wallet", "Account", "1 : 1", "assoc"),
+    ("Wallet", "Grant", "1 : 0..*", "comp"),
+    ("Upgrade", "UChange", "1 : 0..*", "comp"),
+    ("Upgrade", "UPhrase", "1 : 0..*", "comp"),
     # D114: a wallet holds its monthly plans; each one was bought by one order.
     ("Wallet", "MPlan", "1 : 0..*", "comp"),
     ("MPlan", "Order", "0..1 : 1", "assoc"),
+    # D128: the packs and the monthly plans a price list puts on sale.
+    ("Price", "RPack", "1 : 0..*", "comp"),
+    ("Price", "POffer", "1 : 0..*", "comp"),
 ]
 
 # Phu thuoc UML (net dut, mui ten mo) tu thuc the toi enum ma thuoc tinh cua no
@@ -528,7 +649,11 @@ EDGES += [
         ("Account", "Role"),
         ("Plan", "Role"),
         ("Task", "Band"),
-        ("Resp", "Band"),
+        ("Assess", "Band"),
+        ("Interval", "Band"),
+        ("Indic", "Criterion"),
+        ("Comment", "Criterion"),
+        ("Step", "Strict"),
         ("Review", "Band"),
         ("Upgrade", "Band"),
         ("Path", "Band"),
@@ -539,6 +664,8 @@ EDGES += [
         ("Resp", "Status"),
         ("Path", "PathSt"),
         ("Step", "StepKind"),
+        ("SResult", "StepKind"),
+        ("PGoal", "Band"),
         ("Order", "OrderSt"),
     ]
 ]
@@ -550,15 +677,16 @@ EDGES += [
 ZONES = [
     ("identity", "Định danh", 0, [(2, ["Account"]), (3, ["Role"])]),
     ("commerce", "Thương mại: ví IDPoint, sổ lượt, đơn nạp lượt", 0,
-     [(4, ["Wallet", "MPlan"]), (5, ["Order"]),
-      (6, ["OrderSt", "Price"])]),
+     [(4, ["Wallet", "Grant", "MPlan"]), (5, ["Order", "POffer"]),
+      (6, ["OrderSt", "Price", "RPack"])]),
     ("classroom", "Lớp học", 1, [(0, ["Class"])]),
     ("assessment", "Đánh giá", 1,
-     [(1, ["Task", "Upgrade"]), (2, ["Resp", "Review"]),
-      (3, ["Status", "Band", "Criterion"])]),
+     [(1, ["Task", "Upgrade", "UChange", "UPhrase", "Comment"]), (2, ["Resp", "Review", "Assess"]),
+      (3, ["Status", "Band", "Criterion", "Indic", "Interval"])]),
     ("learning", "Học tập", 1,
      [(4, ["Achv", "Plan", "Drill", "RevItem", "Attempt"]), (5, ["Path", "Unit", "Lesson", "Step"]),
-      (6, ["Passage", "PathSt", ("StepKind", "Step")])]),
+      (6, ["Passage", "PathSt", ("StepKind", "Step"), "Strict"]),
+      (7, ["PGoal", "PUnit", "PLesson", "SResult"])]),
 ]  # fmt: skip
 COLUMNS = []
 
@@ -618,6 +746,16 @@ STYLE = {
     ),
 }
 
+# D128, the current-state figure only (the target designs of `--spec` keep
+# their own notation): the holder keeps an attribute typed with the other
+# class, one object or a list of them -- aggregation, a hollow diamond at the
+# holder.
+if _spec is None:
+    STYLE["assoc"] = STYLE["nn"] = (
+        "endArrow=none;html=1;startArrow=diamondThin;startSize=14;startFill=0;"
+        "edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;fontSize=11;"
+    )
+
 SPEC = {c[0]: c for c in CLASSES + ENUMS}
 
 
@@ -629,7 +767,7 @@ def check_relations() -> None:
     multiplicity at the far end of the line is that attribute's multiplicity.
     """
     name = {c[0]: c[1].split(BR)[-1] for c in CLASSES + ENUMS}
-    typed = re.compile(r"^- (\w+): (\w+)(?: \[([^\]]*)\])?$")
+    typed = re.compile(r"^- (\w+): (?:List<)?(\w+)>?(?: \[([^\]]*)\])?$")
     problems = []
     claimed: set[tuple[str, str]] = set()
     for src, dst, label, kind in EDGES:

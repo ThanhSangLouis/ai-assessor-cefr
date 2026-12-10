@@ -5,6 +5,8 @@
 - Ngày 03/11/2026 cập nhật theo các thay đổi đến D090: gỡ chấm mù và thực nghiệm (D078), gỡ gói dịch vụ (D075), tách `ReviewSession` (D082), tách `Payment` (D084), thêm `WordDrill` (D089) và `DrillPassage` (D090).
 - Ngày 10/11/2026 cập nhật theo D103: tài khoản là email, bỏ bút danh và các thuộc tính không ai đọc.
 - Ngày 11/11/2026 cập nhật theo D104: gộp lại `ReviewSession` vào `Response`, `Payment` vào `Order`; `PhraseCard` thành `ReviewItem` loại `phrase`; không còn chuỗi JSON trong document.
+- Ngày 09/12/2026 cập nhật theo D128: bản ghi nằm trong document là một lớp có hộp riêng trên sơ đồ lớp, nối composition với lớp giữ (cột "Nhúng" ở mục ánh xạ). Hình dạng document không đổi.
+- Ngày 10/12/2026, vẫn D128: kết quả chấm là lớp `Assessment`, bộ phận của `Response`, không còn là thuộc tính rời; `Strictness` trở lại là kiểu liệt kê trên hình; mỗi dòng trên hình rã xuống code theo bảng luật ở `class/README.md`, bảng ngoại lệ `ELSEWHERE` của test đã bỏ. Chỗ nào ở các mục dưới còn ghi khác thì ba dòng này thay thế.
 - Hai bên được giữ khớp bằng `tests/test_diagrams.py` và `tests/test_class_diagram_in_code.py` (mục 5).
 
 **Người soạn:** Sang.
@@ -84,7 +86,7 @@
 | Nghiệp vụ | Thực thể | Ghi chú |
 | --- | --- | --- |
 | Tài khoản | `Account` | Email là khoá đăng nhập. Danh tính đăng nhập ngoài, mã email và nhắc học là thuộc tính |
-| Đề và bài nói | `Task`, `Response` | Kết quả chấm (điểm, band, khoảng tin cậy, nhận xét, lý do) và nhãn nghe lại là thuộc tính của `Response` |
+| Đề và bài nói | `Task`, `Response`, `Assessment` | Kết quả chấm là `Assessment`, bộ phận của `Response` (D128): điểm, band, khoảng điểm `ScoreInterval`, chỉ số từng tiêu chí `CriterionIndicator`, nhận xét `Comment` |
 | Giảng viên duyệt | `Review` | `Review`: mỗi lần đổi điểm hoặc band, kèm lý do, nằm trong bài nói. Ai đang giữ quyền duyệt, tới lúc nào là `Response.lockedBy`, `lockedUntil` (D104) |
 | Bản nâng cấp và sổ cụm từ | `CoachUpgrade`, `ReviewItem` | Bài nói viết lại một band cao hơn (D069); các cụm từ của nó ôn theo hộp (D070), mỗi cụm từ một `ReviewItem` loại `phrase` (D104) |
 | Lớp học | `Classroom` | Giảng viên, thành viên và người được mời (D109) là ba quan hệ nhiều–nhiều với `Account`, phân biệt bằng tên vai ở đầu đường; `joinCode` là mã sinh viên tự nhập để vào lớp |
@@ -112,9 +114,8 @@ Bỏ khỏi sơ đồ, kèm cách ghi thay:
 
 | Bỏ | Ghi thay | Lý do |
 | --- | --- | --- |
-| `ReasonCode`, `QcStatus`, `EvidenceKind`, `Provenance` | `Response.reasonCodes: List<str>`; phần còn lại nằm trong báo cáo chấm | Chi tiết của kiểm tra âm thanh và bằng chứng, không đổi luồng nghiệp vụ |
+| `ReasonCode`, `QcStatus`, `EvidenceKind`, `Provenance` | Không vẽ; nằm trong báo cáo chấm (code: `Response.reasons`) | Chi tiết của kiểm tra âm thanh và bằng chứng, không đổi luồng nghiệp vụ |
 | `Topic`, `MissionKind`, `Pattern` | `str` | Dữ liệu tham chiếu: chủ đề, kiểu nhiệm vụ luyện, mẫu lỗi phát âm của người Việt (D039) |
-| `Strictness` | `Step.strictness: str` | Mức chặt của một bước, chỉ đổi ngưỡng đo |
 | `WordStatus`, `GapStatus`, `Op` | không thành thuộc tính | Kết quả đo của một lượt, nằm trong `StepAttempt.result` |
 | `Stage` | bỏ | Suy ra từ `StepKind` |
 
@@ -131,19 +132,19 @@ Code vẫn dùng các enum này; sơ đồ chỉ không vẽ chúng.
 | --- | --- | --- | --- | --- |
 | core | `account` | `Account` | danh tính, mã email | D060 gộp `account`, `account_identity`, `seen_marker`; D103 bỏ dấu đã xem |
 | | `task` | `Task` | | |
-| | `response` | `Response` | `Review`, `CoachUpgrade`, nhãn nghe lại, khoá duyệt; báo cáo chấm là chính các trường của document | D060 gộp `response`, `replay_label`, `review_action`; D104 gộp lại `review_session` |
+| | `response` | `Response` | `Assessment` (gồm `ScoreInterval`, `CriterionIndicator`, `Comment`), `Review`, `CoachUpgrade` (gồm `UpgradeChange`, `UpgradePhrase`), nhãn nghe lại, khoá duyệt; báo cáo chấm là chính các trường của document | D060 gộp `response`, `replay_label`, `review_action`; D104 gộp lại `review_session` |
 | | `classroom` | `Classroom` | giảng viên, thành viên, người được mời, mã vào lớp | D060; `Assignment` gỡ ở D075; `invited`, `join_code` thêm ở D109 |
 | | `order` | `Order` | sự kiện cổng thanh toán | D060 gộp `billing_order`; D104 gộp lại `payment` |
 | learning | `path` | `LessonPath` | `Unit` | D060 gộp `lesson_path`, `lesson_unit` |
 | | `lesson` | `Lesson` | `Step`, các phiên bản, media | D060 gộp `lesson`, `lesson_version`, `lesson_media` |
-| | `attempt` | `StepAttempt` | | |
+| | `attempt` | `StepAttempt` | `StepResult` | D128 |
 | | `review_item` | `ReviewItem` | | D104: cả cụm từ của Sổ cụm từ |
 | | `achievement` | `Achievement` | | |
-| | `learning_plan` | `LearningPlan` | | |
+| | `learning_plan` | `LearningPlan` | `PlanGoal`, `PlannedUnit` (gồm `PlannedLesson`) | D128 |
 | | `word_drill` | `WordDrill` | các lượt nói lại (tối đa 20) | D089, migration 18 |
 | | `drill_passage` | `DrillPassage` | các lần đọc (tối đa 20) | D090, migration 19 |
-| metering | `wallet` | `Wallet` | lượt miễn phí theo chu kỳ, các lần cộng | D060 gộp `credit_wallet`, `free_quota`, `credit_grant` |
-| | `price_list` | `PriceList` | các phiên bản trước | D078 |
+| metering | `wallet` | `Wallet` | lượt miễn phí theo chu kỳ, các lần cộng (`Grant`), gói tháng (`MonthlyPlan`, D114) | D060 gộp `credit_wallet`, `free_quota`, `credit_grant` |
+| | `price_list` | `PriceList` | gói lượt (`RunPack`), gói tháng đang bán (`PlanOffer`) | D078; D128 |
 | kỹ thuật | `session` (chỉ core) | | | Phiên đăng nhập |
 | | `system` (mỗi database) | | | Cấu hình, bộ đếm, migration |
 | | `push_subscription` (chỉ core) | | | Đăng ký nhận thông báo của trình duyệt; D088 để ở ERD, không ở sơ đồ lớp |
@@ -175,13 +176,10 @@ Sơ đồ là thiết kế mà code theo. Các kiểm tra sau chạy trong CI:
    - enum nào cũng đủ giá trị;
    - hợp thành nào cũng có trường chứa thật và chỉ một chủ;
    - bội số khớp giới hạn code ép.
-3. **`tests/test_class_diagram_in_code.py`** đối chiếu tới từng thuộc tính. Mỗi thuộc tính và thao tác vẽ trên một thực thể phải tìm được trong code theo một trong ba cách:
-   - **cùng tên**, viết kiểu snake case, trên lớp của thực thể (`dailyGoalS` → `Account.daily_goal_s`);
-   - **tham chiếu lưu bằng mã**: sơ đồ vẽ `learner: Account`, code giữ `account_id`; `wallet: Wallet` là `user_ref`;
-   - **trường của document hay của báo cáo** mà lớp không khai:
-     - `Account.emailVerified` là khoá `email_verified` kho tài khoản ghi;
-     - `Response.transcript` là `Transcript.text` trong báo cáo chấm;
-     - D105: các phiên bản trước của bảng giá đọc từ nhật ký kiểm toán (`metering.prices`), `price_list` không giữ bản sao.
+3. **`tests/test_class_diagram_in_code.py`** đối chiếu tới từng dòng của cả ba hình, theo bảng luật ở [`class/README.md`](class/README.md), mục "Rã từ hình xuống code" (D128):
+   - **cùng tên**, viết kiểu snake case, trên lớp của thực thể (`dailyGoalS` → `Account.daily_goal_s`), và **đúng kiểu**;
+   - **bộ phận** (đường composition): code giữ chính đối tượng (`reviews: list[Review]`);
+   - **tham chiếu** (đường aggregation): code giữ mã, tên là tên thuộc tính thêm `_id` hoặc `_ids` (`learner: Account` → `learner_id: str`).
 
-   Hai cách sau được liệt kê trong bảng `ELSEWHERE` của test, và bảng được kiểm cả hai chiều: dòng cho thuộc tính đã không còn trên sơ đồ, hay trỏ tới chỗ không có, cũng làm test đỏ. Test còn kiểm mọi collection nghiệp vụ trong `docs/db/schema_core.json` thuộc một thực thể trên sơ đồ; chỉ ba collection kỹ thuật ở mục 4 được ngoại lệ.
+   Không còn bảng ngoại lệ: thuộc tính nào trên hình cũng là thành viên của lớp code cùng tên. Tên trường lưu trong MongoDB có chỗ khác tên trong lớp (`learner_id` lưu là `account_id`); chỗ đổi tên nằm trong `from_doc` / `to_doc` của lớp. D105: các phiên bản trước của bảng giá đọc từ nhật ký kiểm toán (`metering.prices`), `price_list` không giữ bản sao. Test còn kiểm mọi collection nghiệp vụ trong `docs/db/schema_core.json` thuộc một thực thể trên sơ đồ; chỉ ba collection kỹ thuật ở mục 4 được ngoại lệ.
 4. **Hộp trên drawio khớp đặc tả trong bộ sinh** (`test_every_box_drawn_matches_the_generator_spec`): file drawio được chỉnh đường tay, còn thuộc tính thêm ở `tools/gen_class_diagram.py`; mỗi thực thể phải có đúng danh sách thuộc tính, đúng thứ tự, ở cả hai nơi. Kiểm tra này có từ ngày 11/11/2026, sau khi phát hiện các trường D094 (`Wallet.lessonDay`, `lessonUsed`, `lessonFreeUsed`; `PriceList.lessonMinuteRuns`, `lessonFreePerDay`, `lessonDailyCap`; `LedgerEntry.day`, `freeSlot`) có trong đặc tả nhưng chưa từng được vẽ.

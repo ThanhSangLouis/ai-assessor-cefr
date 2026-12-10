@@ -169,6 +169,10 @@ class Account:
     full_name: str | None = None
     # SCRUM-172: the version of the uploaded photo, None when the avatar is an icon.
     avatar_image: str | None = None
+    # D079: whether the owner proved the email is theirs.
+    email_verified: bool = False
+    # D079: whether the daily reminder email is on; on until the owner turns it off.
+    email_reminders: bool = True
 
     @property
     def is_staff(self) -> bool:
@@ -591,6 +595,8 @@ class AuthRepository(MongoStore):
             identities=tuple(i["provider"] for i in row["identities"] or []),
             full_name=row["full_name"],
             avatar_image=row["avatar_image"],
+            email_verified=bool(row["email_verified"]),
+            email_reminders=row["email_reminders"] != 0,
         )
 
     def logout(self, token: str | None) -> None:

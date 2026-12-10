@@ -80,7 +80,11 @@ LIST_FIELDS = (
 # store keeps beside them (owner, task, recording, times, lock, reviews,
 # upgrade, replay labels). Before, the report was one JSON string and its score,
 # band, verification and model were copied out of it into fields of their own.
-REPORT_KEYS = tuple(k for k in Response.model_fields if k not in ("reviews", "upgrade"))
+# The report's own keys in a stored response. The reviews, the upgrade, the
+# speaker and the task are kept beside it and filled in by `Repository.get`.
+REPORT_KEYS = tuple(
+    k for k in Response.model_fields if k not in ("reviews", "upgrade", "speaker_id", "task_id")
+)
 SCORE = "assessment.overall_0_6"
 BAND = "assessment.overall_band"
 VERIFIED = "assessment.teacher_verified"
@@ -149,7 +153,7 @@ def _record_decision(
         old_band=old_band,
         new_band=new_band,
         reason=reason,
-        created_at=_now(),
+        decided_at=_now(),
     )
     db["response"].update_one(
         {"response_id": response_id}, {"$push": {"reviews": review.model_dump(mode="json")}}
@@ -970,6 +974,8 @@ class Repository(MongoStore):
         report = Response.model_validate({k: row[k] for k in REPORT_KEYS if k in row})
         return report.model_copy(
             update={
+                "speaker_id": row.get("account_id"),
+                "task_id": row.get("task_id"),
                 "reviews": [Review(**r) for r in row.get("reviews") or []],
                 "upgrade": _upgrade(row.get("coach_upgrade")),
             }

@@ -202,6 +202,39 @@ class LessonPath:
         return next((u for u in self.units if u.unit_id == unit_id), None)
 
 
+@dataclass(frozen=True)
+class WordFix:
+    """A teacher's status for one word of a take, by the word's position."""
+
+    index: int
+    status: WordStatus
+
+
+@dataclass(frozen=True)
+class TeacherOverride:
+    """A teacher's correction of the machine's result (FR-49).
+
+    Kept as the document `{words: {position: status}, note, passed}`;
+    `passed` is there only when the teacher changed the verdict.
+    """
+
+    words: tuple[WordFix, ...] = ()
+    note: str = ""
+    passed: bool | None = None  # None: the machine's verdict stands
+
+    @classmethod
+    def from_doc(cls, doc: dict) -> TeacherOverride:
+        # Stored as a document, so the positions come back as strings and the
+        # statuses as plain strings.
+        return cls(
+            words=tuple(
+                WordFix(int(k), WordStatus(v)) for k, v in (doc.get("words") or {}).items()
+            ),
+            note=str(doc.get("note") or ""),
+            passed=bool(doc["passed"]) if "passed" in doc else None,
+        )
+
+
 @dataclass
 class StepAttempt:
     """One spoken take of one step, against the lesson version the learner saw.
@@ -212,16 +245,49 @@ class StepAttempt:
     """
 
     attempt_id: str
-    account_id: str
+    learner_id: str  # the learner's account; kept as `account_id`
     lesson_id: str
     lesson_version: int
     review_item_id: str | None
     audio_key: str | None
-    result: dict  # the machine's StepResult, as a document (D104: no JSON string)
+    result: StepResult  # the machine's; kept as a document (D104: no JSON string)
     created_at: str
-    override: dict | None = None
+    override: TeacherOverride | None = None
     overridden_by: str | None = None
     overridden_at: str | None = None
+
+    @classmethod
+    def from_doc(cls, doc: dict) -> StepAttempt:
+        override = doc.get("override") or None
+        return cls(
+            attempt_id=doc["attempt_id"],
+            learner_id=doc["account_id"],
+            lesson_id=doc["lesson_id"],
+            lesson_version=doc["lesson_version"],
+            review_item_id=doc.get("review_item_id"),
+            audio_key=doc.get("audio_key"),
+            result=StepResult.model_validate(doc["result"]),
+            created_at=doc["created_at"],
+            override=TeacherOverride.from_doc(override) if override else None,
+            overridden_by=doc.get("overridden_by"),
+            overridden_at=doc.get("overridden_at"),
+        )
+
+    def to_doc(self) -> dict:
+        """The attempt as it is first kept: the machine's result, no correction yet."""
+        return {
+            "attempt_id": self.attempt_id,
+            "account_id": self.learner_id,
+            "lesson_id": self.lesson_id,
+            "lesson_version": self.lesson_version,
+            "review_item_id": self.review_item_id,
+            "audio_key": self.audio_key,
+            "result": self.result.model_dump(mode="json"),
+            "created_at": self.created_at,
+            "override": None,
+            "overridden_by": self.overridden_by,
+            "overridden_at": self.overridden_at,
+        }
 
 
 @dataclass
@@ -229,17 +295,30 @@ class ReviewItem:
     """A word, a talk or a phrase to say again later: its Leitner box and the day it is due."""
 
     item_id: str
-    account_id: str
+    learner_id: str  # the learner's account; kept as `account_id`
     kind: str
     lesson_id: str
     step_id: str
     word: str
     box: int
     due_date: str
-    done: int
+    done: bool  # kept as 0 or 1
     created_at: str
     # D089: the drill a word came from, when it came from a recording, not a lesson.
     drill_id: str | None = None
+
+    @classmethod
+    def from_doc(cls, doc: dict) -> ReviewItem:
+        row = fields(doc, REVIEW_FIELDS) or {}
+        row["learner_id"] = row.pop("account_id")
+        row["done"] = bool(row["done"])
+        return cls(**row)
+
+    def to_doc(self) -> dict:
+        """The item under the keys it is kept and sent with."""
+        doc = {("account_id" if k == "learner_id" else k): v for k, v in asdict(self).items()}
+        doc["done"] = int(self.done)
+        return doc
 
     def is_due(self, today: date) -> bool:
         return not self.done and self.due_date <= today.isoformat()
@@ -249,9 +328,12 @@ class ReviewItem:
 class Achievement:
     """One achievement of the catalogue (`AchievementRule`) one learner reached."""
 
-    account_id: str
+    learner_id: str  # the learner's account; kept as `account_id`
     code: str
     unlocked_at: str
+
+    def to_doc(self) -> dict:
+        return {"account_id": self.learner_id, "code": self.code, "unlocked_at": self.unlocked_at}
 
 
 class LessonRepository(MongoStore):
@@ -561,7 +643,7 @@ class LessonRepository(MongoStore):
             "archived": bool(row["archived"]),
             "updated_at": row["updated_at"],
         }
-        return Lesson.model_validate(row["draft"]), meta
+        return _lesson(row["draft"], row), meta
 
     def save_draft(self, lesson_id: str, lesson: Lesson) -> None:
         if lesson.lesson_id != lesson_id:
@@ -597,14 +679,16 @@ class LessonRepository(MongoStore):
         query: dict = {"lesson_id": lesson_id}
         if version is None:
             query["archived"] = 0
-        row = self.col("lesson").find_one(query, {"versions": 1, "published_version": 1})
+        row = self.col("lesson").find_one(
+            query, {"versions": 1, "published_version": 1, "archived": 1}
+        )
         if row is None:
             return None
         wanted = row["published_version"] if version is None else version
         found = next((v for v in row.get("versions") or [] if v["version"] == wanted), None)
         if found is None:
             return None
-        return Lesson.model_validate(found["lesson"]), found["version"]
+        return _lesson(found["lesson"], row), found["version"]
 
     def archive_lesson(self, lesson_id: str) -> None:
         """Hide a lesson from its path. Never-published drafts are deleted outright."""
@@ -644,7 +728,7 @@ class LessonRepository(MongoStore):
                 source = shown if published_only else row["draft"]
                 items.append(
                     {
-                        "lesson": Lesson.model_validate(source),
+                        "lesson": _lesson(source, row),
                         "published_version": row["published_version"],
                         "draft_changed": _draft_changed(row),
                     }
@@ -668,23 +752,24 @@ class LessonRepository(MongoStore):
     ) -> str:
         made = StepAttempt(
             attempt_id=attempt_id or new_id("a"),
-            account_id=account_id,
+            learner_id=account_id,
             lesson_id=lesson_id,
             lesson_version=lesson_version,
             review_item_id=review_item_id,
             audio_key=audio_key,
-            result=result.model_dump(mode="json"),
+            result=result,
             created_at=created_at or _now(),
         )
-        self.col("attempt").insert_one(asdict(made))
+        self.col("attempt").insert_one(made.to_doc())
         return made.attempt_id
 
     @staticmethod
     def _attempt(row) -> dict:
         d = fields(row, ATTEMPT_FIELDS)
-        machine = StepResult.model_validate(d.pop("result"))  # type: ignore[union-attr]
+        made = StepAttempt.from_doc(d)  # type: ignore[arg-type]
+        machine = made.result
         override = d.pop("override") or None  # type: ignore[union-attr]
-        d["result"] = apply_override(machine, override) if override else machine  # type: ignore[index]
+        d["result"] = apply_override(machine, made.override) if made.override else machine  # type: ignore[index]
         d["passed"] = d["result"].passed  # type: ignore[index]
         # Read from the result, never stored beside it (D105).
         d["step_id"] = machine.step_id  # type: ignore[index]
@@ -854,7 +939,7 @@ class LessonRepository(MongoStore):
         stored = []
         for code in codes:
             try:
-                self.col("achievement").insert_one(asdict(Achievement(account_id, code, when)))
+                self.col("achievement").insert_one(Achievement(account_id, code, when).to_doc())
             except IntegrityError:
                 continue
             stored.append(code)
@@ -885,11 +970,12 @@ class LessonRepository(MongoStore):
         row = items.find_one(key)
         if row is None:
             made = ReviewItem(
-                **key, item_id=new_id("r"), box=1, due_date=due.isoformat(), done=0,
+                item_id=new_id("r"), learner_id=account_id, kind=kind, lesson_id=lesson_id,
+                step_id=step_id, word=word, box=1, due_date=due.isoformat(), done=False,
                 created_at=now, drill_id=drill_id,
             )  # fmt: skip
             try:
-                items.insert_one(asdict(made))
+                items.insert_one(made.to_doc())
             except IntegrityError:
                 pass  # scheduled by another request a moment ago: open, left alone
         elif row["done"]:
@@ -904,8 +990,7 @@ class LessonRepository(MongoStore):
             .find({"account_id": account_id, "done": 0, "kind": {"$ne": PHRASE}})
             .sort([("due_date", ASCENDING), ("created_at", ASCENDING), ("_id", ASCENDING)])
         )
-        items = (ReviewItem(**fields(r, REVIEW_FIELDS)) for r in rows)  # type: ignore[arg-type]
-        return [asdict(i) for i in items if i.is_due(today)]
+        return [i.to_doc() for i in map(ReviewItem.from_doc, rows) if i.is_due(today)]
 
     def open_reviews(self, account_id: str) -> list[dict]:
         rows = (
@@ -974,6 +1059,16 @@ class LessonRepository(MongoStore):
         return found
 
 
+def _lesson(content: dict, row: dict) -> Lesson:
+    """A lesson read from its document: its content, and where it stands in the store."""
+    return Lesson.model_validate(content).model_copy(
+        update={
+            "published_version": int(row.get("published_version") or 0),
+            "archived": bool(row.get("archived")),
+        }
+    )
+
+
 def _draft_changed(row: dict) -> bool:
     """Whether the draft differs from the version learners see (D105: worked out, not kept).
 
@@ -1004,11 +1099,9 @@ def _string_keys(value):
     return value
 
 
-def apply_override(result: StepResult, override: dict) -> StepResult:
+def apply_override(result: StepResult, override: TeacherOverride) -> StepResult:
     """A teacher's corrections on top of the machine's result."""
-    # Stored as JSON, so the statuses come back as plain strings; model_copy does
-    # not validate, so they are turned back into WordStatus here.
-    words = {int(k): WordStatus(v) for k, v in (override.get("words") or {}).items()}
+    words = {fix.index: fix.status for fix in override.words}
     marks = []
     for m in result.words:
         if m.index in words:
@@ -1017,8 +1110,8 @@ def apply_override(result: StepResult, override: dict) -> StepResult:
     update = {
         "words": marks,
         "teacher_reviewed": True,
-        "teacher_note": str(override.get("note") or ""),
+        "teacher_note": override.note,
     }
-    if "passed" in override:
-        update["passed"] = bool(override["passed"])
+    if override.passed is not None:
+        update["passed"] = override.passed
     return result.model_copy(update=update)

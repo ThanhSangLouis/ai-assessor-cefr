@@ -18,6 +18,8 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from aicefr.contracts import UpgradeChange, UpgradePhrase
+
 PROMPT_VERSION = "upgrade-v1"
 MAX_CHANGES = 8
 MAX_PHRASES = 6
@@ -84,8 +86,8 @@ class UpgradeError(RuntimeError):
 @dataclass
 class Upgrade:
     upgraded: str
-    changes: list[dict] = field(default_factory=list)
-    phrases: list[dict] = field(default_factory=list)
+    changes: list[UpgradeChange] = field(default_factory=list)
+    phrases: list[UpgradePhrase] = field(default_factory=list)
 
 
 def user_message(task_prompt: str, transcript: str, band: str, target: str) -> str:
@@ -136,17 +138,17 @@ def parse(raw: str, transcript: str) -> Upgrade:
         # A change must point at words the learner said; anything else is the
         # model talking about a speech that did not happen.
         if before and after and _norm(before) != _norm(after) and f" {_norm(before)} " in said:
-            changes.append({"from": before, "to": after, "why_vi": why[:200]})
+            changes.append(UpgradeChange(before=before, after=after, why_vi=why[:200]))
         if len(changes) == MAX_CHANGES:
             break
     phrases = []
     for p in data.get("phrases") or []:
         if isinstance(p, dict) and str(p.get("phrase", "")).strip():
             phrases.append(
-                {
-                    "phrase": str(p["phrase"]).strip()[:80],
-                    "meaning_vi": str(p.get("meaning_vi", "")).strip()[:120],
-                }
+                UpgradePhrase(
+                    phrase=str(p["phrase"]).strip()[:80],
+                    meaning_vi=str(p.get("meaning_vi", "")).strip()[:120],
+                )
             )
         if len(phrases) == MAX_PHRASES:
             break

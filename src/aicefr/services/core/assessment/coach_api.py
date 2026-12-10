@@ -45,7 +45,7 @@ from aicefr.api.deps import ADMIN_ONLY, STAFF_ONLY, require_login
 from aicefr.coach import lesson_draft, passage, phrasebook, usage
 from aicefr.coach.providers import OPENAI_COMPATIBLE, PAID_KEY_ENV, provider_from
 from aicefr.coach.upgrade import UpgradeError, parse, user_message
-from aicefr.contracts import COACH_QUOTA, Band, Criterion, ResponseStatus
+from aicefr.contracts import COACH_QUOTA, Band, CoachUpgrade, Criterion, ResponseStatus
 from aicefr.observability import count
 from aicefr.report.next_band import next_band_plan
 from aicefr.services.core.assessment.context import can_view, name_of, svc
@@ -167,14 +167,15 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
             metering.settle_upgrade(key=key, result=False)
         count("coach_upgrade_failed_total")
         raise HTTPException(502, str(e)) from e
-    kept = {
-        "from_band": band,
-        "to_band": NEXT[band],
-        "upgraded": made.upgraded,
-        "changes": made.changes,
-        "phrases": made.phrases,
-        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-    }
+    # Kept as documents: a change is `{from, to, why_vi}`, a phrase `{phrase, meaning_vi}`.
+    kept = CoachUpgrade(
+        from_band=Band(band),
+        to_band=Band(NEXT[band]),
+        upgraded=made.upgraded,
+        changes=made.changes,
+        phrases=made.phrases,
+        created_at=datetime.now(UTC).isoformat(timespec="seconds"),
+    ).model_dump(mode="json", by_alias=True)
     s.repo.save_upgrade(response_id, kept)
     s.repo.record_coach(
         day,

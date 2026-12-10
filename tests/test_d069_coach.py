@@ -104,8 +104,8 @@ def answer(**extra) -> str:
 
 def test_a_change_must_point_at_words_the_learner_said():
     made = parse("```json\n" + answer() + "\n```", TRANSCRIPT)
-    assert [c["from"] for c in made.changes] == ["but sometimes"]
-    assert made.phrases[0]["phrase"] == "on balance"
+    assert [c.before for c in made.changes] == ["but sometimes"]
+    assert made.phrases[0].phrase == "on balance"
 
 
 @pytest.mark.parametrize(

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from enum import Enum
 
-from pydantic import AliasChoices, BaseModel, Field, computed_field, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, computed_field, model_validator
 
 
 class ResponseStatus(str, Enum):
@@ -523,6 +523,21 @@ class CriterionIndicator(BaseModel):
         return self.percentile if self.higher_is_better else 1.0 - self.percentile
 
 
+class OutOfRange(BaseModel):
+    """One measurement outside the range the model was trained on, with the numbers.
+
+    `too` is "low" or "high": which side of the accepted range it fell on.
+    """
+
+    feature: str
+    value: float
+    trained_low: float
+    trained_high: float
+    accepted_low: float
+    accepted_high: float
+    too: str
+
+
 class Assessment(BaseModel):
     """Scoring result together with its provenance.
 
@@ -552,7 +567,7 @@ class Assessment(BaseModel):
     # Which measurements fell outside the range the model was trained on, with
     # the numbers. Without these the report can only say "not enough reliable
     # evidence", which tells the student nothing they can act on.
-    out_of_range: list[dict] = Field(default_factory=list)
+    out_of_range: list[OutOfRange] = Field(default_factory=list)
     teacher_verified: bool = False
     # D022. Rong khi chua co artifact hieu chinh hoac khong co diem.
     interval: ScoreInterval | None = None
@@ -598,13 +613,17 @@ class Review(BaseModel):
     khi do khong co gi de "sua tu".
     """
 
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
     reviewer_id: str
     old_score: float | None = None
     new_score: float | None = None
     old_band: Band | None = None
     new_band: Band | None = None
     reason: str
-    created_at: str  # when the teacher decided
+    # When the teacher decided. Kept and sent as `created_at`, the key the
+    # stored documents and the screens have always read.
+    decided_at: str = Field(alias="created_at")
     # D060: a review is part of its response's document; numbered in the order
     # decisions were taken.
     review_id: int | None = None
@@ -790,6 +809,20 @@ class UpgradePhrase(BaseModel):
     meaning_vi: str = ""
 
 
+class UpgradeChange(BaseModel):
+    """One edit of an upgraded answer (D069): the learner's words, the better ones, why.
+
+    Kept and sent as `from`, `to`, `why_vi`; `from` is a word Python keeps for
+    itself, so the two fields are named `before` and `after` here.
+    """
+
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
+    before: str = Field(alias="from")
+    after: str = Field(alias="to")
+    why_vi: str = ""
+
+
 class CoachUpgrade(BaseModel):
     """The learner's answer rewritten one band higher (D069), made once and kept.
 
@@ -801,7 +834,7 @@ class CoachUpgrade(BaseModel):
     from_band: Band
     to_band: Band
     upgraded: str
-    changes: list[dict] = Field(default_factory=list)
+    changes: list[UpgradeChange] = Field(default_factory=list)
     phrases: list[UpgradePhrase] = Field(default_factory=list)
     created_at: str
 
@@ -810,6 +843,13 @@ class Response(BaseModel):
     """The pipeline's single output."""
 
     response_id: str
+    # The account that spoke and the task it answered (`speaker: Account`,
+    # `task: Task` on the class diagram). The pipeline does not know them: it
+    # scores a recording, not a person. The repository keeps them beside the
+    # report (`account_id`, `task_id`) and fills them in when it loads one; they
+    # are never part of the report that is stored or sent.
+    speaker_id: str | None = Field(default=None, exclude=True)
+    task_id: str | None = Field(default=None, exclude=True)
     status: ResponseStatus
     qc: QcResult | None = None
     asr: Transcript | None = None
@@ -832,6 +872,11 @@ class Response(BaseModel):
     @property
     def was_scored(self) -> bool:
         return self.assessment is not None and self.assessment.was_scored
+
+    @property
+    def transcript(self) -> str:
+        """What was said, as text; empty when nothing was transcribed."""
+        return self.asr.text if self.asr else ""
 
     @property
     def needs_teacher(self) -> bool:

@@ -585,11 +585,11 @@ def test_an_out_of_range_report_says_which_measurement_and_by_how_much() -> None
 
     assessment = RidgeScorer().score(feature_set(values))
     assert assessment.overall_0_6 is None
-    offenders = {item["feature"] for item in assessment.out_of_range}
+    offenders = {item.feature for item in assessment.out_of_range}
     assert "total_dur" in offenders
-    item = next(i for i in assessment.out_of_range if i["feature"] == "total_dur")
-    assert item["too"] == "high"
-    assert item["accepted_high"] < 95.0
+    item = next(i for i in assessment.out_of_range if i.feature == "total_dur")
+    assert item.too == "high"
+    assert item.accepted_high < 95.0
 
 
 def test_no_duplicate_function_names_in_a_module() -> None:

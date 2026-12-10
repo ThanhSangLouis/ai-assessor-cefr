@@ -53,8 +53,9 @@ class Classroom:
     created_at: str
     teacher_ids: list[str] = field(default_factory=list)  # account ids
     archived: bool = False
-    members: list[str] = field(default_factory=list)  # account ids, in joining order
-    invited: list[str] = field(default_factory=list)  # account ids not yet answered (D109)
+    # Kept as `members` and `invited` in the stored document.
+    member_ids: list[str] = field(default_factory=list)  # account ids, in joining order
+    invited_ids: list[str] = field(default_factory=list)  # account ids not yet answered (D109)
     join_code: str | None = None  # None: nobody joins by code (D109)
 
     @classmethod
@@ -66,13 +67,15 @@ class Classroom:
             teacher_ids=list(doc.get("teacher_ids") or [t for t in [doc.get("teacher_id")] if t]),
             created_at=doc["created_at"],
             archived=bool(doc.get("archived", False)),
-            members=list(doc.get("members", [])),
-            invited=list(doc.get("invited", [])),
+            member_ids=list(doc.get("members", [])),
+            invited_ids=list(doc.get("invited", [])),
             join_code=doc.get("join_code"),
         )
 
     def to_doc(self) -> dict:
         doc = asdict(self)
+        doc["members"] = doc.pop("member_ids")
+        doc["invited"] = doc.pop("invited_ids")
         # No code is no field: the unique index covers only the classes that have one.
         if doc["join_code"] is None:
             del doc["join_code"]
@@ -252,7 +255,7 @@ class ClassroomRepository(MongoStore):
 
     def invited_of(self, class_id: str) -> list[str]:
         found = self._load({"class_id": class_id})
-        return list(found.invited) if found else []
+        return list(found.invited_ids) if found else []
 
     def set_join_code(self, class_id: str, on: bool) -> str | None:
         """A new code for the class (the old one stops working), or none when `on` is False."""
@@ -292,7 +295,7 @@ class ClassroomRepository(MongoStore):
 
     def members(self, class_id: str) -> list[dict]:
         found = self._load({"class_id": class_id})
-        return [{"account_id": m} for m in (found.members if found else [])]
+        return [{"account_id": m} for m in (found.member_ids if found else [])]
 
     def classes_of(self, account_id: str) -> list[str]:
         rows = self.col("classroom").find({"members": account_id}, {"class_id": 1})
@@ -300,7 +303,7 @@ class ClassroomRepository(MongoStore):
 
     def count_members(self, class_id: str) -> int:
         found = self._load({"class_id": class_id})
-        return len(found.members) if found else 0
+        return len(found.member_ids) if found else 0
 
     def forget_account(self, account_id: str) -> None:
         """Erasure (FR-37): the account leaves every class, as a member, a teacher or

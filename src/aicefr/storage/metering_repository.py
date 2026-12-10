@@ -137,15 +137,38 @@ class MonthlyPlan:
         return cls(**{k: v for k, v in doc.items() if k in names})
 
 
+@dataclass(frozen=True)
+class Grant:
+    """One top-up of a wallet, kept once per (source, ref)."""
+
+    grant_id: str
+    units: int
+    source: str  # where it came from: an order, an administrator
+    ref: str  # the order, or the administrator's own reference
+    by: str | None  # the administrator who gave it; None for an order
+    created_at: str
+
+    @classmethod
+    def from_doc(cls, doc: dict) -> Grant:
+        return cls(
+            grant_id=doc.get("grant_id") or "",
+            units=int(doc.get("units") or 0),
+            source=doc.get("source") or "",
+            ref=doc.get("ref") or "",
+            by=doc.get("by"),
+            created_at=doc.get("created_at") or "",
+        )
+
+
 @dataclass
 class Wallet:
     """One account's runs: prepaid balance, this cycle's free runs used, top-ups."""
 
-    user_ref: str  # the owner
+    owner_id: str  # the owner's account; kept as `user_ref`
     balance: int = 0
     period: str = ""  # the cycle `free_used` counts in
     free_used: int = 0
-    grants: list[dict] = field(default_factory=list)
+    grants: list[Grant] = field(default_factory=list)
     # D094: the lesson recordings of `lesson_day`, and how many were free.
     lesson_day: str = ""
     lesson_used: int = 0
@@ -158,11 +181,11 @@ class Wallet:
     @classmethod
     def from_doc(cls, doc: dict) -> Wallet:
         return cls(
-            user_ref=doc["user_ref"],
+            owner_id=doc["user_ref"],
             balance=int(doc.get("balance", 0)),
             period=doc.get("period", ""),
             free_used=int(doc.get("free_used", 0)),
-            grants=list(doc.get("grants", [])),
+            grants=[Grant.from_doc(g) for g in doc.get("grants", [])],
             lesson_day=doc.get("lesson_day", ""),
             lesson_used=int(doc.get("lesson_used", 0)),
             lesson_free_used=int(doc.get("lesson_free_used", 0)),
@@ -277,7 +300,7 @@ class MeteringRepository(MongoStore):
 
     def _wallet(self, user_ref: str) -> Wallet:
         row = self.col("wallet").find_one({"user_ref": user_ref})
-        return Wallet.from_doc(row) if row else Wallet(user_ref=user_ref)
+        return Wallet.from_doc(row) if row else Wallet(owner_id=user_ref)
 
     def _ensure_wallet(self, user_ref: str) -> None:
         try:
@@ -452,20 +475,20 @@ class MeteringRepository(MongoStore):
         if units <= 0:
             raise ValueError("số lượt cộng phải dương")
         self._ensure_wallet(user_ref)
-        top_up = {
-            "grant_id": uuid.uuid4().hex[:16],
-            "units": units,
-            "source": source,
-            "ref": ref,
-            "by": by,
-            "created_at": _now(),
-        }
+        top_up = Grant(
+            grant_id=uuid.uuid4().hex[:16],
+            units=units,
+            source=source,
+            ref=ref,
+            by=by,
+            created_at=_now(),
+        )
         done = self.col("wallet").update_one(
             {
                 "user_ref": user_ref,
                 "grants": {"$not": {"$elemMatch": {"source": source, "ref": ref}}},
             },
-            {"$push": {"grants": top_up}, "$inc": {"balance": units}},
+            {"$push": {"grants": asdict(top_up)}, "$inc": {"balance": units}},
         )
         return bool(done.modified_count)
 

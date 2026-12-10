@@ -64,6 +64,38 @@ def _known(cls, doc: dict) -> dict:
 
 
 @dataclass
+class OrderEvent:
+    """One message the gateway sent about an order, kept once (D035, D104).
+
+    `detail` is the gateway's own message, whatever keys it carries;
+    `fingerprint` is that message without "applied", and `repeats` how many
+    more times the very same message came.
+    """
+
+    kind: str
+    fingerprint: str
+    detail: dict
+    created_at: str
+    repeats: int = 0
+    last_at: str | None = None
+
+    @classmethod
+    def from_doc(cls, doc: dict) -> OrderEvent:
+        return cls(
+            kind=doc["kind"],
+            fingerprint=doc.get("fingerprint") or "",
+            detail=dict(doc.get("detail") or {}),
+            created_at=doc["created_at"],
+            repeats=int(doc.get("repeats") or 0),
+            last_at=doc.get("last_at"),
+        )
+
+    def view(self) -> dict:
+        """The event as the screens read it: without its fingerprint."""
+        return {k: v for k, v in asdict(self).items() if k != "fingerprint"}
+
+
+@dataclass
 class Order:
     """One purchase: a pack of runs for the account that ordered it (D053, D075).
 
@@ -82,7 +114,7 @@ class Order:
     checkout_ref: str | None = None  # the gateway's id for the checkout opened
     reference: str | None = None  # the gateway's transaction number
     settled_at: str | None = None
-    events: list[dict] = field(default_factory=list)
+    events: list[OrderEvent] = field(default_factory=list)  # what the gateway said
     # D114: what was bought -- "pack" (runs, the default and every order
     # before D114), "plan" (a monthly plan of `runs` recordings for `days`) or
     # "plan_upgrade" (the running plan raised to `tier`, `runs` more).
@@ -95,6 +127,7 @@ class Order:
         found = _known(cls, doc)
         found["runs"] = int(doc["runs"])
         found["status"] = OrderStatus(doc["status"])
+        found["events"] = [OrderEvent.from_doc(e) for e in doc.get("events") or []]
         return cls(**found)
 
     def to_doc(self) -> dict:
@@ -323,24 +356,14 @@ class BillingRepository(MongoStore):
                 return
             added = orders.update_one(
                 {"order_id": order_id, "events": {"$not": {"$elemMatch": same}}},
-                {"$push": {"events": {**same, "detail": detail, "created_at": now,
-                                      "repeats": 0, "last_at": None}}},
-            )  # fmt: skip
+                {"$push": {"events": asdict(OrderEvent(kind, fingerprint, detail, now))}},
+            )
             if added.modified_count:
                 return
 
     def events(self, order_id: str) -> list[dict]:
         row = self.col("order").find_one({"order_id": order_id}, {"events": 1})
-        return [
-            {
-                "kind": e["kind"],
-                "detail": e["detail"],
-                "created_at": e["created_at"],
-                "repeats": e.get("repeats", 0),
-                "last_at": e.get("last_at"),
-            }
-            for e in (row or {}).get("events", [])
-        ]
+        return [OrderEvent.from_doc(e).view() for e in (row or {}).get("events", [])]
 
     def setting(self, key: str) -> str | None:
         return get_setting(self.db, SETTING + key)

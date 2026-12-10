@@ -15,13 +15,17 @@ with a fraction is refused; one saved before D106 is read as its whole part.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from aicefr.metering.pricing import (
     DEFAULT_PLANS,
     RUN_PRICES,
     UNITS_PER_RUN,
+    PlanOffer,
     PriceList,
+    RunPack,
+    cheapest_first,
     is_whole,
-    plan_dicts,
 )
 from aicefr.storage.metering_repository import MeteringRepository
 
@@ -38,13 +42,19 @@ class PriceBook:
         packs: tuple[tuple[int, int], ...] = (),
     ) -> None:
         self.store = store
-        self.defaults = defaults
-        self.default_packs = tuple(packs)
+        # The settings give each pack on sale as (runs, price in VND).
+        self.defaults = (
+            replace(defaults, packs=tuple(RunPack(int(r), int(v)) for r, v in packs))
+            if packs
+            else defaults
+        )
 
     def current(self) -> PriceList:
         doc = self.store.price_list()
+        free_runs = self.store.free_units / UNITS_PER_RUN
         if not doc:
-            return self.defaults
+            return replace(self.defaults, free_runs=free_runs)
+        plans = doc.get("plans")
         # A version saved before a price existed (D090's passage, D094's lesson
         # recordings) keeps the default.
         return PriceList(
@@ -52,31 +62,30 @@ class PriceBook:
             **{f: int(doc.get(f, getattr(self.defaults, f))) for f in COUNTS},
             idpoint_per_run=int(doc["idpoint_per_run"]),
             version=doc["version"],
+            free_runs=free_runs,
+            packs=tuple(RunPack.of(p) for p in doc.get("packs", [])),
+            # D114: a version saved before the plans keeps the defaults.
+            plans=cheapest_first(
+                DEFAULT_PLANS if plans is None else (PlanOffer.of(p) for p in plans)
+            ),
         )
 
-    def plans(self) -> list[dict]:
+    def plans(self) -> tuple[PlanOffer, ...]:
         """D114: the monthly plans on sale, cheapest first; the defaults until set."""
-        doc = self.store.price_list()
-        rows = (doc or {}).get("plans")
-        if rows is None:
-            return plan_dicts(DEFAULT_PLANS)
-        return plan_dicts(
-            (p["tier"], p["name"], p["runs"], p["price_vnd"], p["days"]) for p in rows
-        )
+        return self.current().plans
 
-    def packs(self) -> tuple[tuple[int, int], ...]:
-        doc = self.store.price_list()
-        if not doc:
-            return self.default_packs
-        return tuple((int(p["runs"]), int(p["price_vnd"])) for p in doc.get("packs", []))
+    def packs(self) -> tuple[RunPack, ...]:
+        """D078: the run packs on sale; the settings' until an administrator sets others."""
+        return self.current().packs
 
     def view(self) -> dict:
         doc = self.store.price_list() or {}
+        current = self.current()
         return {
-            **self.current().as_dict(),
-            "free_runs": self.store.free_units / UNITS_PER_RUN,
-            "packs": [{"runs": r, "price_vnd": p} for r, p in self.packs()],
-            "plans": self.plans(),
+            **current.as_dict(),
+            "free_runs": current.free_runs,
+            "packs": [p.as_dict() for p in current.packs],
+            "plans": [p.as_dict() for p in current.plans],
             "from_settings": not doc,
             "changed_at": doc.get("changed_at"),
             "history": [
@@ -94,36 +103,39 @@ class PriceBook:
             **{f: int(values[f]) for f in COUNTS},
             idpoint_per_run=int(values["idpoint_per_run"]),
         )
-        packs = sorted({int(p["runs"]): int(p["price_vnd"]) for p in values["packs"]}.items())
-        if any(r <= 0 or v <= 0 for r, v in packs):
+        # One pack for each number of runs: the last one given stands.
+        by_runs = {p.runs: p for p in map(RunPack.of, values["packs"])}
+        packs = [by_runs[r] for r in sorted(by_runs)]
+        if any(p.runs <= 0 or p.price_vnd <= 0 for p in packs):
             raise ValueError("gói lượt phải có số lượt và giá lớn hơn 0")
         if float(values["free_runs"]) < 0:
             raise ValueError("lượt miễn phí không được âm")
         # D114: a version saved without plans keeps the ones on sale.
-        plans = self._checked_plans(values.get("plans", self.plans()))
+        given = values.get("plans")
+        plans = self._checked_plans(
+            self.plans() if given is None else [PlanOffer.of(p) for p in given]
+        )
         return self.store.set_price_list(
             {
                 **{f: float(values[f]) for f in FIELDS},
                 **{f: int(values[f]) for f in COUNTS},
                 "idpoint_per_run": int(values["idpoint_per_run"]),
                 "free_runs": float(values["free_runs"]),
-                "packs": [{"runs": r, "price_vnd": v} for r, v in packs],
-                "plans": plans,
+                "packs": [p.as_dict() for p in packs],
+                "plans": [p.as_dict() for p in plans],
             }
         )
 
     @staticmethod
-    def _checked_plans(rows) -> list[dict]:
+    def _checked_plans(plans) -> tuple[PlanOffer, ...]:
         """D114: each plan a tier named once, recordings, a price and days above 0."""
-        plans = plan_dicts(
-            (p["tier"], p["name"], p["runs"], p["price_vnd"], p["days"]) for p in rows
-        )
-        tiers = [p["tier"] for p in plans]
+        plans = cheapest_first(plans)
+        tiers = [p.tier for p in plans]
         if len(set(tiers)) != len(tiers):
             raise ValueError("mỗi gói tháng một mã riêng")
         for p in plans:
-            if not p["tier"] or not p["name"].strip():
+            if not p.tier or not p.name.strip():
                 raise ValueError("gói tháng phải có mã và tên")
-            if p["runs"] <= 0 or p["price_vnd"] <= 0 or not 1 <= p["days"] <= 366:
+            if p.runs <= 0 or p.price_vnd <= 0 or not 1 <= p.days <= 366:
                 raise ValueError("gói tháng phải có số bài, giá lớn hơn 0 và 1–366 ngày")
         return plans

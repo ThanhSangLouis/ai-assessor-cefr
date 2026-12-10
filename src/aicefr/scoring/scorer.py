@@ -26,6 +26,7 @@ from aicefr.contracts import (
     Criterion,
     CriterionCoverage,
     FeatureSet,
+    OutOfRange,
     ReasonCode,
 )
 from aicefr.scoring import artifacts
@@ -106,10 +107,10 @@ def out_of_distribution(features: FeatureSet, model: dict) -> list[str]:
     whole-exam level was given a one-minute response and
     returned the floor score of 1.0 for a response that was really a 4.0.
     """
-    return [item["feature"] for item in out_of_distribution_detail(features, model)]
+    return [item.feature for item in out_of_distribution_detail(features, model)]
 
 
-def out_of_distribution_detail(features: FeatureSet, model: dict) -> list[dict]:
+def out_of_distribution_detail(features: FeatureSet, model: dict) -> list[OutOfRange]:
     """The same check, but keeping the numbers so a person can be told why.
 
     Returning only feature names meant the student saw "not enough reliable
@@ -118,7 +119,7 @@ def out_of_distribution_detail(features: FeatureSet, model: dict) -> list[dict]:
     dead end and "your recording is 95 seconds; keep it under 75".
     """
     tol = model.get("ood_tolerance", 0.5)
-    out: list[dict] = []
+    out: list[OutOfRange] = []
     for name, lo, hi in zip(
         model["feature_order"], model["feature_lo"], model["feature_hi"], strict=True
     ):
@@ -131,15 +132,15 @@ def out_of_distribution_detail(features: FeatureSet, model: dict) -> list[dict]:
         low_limit, high_limit = lo - tol * span, hi + tol * span
         if value < low_limit or value > high_limit:
             out.append(
-                {
-                    "feature": name,
-                    "value": round(float(value), 3),
-                    "trained_low": round(float(lo), 3),
-                    "trained_high": round(float(hi), 3),
-                    "accepted_low": round(float(low_limit), 3),
-                    "accepted_high": round(float(high_limit), 3),
-                    "too": "low" if value < low_limit else "high",
-                }
+                OutOfRange(
+                    feature=name,
+                    value=round(float(value), 3),
+                    trained_low=round(float(lo), 3),
+                    trained_high=round(float(hi), 3),
+                    accepted_low=round(float(low_limit), 3),
+                    accepted_high=round(float(high_limit), 3),
+                    too="low" if value < low_limit else "high",
+                )
             )
     return out
 
