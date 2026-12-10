@@ -2,11 +2,11 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
+Tổng: **189 thao tác**, trong đó **155** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
-| `student` | 52 |
+| `student` | 51 |
 | `teacher` | 43 |
 | `admin` | 32 |
 | `auth` | 23 |
@@ -15,7 +15,7 @@ Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML 
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 158 |
+| `core` | 157 |
 | `web` | 32 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
@@ -124,7 +124,6 @@ Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML 
 | POST | `/api/v1/me/plan-orders` | student | core | My Plan Order |
 | POST | `/api/v1/me/plan-upgrades` | student | core | My Plan Upgrade |
 | PATCH | `/api/v1/me/profile` | auth | core | Change My Profile |
-| GET | `/api/v1/me/profile.json` | student | core | Speaking Profile |
 | GET | `/api/v1/me/progress` | student | core | My Progress |
 | GET | `/api/v1/me/pronunciation` | student | core | My Pronunciation |
 | DELETE | `/api/v1/me/push` | me | core | Unsubscribe |

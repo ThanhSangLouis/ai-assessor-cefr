@@ -413,10 +413,6 @@ export function MyProgress({ name }: { name: string }) {
             <Icon name="printer" />
             <span>In báo cáo</span>
           </button>
-          <a className="rs-ghost" href="/api/v1/me/profile.json" download title="Hồ sơ năng lực dạng JSON, để mang sang hệ thống khác">
-            <Icon name="download" />
-            <span>Tải JSON</span>
-          </a>
         </div>
         <ProgressCards />
         <AchievementsCard />

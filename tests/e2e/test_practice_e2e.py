@@ -18,9 +18,10 @@ and a fake speech recogniser. The browser is Playwright's Chromium with a fake
 microphone (`--use-fake-device-for-media-stream`) so the live recording path is
 exercised too.
 
-Runs on developer machines only (the project owner's choice, 06/10/2026): CI
-does not install the `e2e` extra, so `pytest.importorskip` at the top of this
-module skips the whole layer there.
+Runs on developer machines and, since SCRUM-201 (the project owner's choice,
+10/12/2026), on CI: its job installs the `e2e` extra and Chromium. Where the
+extra is missing, `pytest.importorskip` at the top of this module skips the
+whole layer.
 """
 
 from __future__ import annotations

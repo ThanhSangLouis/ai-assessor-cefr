@@ -187,18 +187,18 @@ function showPacks(d) {
   packsEl.querySelectorAll("button[data-runs]").forEach((b) =>
     b.addEventListener("click", () => buy(Number(b.dataset.runs), b)),
   );
-  const orders = d.orders.filter((o) => o.status !== "expired" || o.credited);
+  // D131: the server lists what was bought; an order nobody paid is not kept.
+  const orders = d.orders;
   document.getElementById("orders-card").hidden = !orders.length;
-  const PILL = { paid: "state-on", pending: "state-warn", failed: "state-bad" };
   document.getElementById("orders").innerHTML = `<ul class="ledger">${orders
     .map(
       (o) => `<li class="ledger-row">
-        <span class="ledger-mark">${icon({ paid: "check-circle", pending: "clock" }[o.status] || "x")}</span>
+        <span class="ledger-mark">${icon("check-circle")}</span>
         <span class="ledger-what"><b>${escapeHtml(o.plan_name)} · ${vnd(o.amount_vnd)}</b>
-          <small><span class="badge ${PILL[o.status] || "state-off"}">${escapeHtml(o.status_name)}</span>${
-            o.status === "paid" && !o.credited ? " đang cộng lượt" : ""
+          <small><span class="badge state-on">${escapeHtml(o.status_name)}</span>${
+            o.credited ? "" : " đang cộng lượt"
           } · ${fmtWhen(o.created_at)}</small></span>
-        ${o.status === "paid" ? `<a class="button small secondary" href="/billing/orders/${encodeURIComponent(o.order_id)}/receipt">Biên nhận</a>` : ""}</li>`,
+        <a class="button small secondary" href="/billing/orders/${encodeURIComponent(o.order_id)}/receipt">Biên nhận</a></li>`,
     )
     .join("")}</ul>`;
 }

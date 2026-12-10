@@ -42,30 +42,6 @@ LOW_CONFIDENCE = 0.50
 
 MAX_PRIORITIES = 2
 
-# Goi y bai luyen tiep theo cho tieu chi yeu nhat (D022). Luat minh bach, mot
-# cau co dinh cho moi tieu chi -- khong sinh tu do, de giang vien doc truoc duoc
-# moi dieu he thong co the noi voi sinh vien.
-NEXT_TASK_HINTS: dict[Criterion, str] = {
-    Criterion.RANGE: (
-        "Kể lại một trải nghiệm gần đây trong 60 giây, cố gắng dùng ít nhất ba từ "
-        "bạn chưa dùng trong bài trước."
-    ),
-    Criterion.ACCURACY: (
-        "Đọc to chậm một đoạn văn ngắn rồi kể lại bằng lời của mình, chú ý phát âm rõ từng từ."
-    ),
-    Criterion.FLUENCY: (
-        "Nói liên tục 60 giây về một chủ đề quen thuộc; khi bí, dùng cụm nối "
-        "(well, I mean) thay vì dừng hẳn."
-    ),
-    Criterion.COHERENCE: (
-        "Trả lời theo khung: ý chính, hai lý do, một ví dụ, kết luận — dùng từ nối "
-        "(first, because, for example, so)."
-    ),
-    Criterion.PHONOLOGY: (
-        "Shadowing: nghe một câu mẫu, nhắc lại ngay với cùng nhịp và trọng âm, lặp lại ba lần."
-    ),
-}
-
 # A measurement has to cost at least this many points before it is worth telling
 # somebody to work on it. Without a floor, every report ends with two priorities
 # even when the speaker is doing fine -- and advice that appears whatever you do

@@ -28,7 +28,7 @@ from pathlib import Path
 
 from pymongo import DESCENDING
 
-from aicefr.billing.order_state import sources
+from aicefr.billing.order_state import CLOSED_UNPAID, SETTLEABLE, sources
 from aicefr.billing.payments import OrderStatus
 from aicefr.storage.db import (
     MongoStore,
@@ -56,6 +56,7 @@ INDEXES = {
 }
 SETTING = "billing."  # this part's keys in `system`
 NO_EVENTS = {"events": 0}  # what a list of orders reads: everything but the gateway's messages
+_NO_MONEY = sorted(s.value for s in CLOSED_UNPAID)
 
 
 def _known(cls, doc: dict) -> dict:
@@ -170,16 +171,6 @@ class BillingRepository(MongoStore):
     def order(self, order_id: str) -> dict | None:
         return _view(self.col("order").find_one({"order_id": order_id}, NO_EVENTS))
 
-    def orders_by(self, account_id: str, limit: int = 20) -> list[dict]:
-        """One account's own run packs, newest first."""
-        rows = list(
-            self.col("order")
-            .find({"buyer_id": account_id}, NO_EVENTS)
-            .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
-            .limit(limit)
-        )
-        return self._views(rows)
-
     def open_since(self, since: str) -> list[dict]:
         """Pending or expired orders created since `since`: the ones a gateway may still settle."""
         may_settle = [s.value for s in sources(OrderStatus.PAID)]
@@ -190,28 +181,29 @@ class BillingRepository(MongoStore):
         )
         return self._views(rows)
 
-    def pending_count(self, account_id: str, since: str) -> int:
-        """How many orders this account opened since `since` that are still waiting (D099)."""
+    def opened_count(self, account_id: str, since: str) -> int:
+        """How many orders this account opened since `since` that nobody paid (D099, D131).
+
+        Waiting or set aside alike: each one opened a payment link at the
+        gateway, and that is what the limit counts.
+        """
         return self.col("order").count_documents(
             {
                 "buyer_id": account_id,
-                "status": OrderStatus.PENDING.value,
+                "status": {"$in": [s.value for s in SETTLEABLE]},
                 "created_at": {"$gte": since},
             }
         )
 
-    def pending_plan_order(self, account_id: str) -> dict | None:
-        """D114: a plan or upgrade order of this account still waiting for payment."""
-        return _view(
-            self.col("order").find_one(
-                {
-                    "buyer_id": account_id,
-                    "status": OrderStatus.PENDING.value,
-                    "order_type": {"$in": ["plan", "plan_upgrade"]},
-                },
-                NO_EVENTS,
-            )
+    def paid_by(self, account_id: str, limit: int = 20) -> list[dict]:
+        """What one account bought, newest first: the orders a buyer is shown (D131)."""
+        rows = list(
+            self.col("order")
+            .find({"buyer_id": account_id, "status": OrderStatus.PAID.value}, NO_EVENTS)
+            .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
+            .limit(limit)
         )
+        return self._views(rows)
 
     def recent(self, limit: int = 200, status: str | None = None) -> list[dict]:
         """Every account's run packs, newest first: the administrator's order list (D099)."""
@@ -303,13 +295,43 @@ class BillingRepository(MongoStore):
                 ids.append(r["order_id"])
         return ids
 
-    def retire(self, order_id: str) -> None:
-        """A pending order replaced by a newer one: expired, so a late payment still counts."""
+    def retire_waiting(self, account_id: str) -> int:
+        """The buyer orders again: their waiting orders are set aside (D131).
+
+        Expired, not removed: the payment link of each may still be open at
+        the gateway, and money that arrives through it must find its order.
+        """
         may_expire = [s.value for s in sources(OrderStatus.EXPIRED)]
-        self.col("order").update_one(
-            {"order_id": order_id, "status": {"$in": may_expire}},
+        done = self.col("order").update_many(
+            {"buyer_id": account_id, "status": {"$in": may_expire}},
             {"$set": {"status": OrderStatus.EXPIRED.value}},
         )
+        return done.modified_count
+
+    def forget(self, order_id: str) -> bool:
+        """Remove an order the gateway closed without money (D131); never a paid one."""
+        done = self.col("order").delete_one({"order_id": order_id, "status": {"$in": _NO_MONEY}})
+        return bool(done.deleted_count)
+
+    def forget_unpaid(self, opened_before: str) -> int:
+        """Remove what ended without money: only an order somebody paid is kept (D131).
+
+        A failed or cancelled order goes whenever it is found. An expired one
+        goes once it was opened before `opened_before`: until then its payment
+        link may still be open, and the gateway is still asked about it.
+        """
+        done = self.col("order").delete_many(
+            {
+                "$or": [
+                    {"status": {"$in": _NO_MONEY}},
+                    {
+                        "status": OrderStatus.EXPIRED.value,
+                        "created_at": {"$lt": opened_before},
+                    },
+                ]
+            }
+        )
+        return done.deleted_count
 
     def settle(
         self,
