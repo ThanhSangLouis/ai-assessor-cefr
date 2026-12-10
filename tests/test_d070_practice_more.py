@@ -29,7 +29,7 @@ def upgrade(rid: str, phrases: list[dict], at: str = "2026-10-30T08:00:00+00:00"
     return {
         "response_id": rid,
         "created_at": at,
-        "upgraded": "On balance, I prefer the class. It keeps me focused.",
+        "rewritten_text": "On balance, I prefer the class. It keeps me focused.",
         "phrases": phrases,
     }
 
@@ -103,11 +103,11 @@ def test_the_upgrade_fills_the_phrase_book_and_a_review_moves_the_card(m, coach_
     assert r.status_code == 200 and r.json()["box"] == 1
     book = student.get("/api/v1/me/phrases").json()
     assert book["due"] == [] and book["cards"][0]["box"] == 1
-    # D104: the upgrade keeps the phrase's words; its box is a review item of kind "phrase".
+    # D104: the upgrade keeps the phrase's words; its box is a practice item of type "phrase".
     kept = store()["response"].find_one({"response_id": rid})["coach_upgrade"]["phrases"][0]
     assert set(kept) == {"phrase", "meaning_vi"}
-    item = m.lessons.col("review_item").find_one({"kind": "phrase"})
-    assert (item["word"], item["box"], item["done"]) == ("on balance", 1, 0)
+    item = m.lessons.col("practice_item").find_one({"item_type": "phrase"})
+    assert (item["word"], item["leitner_box"], item["done"]) == ("on balance", 1, 0)
     # Phrases stay out of the lesson reviews and their count.
     assert student.get("/api/v1/learn").json()["reviews_due"] == 0
 

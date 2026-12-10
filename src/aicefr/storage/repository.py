@@ -18,14 +18,17 @@ from pymongo import ASCENDING, DESCENDING
 from pymongo.database import Database
 
 from aicefr.contracts import (
+    ASSESSMENT_DERIVED,
     AppConfig,
     CoachUpgrade,
+    CriterionIndicator,
     QcStatus,
     ReasonCode,
     Response,
     ResponseStatus,
     Review,
     ReviewLock,
+    weakest,
 )
 from aicefr.infra.blobs import key_of
 from aicefr.storage.audit_repository import prepare as prepare_audit
@@ -60,7 +63,7 @@ INDEXES = {
         (("response_id",), True),
         (("status",), False),
         (("account_id", "created_at"), False),
-        (("reviews.created_at",), False),
+        (("reviews.decided_at",), False),
         (("replay_labels.account_id",), False),
     ],
 }
@@ -70,7 +73,7 @@ LIST_FIELDS = (
     "account_id",
     "task_id",
     "status",
-    "overall_0_6",
+    "overall_score",
     "overall_band",
     "teacher_verified",
     "created_at",
@@ -80,17 +83,27 @@ LIST_FIELDS = (
 # store keeps beside them (owner, task, recording, times, lock, reviews,
 # upgrade, replay labels). Before, the report was one JSON string and its score,
 # band, verification and model were copied out of it into fields of their own.
-REPORT_KEYS = tuple(k for k in Response.model_fields if k not in ("reviews", "upgrade"))
-SCORE = "assessment.overall_0_6"
+# The report's own keys in a stored response. The reviews, the upgrade, the
+# speaker and the task are kept beside it and filled in by `Repository.get`.
+REPORT_KEYS = tuple(
+    k for k in Response.model_fields if k not in ("reviews", "upgrade", "speaker_id", "task_id")
+)
+SCORE = "assessment.overall_score"
 BAND = "assessment.overall_band"
 VERIFIED = "assessment.teacher_verified"
+
+
+def _weakest(assessment: dict) -> list[str]:
+    """The weakest criteria of a stored assessment, read from its indicators (D129)."""
+    indicators = [CriterionIndicator(**i) for i in assessment.get("indicators") or []]
+    return [c.value for c in weakest(indicators)]
 
 
 def _scores(row: dict) -> dict:
     """The score fields a list shows, read from the response's assessment."""
     a = row.get("assessment") or {}
     return {
-        "overall_0_6": a.get("overall_0_6"),
+        "overall_score": a.get("overall_score"),
         "overall_band": a.get("overall_band"),
         "teacher_verified": int(bool(a.get("teacher_verified"))),
         "model_version": a.get("model_version"),
@@ -149,7 +162,7 @@ def _record_decision(
         old_band=old_band,
         new_band=new_band,
         reason=reason,
-        created_at=_now(),
+        decided_at=_now(),
     )
     db["response"].update_one(
         {"response_id": response_id}, {"$push": {"reviews": review.model_dump(mode="json")}}
@@ -208,7 +221,7 @@ class Repository(MongoStore):
         report: Response,
         task_id: str,
         account_id: str | None = None,
-        audio_path: str | None = None,
+        audio_key: str | None = None,
         must_exist: bool = False,
     ) -> bool:
         """Ghi mot bao cao. Tra False khi tu choi ghi.
@@ -264,10 +277,13 @@ class Repository(MongoStore):
 
         values = {
             # The report itself; its reviews and upgrade are kept beside it (`get`).
-            **report.model_dump(mode="json", exclude={"reviews", "upgrade"}),
+            **report.model_dump(
+                mode="json",
+                exclude={"reviews": True, "upgrade": True, "assessment": ASSESSMENT_DERIVED},
+            ),
             "task_id": keep("task_id", task_id or None),
             "account_id": keep("account_id", account_id),
-            "audio_path": keep("audio_path", audio_path),
+            "audio_key": keep("audio_key", audio_key),
         }
         if must_exist:
             # The worker's path updates, and only a response that still waits:
@@ -386,7 +402,7 @@ class Repository(MongoStore):
                 "response_id",
                 "task_id",
                 "status",
-                "overall_0_6",
+                "overall_score",
                 "overall_band",
                 "teacher_verified",
                 "created_at",
@@ -489,7 +505,7 @@ class Repository(MongoStore):
             "response_id",
             "task_id",
             "status",
-            "overall_0_6",
+            "overall_score",
             "overall_band",
             "teacher_verified",
             "model_version",
@@ -523,7 +539,7 @@ class Repository(MongoStore):
                     "task_id": 1,
                     "created_at": 1,
                     "reasons": 1,
-                    "qc.qc_status": 1,
+                    "audio_quality.qc_status": 1,
                     SCORE: 1,
                     BAND: 1,
                     VERIFIED: 1,
@@ -538,11 +554,12 @@ class Repository(MongoStore):
                     "response_id": r["response_id"],
                     "task_id": r["task_id"],
                     "created_at": r["created_at"],
-                    "overall_0_6": a.get("overall_0_6"),
+                    "overall_score": a.get("overall_score"),
                     "overall_band": a.get("overall_band"),
                     "teacher_verified": bool(a.get("teacher_verified")),
                     "reasons": list(r.get("reasons") or []),
-                    "qc_review": (r.get("qc") or {}).get("qc_status") == QcStatus.REVIEW.value,
+                    "qc_review": (r.get("audio_quality") or {}).get("qc_status")
+                    == QcStatus.REVIEW.value,
                 }
             )
         return out
@@ -572,7 +589,8 @@ class Repository(MongoStore):
         # D078: by the band of the prompt answered -- did learners answering a
         # band's prompts land at that band, under it or above it?
         prompt_band = {
-            t["task_id"]: t.get("band") for t in self.db["task"].find({}, {"task_id": 1, "band": 1})
+            t["task_id"]: t.get("band")
+            for t in self.db["speaking_task"].find({}, {"task_id": 1, "band": 1})
         }
         order = ["A1", "A2", "B1", "B2", "C1", "C2"]
         bands: dict[str, dict] = {}
@@ -681,7 +699,7 @@ class Repository(MongoStore):
             "band": assessment.get("overall_band"),
             "teacher_verified": bool(assessment.get("teacher_verified")),
             "created_at": row["created_at"],
-            "weakest_criteria": list(assessment.get("weakest_criteria") or []),
+            "weakest_criteria": _weakest(assessment),
         }
 
     def erasure_preview(self, account_id: str) -> dict:
@@ -693,12 +711,12 @@ class Repository(MongoStore):
         """
         rows = list(
             self.col("response").find(
-                {"account_id": account_id}, {"response_id": 1, "audio_path": 1, "reviews": 1}
+                {"account_id": account_id}, {"response_id": 1, "audio_key": 1, "reviews": 1}
             )
         )
         ids = [r["response_id"] for r in rows]
         reviews = sum(len(r.get("reviews") or []) for r in rows)
-        audio_files = sum(1 for r in rows if self._has_audio(r.get("audio_path")))
+        audio_files = sum(1 for r in rows if self._has_audio(r.get("audio_key")))
         return {
             "account_id": account_id,
             "responses": len(rows),
@@ -732,11 +750,11 @@ class Repository(MongoStore):
         preview = self.erasure_preview(account_id)
         rows = list(
             self.col("response").find(
-                {"account_id": account_id}, {"response_id": 1, "audio_path": 1}
+                {"account_id": account_id}, {"response_id": 1, "audio_key": 1}
             )
         )
         for r in rows:
-            self._drop_audio(r.get("audio_path"))
+            self._drop_audio(r.get("audio_key"))
         self._forget_responses([r["response_id"] for r in rows])
         _audit(
             self.db,
@@ -747,14 +765,14 @@ class Repository(MongoStore):
         )
         return preview
 
-    def audio_path_of(self, response_id: str) -> str | None:
+    def audio_key_of(self, response_id: str) -> str | None:
         """Filesystem path of a response's audio file.
 
         Internal use only. Never return this path through the API: leaking the
         server's directory layout is one step towards leaking more.
         """
-        row = self.col("response").find_one({"response_id": response_id}, {"audio_path": 1})
-        return row.get("audio_path") if row else None
+        row = self.col("response").find_one({"response_id": response_id}, {"audio_key": 1})
+        return row.get("audio_key") if row else None
 
     # ---------- the upgraded answer (D069) ----------
     def upgrade_of(self, response_id: str) -> dict | None:
@@ -818,7 +836,7 @@ class Repository(MongoStore):
             self.col("response")
             .find(
                 {"account_id": account_id, SCORE: {"$ne": None}},
-                {"response_id": 1, "created_at": 1, "asr": 1},
+                {"response_id": 1, "created_at": 1, "speech_recognition": 1},
             )
             .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
             .limit(limit)
@@ -826,7 +844,7 @@ class Repository(MongoStore):
         out = []
         for r in reversed(list(rows)):
             try:
-                asr = r.get("asr") or {}
+                asr = r.get("speech_recognition") or {}
                 words = [Word.model_validate(w) for w in asr.get("words") or []]
             except (TypeError, ValueError):
                 continue
@@ -970,6 +988,8 @@ class Repository(MongoStore):
         report = Response.model_validate({k: row[k] for k in REPORT_KEYS if k in row})
         return report.model_copy(
             update={
+                "speaker_id": row.get("account_id"),
+                "task_id": row.get("task_id"),
                 "reviews": [Review(**r) for r in row.get("reviews") or []],
                 "upgrade": _upgrade(row.get("coach_upgrade")),
             }
@@ -1003,7 +1023,7 @@ class Repository(MongoStore):
             held = lock is not None and lock["locked_until"] > now
             item["locked_by"] = lock["reviewer_id"] if held else None  # type: ignore[index]
             item["account_id"] = r.get("account_id")
-            ms = (r.get("qc") or {}).get("duration_ms")
+            ms = (r.get("audio_quality") or {}).get("duration_ms")
             item["duration_s"] = round(ms / 1000, 1) if ms else None
             item["reasons"] = list(r.get("reasons") or [])
             out.append(item)
@@ -1050,7 +1070,7 @@ class Repository(MongoStore):
         machine_only = (
             was is ResponseStatus.COMPLETED
             and report.assessment is not None
-            and report.assessment.overall_0_6 is not None
+            and report.assessment.overall_score is not None
             and not report.assessment.teacher_verified
         )
         if was is ResponseStatus.COMPLETED and not machine_only:
@@ -1079,13 +1099,13 @@ class Repository(MongoStore):
             from aicefr.contracts import Assessment
 
             report.assessment = Assessment(
-                overall_0_6=None,
+                overall_score=None,
                 overall_band=None,
                 model_version="teacher",
                 reasons=list(report.reasons),
             )
         a = report.assessment
-        old_score, old_band = a.overall_0_6, a.overall_band
+        old_score, old_band = a.overall_score, a.overall_band
         thresholds = _band_thresholds(a.model_version)
         if new_score is not None:
             # A teacher's score is stored the way a machine's is: two decimals,
@@ -1107,7 +1127,7 @@ class Repository(MongoStore):
                 )
 
         if new_score is not None:
-            a.overall_0_6 = new_score
+            a.overall_score = new_score
         if new_band is not None:
             from aicefr.contracts import Band
 
@@ -1268,8 +1288,8 @@ def _profile_row(row: dict) -> dict:
     from aicefr.contracts import Criterion
     from aicefr.report.comments import NEXT_TASK_HINTS
 
-    out = _pick(row, ("response_id", "task_id", "overall_0_6", "overall_band", "created_at"))
-    weak = [Criterion(c) for c in ((row.get("assessment") or {}).get("weakest_criteria") or [])]
+    out = _pick(row, ("response_id", "task_id", "overall_score", "overall_band", "created_at"))
+    weak = [Criterion(c) for c in _weakest(row.get("assessment") or {})]
     out["weakest_criteria"] = [c.value for c in weak]  # type: ignore[index]
     out["next_task_hint"] = NEXT_TASK_HINTS[weak[0]] if weak else None  # type: ignore[index]
     return out  # type: ignore[return-value]
@@ -1310,7 +1330,7 @@ def _claim_decision(
 def _nothing_to_agree_with(report: Response) -> bool:
     """Whether the machine left no score and no band: nothing a teacher can agree with."""
     a = report.assessment
-    return a is None or (a.overall_0_6 is None and a.overall_band is None)
+    return a is None or (a.overall_score is None and a.overall_band is None)
 
 
 def _band_thresholds(model_version: str | None) -> dict[str, float]:

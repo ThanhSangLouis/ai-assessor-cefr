@@ -45,7 +45,7 @@ from aicefr.api.deps import ADMIN_ONLY, STAFF_ONLY, require_login
 from aicefr.coach import lesson_draft, passage, phrasebook, usage
 from aicefr.coach.providers import OPENAI_COMPATIBLE, PAID_KEY_ENV, provider_from
 from aicefr.coach.upgrade import UpgradeError, parse, user_message
-from aicefr.contracts import COACH_QUOTA, Band, Criterion, ResponseStatus
+from aicefr.contracts import COACH_QUOTA, Band, CoachUpgrade, Criterion, ResponseStatus
 from aicefr.observability import count
 from aicefr.report.next_band import next_band_plan
 from aicefr.scoring.vocabulary import VocabularyMode, new_words
@@ -73,7 +73,7 @@ def _scored(response_id: str, account: Account, owner_only: bool):
 
 def _plan(report) -> dict | None:
     a = report.assessment
-    if a is None or a.overall_0_6 is None or report.features is None or not a.model_version:
+    if a is None or a.overall_score is None or report.features is None or not a.model_version:
         return None
     from aicefr.scoring.scorer import load_model
 
@@ -83,7 +83,7 @@ def _plan(report) -> dict | None:
         return None
     # After a review the teacher's band is the one the plan climbs from.
     band = a.overall_band.value if a.teacher_verified and a.overall_band else None
-    return next_band_plan(model, report.features, a.overall_0_6, band)
+    return next_band_plan(model, report.features, a.overall_score, band)
 
 
 @router.get("/api/v1/responses/{response_id}/coach", tags=["student"])
@@ -95,7 +95,7 @@ def coach(response_id: str, account: Account = Depends(require_login)) -> dict:
     can = (
         owner == account.account_id
         and _provider(_tier()) is not None
-        and bool(report.asr and report.asr.text.strip())
+        and bool(report.speech_recognition and report.speech_recognition.text.strip())
         and report.assessment is not None
         and report.assessment.overall_band is not None
         and report.assessment.overall_band.value in NEXT
@@ -126,8 +126,8 @@ def _with_new_words(upgrade: dict | None, report) -> dict | None:
         return upgrade
     status = s.repo.status_of(report.response_id) or {}
     task = s.tasks.get(status.get("task_id") or "")
-    said = report.asr.text if report.asr else ""
-    added = new_words(upgrade.get("upgraded") or "", said, task.prompt_text if task else "")
+    said = report.speech_recognition.text if report.speech_recognition else ""
+    added = new_words(upgrade.get("rewritten_text") or "", said, task.prompt_text if task else "")
     return {**upgrade, "new_words": added}
 
 
@@ -143,7 +143,7 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
         report.status not in SCORED
         or a is None
         or a.overall_band is None
-        or not (report.asr and report.asr.text.strip())
+        or not (report.speech_recognition and report.speech_recognition.text.strip())
     ):
         raise HTTPException(409, "bài này chưa có kết quả và bản chép lời để nâng cấp")
     band = a.overall_band.value
@@ -168,7 +168,7 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
             raise HTTPException(402, refusal)
     status = s.repo.status_of(response_id) or {}
     task = s.tasks.get(status.get("task_id") or "")
-    transcript = report.asr.text.strip()
+    transcript = report.speech_recognition.text.strip()
     message = user_message(task.prompt_text if task else "", transcript, band, NEXT[band])
     calls = usage.Calls()
     used: dict = {}
@@ -192,14 +192,15 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
             metering.settle_upgrade(key=key, result=False)
         count("coach_upgrade_failed_total")
         raise HTTPException(502, str(e)) from e
-    kept = {
-        "from_band": band,
-        "to_band": NEXT[band],
-        "upgraded": made.upgraded,
-        "changes": made.changes,
-        "phrases": made.phrases,
-        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-    }
+    # Kept as documents: a change is `{from, to, why_vi}`, a phrase `{phrase, meaning_vi}`.
+    kept = CoachUpgrade(
+        from_band=Band(band),
+        to_band=Band(NEXT[band]),
+        rewritten_text=made.upgraded,
+        changes=made.changes,
+        phrases=made.phrases,
+        created_at=datetime.now(UTC).isoformat(timespec="seconds"),
+    ).model_dump(mode="json", by_alias=True)
     s.repo.save_upgrade(response_id, kept)
     s.repo.record_coach(
         day,

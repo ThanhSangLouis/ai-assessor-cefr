@@ -316,11 +316,16 @@ class BillingService:
         }
         self.store.create_order(order)
         self.store.add_event(
-            order["order_id"], "created",
-            {"amount": order["amount_vnd"], "runs": order["runs"], "kind": order["kind"]},
-        )  # fmt: skip
+            order["order_id"],
+            "created",
+            {
+                "amount": order["amount_vnd"],
+                "runs": order["runs"],
+                "order_type": order["order_type"],
+            },
+        )
         self._audit(
-            by_account, f"billing.{order['kind']}_order", order["order_id"],
+            by_account, f"billing.{order['order_type']}_order", order["order_id"],
             f"tier={order.get('tier')} runs={order['runs']} amount={order['amount_vnd']}",
         )  # fmt: skip
         url = self._open_checkout(
@@ -342,7 +347,7 @@ class BillingService:
         order_id = self._new_order_id("GT", self.now())
         return self._place(
             by_account, gateway_name,
-            {"order_id": order_id, "kind": "plan", "tier": plan["tier"], "runs": plan["runs"],
+            {"order_id": order_id, "order_type": "plan", "tier": plan["tier"], "runs": plan["runs"],
              "days": plan["days"], "amount_vnd": plan["price_vnd"]},
             f"Thanh toan don {order_id} goi {plan['name']}", site, client_ip,
         )  # fmt: skip
@@ -360,7 +365,7 @@ class BillingService:
         order_id = self._new_order_id("NG", self.now())
         return self._place(
             by_account, gateway_name,
-            {"order_id": order_id, "kind": "plan_upgrade", "tier": up["tier"],
+            {"order_id": order_id, "order_type": "plan_upgrade", "tier": up["tier"],
              "runs": up["add_runs"], "amount_vnd": up["price_vnd"]},
             f"Thanh toan don {order_id} nang len {up['name']}", site, client_ip,
         )  # fmt: skip
@@ -379,9 +384,9 @@ class BillingService:
         """
         if order["status"] != OrderStatus.PAID.value:
             return False
-        if order.get("credited_at"):
+        if order.get("runs_credited_at"):
             return True
-        kind = order.get("kind") or "pack"
+        kind = order.get("order_type") or "pack"
         try:
             if kind == "plan":
                 if self._start_plan is None:
@@ -429,10 +434,10 @@ class BillingService:
         gateway = self.active
         look_up = getattr(gateway, "look_up", None)
         for order in self.store.open_since(since):
-            if look_up is None or not order["checkout_ref"]:
+            if look_up is None or not order["gateway_checkout_id"]:
                 continue
             try:
-                result = look_up(order["checkout_ref"])
+                result = look_up(order["gateway_checkout_id"])
             except GatewayError as e:
                 logger.warning("billing: reconcile %s: %s", order["order_id"], e)
                 continue
@@ -461,7 +466,7 @@ class BillingService:
             return "not_found"
         said = {"outcome": result.outcome.value, "code": result.code, "reference": result.reference}
         if self.gateways.get(gateway) is None or (
-            order["checkout_ref"] and result.checkout != order["checkout_ref"]
+            order["gateway_checkout_id"] and result.checkout != order["gateway_checkout_id"]
         ):
             said |= {"via": via, "from": gateway, "checkout": result.checkout}
             self.store.add_event(order["order_id"], "rejected", said)
@@ -517,11 +522,11 @@ class BillingService:
             "runs": int(order["runs"]),
             "amount_vnd": int(order["amount_vnd"]),
             # D114: what was bought, as the buyer reads it.
-            "kind": order.get("kind") or "pack",
+            "order_type": order.get("order_type") or "pack",
             "plan_name": self._order_name(order),
             "days": order.get("days"),
             "gateway_title": self._gateway_title(),
-            "reference": order["reference"] or "",
+            "bank_transaction_code": order["bank_transaction_code"] or "",
             "live": self._live(),
             "settled_at": order["settled_at"] or self._stamp(),
         }
@@ -534,7 +539,7 @@ class BillingService:
 
     def _order_name(self, order: dict) -> str:
         """What the order bought, as a buyer reads it."""
-        kind = order.get("kind") or "pack"
+        kind = order.get("order_type") or "pack"
         if kind == "plan":
             name, days = self._plan_name(order.get("tier")), order.get("days") or 30
             return f"Gói {name} · {order['runs']} lượt / {days} ngày"
@@ -547,16 +552,16 @@ class BillingService:
         return {
             "order_id": order["order_id"],
             "plan_name": self._order_name(order),
-            "kind": order.get("kind") or "pack",
+            "order_type": order.get("order_type") or "pack",
             "days": order.get("days"),
             "runs": order["runs"],
-            "credited": bool(order.get("credited_at")),
+            "credited": bool(order.get("runs_credited_at")),
             "amount_vnd": order["amount_vnd"],
             "status": state.status.value,
             "status_name": state.name,
             "gateway_title": self._gateway_title(),
             "live": self._live(),
-            "reference": order["reference"],
+            "bank_transaction_code": order["bank_transaction_code"],
             "created_at": order["created_at"],
             "settled_at": order["settled_at"],
         }

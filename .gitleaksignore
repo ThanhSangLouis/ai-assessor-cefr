@@ -23,3 +23,7 @@ a4fa8a665fe9389222bff455685de7a9863ab501:.env.production.example:generic-api-key
 # local.py ghim checksum cua tokenizer.json (Whisper small); checks.json ghi checksum test_auth.py.
 1f14f7fb7b46cef47bcca86c8b7319caa24a6d02:docs/sdd/modules/m01-intake-student/evidence/pr-2026-10-12/checks.json:generic-api-key:118
 98e70da8427b9c301522fc5f01c8fd6161fa62c0:src/aicefr/asr/local.py:generic-api-key:15
+# Bao nham (D129): ma dong so luot "lesson-<hex>" cua du lieu thu, dat canh ten truong
+# key va charge_key. Commit sau dua vao hang so CHARGE. Khong phai khoa.
+aa7adb8604364878d714995b9a49d796c15d9f3c:tests/test_d129_names.py:generic-api-key:150
+aa7adb8604364878d714995b9a49d796c15d9f3c:tests/test_d129_names.py:generic-api-key:451

@@ -32,7 +32,7 @@ def test_the_calibrated_score_is_the_base_score_stretched_around_mu(cal) -> None
                 )
             }
         )
-        b, c = base.score(fs).overall_0_6, calibrated.score(fs).overall_0_6
+        b, c = base.score(fs).overall_score, calibrated.score(fs).overall_score
         if 1.0 < b < 6.0:
             expected = min(max(mu + lam * (b - mu), 1.0), 6.0)
             assert c == pytest.approx(expected, abs=0.02)
@@ -66,7 +66,7 @@ def test_the_report_keeps_its_not_calibrated_warning(cal) -> None:
     from aicefr.contracts import Assessment
 
     a = Assessment(
-        overall_0_6=3.0,
+        overall_score=3.0,
         overall_band=Band.B1,
         model_version=CAL,
         calibration_version=cal["calibration_version"],

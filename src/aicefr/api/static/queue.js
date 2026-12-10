@@ -61,10 +61,10 @@ const NO_SCORE_STATUSES = ["REJECTED", "FAILED"];
 
 function resultCell(r) {
   if (NO_SCORE_STATUSES.includes(r.status)) return '<span class="muted">Không áp dụng</span>';
-  if (r.overall_0_6 == null) return '<span class="muted">Máy chưa chấm</span>';
+  if (r.overall_score == null) return '<span class="muted">Máy chưa chấm</span>';
   return (
     (r.overall_band ? `<span class="band-chip" data-band="${escapeHtml(r.overall_band)}">${escapeHtml(r.overall_band)}</span> ` : "<b>—</b> ") +
-    `<span class="muted">${Number(r.overall_0_6).toFixed(2)}</span>`
+    `<span class="muted">${Number(r.overall_score).toFixed(2)}</span>`
   );
 }
 

@@ -32,7 +32,7 @@ from datetime import UTC, datetime
 from aicefr.contracts import Assessment, FeatureSet, ScoreInterval
 from aicefr.scoring import artifacts
 from aicefr.scoring.band_map import BAND_MAP_VERSION, bands_between, thresholds_of, to_band
-from aicefr.scoring.conformal import reference_indicators, weakest
+from aicefr.scoring.conformal import reference_indicators
 from aicefr.scoring.scorer import (
     CRITERION_FEATURES,
     SCORE_MAX,
@@ -168,7 +168,7 @@ class DebertaScorer:
             band = to_band(overall, th)
 
         return Assessment(
-            overall_0_6=overall,
+            overall_score=overall,
             overall_band=band,
             criteria=criteria_coverage(features, overall, reasons),
             model_version=version,
@@ -181,5 +181,4 @@ class DebertaScorer:
             teacher_verified=False,
             interval=interval,
             indicators=indicators,
-            weakest_criteria=weakest(indicators),
         )

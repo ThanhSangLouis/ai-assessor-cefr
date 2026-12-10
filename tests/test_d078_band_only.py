@@ -26,7 +26,7 @@ def _score(response_id: str, score: float, band: str) -> None:
     a = responses.find_one({"response_id": response_id}).get("assessment") or {
         "model_version": "test"
     }
-    a.update(overall_0_6=score, overall_band=band)
+    a.update(overall_score=score, overall_band=band)
     # D104: the stored response is its report; the score lives in its assessment only.
     responses.update_one(
         {"response_id": response_id}, {"$set": {"status": "COMPLETED", "assessment": a}}

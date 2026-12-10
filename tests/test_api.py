@@ -118,7 +118,7 @@ def test_read_back_just_submitted_report(client):
     rid = submit(client).json()["response_id"]
     d = client.get(f"/api/v1/responses/{rid}").json()
     assert d["response_id"] == rid
-    assert d["qc"] is not None
+    assert d["audio_quality"] is not None
 
 
 @pytest.mark.integration

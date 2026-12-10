@@ -78,10 +78,33 @@ def settle_charge(rid: str) -> None:
             report.status in (ResponseStatus.COMPLETED, ResponseStatus.REVIEW_REQUIRED)
             and report.assessment is not None
         )
-        seconds = report.qc.duration_ms / 1000 if report.qc else None
+        seconds = report.audio_quality.duration_ms / 1000 if report.audio_quality else None
         metering.settle(key=rid, action="assessment", result=result, seconds=seconds)
     except Exception:  # noqa: BLE001 - see the docstring
         logger.exception("could not settle the charge of %s", rid)
+
+
+# D129: what a report called these before. A worker of the release before may
+# still answer a job it took while this service was being replaced; its report
+# is read all the same, since a field under an unknown name would be dropped
+# without a word and the response saved without its transcript or its score.
+_REPORT_BEFORE = {"asr": "speech_recognition", "qc": "audio_quality"}
+_SCORE_BEFORE = {"overall_0_6": "overall_score"}
+
+
+def report_of(wire: dict) -> Response:
+    """The worker's report, whichever release of the worker wrote it (D129)."""
+    wire = {_REPORT_BEFORE.get(k, k): v for k, v in wire.items()}
+    assessment = wire.get("assessment")
+    if isinstance(assessment, dict):
+        assessment = {_SCORE_BEFORE.get(k, k): v for k, v in assessment.items()}
+        if isinstance(assessment.get("windows"), list):
+            assessment["windows"] = [
+                {_SCORE_BEFORE.get(k, k): v for k, v in w.items()} if isinstance(w, dict) else w
+                for w in assessment["windows"]
+            ]
+        wire["assessment"] = assessment
+    return Response.model_validate(wire)
 
 
 def on_scoring(message: dict) -> None:
@@ -99,7 +122,7 @@ def on_scoring(message: dict) -> None:
         live_api.response_finished(rid, message.get("account_id"))
         return
     try:
-        report = Response.model_validate(message["report"])
+        report = report_of(message["report"])
         # must_exist: a response deleted while it was scored is not re-created.
         repo.save(
             report,

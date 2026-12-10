@@ -281,7 +281,7 @@ def test_the_word_bands_lead_to_the_ai_rewrite_and_its_new_words(context, live_s
     def report(route):
         body = route.fetch().json()
         body["status"] = "COMPLETED"
-        body["assessment"].update(overall_0_6=3.2, overall_band="B1")
+        body["assessment"].update(overall_score=3.2, overall_band="B1")
         body["assessment"]["vocabulary"] = {
             "word_list_version": "test",
             "total_words": 60,
@@ -335,7 +335,7 @@ def test_the_word_bands_lead_to_the_ai_rewrite_and_its_new_words(context, live_s
     expect(card.get_by_role("button", name="AI viết lại bài này ở mức B2")).to_be_visible()
     # Next to the button there is the price when one applies, and nothing else.
     expect(card.locator(".coach-upgrade-row .small-note")).to_have_count(0)
-    coach.update(price={"runs": 1, "included": False})
+    coach.update(price={"runs": 1, "covered_by_run": False})
     page.reload()
     expect(card.locator(".coach-upgrade-row .small-note")).to_have_text(
         "1 lượt, chỉ trừ khi AI viết xong"
@@ -349,7 +349,7 @@ def test_the_word_bands_lead_to_the_ai_rewrite_and_its_new_words(context, live_s
         upgrade={
             "from_band": "B1",
             "to_band": "B2",
-            "upgraded": "In my view, the salary is flexible.",
+            "rewritten_text": "In my view, the salary is flexible.",
             "changes": [],
             "phrases": [],
             "new_words": {"counts": {"B1": 15, "B2": 1}, "words": {"B1": listed, "B2": ["salary"]}},
@@ -418,7 +418,7 @@ def test_a_learner_report_is_the_result_the_words_and_the_recording(context, liv
         body = route.fetch().json()
         body["status"] = "COMPLETED"
         body["assessment"].update(
-            overall_0_6=3.2,
+            overall_score=3.2,
             overall_band="B1",
             vocabulary=None,  # as with the word count off: the card is the rewrite's alone
             weakest_criteria=["fluency"],

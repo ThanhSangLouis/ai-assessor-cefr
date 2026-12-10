@@ -3703,6 +3703,16 @@ export interface components {
              * @default 0.8
              */
             pass_ratio: number;
+            /**
+             * Published Version
+             * @default 0
+             */
+            published_version: number;
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
         };
         /** LessonIn */
         LessonIn: {
@@ -3915,8 +3925,8 @@ export interface components {
             avatar_icon?: string | null;
             /** Avatar Color */
             avatar_color?: string | null;
-            /** Daily Goal S */
-            daily_goal_s?: number | null;
+            /** Daily Goal Seconds */
+            daily_goal_seconds?: number | null;
         };
         /** PromptIn */
         PromptIn: {
@@ -3967,8 +3977,8 @@ export interface components {
             task_id: string;
             /** Status */
             status: string;
-            /** Overall 0 6 */
-            overall_0_6: number | null;
+            /** Overall Score */
+            overall_score: number | null;
             /** Overall Band */
             overall_band: string | null;
             /** Teacher Verified */
@@ -4013,8 +4023,8 @@ export interface components {
             new_band?: components["schemas"]["Band"] | null;
             /** Reason */
             reason: string;
-            /** Created At */
-            created_at: string;
+            /** Decided At */
+            decided_at: string;
             /** Review Id */
             review_id?: number | null;
         };
@@ -4213,10 +4223,10 @@ export interface components {
             /** Title */
             title: string;
             /**
-             * Function
+             * Communicative Function
              * @default
              */
-            function: string;
+            communicative_function: string;
             band: components["schemas"]["Band"];
             criterion?: components["schemas"]["Criterion"] | null;
             topic?: components["schemas"]["Topic"] | null;

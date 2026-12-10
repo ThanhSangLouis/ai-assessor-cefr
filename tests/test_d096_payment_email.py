@@ -136,7 +136,7 @@ def test_a_second_delivery_of_the_event_sends_no_second_email(m):
         "runs": 10,
         "amount_vnd": 49_000,
         "gateway_title": "Cổng thử",
-        "reference": order["reference"],
+        "bank_transaction_code": order["bank_transaction_code"],
         "live": False,
         "settled_at": order["settled_at"],
     }
@@ -156,7 +156,7 @@ def test_the_payment_email_says_what_was_bought_and_nothing_secret():
         "runs": 30,
         "amount_vnd": 129_000,
         "gateway_title": "payOS",
-        "reference": "FT2611070001",
+        "bank_transaction_code": "FT2611070001",
         "live": True,
     }
 
@@ -219,7 +219,7 @@ def test_the_order_event_crosses_redis_and_one_email_goes_out():
             "runs": 10,
             "amount_vnd": 49_000,
             "gateway_title": "payOS",
-            "reference": "FT2611070001",
+            "bank_transaction_code": "FT2611070001",
             "live": True,
             "settled_at": "2026-11-07T10:05:00+00:00",
         }
@@ -243,7 +243,7 @@ def test_the_receipt_email_is_a_branded_card_mail_clients_can_draw():
         "runs": 30,
         "amount_vnd": 129_000,
         "gateway_title": "payOS",
-        "reference": "FT2611070001",
+        "bank_transaction_code": "FT2611070001",
         "live": True,
         "settled_at": "2026-11-07T10:40:00+00:00",
     }

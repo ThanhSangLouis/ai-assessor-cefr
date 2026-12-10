@@ -31,14 +31,14 @@ def _report(rid: str, status: ResponseStatus = ResponseStatus.COMPLETED) -> Resp
         response_id=rid,
         status=status,
         config_version="v1",
-        asr=Transcript(
+        speech_recognition=Transcript(
             text="um my name is nguyen van a",
             words=[Word(text="um", start_s=0.0, end_s=0.2, prob=0.4)],
             engine="fake",
             model_version="fake-v1",
         ),
         assessment=Assessment(
-            overall_0_6=3.2,
+            overall_score=3.2,
             overall_band=Band.B1,
             model_version="ridge_resp_v2",
             evidence=[
@@ -87,11 +87,11 @@ def test_retention_clears_the_audio_pointer_of_a_rejected_recording(tmp_path) ->
     repo.save(
         Response(response_id="r1", status=ResponseStatus.REJECTED, config_version="v1"),
         "P3",
-        audio_path=str(audio),
+        audio_key=str(audio),
     )
     apply_retention(repo, days=-1, dry_run=False)
     assert not audio.exists()
-    assert repo.audio_path_of("r1") is None
+    assert repo.audio_key_of("r1") is None
 
 
 # ------------------------------------------- muc 12: orphans xoa nham
@@ -104,7 +104,7 @@ def test_a_relative_audio_path_is_not_mistaken_for_an_orphan(tmp_path, monkeypat
     uploads.mkdir()
     (uploads / "live.wav").write_bytes(b"RIFF")
     repo = Repository(tmp_path / "t.db")
-    repo.save(_report("r1"), "P3", audio_path="uploads/live.wav")  # tuong doi
+    repo.save(_report("r1"), "P3", audio_key="uploads/live.wav")  # tuong doi
     assert orphaned_recordings(repo, uploads.resolve()) == []
 
 
@@ -241,7 +241,7 @@ def test_no_practice_priorities_are_given_when_the_machine_did_not_score(tmp_pat
     pcm = (0.2 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
     # Ban chep gia lap 24 tu cho bai 40 giay: ngoai phan bo, may khong cham.
     r = ResponseProcessor(FakeAsrEngine(), vad=EnergyVad()).process(req, pcm, 16_000)
-    assert r.assessment is not None and r.assessment.overall_0_6 is None
+    assert r.assessment is not None and r.assessment.overall_score is None
     assert r.assessment.priorities == []
     # muc 16: ban de di theo ket qua
     assert r.prompt_version == "v7"

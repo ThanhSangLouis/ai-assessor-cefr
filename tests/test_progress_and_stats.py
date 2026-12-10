@@ -84,7 +84,7 @@ def _force_score(app, response_id: str, score: float, band: str = "B1") -> None:
     """
     responses = store()["response"]
     assessment = responses.find_one({"response_id": response_id}).get("assessment") or {}
-    assessment["overall_0_6"] = score
+    assessment["overall_score"] = score
     assessment["overall_band"] = band
     for criterion in assessment.get("criteria", []):
         criterion["score_0_6"] = score
@@ -148,7 +148,7 @@ def test_tien_do_khong_lan_sang_nguoi_khac(app) -> None:
 
     body = b.get("/api/v1/me/progress").json()
     assert len(body["results"]) == 1
-    assert body["results"][0]["overall_0_6"] == 2.0
+    assert body["results"][0]["overall_score"] == 2.0
 
 
 def test_tien_do_dem_rieng_so_bai_giang_vien_da_xac_nhan(app) -> None:
@@ -276,7 +276,7 @@ def test_quan_tri_vien_xoa_thi_xoa_ca_tep_ghi_am(app) -> None:
 
     c = login_as(app, "SV-001", "student")
     rid = _submit(c)
-    path = m.repo.audio_path_of(rid)
+    path = m.repo.audio_key_of(rid)
     assert path and pathlib.Path(path).is_file()
 
     admin = login_as(app, "QT-01", "admin")

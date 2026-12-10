@@ -56,7 +56,7 @@ async function acquireLock() {
 function takesDecision(d) {
   const a = d.assessment;
   if (d.status === "REVIEW_REQUIRED") return true;
-  return d.status === "COMPLETED" && !!a && a.overall_0_6 != null && !a.teacher_verified;
+  return d.status === "COMPLETED" && !!a && a.overall_score != null && !a.teacher_verified;
 }
 
 async function load() {
@@ -78,7 +78,7 @@ async function load() {
   renderTranscript(d);
   renderMachineScore(d, a);
   // SCRUM-189: a result with neither a score nor a band is "no result" as well.
-  if (open) renderDecisionForm(a, a.overall_0_6 == null && a.overall_band == null);
+  if (open) renderDecisionForm(a, a.overall_score == null && a.overall_band == null);
   else renderDecided(a);
   await renderHistory();
 }
@@ -94,9 +94,9 @@ function renderDecided(a) {
 }
 
 function renderTranscript(d) {
-  const words = (d.asr && d.asr.words) || [];
+  const words = (d.speech_recognition && d.speech_recognition.words) || [];
   if (!words.length) {
-    transcriptEl.textContent = (d.asr && d.asr.text) || "Không có bản chép.";
+    transcriptEl.textContent = (d.speech_recognition && d.speech_recognition.text) || "Không có bản chép.";
     return;
   }
   transcriptEl.innerHTML = words
@@ -172,11 +172,11 @@ function windowSummary(a) {
   const total = ws[ws.length - 1].end_s || 0;
   for (const w of ws) {
     const width = total ? ((w.end_s - w.start_s) / total) * 100 : 100 / ws.length;
-    const label = w.overall_0_6 == null ? "không chấm được" : `${w.overall_0_6.toFixed(2)} (${w.band})`;
+    const label = w.overall_score == null ? "không chấm được" : `${w.overall_score.toFixed(2)} (${w.band})`;
     // Bấm được: nhảy thẳng tới đầu đoạn trong bản ghi. Giảng viên nhìn thấy
     // một đoạn lệch điểm thì thứ họ muốn làm ngay là nghe đúng đoạn đó.
     h +=
-      `<button type="button" class="window-chunk${w.overall_0_6 == null ? " unscored" : ""}"` +
+      `<button type="button" class="window-chunk${w.overall_score == null ? " unscored" : ""}"` +
       ` role="listitem" data-seconds="${w.start_s}" style="flex:0 0 ${width.toFixed(2)}%"` +
       ` title="Nghe đoạn ${w.index + 1}">` +
       `<b>${escapeHtml(label)}</b><span class="muted">${mmss(w.start_s)}–${mmss(w.end_s)}</span>` +
@@ -194,9 +194,9 @@ function windowSummary(a) {
 // five separate opinions to agree or disagree with.
 function renderMachineScore(d, a) {
   let h = `<div class="card-head"><h2>Máy chấm</h2>${window.ui.statusBadge(d.status)}</div>`;
-  if (a.overall_0_6 != null) {
+  if (a.overall_score != null) {
     h += `<div class="score-panel" data-band="${escapeHtml(a.overall_band || "")}">`;
-    h += `<div class="score-figure"><span class="score">${a.overall_0_6.toFixed(2)}</span>
+    h += `<div class="score-figure"><span class="score">${a.overall_score.toFixed(2)}</span>
       <span class="score-scale">trên thang 0 – 6</span></div>`;
     h += `<div class="score-meta"><span class="score-band">${escapeHtml(a.overall_band)}</span>
       <p class="score-caption">Một ước lượng tổng thể, chưa hiệu chuẩn. Mô hình không có
@@ -367,7 +367,7 @@ function renderDecisionForm(a, noResult) {
     ${head}
     <label for="sc">${noResult ? "Điểm của giảng viên" : "Điểm mới, để trống nếu giữ nguyên"}</label>
     <input id="sc" type="number" step="0.25" min="1" max="6"${disabled}
-           placeholder="${a.overall_0_6 == null ? "1 – 6" : a.overall_0_6}">
+           placeholder="${a.overall_score == null ? "1 – 6" : a.overall_score}">
     <label for="bd">Band mới</label>
     <select id="bd"${disabled}>
       <option value="">${noResult ? "Chọn band" : "Giữ nguyên"}</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option>
@@ -391,7 +391,7 @@ function renderDecisionForm(a, noResult) {
   const bandEl = document.getElementById("bd");
   const hintEl = document.getElementById("bd-hint");
   const hintBand = () => {
-    hintEl.hidden = !(a.overall_0_6 != null && bandEl.value && bandEl.value !== a.overall_band && !scoreEl.value);
+    hintEl.hidden = !(a.overall_score != null && bandEl.value && bandEl.value !== a.overall_band && !scoreEl.value);
   };
   scoreEl.addEventListener("input", hintBand);
   bandEl.addEventListener("change", hintBand);
@@ -426,7 +426,7 @@ async function renderHistory() {
     "<th>Lý do</th></tr></thead><tbody>";
   rows.forEach((x) => {
     h +=
-      `<tr><td class="muted">${escapeHtml(window.ui.localTime(x.created_at))}</td>` +
+      `<tr><td class="muted">${escapeHtml(window.ui.localTime(x.decided_at))}</td>` +
       `<td>${x.old_score ?? "—"} → ${x.new_score ?? "—"}</td>` +
       `<td>${escapeHtml(x.old_band ?? "—")} → ${escapeHtml(x.new_band ?? "—")}</td>` +
       `<td>${escapeHtml(x.reason)}</td></tr>`;

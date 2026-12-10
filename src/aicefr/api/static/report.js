@@ -216,8 +216,8 @@ function staffDetail(d, a, open) {
 // D100: the recording in four numbers, read off the recording and the
 // transcript, not off the model. D126: on the staff's report only.
 function factsBlock(d) {
-  const seconds = d.qc && d.qc.duration_ms ? d.qc.duration_ms / 1000 : null;
-  const words = (d.asr && d.asr.words) || [];
+  const seconds = d.audio_quality && d.audio_quality.duration_ms ? d.audio_quality.duration_ms / 1000 : null;
+  const words = (d.speech_recognition && d.speech_recognition.words) || [];
   if (!seconds && !words.length) return "";
   const unclear = words.filter((w) => w.is_uncertain).length;
   const perMinute = seconds && words.length ? Math.round(words.length / (seconds / 60)) : null;
@@ -489,7 +489,7 @@ function bandTrack(p) {
 
 // ONE overall result. There is no second, third or fifth number to show.
 function scoreBlock(d, a) {
-  if (a.overall_0_6 == null) {
+  if (a.overall_score == null) {
     return (
       '<div class="notice">Hệ thống <b>chưa chấm</b> bài này vì không đủ căn cứ tin cậy. ' +
       "Bài đã được chuyển cho giảng viên xem lại. Phần bằng chứng bên dưới vẫn dùng được " +
@@ -508,13 +508,13 @@ function scoreBlock(d, a) {
       <span class="score-scale">giảng viên xác nhận</span>
     </div>`
     : `<div class="score-figure">
-      <span class="score">${a.overall_0_6.toFixed(2)}</span>
+      <span class="score">${a.overall_score.toFixed(2)}</span>
       <span class="score-scale">trên thang 0 – 6</span>
     </div>`;
   h += bandPodium(a);
   h += '<div class="score-meta">';
   h += verified
-    ? `<span class="score-ref">Điểm tham chiếu ${a.overall_0_6.toFixed(2)} / 6</span>`
+    ? `<span class="score-ref">Điểm tham chiếu ${a.overall_score.toFixed(2)} / 6</span>`
     : `<span class="score-band">${escapeHtml(a.overall_band)}</span>`;
   if (a.band_position) {
     h += `<p class="band-place">${bandPlace(a.band_position)}</p>${bandTrack(a.band_position)}`;
@@ -658,7 +658,7 @@ function windowBlock(a) {
   const ws = a.windows || [];
   if (ws.length < 2) return "";
 
-  const scored = ws.filter((w) => w.overall_0_6 != null);
+  const scored = ws.filter((w) => w.overall_score != null);
   const spread = a.window_spread;
   const total = ws[ws.length - 1].end_s || 0;
 
@@ -678,9 +678,9 @@ function windowBlock(a) {
   for (const w of ws) {
     const width = total ? ((w.end_s - w.start_s) / total) * 100 : 100 / ws.length;
     const label =
-      w.overall_0_6 == null ? "chưa chấm được" : `${w.overall_0_6.toFixed(2)} · ${w.band}`;
+      w.overall_score == null ? "chưa chấm được" : `${w.overall_score.toFixed(2)} · ${w.band}`;
     h +=
-      `<div class="window-chunk${w.overall_0_6 == null ? " unscored" : ""}" role="listitem"` +
+      `<div class="window-chunk${w.overall_score == null ? " unscored" : ""}" role="listitem"` +
       ` style="flex:0 0 ${width.toFixed(2)}%"` +
       ` title="Đoạn ${w.index + 1}: ${mmss(w.start_s)}–${mmss(w.end_s)}">` +
       `<b>${escapeHtml(label)}</b>` +
@@ -895,7 +895,7 @@ function evidenceBlock(a) {
 }
 
 function transcriptBlock(d) {
-  const asr = d.asr;
+  const asr = d.speech_recognition;
   if (!asr || !asr.text) return "";
   let h = '<div class="transcript-toolbar"><h3 class="block-title">Bản chép lời</h3>';
   h +=
@@ -903,7 +903,7 @@ function transcriptBlock(d) {
     "Máy nghe chưa rõ · bấm từ để nghe</span>";
   h += "</div>";
   // D089: the orange words, said again one by one on their own page.
-  const scored = d.assessment && d.assessment.overall_0_6 != null;
+  const scored = d.assessment && d.assessment.overall_score != null;
   if (isStudent && scored && (asr.words || []).some((w) => w.is_uncertain)) {
     h +=
       '<p class="drill-callout">Nói lại từng từ tô cam cho máy nghe rõ ' +
@@ -928,8 +928,8 @@ function transcriptBlock(d) {
 }
 
 function qualityBlock(d) {
-  if (!d.qc) return "";
-  const q = d.qc;
+  if (!d.audio_quality) return "";
+  const q = d.audio_quality;
   return (
     '<h3 class="block-title">Chất lượng bản ghi</h3><table class="kv"><tbody>' +
     `<tr><th>Kết luận</th><td>${escapeHtml(q.qc_status)}</td></tr>` +
@@ -948,10 +948,10 @@ function provenanceBlock(d, a) {
   const rows = [
     ["Phiên bản mô hình", a.model_version],
     ["Phiên bản đặc trưng", a.feature_version],
-    ["Mô hình nhận dạng", d.asr ? `${d.asr.engine} / ${d.asr.model_version}` : null],
+    ["Mô hình nhận dạng", d.speech_recognition ? `${d.speech_recognition.engine} / ${d.speech_recognition.model_version}` : null],
     ["Bản đồ band", a.band_map_version],
     ["Hiệu chuẩn", a.calibration_version],
-    ["Bộ ngưỡng QC", d.qc ? d.qc.qc_config_version : null],
+    ["Bộ ngưỡng QC", d.audio_quality ? d.audio_quality.qc_config_version : null],
     ["Phiên bản đề", d.prompt_version],
     ["Thời điểm chấm", a.scored_at],
   ];
@@ -987,7 +987,7 @@ function wirePlayer() {
 function wireKaraoke(d) {
   const player = document.getElementById("phat");
   const body = document.getElementById("transcript-body");
-  const words = (d.asr && d.asr.words) || [];
+  const words = (d.speech_recognition && d.speech_recognition.words) || [];
   if (!player || !body || !words.length) return;
 
   const nodes = Array.from(body.querySelectorAll(".word"));
@@ -1137,7 +1137,7 @@ function paintCoach(card, c) {
       // D072: the price is said before the button is pressed, on the metered channel.
       // D107: the rewrite of a recording scored for a run is part of that run.
       // D126: nothing else is said next to the button.
-      (c.price && c.price.included
+      (c.price && c.price.covered_by_run
         ? '<span class="small-note">Đã gồm trong lượt chấm bài này</span>'
         : c.price && c.price.runs
           ? `<span class="small-note"><b>${escapeHtml(String(c.price.runs).replace(".", ","))} lượt</b>, chỉ trừ khi AI viết xong</span>`
@@ -1146,7 +1146,7 @@ function paintCoach(card, c) {
   body.innerHTML = h;
   // The card is already open when the answer has its words to show.
   if (h) card.hidden = false;
-  if (c.upgrade && window.setUpShadowing) window.setUpShadowing(card.querySelector(".shadow-host"), c.upgrade.upgraded);
+  if (c.upgrade && window.setUpShadowing) window.setUpShadowing(card.querySelector(".shadow-host"), c.upgrade.rewritten_text);
   const button = document.getElementById("coach-upgrade");
   if (!button) return;
   const label = button.innerHTML;

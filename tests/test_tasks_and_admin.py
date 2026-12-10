@@ -85,7 +85,7 @@ def test_de_bai_them_sau_van_den_duoc_co_so_du_lieu_da_co_san(tmp_path) -> None:
     """
     db = tmp_path / "t.db"
     TaskRepository(db)
-    TaskRepository(db).col("task").delete_one({"task_id": "C1-P3-2"})
+    TaskRepository(db).col("speaking_task").delete_one({"task_id": "C1-P3-2"})
 
     assert "C1-P3-2" in [t.task_id for t in TaskRepository(db).list_active()]
 
@@ -95,7 +95,7 @@ def test_seed_khong_ghi_de_len_de_bai_giang_vien_da_sua(tmp_path) -> None:
     """Filling gaps must not become rewriting what an administrator edited."""
     db = tmp_path / "t.db"
     TaskRepository(db)
-    TaskRepository(db).col("task").update_one(
+    TaskRepository(db).col("speaking_task").update_one(
         {"task_id": "P3"}, {"$set": {"prompt_text": "Đề đã sửa tay"}}
     )
 
@@ -193,7 +193,21 @@ def test_profile_names_what_to_practise_next(app) -> None:
 @pytest.mark.parametrize(
     ("assessment", "weak", "has_hint"),
     [
-        ({"weakest_criteria": ["fluency"]}, ["fluency"], True),
+        (
+            {
+                "indicators": [
+                    {
+                        "criterion": "fluency",
+                        "feature": "pause_rate",
+                        "value": 0.4,
+                        "percentile": 0.9,
+                        "higher_is_better": False,
+                    }
+                ]
+            },
+            ["fluency"],
+            True,
+        ),
         ({}, [], False),  # bai luu truoc D022: khong co chi bao thi khong doan
         (None, [], False),  # bai khong cham duoc
     ],
@@ -270,7 +284,7 @@ def test_erasure_removes_rows_and_the_audio_file(app) -> None:
     rid = submit(student).json()["response_id"]
     from aicefr.api import main as m
 
-    audio = m.repo.audio_path_of(rid)
+    audio = m.repo.audio_key_of(rid)
     assert audio and Path(audio).is_file()
 
     admin = login_as(app, "QT-01", "admin")

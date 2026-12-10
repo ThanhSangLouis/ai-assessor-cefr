@@ -234,11 +234,11 @@ def apply_ceiling(
     assessment.vocabulary = vocabulary
     if mode is not VocabularyMode.ON:
         return
-    if assessment.overall_0_6 is None or assessment.overall_band is None:
+    if assessment.overall_score is None or assessment.overall_band is None:
         return
 
     model_band = assessment.overall_band
-    assessment.model_score = assessment.overall_0_6
+    assessment.model_score = assessment.overall_score
     assessment.model_band = model_band
 
     # A1 and A2 are not checked; words that reach C1 do not hold back C2.
@@ -252,6 +252,6 @@ def apply_ceiling(
         return
 
     lowered = _just_under(model_band, thresholds)
-    assessment.overall_0_6 = lowered
+    assessment.overall_score = lowered
     assessment.overall_band = to_band(lowered, thresholds)
     assessment.reasons = [*assessment.reasons, ReasonCode.VOCABULARY_CEILING]

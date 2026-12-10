@@ -59,7 +59,7 @@ def test_processor_runs_on_injected_doubles_alone(tone, sr) -> None:
     )
     report = ResponseProcessor(FakeAsrEngine(), vad=EnergyVad()).process(request, tone, sr)
     assert report.status is not ResponseStatus.FAILED
-    assert report.qc is not None
+    assert report.audio_quality is not None
 
 
 @pytest.mark.integration

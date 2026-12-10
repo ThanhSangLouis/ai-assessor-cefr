@@ -46,16 +46,16 @@ def test_every_identifier_a_table_had_as_key_is_unique():
         "response": ["response_id"],
         "account": ["account_id"],
         "session": ["token_hash"],
-        "task": ["task_id"],
+        "speaking_task": ["task_id"],
         "order": ["order_id"],
         "classroom": ["class_id"],
-        "path": ["path_id"],
+        "lesson_path": ["path_id"],
         "lesson": ["lesson_id"],
-        "attempt": ["attempt_id"],
+        "step_attempt": ["attempt_id"],
         "learning_plan": ["plan_id"],
-        "wallet": ["user_ref"],
-        "ledger": ["key", "action"],
-        "system": ["key"],
+        "wallet": ["account_id"],
+        "run_ledger": ["charge_key", "action"],
+        "system_setting": ["key"],
     }
     for name, key in keys.items():
         assert any(i["keys"] == key and i["unique"] for i in shape[name]), name

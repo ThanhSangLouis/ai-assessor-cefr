@@ -40,11 +40,12 @@ def with_words(m, rid: str) -> None:
     for text, prob in SPOKEN:
         words.append(Word(text=text, start_s=round(t, 2), end_s=round(t + 0.4, 2), prob=prob))
         t += 0.5
-    report.asr = Transcript(
+    report.speech_recognition = Transcript(
         text=" ".join(w for w, _ in SPOKEN), words=words, engine="fake", model_version="small"
     )
     store()["response"].update_one(
-        {"response_id": rid}, {"$set": {"asr": report.asr.model_dump(mode="json")}}
+        {"response_id": rid},
+        {"$set": {"speech_recognition": report.speech_recognition.model_dump(mode="json")}},
     )
 
 

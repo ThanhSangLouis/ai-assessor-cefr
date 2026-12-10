@@ -201,7 +201,7 @@ class ResponseProcessor:
                         index=w.index,
                         start_s=round(w.start_s, 2),
                         end_s=round(w.end_s, 2),
-                        overall_0_6=None,
+                        overall_score=None,
                         band=None,
                         reasons=[ReasonCode.FEATURE_NOT_COMPUTABLE],
                     )
@@ -213,13 +213,13 @@ class ResponseProcessor:
                     index=w.index,
                     start_s=round(w.start_s, 2),
                     end_s=round(w.end_s, 2),
-                    overall_0_6=part.overall_0_6,
+                    overall_score=part.overall_score,
                     band=part.overall_band,
                     reasons=part.reasons,
                 )
             )
-            if part.overall_0_6 is not None:
-                values.append(part.overall_0_6)
+            if part.overall_score is not None:
+                values.append(part.overall_score)
 
         # Provenance comes from a real scoring run, so the report cannot end up
         # claiming a model version that never touched this audio.
@@ -230,15 +230,13 @@ class ResponseProcessor:
             return base
 
         median = statistics.median(values)
-        spread = max(values) - min(values)
         thresholds = thresholds_of(getattr(self.scorer, "band_thresholds", None))
 
         merged = self.scorer.score(whole, text=asr.text)
         # The band is read from the stored two-decimal score, as in the scorers.
-        merged.overall_0_6 = stored_score(median)
-        merged.overall_band = to_band(merged.overall_0_6, thresholds)
+        merged.overall_score = stored_score(median)
+        merged.overall_band = to_band(merged.overall_score, thresholds)
         merged.windows = scored
-        merged.window_spread = round(spread, 2)
         # Khoang CV+ duoc hieu chinh cho diem cua MOT bai noi qua mo hinh, khong
         # phai cho trung vi cua nhieu cua so. Gan no cho diem gop la hua mot muc
         # phu chua ai do; SCORE_AGGREGATED da dua bai nay toi giang vien.
@@ -289,7 +287,9 @@ class ResponseProcessor:
         with timed("pipeline_stage_seconds", stage="qc"):
             qc = self.quality_checker.check(pcm, sr, channels=channels, size_bytes=size_bytes)
         if not qc.passed:
-            return Response(**base, status=ResponseStatus.REJECTED, qc=qc, reasons=qc.reasons)
+            return Response(
+                **base, status=ResponseStatus.REJECTED, audio_quality=qc, reasons=qc.reasons
+            )
 
         # Voice activity detection runs BEFORE recognition, not after.
         #
@@ -325,14 +325,17 @@ class ResponseProcessor:
             # log has to say why, or a missing package looks like a bad model.
             logger.warning("recogniser failed: %s", e)
             return Response(
-                **base, status=ResponseStatus.FAILED, qc=qc, reasons=[ReasonCode.ASR_FAILED]
+                **base,
+                status=ResponseStatus.FAILED,
+                audio_quality=qc,
+                reasons=[ReasonCode.ASR_FAILED],
             )
         if not asr.text.strip():
             return Response(
                 **base,
                 status=ResponseStatus.REVIEW_REQUIRED,
-                qc=qc,
-                asr=asr,
+                audio_quality=qc,
+                speech_recognition=asr,
                 reasons=[ReasonCode.ASR_EMPTY_TRANSCRIPT],
             )
 
@@ -343,8 +346,8 @@ class ResponseProcessor:
             return Response(
                 **base,
                 status=ResponseStatus.REVIEW_REQUIRED,
-                qc=qc,
-                asr=asr,
+                audio_quality=qc,
+                speech_recognition=asr,
                 reasons=[ReasonCode.LANGUAGE_NOT_ENGLISH],
             )
 
@@ -389,8 +392,8 @@ class ResponseProcessor:
             return Response(
                 **base,
                 status=ResponseStatus.REVIEW_REQUIRED,
-                qc=qc,
-                asr=asr,
+                audio_quality=qc,
+                speech_recognition=asr,
                 features=features,
                 reasons=[ReasonCode.MODEL_VERSION_MISSING],
             )
@@ -447,8 +450,8 @@ class ResponseProcessor:
         return Response(
             **base,
             status=decision.status,
-            qc=qc,
-            asr=asr,
+            audio_quality=qc,
+            speech_recognition=asr,
             features=features,
             assessment=assessment,
             reasons=decision.reasons,

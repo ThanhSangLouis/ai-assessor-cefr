@@ -101,9 +101,9 @@ def features_scoring_at(target: float) -> tuple[FeatureSet, object]:
     for _ in range(40):
         mid = (low + high) / 2
         _fs, assessment = at(mid)
-        if assessment.overall_0_6 is None:
+        if assessment.overall_score is None:
             break
-        if assessment.overall_0_6 < target:
+        if assessment.overall_score < target:
             low = mid
         else:
             high = mid
@@ -136,7 +136,7 @@ def test_what_the_scorer_says_about_a_score_reaches_the_router() -> None:
     fs, assessment = features_scoring_at(3.75)
     model = load_model()
     assert near_boundary(
-        assessment.overall_0_6, model["band_thresholds"], model["boundary_margin"]
+        assessment.overall_score, model["band_thresholds"], model["boundary_margin"]
     ), "chưa dựng được ca sát ranh giới"
 
     qc = QcResult(
@@ -250,12 +250,12 @@ def test_a_verified_result_is_never_overwritten_by_a_later_job(app) -> None:
 
     stale = m.repo.get(rid)
     stale.assessment.teacher_verified = False
-    stale.assessment.overall_0_6 = 1.0
+    stale.assessment.overall_score = 1.0
     m.repo.save(stale, "P3")
 
     after = m.repo.get(rid)
     assert after.assessment.teacher_verified is True
-    assert after.assessment.overall_0_6 != 1.0
+    assert after.assessment.overall_score != 1.0
 
 
 @pytest.mark.integration
@@ -355,7 +355,7 @@ def test_a_missing_audio_file_does_not_leave_the_job_running(app) -> None:
 
     student = login_as(app, "SV-001", "student")
     rid = submit(student).json()["response_id"]
-    audio = m.repo.audio_path_of(rid)
+    audio = m.repo.audio_key_of(rid)
     _pathlib.Path(audio).unlink()
     m.repo.set_status(rid, ResponseStatus.QUEUED)  # a job still waiting when its file vanished
 
@@ -487,7 +487,7 @@ def test_unscorable_responses_still_carry_their_flags() -> None:
         qc_status=QcStatus.PASS,
     )
     assessment = Assessment(
-        overall_0_6=None,
+        overall_score=None,
         overall_band=None,
         model_version="ridge_resp_v1",
         reasons=[ReasonCode.ASR_VERSION_MISMATCH],
@@ -609,12 +609,12 @@ def test_an_out_of_range_report_says_which_measurement_and_by_how_much() -> None
     values["total_dur"] = 95.0  # far beyond anything trained on
 
     assessment = RidgeScorer().score(feature_set(values))
-    assert assessment.overall_0_6 is None
-    offenders = {item["feature"] for item in assessment.out_of_range}
+    assert assessment.overall_score is None
+    offenders = {item.feature for item in assessment.out_of_range}
     assert "total_dur" in offenders
-    item = next(i for i in assessment.out_of_range if i["feature"] == "total_dur")
-    assert item["too"] == "high"
-    assert item["accepted_high"] < 95.0
+    item = next(i for i in assessment.out_of_range if i.feature == "total_dur")
+    assert item.too == "high"
+    assert item.accepted_high < 95.0
 
 
 @pytest.mark.unit

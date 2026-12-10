@@ -147,9 +147,9 @@ def test_off_topic_keeps_the_score_and_goes_to_a_teacher(request_obj, tone, sr) 
     assert ReasonCode.OFF_TOPIC_SUSPECTED not in on.reasons
     assert ReasonCode.OFF_TOPIC_SUSPECTED in off.reasons
     assert off.status is ResponseStatus.REVIEW_REQUIRED
-    if off.assessment is not None and off.assessment.overall_0_6 is not None:
+    if off.assessment is not None and off.assessment.overall_score is not None:
         # Khong tru diem: co chi la co.
-        assert off.assessment.overall_0_6 > 0
+        assert off.assessment.overall_score > 0
 
 
 @pytest.mark.integration
@@ -187,7 +187,7 @@ def test_default_tasks_carry_topic_keywords(tmp_path) -> None:
 @pytest.mark.integration
 def test_keywords_an_admin_edited_are_kept(tmp_path) -> None:
     db = tmp_path / "t.db"
-    TaskRepository(db).col("task").update_one(
+    TaskRepository(db).col("speaking_task").update_one(
         {"task_id": "P4"}, {"$set": {"topic_keywords": "robot, factory"}}
     )
     assert TaskRepository(db).get("P4").topic_keywords == ("robot", "factory")

@@ -277,7 +277,7 @@ function levelRows(m) {
         <a href="/teach/review/${encodeURIComponent(r.response_id)}${from}">${escapeHtml(r.task_title || "Đề")}</a>
         <span class="muted small">${escapeHtml(window.ui.localTime(r.created_at))}</span>
         <span class="band-chip" data-band="${band}">${band}</span>
-        <span class="muted small">${comma(r.overall_0_6)} / 6</span>
+        <span class="muted small">${comma(r.overall_score)} / 6</span>
         ${state}
       </li>`;
     })

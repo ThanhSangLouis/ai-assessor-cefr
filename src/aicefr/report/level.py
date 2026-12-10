@@ -44,7 +44,7 @@ def _counts(row: dict, thresholds: dict[str, float]) -> bool:
     band and gave no number said the machine's number is wrong without putting
     another in its place, so the response has a band and no measurement.
     """
-    score = row.get("overall_0_6")
+    score = row.get("overall_score")
     if score is None:
         return False
     if row.get("teacher_verified"):
@@ -77,7 +77,7 @@ def window_start(now: datetime) -> str:
 def current_level(rows: list[dict], thresholds: dict[str, float], now: datetime) -> dict:
     """The level `rows` add up to at `now`. Rows are one learner's, in any order.
 
-    Each row carries `response_id`, `task_id`, `overall_0_6`, `overall_band`,
+    Each row carries `response_id`, `task_id`, `overall_score`, `overall_band`,
     `created_at` (ISO 8601), `reasons`, `qc_review` and `teacher_verified`. The same task
     answered twice is one measurement taken again, not two, so only its latest
     response counts.
@@ -104,7 +104,7 @@ def current_level(rows: list[dict], thresholds: dict[str, float], now: datetime)
         "waiting": sum(
             1
             for r in in_window
-            if r.get("overall_0_6") is not None and not r.get("teacher_verified") and _waits(r)
+            if r.get("overall_score") is not None and not r.get("teacher_verified") and _waits(r)
         ),
         "repeats": len(recent) - len(latest),
     }
@@ -113,7 +113,7 @@ def current_level(rows: list[dict], thresholds: dict[str, float], now: datetime)
 
     # Two decimals first: the band and the distance to a boundary are read from
     # the number shown, so the two can never disagree (SCRUM-189).
-    mean = round(sum(r["overall_0_6"] for r in used) / len(used), 2)
+    mean = round(sum(r["overall_score"] for r in used) / len(used), 2)
     return {
         **base,
         "status": "ok",
@@ -127,8 +127,8 @@ def current_level(rows: list[dict], thresholds: dict[str, float], now: datetime)
                 "response_id": r["response_id"],
                 "task_id": r["task_id"],
                 "created_at": r["created_at"],
-                "overall_0_6": r["overall_0_6"],
-                "band": r.get("overall_band") or to_band(r["overall_0_6"], thresholds).value,
+                "overall_score": r["overall_score"],
+                "band": r.get("overall_band") or to_band(r["overall_score"], thresholds).value,
                 "teacher_verified": bool(r.get("teacher_verified")),
             }
             for r in used

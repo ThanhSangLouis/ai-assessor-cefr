@@ -104,7 +104,7 @@ def test_one_gateway_cannot_settle_another_gateways_order(payos, tmp_path, monke
     assert buyer.get("/api/v1/billing/notify/sandbox?x=1").status_code == 404
     assert m.billing.settle(forged, "notify", "sandbox") == "not_found"
     assert m.billing_store.order(order["order_id"])["status"] == "pending"
-    assert [e["kind"] for e in m.billing_store.events(order["order_id"])][:2] == [
+    assert [e["event_type"] for e in m.billing_store.events(order["order_id"])][:2] == [
         "created",
         "rejected",
     ]

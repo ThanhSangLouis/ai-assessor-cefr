@@ -44,7 +44,7 @@ class FixedScore:
         # trained on, so the real scorer declines it. The number is set either
         # way: these tests are about what happens AFTER a score exists.
         a = self._inner.score(features, text=text)
-        a.overall_0_6 = self._score
+        a.overall_score = self._score
         a.overall_band = to_band(self._score, self._inner.band_thresholds)
         return a
 
@@ -64,7 +64,7 @@ def _run(transcript: str, score: float, mode: VocabularyMode | None, tone, sr) -
         tone,
         sr,
     )
-    assert report.assessment is not None and report.assessment.overall_0_6 is not None
+    assert report.assessment is not None and report.assessment.overall_score is not None
     return report
 
 
@@ -72,7 +72,7 @@ def test_a_processor_built_without_the_setting_counts_nothing(tone, sr) -> None:
     """Every caller that predates D127 keeps the result it had."""
     a = _run(WITH_B1, 4.20, None, tone, sr).assessment
     assert a.vocabulary is None
-    assert (a.overall_0_6, a.overall_band, a.model_band) == (4.20, Band.B2, None)
+    assert (a.overall_score, a.overall_band, a.model_band) == (4.20, Band.B2, None)
 
 
 def test_observe_stores_the_words_and_leaves_the_result(tone, sr) -> None:
@@ -80,7 +80,7 @@ def test_observe_stores_the_words_and_leaves_the_result(tone, sr) -> None:
     a = report.assessment
     assert a.vocabulary.band is Band.B1
     assert a.vocabulary.words["B1"] == ["career", "analysis", "capacity"]
-    assert (a.overall_0_6, a.overall_band, a.model_band) == (4.20, Band.B2, None)
+    assert (a.overall_score, a.overall_band, a.model_band) == (4.20, Band.B2, None)
     assert not {ReasonCode.VOCABULARY_CEILING, ReasonCode.VOCABULARY_BELOW_BAND} & set(
         report.reasons
     )
@@ -91,20 +91,20 @@ def test_on_lowers_one_band_and_says_so(tone, sr) -> None:
     a = report.assessment
     assert (a.model_score, a.model_band) == (4.20, Band.B2)
     assert a.overall_band is Band.B1
-    assert a.overall_0_6 < 4.20
-    assert to_band(a.overall_0_6, RidgeScorer().band_thresholds) is Band.B1
+    assert a.overall_score < 4.20
+    assert to_band(a.overall_score, RidgeScorer().band_thresholds) is Band.B1
     assert ReasonCode.VOCABULARY_CEILING in report.reasons
     assert ReasonCode.VOCABULARY_BELOW_BAND not in report.reasons
 
 
 def test_on_keeps_a_result_the_words_reach(tone, sr) -> None:
     a = _run(WITH_B2, 4.20, VocabularyMode.ON, tone, sr).assessment
-    assert (a.overall_0_6, a.overall_band, a.model_band) == (4.20, Band.B2, Band.B2)
+    assert (a.overall_score, a.overall_band, a.model_band) == (4.20, Band.B2, Band.B2)
 
 
 def test_a_wide_gap_goes_to_a_teacher_with_the_score_kept(tone, sr) -> None:
     report = _run(PLAIN, 4.20, VocabularyMode.ON, tone, sr)
-    assert (report.assessment.overall_0_6, report.assessment.overall_band) == (4.20, Band.B2)
+    assert (report.assessment.overall_score, report.assessment.overall_band) == (4.20, Band.B2)
     assert ReasonCode.VOCABULARY_BELOW_BAND in report.reasons
     assert ReasonCode.VOCABULARY_CEILING not in report.reasons
 

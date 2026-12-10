@@ -69,7 +69,7 @@ function Results({ d }: { d: Progress }) {
       <div className="rs-metrics">
         <Metric icon="file-check" value={rows.length} text="Bài đã có điểm" />
         <Metric icon="check-circle" value={Number(d.verified_count) || 0} text="Giảng viên đã xác nhận" />
-        <Metric icon="star" value={score(last.overall_0_6)} text={`Điểm gần nhất · ${last.overall_band || "—"}${placeOf(last)}`} />
+        <Metric icon="star" value={score(last.overall_score)} text={`Điểm gần nhất · ${last.overall_band || "—"}${placeOf(last)}`} />
       </div>
       <p className="rs-legend">
         <span className="rs-legend-verified">● Giảng viên đã xác nhận</span>
