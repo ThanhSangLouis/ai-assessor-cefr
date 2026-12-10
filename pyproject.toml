@@ -148,6 +148,7 @@ extend-immutable-calls = [
 # F811 reads as redefinition.
 "tests/e2e/test_ui_e2e.py" = ["F811"]
 "tests/e2e/test_lessons_e2e.py" = ["F811"]
+"tests/e2e/test_teacher_e2e.py" = ["F811"]
 "tests/e2e/test_accounts_e2e.py" = ["F811"]
 "tests/e2e/test_profile_e2e.py" = ["F811"]
 # Thắng's adventure-art tools (f84b377) write SVG and fixture strings whole;

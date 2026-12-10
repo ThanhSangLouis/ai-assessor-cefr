@@ -10,6 +10,11 @@ Các màn hình đã chuyển sang React + TypeScript:
   (`results_stage.css`, `practice_stage.css`, `classes_stage.css`, `account_stage.css`). Bộ ghi âm (`recorder.js`)
   và giọng đọc (`shadow.js`) vẫn dùng chung với các trang chưa chuyển; React gọi qua `student/legacy.ts`.
 
+- **Ba form giảng viên** (entry `teacher`, SCRUM-172): Lớp học (`/teach/classes`, `/teach/classes/{id}`), Đề đánh giá
+  (`/teach/tasks`), Lộ trình luyện (`/teach`, kèm hộp thoại chặng, bài học và Ghép lộ trình). Template chỉ còn
+  `<div id="teacher-root" data-screen="…">`; `teacher/main.tsx` gắn đúng màn. Giữ `style.css` và `staff.css`.
+  **Bảng:** đặt `<table>` trong `ui/TableScroll` (`.table-scroll`), nếu không `common.js` tự bọc bảng và React lỗi `removeChild`.
+
 Các trang khác vẫn là template Jinja và JavaScript thuần trong `src/aicefr/api/`.
 
 ## Công nghệ
@@ -63,4 +68,6 @@ src/
     accounts/ models/ config/ orders/ data/ coach/ ops/
   student/    main.tsx (gắn màn theo data-screen), stage.tsx (phần dùng chung), Recorder.tsx, legacy.ts, types.ts
     results/ classes/ practice/ account/
+  teacher/    main.tsx (gắn màn theo data-screen), catalog.ts, types.ts, support.ts, Dialog.tsx, PageHead.tsx
+    classes/ tasks/ paths/
 ```

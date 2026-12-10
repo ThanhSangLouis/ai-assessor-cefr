@@ -1,52 +1,10 @@
 {% extends "base.html" %}
-{% from "_icons.html" import icon %}
 {% block title %}Hàng đợi duyệt · SpeakUp{% endblock %}
 {% block content %}
-<div class="page-head page-head-row">
-  <div>
-    <h1><span class="head-icon">{{ icon("inbox") }}</span>Hàng đợi duyệt</h1>
-    <p class="lede" id="queue-lede">Bài máy chưa chắc chắn. Mọi lần sửa được ghi lại kèm lý do.</p>
-  </div>
-  <div class="button-row head-tools">
-    {#- Two views of the same rows: the week sheet places each waiting response
-        on the day it arrived; the table lists them oldest first. -#}
-    <div class="view-switch" role="group" aria-label="Cách xem">
-      <button type="button" data-view="week" aria-pressed="true">Tuần</button>
-      <button type="button" data-view="table" aria-pressed="false">Bảng</button>
-    </div>
-    <button type="button" class="secondary" id="queue-refresh">Tải lại</button>
-    {#- Enabled by queue.js once it knows which response is free to take. -#}
-    <a class="button" id="next-review" href="/teach/review" aria-disabled="true">Duyệt bài tiếp theo</a>
-  </div>
+{#- FR-29. SCRUM-172: the head, the filters and both views (the week sheet and the paged
+    table) are drawn in React (frontend/src/teacher/queue) into the root below. -#}
+<div id="teacher-root" data-screen="queue" aria-busy="true">
+  <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>
 </div>
-
-<section class="card" aria-labelledby="queue-h">
-  {#- The count lives in the page head; the heading stays for screen readers. -#}
-  <h2 id="queue-h" class="visually-hidden">Bài chờ duyệt <span class="count" id="queue-count"></span></h2>
-
-  <div class="filter-bar" id="filters" hidden>
-    <div class="filter">
-      <label for="filter-reason">Lý do gắn cờ</label>
-      <select id="filter-reason">
-        <option value="">Tất cả lý do</option>
-      </select>
-    </div>
-    <div class="filter">
-      <label for="filter-lock">Người đang xem</label>
-      <select id="filter-lock">
-        <option value="">Cả bài đang có người xem</option>
-        <option value="free">Chỉ bài chưa ai xem</option>
-      </select>
-    </div>
-    <p class="result-count" id="filter-count"></p>
-  </div>
-
-  <div id="ds" aria-busy="true">
-    <div class="skeleton skeleton-row"></div>
-    <div class="skeleton skeleton-row"></div>
-    <div class="skeleton skeleton-row"></div>
-    <div class="skeleton skeleton-row"></div>
-  </div>
-</section>
 {% endblock %}
-{% block scripts %}<script src="{{ asset('queue.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('app/teacher.js') }}"></script>{% endblock %}

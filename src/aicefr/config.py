@@ -167,7 +167,8 @@ class Settings:
     )
     passage_daily: int = field(default_factory=lambda: _int("AICEFR_PASSAGE_DAILY", 3))
     # D107: lesson drafts one teacher may have the model write in 24 hours, free.
-    coach_draft_daily: int = field(default_factory=lambda: _int("AICEFR_COACH_DRAFT_DAILY", 5))
+    # 0 = no cap per teacher (SCRUM-172); a positive number brings back the D107 cap.
+    coach_draft_daily: int = field(default_factory=lambda: _int("AICEFR_COACH_DRAFT_DAILY", 0))
     # On a paid tier: a daily budget in USD replaces the request cap when set,
     # spent at these prices per million tokens (Gemini 3.5 Flash-Lite's list
     # prices by default; output includes thinking tokens).

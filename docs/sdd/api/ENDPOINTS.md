@@ -2,12 +2,12 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **193 thao tác**, trong đó **158** dưới `/api/` và 35 trang HTML hoặc đường dẫn khác.
+Tổng: **194 thao tác**, trong đó **159** dưới `/api/` và 35 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
 | `student` | 52 |
-| `teacher` | 48 |
+| `teacher` | 49 |
 | `admin` | 32 |
 | `auth` | 20 |
 | `me` | 4 |
@@ -15,7 +15,7 @@ Tổng: **193 thao tác**, trong đó **158** dưới `/api/` và 35 trang HTML 
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 160 |
+| `core` | 161 |
 | `web` | 33 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
@@ -142,6 +142,7 @@ Tổng: **193 thao tác**, trong đó **158** dưới `/api/` và 35 trang HTML 
 | POST | `/api/v1/responses/{response_id}/replay/{moment_id}` | student | core | Answer |
 | GET | `/api/v1/responses/{response_id}/status` | student | core | Response Status |
 | POST | `/api/v1/responses/{response_id}/upgrade` | student | core | Upgrade |
+| GET | `/api/v1/review/activity` | teacher | core | Review Activity |
 | GET | `/api/v1/review/queue` | teacher | core | Review Queue |
 | GET | `/api/v1/review/stats` | teacher | core | Cohort Stats |
 | POST | `/api/v1/review/{response_id}` | teacher | core | Submit Review |

@@ -26,6 +26,8 @@ export default defineConfig({
         admin: fileURLToPath(new URL("src/admin/main.tsx", import.meta.url)),
         // The seven student screens (SCRUM-156..161); their CSS stays in static/.
         student: fileURLToPath(new URL("src/student/main.tsx", import.meta.url)),
+        // The teacher forms (SCRUM-172): classes, the prompt bank, paths and lessons.
+        teacher: fileURLToPath(new URL("src/teacher/main.tsx", import.meta.url)),
       },
       output: {
         entryFileNames: "[name].js",

@@ -1581,7 +1581,7 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 | **AC-91.2** — *Given* quản trị viên, *When* tạo 60 tài khoản học viên, *Then* thành công: không có giới hạn chỗ (`test_accounts_are_not_limited_by_seats`). |
 | **AC-91.3** — *Given* bản mới, *When* gọi API gói, báo giá, đặt gói, cài mã giấy phép, *Then* 404 hoặc 405 (`test_the_plan_routes_are_gone`). |
 | **AC-91.4** — *Given* giảng viên, *When* nhờ AI viết nháp bài A2 về một chủ đề, *Then* nhận tên, tóm tắt, đoạn văn mẫu, từ khóa có trong đoạn văn và đề nói tự do, không lưu gì; bộ đếm ngày ghi một bản soạn bài (`test_a_teacher_gets_a_draft_for_the_form`). |
-| **AC-91.5** — *Given* bản tính lượt, *When* giảng viên nhờ AI viết nháp, *Then* không trừ lượt nào của giảng viên (D107: hệ thống trả tiền mô hình); mỗi giảng viên được tối đa 5 bản nháp trong 24 giờ (`AICEFR_COACH_DRAFT_DAILY`), bản thứ 6 nhận 429; bản mô hình viết lỗi không tính (`test_metered_a_teachers_draft_is_free_five_a_day`). |
+| **AC-91.5** — *Given* bản tính lượt, *When* giảng viên nhờ AI viết nháp, *Then* không trừ lượt nào của giảng viên (D107: hệ thống trả tiền mô hình); mặc định giảng viên không bị giới hạn số bản nháp (`test_a_teachers_drafts_are_free_and_not_capped_by_default`); đặt `AICEFR_COACH_DRAFT_DAILY=5` thì bản thứ 6 trong 24 giờ nhận 429 và bản mô hình viết lỗi không tính (`test_metered_a_teachers_draft_is_free_five_a_day_when_capped`). |
 | **AC-91.6** — *Given* trang Lượt của tôi, *When* học viên mua gói 10 lượt qua cổng thử, *Then* trang kết quả báo 10 lượt và có biên nhận (`test_a_learner_buys_a_pack_and_gets_a_receipt`). |
 
 ### FR-92 — Đặt lại mật khẩu bằng mã gửi qua email (D079)

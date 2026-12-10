@@ -407,10 +407,6 @@ body.staff #admin-root .account-open:hover { color: var(--brand); text-decoratio
 .adm-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 0; }
 .you-tag { color: var(--fg-muted); font-size: 0.75rem; font-weight: 600; }
 
-.adm-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 14px; }
-.adm-pager > button { margin: 0; }
-.adm-pager-at { font-weight: 600; font-variant-numeric: tabular-nums; }
-
 /* The row menu floats over the table (position: fixed, placed by Menu.tsx). */
 .adm-menu { display: inline-block; }
 body.staff #admin-root .adm-menu-button { width: 34px; height: 34px; margin: 0; padding: 0; display: inline-grid; place-items: center; border-radius: 9px; }
@@ -648,7 +644,7 @@ dialog.sheet.adm-sheet { padding: 0; border: 1px solid var(--border); background
 /* ------------------------------------------------------------------ narrow screens */
 @media (max-width: 760px) {
   /* style.css makes every button full width on a phone; these controls keep their size. */
-  body.staff #admin-root :is(.adm-tabs, .adm-seg, .adm-chipbar, .adm-pager, .adm-copy, .adm-inline, .adm-action-list, .adm-action-apart, .adm-form-foot, .adm-row-end) button,
+  body.staff #admin-root :is(.adm-tabs, .adm-seg, .adm-chipbar, .pager, .adm-copy, .adm-inline, .adm-action-list, .adm-action-apart, .adm-form-foot, .adm-row-end) button,
   body.staff #admin-root :is(.adm-health, .sort-head, .account-open, .adm-menu-button, .icon-only),
   body.staff .adm-sheet :is(.adm-sheet-head, .adm-action-list, .adm-action-apart, .adm-inline, .adm-row-end, .adm-form-foot) button { width: auto; }
   .adm-health { align-self: flex-start; }

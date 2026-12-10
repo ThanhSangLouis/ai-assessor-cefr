@@ -762,7 +762,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        get: operations["billing_notify_api_v1_billing_notify__gateway__get"];
+        get: operations["billing_notify_api_v1_billing_notify__gateway__post"];
         put?: never;
         /**
          * Billing Notify
@@ -771,7 +771,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        post: operations["billing_notify_api_v1_billing_notify__gateway__get"];
+        post: operations["billing_notify_api_v1_billing_notify__gateway__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1196,6 +1196,29 @@ export interface paths {
          *     tells a teacher whether the machine is worth trusting on their own class.
          */
         get: operations["cohort_stats_api_v1_review_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/review/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review Activity
+         * @description Lượt nộp, đã chấm, đã duyệt theo ngày/tuần/tháng trong một khoảng ngày. FR-29.
+         *
+         *     Không đặt khoảng thì lấy 30 ngày gần nhất tính theo giờ Việt Nam. Chỉ đếm bài, không
+         *     xếp hạng ai, và trong phạm vi sinh viên của các lớp giảng viên (D071).
+         */
+        get: operations["review_activity_api_v1_review_activity_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1836,7 +1859,8 @@ export interface paths {
          * Lesson Draft Offer
          * @description Whether a teacher can ask the model for a lesson draft now, and how many are left.
          *
-         *     D107: free for the teacher, `AICEFR_COACH_DRAFT_DAILY` a day (5).
+         *     Free for the teacher. No cap by default; `AICEFR_COACH_DRAFT_DAILY` brings back a daily
+         *     one (D107 used 5), and then `daily` and `daily_left` are numbers, else both are None.
          */
         get: operations["lesson_draft_offer_api_v1_teach_lessons_draft_get"];
         put?: never;
@@ -1844,8 +1868,8 @@ export interface paths {
          * Write Lesson Draft
          * @description A first draft of a lesson by the language model, for the teacher to correct (D075).
          *
-         *     D107: free for the teacher, at most `AICEFR_COACH_DRAFT_DAILY` (5) in 24
-         *     hours; the same tier, global cap and day's counters as a learner's
+         *     Free for the teacher and, by default, not capped per teacher (see
+         *     `lesson_draft_offer`); the same tier, global cap and day's counters as a learner's
          *     upgraded answer. Nothing is saved: the draft fills the "Bài học mới" form.
          */
         post: operations["write_lesson_draft_api_v1_teach_lessons_draft_post"];
@@ -5519,7 +5543,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__get: {
+    billing_notify_api_v1_billing_notify__gateway__post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5550,7 +5574,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__get: {
+    billing_notify_api_v1_billing_notify__gateway__post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6201,6 +6225,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    review_activity_api_v1_review_activity_get: {
+        parameters: {
+            query?: {
+                granularity?: "day" | "week" | "month";
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

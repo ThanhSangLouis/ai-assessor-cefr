@@ -2306,7 +2306,7 @@ sequenceDiagram
 | Kho | `src/aicefr/storage/billing_repository.py` | bốn bảng `billing_*`; `start_trial` và `settle` trong một giao dịch có điều kiện trạng thái |
 | API và trang | `src/aicefr/api/billing_api.py` | tab quản trị, API gói cho giảng viên, địa chỉ thông báo của cổng, trang kết quả, trang cổng thử, biên nhận |
 | Chỗ áp gói | `accounts_api.py` (`_seats`), `lessons_api.py` (`AUTHORING`, `_plan_allows`), `rating_api.py` (`create_batch`), `main.py` (`cohort_stats`) | số sinh viên; soạn lộ trình; thống kê lớp và theo dõi bài học; tạo đợt chấm mù |
-| Giao diện | `static/admin_billing.js`, `templates/billing_*.html`, `static/teach_paths.js`, `static/teach_insights.js` | bảng so sánh, mua, đơn hàng, biên nhận; lời báo gói ở trang soạn bài và trang thống kê |
+| Giao diện | `static/admin_billing.js`, `templates/billing_*.html`, `frontend/src/teacher/paths/PathsApp.tsx`, `static/teach_insights.js` | bảng so sánh, mua, đơn hàng, biên nhận; lời báo gói ở trang soạn bài và trang thống kê |
 
 **Luồng mua.** Quản trị viên chọn gói, số sinh viên, thời hạn → báo giá (`quote`) → đặt đơn (đơn chờ 15 phút, thay đơn đang chờ, ghi nhật ký) → trình duyệt tới trang của cổng → cổng gọi `/api/v1/billing/notify/{cổng}` từ máy chủ của nó và đưa trình duyệt về `/billing/return/{cổng}` → cả hai đường gọi `gateway.verify` rồi `settle`; `settle` đổi trạng thái đơn và cài giấy phép trong một giao dịch có điều kiện, nên đường nào tới trước thì ghi nhận, đường sau không đổi gì → biên nhận.
 
@@ -2576,7 +2576,7 @@ Chi tiết và cơ sở giá: `docs/plan/TINH_GIA_THEO_TOKEN.md`.
 - **Mặc định:** `upgrade_runs = passage_runs = 1`; `extra_minute_runs` và `lesson_minute_runs` vẫn 0.
 - **Một lượt gồm bản viết lại và một đoạn đọc:** `MeteringFacade._run_paid_for(response_id)` đúng khi bút toán `assessment` của bài ở trạng thái `charged` và `charged > 0`; khi đó `hold_upgrade(..., response_id)` ghi một bút toán `included = true`, giữ 0, thu 0. `_passages_included(account_id)` = `runs_paid` (bài chấm đã thu lượt) trừ `included_taken` (đoạn đã gồm, chưa bị trả lại); còn suất thì đoạn đọc cũng ghi `included`. `upgrade_price(response_id)` và `passage_price(account_id)` trả `{"included": true}` (đoạn đọc kèm `left`) để giao diện ghi "đã gồm". Mỗi bài chỉ có một bản viết lại (`repo.upgrade_of`).
 - **Còn lại 1 lượt mỗi lần:** bản viết lại của bài không có lượt nào trả, đoạn đọc vượt số suất; giữ trước khi gọi mô hình, thu khi viết xong, trả lại khi lỗi.
-- **Giảng viên soạn bài miễn phí:** `write_lesson_draft` không gọi metering; `_drafts_left` đếm `coach.lesson_draft` trong `audit_log` 24 giờ qua (`repo.drafts_since`), tối đa `AICEFR_COACH_DRAFT_DAILY` (5), quá thì 429. Bản mô hình viết lỗi không ghi audit nên không tính.
+- **Giảng viên soạn bài miễn phí:** `write_lesson_draft` không gọi metering; `_drafts_left` đếm `coach.lesson_draft` trong `audit_log` 24 giờ qua (`repo.drafts_since`), chỉ chặn khi `AICEFR_COACH_DRAFT_DAILY` > 0 (mặc định 0: không giới hạn từng giảng viên, SCRUM-172; D107 từng đặt 5), quá thì 429; trần chung của hệ thống vẫn áp dụng. Bản mô hình viết lỗi không ghi audit nên không tính.
 - **Bản ghi lộ trình giữ miễn phí:** đo bằng Whisper và `StepChecker`, không qua mô hình chấm hay mô hình ngôn ngữ; trần 30 lần ghi âm mỗi ngày.
 - **Màn của người học không còn IDPoint:** `credits.js`, `submit.js`, `report.js`, `passage.js`, `lesson.js` chỉ ghi lượt; lời từ chối khi thiếu lượt chỉ tới trang Lượt của tôi. `/api/v1/me/credits` thêm `free_runs_renew_on` (ngày 16 kế tiếp) và `included` cho mỗi dòng lịch sử.
 - **Migration 24** đổi `upgrade_runs`, `passage_runs` đang bằng 0 trong bảng giá đã lưu thành 1, có điều kiện trên giá trị 0.
@@ -2585,7 +2585,7 @@ Chi tiết và cơ sở giá: `docs/plan/TINH_GIA_THEO_TOKEN.md`.
 
 **Email thanh toán (D096, FR-101).** `BillingService.settle` phát `billing.order_settled` lên bus một lần khi đơn chốt đã thanh toán hoặc không thành công; dịch vụ định danh nhận, kiểm email đã xác minh, chặn gửi trùng bằng `setting_once`, rồi gửi biên nhận qua bộ gửi D079.
 
-### 4.31. Màn hình React — D115 (đợt 1: trang Quản trị; đợt 2: bảy màn học viên)
+### 4.31. Màn hình React — D115 (đợt 1: trang Quản trị; đợt 2: bảy màn học viên; đợt 3: ba form giảng viên)
 
 **Vì sao có mục này.** Giao diện trước đây là template Jinja cộng JavaScript thuần, mỗi trang tự dựng HTML bằng chuỗi. Chủ dự án chọn chuyển dần sang React + TypeScript (30/11/2026), bắt đầu từ trang Quản trị (05/12/2026). Công nghệ: React 19.3 + React Compiler 1.0, TypeScript 6.0, Vite 8, TanStack Query 5 (`frontend/README.md`).
 
@@ -2611,6 +2611,19 @@ Chi tiết và cơ sở giá: `docs/plan/TINH_GIA_THEO_TOKEN.md`.
 | Trang in Tiến độ | `frontend/src/student/results/PrintReport.tsx` | Vẽ qua portal vào `<section id="print-report">`, con trực tiếp của `<main>` như quy tắc in của `style.css` |
 
 Bất biến của đợt 2: id, class và chữ trên màn giữ nguyên như bản JavaScript cũ, để `tests/e2e/test_student_screens_e2e.py` kiểm cùng một hợp đồng; không đổi API; bảy tệp `static/*.js` cũ và `results_stage.js` bị xoá.
+
+**Đợt 3: ba form giảng viên (SCRUM-172, 05/12/2026).** Lớp học (`/teach/classes`, `/teach/classes/{id}`), Đề đánh giá (`/teach/tasks`) và Lộ trình luyện (`/teach`, gồm hộp thoại lộ trình, chặng, bài học và Ghép lộ trình D046) chuyển sang cùng công nghệ, entry Vite thứ ba `teacher`.
+
+| Thành phần | Vị trí | Vai trò |
+| --- | --- | --- |
+| Khung trang | `templates/{classes,teach_tasks,teach_paths}.html` | Giữ `base.html`, `style.css`, `staff.css`; chỉ còn `<div id="teacher-root" data-screen="…">` (Lớp học thêm `data-class-id`, `data-role`). Trang Đề đánh giá giữ tiêu đề ở Jinja vì `tests/test_d076_prompt_bank.py` đọc nó từ máy chủ |
+| Gắn màn | `frontend/src/teacher/main.tsx` | Đọc `data-screen`, tải riêng mã của màn (`classes`, `tasks`, `paths`) |
+| Lớp học | `frontend/src/teacher/classes/` (`ClassesApp.tsx`, `useClassMutations.ts`, `bands.ts`) | Danh sách và tạo lớp; một lớp: mã vào lớp, lời mời, sinh viên, giảng viên, nhóm theo band mục tiêu (D074) và giao lộ trình cho nhóm, lưu trữ lớp (D108); `bands.ts` gom nhóm, có test Vitest |
+| Đề đánh giá | `frontend/src/teacher/tasks/` (`TaskBank.tsx`, `useTaskMutations.ts`, `filter.ts`) | Tab theo band (nhớ ở `localStorage`), tìm kiếm, lọc trạng thái, hộp thoại thêm/sửa; `filter.ts` có test Vitest |
+| Lộ trình | `frontend/src/teacher/paths/` (`PathsApp.tsx`, `dialogs.tsx`, `Compose.tsx`, `usePathMutations.ts`) | Lộ trình, chặng, bài học, xuất bản, nhập/xuất JSON, AI viết nháp bài (D075), Ghép lộ trình (D046) thay `path_plans.js` |
+| Dùng chung | `frontend/src/teacher/{catalog.ts,types.ts,support.ts,Dialog.tsx,PageHead.tsx}`, `frontend/src/ui/TableScroll.tsx` | Danh mục band, chủ đề, tiêu chí; hộp thoại `<dialog class="sheet">` chỉ dựng thân khi mở |
+
+Bất biến của đợt 3: id, class và chữ trên màn giữ như bản cũ (`#new-path`, `#path-form`, `#unit-form`, `#lesson-form`, `#compose-dialog`, `#task-dialog`, `.t-path`, `.band-group`…), nên `test_lessons_e2e.py` và `test_learning_plans_e2e.py` kiểm cùng một hợp đồng; không đổi API. Khác bản cũ có chủ đích: hỏi trước bằng hộp xác nhận của ứng dụng (`dialog.confirm-sheet`) thay cho `window.confirm`; mỗi bảng đặt sẵn trong `.table-scroll` (`ui/TableScroll.tsx`), vì `common.js` `wrapTables` bọc mọi `<table>` của trang bằng MutationObserver và làm React không gỡ được nút của chính nó. Bốn tệp `static/{classes,teach_tasks,teach_paths,path_plans}.js` và macro `_plan_goal.html` bị xoá. Test: `tests/e2e/test_teacher_e2e.py` (TC-TF-E01..E09, `TEST_PLAN_D115`).
 
 **Bất biến.** (1) Hành vi giữ như bản JavaScript cũ: hỏi trước thao tác đổi dữ liệu, xoá dữ liệu dùng email lúc xem trước chứ không dùng ô đang gõ, mật khẩu tạm chỉ hiện một lần trên phiếu. (2) Thao tác hàng loạt gọi từng tài khoản một để nhật ký ghi tên từng người. (3) Bản build trong `static/app/` phải khớp mã nguồn: CI build lại và so sánh. (4) Trang chưa chuyển không bị ảnh hưởng: CSS của trang Quản trị gắn dưới `#admin-root`.
 

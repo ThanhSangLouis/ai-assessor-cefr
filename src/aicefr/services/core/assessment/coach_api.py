@@ -217,9 +217,14 @@ class DraftIn(BaseModel):
     topic: str = Field(min_length=3, max_length=300)
 
 
-def _drafts_left(account: Account) -> int:
-    """D107: the lesson drafts this teacher may still ask for in the last 24 hours."""
+def _drafts_left(account: Account) -> int | None:
+    """The lesson drafts this teacher may still ask for in the last 24 hours (D107).
+
+    None when no cap is set (`AICEFR_COACH_DRAFT_DAILY` = 0, the default).
+    """
     s = svc()
+    if s.settings.coach_draft_daily <= 0:
+        return None
     since = (datetime.now(UTC) - timedelta(days=1)).isoformat(timespec="seconds")
     return max(0, s.settings.coach_draft_daily - s.repo.drafts_since(account.account_id, since))
 
@@ -228,13 +233,14 @@ def _drafts_left(account: Account) -> int:
 def lesson_draft_offer(account: Account = STAFF_ONLY) -> dict:
     """Whether a teacher can ask the model for a lesson draft now, and how many are left.
 
-    D107: free for the teacher, `AICEFR_COACH_DRAFT_DAILY` a day (5).
+    Free for the teacher. No cap by default; `AICEFR_COACH_DRAFT_DAILY` brings back a daily
+    one (D107 used 5), and then `daily` and `daily_left` are numbers, else both are None.
     """
     available = _provider(_tier()) is not None
     return {
         "available": available,
         "price": None,
-        "daily": svc().settings.coach_draft_daily,
+        "daily": svc().settings.coach_draft_daily or None,
         "daily_left": _drafts_left(account),
     }
 
@@ -243,8 +249,8 @@ def lesson_draft_offer(account: Account = STAFF_ONLY) -> dict:
 def write_lesson_draft(body: DraftIn, account: Account = STAFF_ONLY) -> dict:
     """A first draft of a lesson by the language model, for the teacher to correct (D075).
 
-    D107: free for the teacher, at most `AICEFR_COACH_DRAFT_DAILY` (5) in 24
-    hours; the same tier, global cap and day's counters as a learner's
+    Free for the teacher and, by default, not capped per teacher (see
+    `lesson_draft_offer`); the same tier, global cap and day's counters as a learner's
     upgraded answer. Nothing is saved: the draft fills the "Bài học mới" form.
     """
     s = svc()
@@ -257,7 +263,8 @@ def write_lesson_draft(body: DraftIn, account: Account = STAFF_ONLY) -> dict:
     if refusal:
         s.repo.record_coach(day, refused_global=1)
         raise HTTPException(429, refusal)
-    if _drafts_left(account) <= 0:
+    left = _drafts_left(account)
+    if left is not None and left <= 0:
         s.repo.record_coach(day, refused_user=1)
         raise HTTPException(
             429,

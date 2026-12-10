@@ -33,8 +33,6 @@ export interface ListView {
   dir: 1 | -1;
 }
 
-export const PAGE_SIZE = 25;
-
 const SORT_KEY: Record<SortKey, (a: Account) => string> = {
   name: (a) => nameOf(a).toLowerCase(),
   role: (a) => a.role,

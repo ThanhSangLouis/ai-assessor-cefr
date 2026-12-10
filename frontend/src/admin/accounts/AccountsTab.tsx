@@ -5,6 +5,7 @@ import { notify } from "../../lib/shell";
 import { useConfirm } from "../../ui/Confirm";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuItem } from "../../ui/Menu";
+import { PAGE_SIZE, Pager } from "../../ui/Pager";
 import { Badge, ErrorBox, Loading, Panel } from "../../ui/Panel";
 import { nameOf, useAccounts, useMe, useMetering } from "../queries";
 import { AccountDetail } from "./AccountDetail";
@@ -14,7 +15,6 @@ import { Avatar } from "./Avatar";
 import { CreateSheet } from "./CreateSheet";
 import {
   accountsCsvRows,
-  PAGE_SIZE,
   ROLE_NAMES,
   ROLES,
   roleCounts,
@@ -273,22 +273,7 @@ export function AccountsTab() {
           )}
         </div>
 
-        {pages > 1 && (
-          <nav className="adm-pager" aria-label="Trang danh sách tài khoản">
-            <span className="muted">
-              {at * PAGE_SIZE + 1}–{at * PAGE_SIZE + shown.length} trong {rows.length}
-            </span>
-            <button type="button" className="secondary small" disabled={at === 0} onClick={() => setPage(at - 1)}>
-              Trang trước
-            </button>
-            <span className="adm-pager-at">
-              Trang {at + 1}/{pages}
-            </span>
-            <button type="button" className="secondary small" disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>
-              Trang sau
-            </button>
-          </nav>
-        )}
+        <Pager at={at} pages={pages} total={rows.length} from={at * PAGE_SIZE} count={shown.length} onPage={setPage} label="Trang danh sách tài khoản" />
       </Panel>
 
       <AccountDetail accountId={openId} myId={myId} focusGrant={focusGrant} onClose={() => setOpenId(null)} onSlip={addSlips} />
