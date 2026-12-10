@@ -143,11 +143,14 @@ WALLET = {
         }
     ],
 }
+# What a lesson was charged under: an id of the ledger row, not a credential.
+CHARGE = "lesson-261116cac98f8967787f8b"
+
 LEDGER = {
     "entry_id": "2a2d12373f814590",
     "user_ref": "d615e1155871",
     "action": "lesson",
-    "key": "lesson-261116cac98f8967787f8b",
+    "key": CHARGE,
     "from_free": 0,
     "from_wallet": 0,
     "charged": 0,
@@ -448,7 +451,7 @@ def test_migration_29_renames_keys_and_keeps_values(old):
         "entry_id": "2a2d12373f814590",
         "account_id": "d615e1155871",
         "action": "lesson",
-        "charge_key": "lesson-261116cac98f8967787f8b",
+        "charge_key": CHARGE,
         "from_free": 0,
         "from_wallet": 0,
         "charged": 0,
