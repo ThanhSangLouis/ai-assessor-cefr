@@ -522,7 +522,7 @@ function scoreBlock(d, a) {
   // D119: the 90 % interval is no longer shown here. It usually reaches more
   // than one band, so it read as "the machine could not decide" on the report;
   // the learner gets one band per response and a level on the progress page, and
-  // the interval stays on the teacher's review screen (review_one.js).
+  // the interval stays on the teacher's review screen (frontend/src/teacher/review).
   // FR-21, BR-01: the "estimate" label goes with every report a teacher or an
   // administrator reads, and with every report on paper.
   // D126: on a learner's screen it is not shown (the owner's call: the status

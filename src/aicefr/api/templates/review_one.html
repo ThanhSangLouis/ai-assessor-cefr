@@ -1,60 +1,12 @@
 {% extends "base.html" %}
-{% from "_icons.html" import icon %}
 {% block title %}Duyệt bài nói · SpeakUp{% endblock %}
 {% block content %}
-<p class="crumb"><a href="/teach/review">← Hàng đợi duyệt</a></p>
-<div class="page-head">
-  <h1><span class="head-icon">{{ icon("headphones") }}</span>Duyệt bài nói</h1>
-  <p class="lede">Nghe lại, đối chiếu bằng chứng, rồi giữ hoặc sửa kết quả. Mọi quyết định được ghi lại kèm lý do.</p>
+{#- One response under review (FR-29..31). SCRUM-202: drawn in React
+    (frontend/src/teacher/review) into the root below; the player, the transcript,
+    the machine's result, the decision and the history keep the ids and classes of
+    the page they replace. -#}
+<div id="teacher-root" data-screen="review-one" data-response-id="{{ response_id }}" data-role="{{ account.role.value if account else '' }}" aria-busy="true">
+  <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>
 </div>
-
-<div id="lock-warning"></div>
-
-{#- The player stays pinned under the site header for the whole page, not only
-    inside the transcript card: on a laptop the decision form sits beside it,
-    on a phone far below it, and the teacher listens while reading either. -#}
-<div class="player-bar">
-  <audio id="phat" controls preload="metadata" aria-label="Bản ghi của bài đang duyệt"
-         src="/api/v1/responses/{{ response_id }}/audio"></audio>
-  <a class="button small secondary jump-decision" href="#decision">Tới phần quyết định</a>
-  {#- The recording as a ruled strip: every mark exactly as long as the moment
-      it marks; review_one.js draws it once the evidence is in. -#}
-  <div class="rec-timeline" id="rec-timeline" hidden></div>
-</div>
-
-<div class="two-col">
-  <div class="card">
-    <h2>Bản chép lời</h2>
-    <div class="transcript-toolbar">
-      <span>Từ đang phát được tô sáng. Bấm vào một từ để tua tới đó.</span>
-      <span class="legend"><span class="swatch" aria-hidden="true"></span>Máy nghe không rõ</span>
-    </div>
-    <div class="transcript" id="transcript" aria-busy="true">
-      <div class="skeleton skeleton-line"></div>
-      <div class="skeleton skeleton-line medium"></div>
-      <div class="skeleton skeleton-line"></div>
-      <div class="skeleton skeleton-line short"></div>
-    </div>
-
-    <ul class="shortcuts">
-      <li><kbd>Space</kbd> phát/dừng</li>
-      <li><kbd>J</kbd> lùi 5 giây</li>
-      <li><kbd>L</kbd> tới 5 giây</li>
-      <li><kbd>N</kbd> bằng chứng kế tiếp</li>
-    </ul>
-    <div id="evidence-panel"></div>
-  </div>
-
-  <div class="stack">
-    <div class="card" id="machine-score" aria-busy="true">
-      <div class="skeleton skeleton-title"></div>
-      <div class="skeleton skeleton-block"></div>
-      <div class="skeleton skeleton-line medium"></div>
-    </div>
-    <div class="card anchor-target" id="decision"></div>
-    <div class="card" id="history"></div>
-  </div>
-</div>
-<div id="td" data-response-id="{{ response_id }}" hidden></div>
 {% endblock %}
-{% block scripts %}<script src="{{ asset('review_one.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('app/teacher.js') }}"></script>{% endblock %}

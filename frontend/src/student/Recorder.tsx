@@ -24,6 +24,7 @@ export function Recorder({
   enabled,
   onSubmit,
   controlRef,
+  floorSeconds = 0,
 }: {
   submitLabel: string;
   hint: string;
@@ -31,6 +32,8 @@ export function Recorder({
   enabled: boolean | undefined;
   onSubmit: (audio: Blob, name: string) => Promise<void>;
   controlRef: RefObject<RecorderControl | null>;
+  /** The QC floor in force: under it a recording is refused outright (_recorder.html floor_seconds). */
+  floorSeconds?: number;
 }) {
   const latest = useRef({ maxSeconds, onSubmit });
   const enabledRef = useRef(enabled);
@@ -60,12 +63,12 @@ export function Recorder({
     if (enabled !== undefined) controlRef.current?.enable(enabled);
   }, [enabled, controlRef]);
 
-  return <RecorderMarkup submitLabel={submitLabel} hint={hint} />;
+  return <RecorderMarkup submitLabel={submitLabel} hint={hint} floorSeconds={floorSeconds} />;
 }
 
-function RecorderMarkup({ submitLabel, hint }: { submitLabel: string; hint: string }) {
+function RecorderMarkup({ submitLabel, hint, floorSeconds }: { submitLabel: string; hint: string; floorSeconds: number }) {
   return (
-    <div className="rec" id="rec" data-state="idle" data-prep="ready" data-floor-seconds="0">
+    <div className="rec" id="rec" data-state="idle" data-prep="ready" data-floor-seconds={Math.trunc(floorSeconds)}>
       <div className="rec-review" id="rec-review" hidden>
         <p className="rec-take" id="rec-take" />
         <audio id="rec-preview" controls preload="metadata" />
