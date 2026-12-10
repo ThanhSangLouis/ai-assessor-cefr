@@ -1,17 +1,14 @@
-// "Bài của tôi": submission history (FR-04) and the profile export (FR-38).
+// "Bài của tôi": submission history (FR-04).
 //
 // A list rather than a seven-column table: on a phone the table scrolled sideways
 // and its first column was a twelve-character id. Each row leads with what the
 // student recognises -- the task -- and reads as one sentence: when, what state,
 // what result. Rows are grouped by the day they were sent, newest first.
 import { useQuery } from "@tanstack/react-query";
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 import { api } from "../../api/client";
-import { notify } from "../../lib/shell";
-import { Icon } from "../../ui/Icon";
 import { CardTitle, Hero, ResponseRow, ResultsNav, SkeletonList, StagePage, StatePanel, TableHead, useTaskTitles } from "../stage";
 import type { ResultRow } from "../types";
-import { downloadJson } from "./download";
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -121,57 +118,6 @@ function History() {
   );
 }
 
-// FR-38. The endpoint sets Content-Disposition; fetching first lets an expired
-// session go to the login page instead of downloading an error page.
-function Export() {
-  const [state, setState] = useState<"idle" | "busy" | "ok" | "error">("idle");
-  async function handleExport() {
-    setState("busy");
-    try {
-      await downloadJson("/api/v1/me/profile.json", "speaking_profile.json");
-      setState("ok");
-      notify("Đã tải tệp speaking_profile.json.", "ok");
-    } catch {
-      setState("error");
-      notify("Không xuất được hồ sơ. Hãy thử lại sau.", "error");
-    }
-  }
-  return (
-    <>
-      <div className="rs-export">
-        <p className="rs-muted">Chỉ gồm các kết quả giảng viên đã xác nhận.</p>
-        <button
-          id="export"
-          type="button"
-          className="rs-ghost"
-          disabled={state === "busy"}
-          aria-busy={state === "busy" || undefined}
-          onClick={handleExport}
-        >
-          <Icon name="download" />
-          <span>Tải hồ sơ năng lực (JSON)</span>
-        </button>
-      </div>
-      <div id="export-note" aria-live="polite">
-        {state === "ok" && (
-          <p className="rs-inline success">
-            <Icon name="check-circle" />
-            <span>
-              Đã tải tệp <code>speaking_profile.json</code>. Tệp chỉ gồm những kết quả giảng viên đã xác nhận.
-            </span>
-          </p>
-        )}
-        {state === "error" && (
-          <p className="rs-inline error" role="alert">
-            <Icon name="alert" />
-            <span>Không xuất được hồ sơ. Hãy thử lại sau.</span>
-          </p>
-        )}
-      </div>
-    </>
-  );
-}
-
 export function MyResponses() {
   return (
     <StagePage>
@@ -185,10 +131,6 @@ export function MyResponses() {
       <section className="rs-card" aria-labelledby="list-h">
         <CardTitle icon="folder" text="Lịch sử nộp bài" id="list-h" />
         <History />
-      </section>
-      <section className="rs-card" aria-labelledby="export-h">
-        <CardTitle icon="chart" text="Hồ sơ năng lực" id="export-h" />
-        <Export />
       </section>
     </StagePage>
   );

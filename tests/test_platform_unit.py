@@ -122,7 +122,6 @@ def test_the_account_header_round_trips_and_rejects_garbage():
     [
         ("/api/v1/me", "core"),
         ("/api/v1/me/profile", "core"),
-        ("/api/v1/me/profile.json", "core"),
         ("/api/v1/me/progress", "core"),
         ("/api/v1/me/badges/results/seen", "web"),
         ("/api/v1/me/pronunciation", "core"),

@@ -282,30 +282,6 @@ def list_tasks(account: Account = Depends(require_login)) -> list[dict]:
 # ================================================================= own data
 
 
-@router.get("/api/v1/me/profile.json", tags=["student"])
-def speaking_profile(account: Account = Depends(require_login)) -> JSONResponse:
-    """Export the learner's own verified results. FR-38.
-
-    Only teacher-verified rows. If none exist the array is empty and the note
-    says so: never guess a band to fill the file.
-    """
-    rows = svc().repo.speaking_profile(account.account_id)
-    return JSONResponse(
-        {
-            "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
-            "results": rows,
-            "note": (
-                "Kết quả này là ước lượng do hệ thống hỗ trợ tạo ra nhằm phục vụ đánh giá "
-                "quá trình. Đây không phải chứng chỉ CEFR và không được dùng làm căn cứ duy "
-                "nhất cho bất kỳ quyết định học vụ nào. Giảng viên là người quyết định cuối cùng."
-                if rows
-                else "Chưa có kết quả nào được giảng viên xác nhận."
-            ),
-        },
-        headers={"Content-Disposition": 'attachment; filename="speaking_profile.json"'},
-    )
-
-
 # FR-34. Two things make this different from "dump the tables": a `fields`
 # block saying what each piece of data is FOR, and it is the student's own
 # export, reachable without asking an administrator.
