@@ -172,4 +172,4 @@ def test_the_scorer_states_the_longest_recording_it_scores_whole(model, typical)
     at_limit = feature_set({**values, "total_dur": limit})
     assert "total_dur" not in out_of_distribution(at_limit, model)
     past = feature_set({**values, "total_dur": limit + 0.01})
-    assert [d["feature"] for d in out_of_distribution_detail(past, model)] == ["total_dur"]
+    assert [d.feature for d in out_of_distribution_detail(past, model)] == ["total_dur"]
