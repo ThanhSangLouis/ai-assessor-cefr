@@ -9,7 +9,7 @@ Trong tài liệu này, `prd` là tên gọi tắt của nhánh `production`. Đ
 | Nhánh | Vai trò | Ai được đưa code vào | Deploy |
 | --- | --- | --- | --- |
 | `dev` | Nhánh tích hợp, nhánh mặc định của repo. Mọi PR tính năng mở vào đây | PR từ nhánh task, CI xanh, 1 lượt duyệt | Không |
-| `production` | Bản đang chạy ở speakup.fit | Chỉ PR từ `dev` (phát hành) hoặc `hotfix/*` (sửa gấp), CI xanh, 1 lượt duyệt | Có: CI xanh trên `production` → `Deploy EC2` |
+| `production` | Bản đang chạy ở speakup.fit | Chỉ PR từ `dev` (phát hành) hoặc `hotfix/*` (sửa gấp), CI xanh, 1 lượt duyệt | Có: merge xong là `Deploy EC2` chạy (SCRUM-201: không chạy lại test) |
 
 Quy tắc bảo vệ:
 
@@ -79,7 +79,7 @@ Dùng khi cần sửa gấp lỗi đang chạy trên `production`.
 
 ## 5. CI, deploy và cấu hình
 
-**Các check CI trên PR:** tài liệu và tệp bị cấm; ruff và pytest (độ phủ không dưới 70 %); MongoDB và Redis; dựng ảnh Docker và Trivy; ESLint; frontend React (tsc, ESLint, Vitest, build); quét bí mật; CodeQL; hai job kiểm tra quy tắc Git bên dưới.
+**Các check CI trên PR (SCRUM-201):** tài liệu và tệp bị cấm; ruff và test tầng unit; test tầng e2e (Playwright) trên MongoDB thật; dựng ảnh Docker và Trivy; ESLint; frontend React (tsc, ESLint, Vitest, build); quét bí mật; CodeQL; hai job kiểm tra quy tắc Git bên dưới. Riêng PR vào `production` chạy thêm job `Kiem thu tren MongoDB va Redis (D048, D050)`: tầng unit và tầng tích hợp trên MongoDB, Redis và S3 thật, độ phủ không dưới 70 %. Ở PR vào `dev` job này được bỏ qua và GitHub tính là đạt.
 
 **Job bắt buộc** trên `dev` và `production` (đỏ thì không merge được): `Tài liệu và file bị cấm`, `Dinh dang, lint, kiem thu`, `Kiem thu tren MongoDB va Redis (D048, D050)`, `Dung anh va kiem docker compose (D043, D044)`, `Quet lo khoa bi mat`, `Ma Jira trong PR`, `Nhanh nguon cua PR vao production`. ESLint, frontend React và CodeQL chạy trên PR nhưng chưa nằm trong danh sách bắt buộc; job nào đỏ thì vẫn sửa trước khi nhờ duyệt.
 
@@ -90,8 +90,10 @@ Dùng khi cần sửa gấp lỗi đang chạy trên `production`.
 
 **Thời điểm deploy:**
 
-- Merge vào `dev`: CI chạy lại trên `dev`, không deploy.
-- Merge vào `production`: CI chạy trên `production`. Nếu xanh thì `Deploy EC2` sao lưu, dựng lại ảnh và kiểm `/healthz`. Nếu CI đỏ hoặc bị hủy thì không deploy.
+- Merge vào `dev`: không có gì chạy (SCRUM-201). CI của PR đã kiểm; không deploy.
+- Merge vào `production`: `Deploy EC2` chạy ngay, sao lưu, dựng lại ảnh và kiểm `/healthz`. Không có lượt test nào ở bước này (SCRUM-201): mã đã qua CI của chính PR vào `production`.
+
+**CI chạy khi nào (SCRUM-201):** chỉ trên pull request, không chạy khi đẩy lên `dev` hay `production`. Tầng tích hợp mất khoảng 20 phút nên chỉ chạy một lần cho mỗi bản phát hành, ở PR vào `production`. Muốn chạy tầng này sớm hơn: chạy trên máy theo [CHAY_DU_AN_CHO_AI.md](plan/CHAY_DU_AN_CHO_AI.md), hoặc bấm *Run workflow* của CI trên nhánh.
 
 **Chạy lại deploy không cần commit mới:** Actions → `Deploy EC2` → Run workflow, chọn `production`.
 
