@@ -71,7 +71,7 @@ class QueueItem(BaseModel):
     account_id: str | None
     task_id: str
     status: str
-    overall_0_6: float | None
+    overall_score: float | None
     overall_band: str | None
     teacher_verified: bool
     created_at: str

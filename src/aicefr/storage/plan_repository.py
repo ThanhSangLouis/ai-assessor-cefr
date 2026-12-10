@@ -60,8 +60,7 @@ class PlanGoal:
     wish: str = ""
     length: int | None = None
     assigned_by: str | None = None  # the teacher's name, as the learner reads it
-    path_id: str | None = None
-    path_title: str | None = None
+    path_id: str | None = None  # its title is read from the path (D129)
 
     @classmethod
     def from_doc(cls, doc: dict | None) -> PlanGoal:
@@ -76,7 +75,6 @@ class PlanGoal:
             length=doc.get("length"),
             assigned_by=doc.get("assigned_by"),
             path_id=doc.get("path_id"),
-            path_title=doc.get("path_title"),
         )
 
     def as_dict(self) -> dict:
@@ -90,7 +88,6 @@ class PlanGoal:
             "length": self.length,
             "assigned_by": self.assigned_by,
             "path_id": self.path_id,
-            "path_title": self.path_title,
         }
 
 
@@ -179,31 +176,8 @@ class PlannedUnit:
         }
 
 
-@dataclass(frozen=True)
-class OrderSummary:
-    """What the path model learned about the order teachers put lessons in (D046)."""
-
-    learned: bool
-    pairs: int
-    agreement: float | None
-    weights: dict[str, float]  # each order feature's name and its weight
-
-    @classmethod
-    def from_doc(cls, doc: dict) -> OrderSummary:
-        return cls(
-            learned=bool(doc.get("learned")),
-            pairs=int(doc.get("pairs") or 0),
-            agreement=doc.get("agreement"),
-            weights=dict(doc.get("weights") or {}),
-        )
-
-    def as_dict(self) -> dict:
-        return {
-            "learned": self.learned,
-            "pairs": self.pairs,
-            "agreement": self.agreement,
-            "weights": dict(self.weights),
-        }
+# What is kept of a plan: its units with their lessons, and its warnings.
+PLAN_KEYS = ("units", "warnings")
 
 
 @dataclass
@@ -211,8 +185,8 @@ class LearningPlan:
     """A path the path model composed for a learner, or proposed to a teacher (D046).
 
     Kept as one document: `goal` beside `plan`, and under `plan` the units with
-    their lessons, the warnings, and on a composed plan how many lessons were
-    looked at and the order model.
+    their lessons and the warnings. How many lessons the model looked at and
+    its order model are told when a plan is composed, never kept (D129).
     """
 
     plan_id: str
@@ -223,14 +197,11 @@ class LearningPlan:
     active: bool
     created_at: str
     warnings: list[str] = field(default_factory=list)
-    candidates: int | None = None  # the published lessons the model chose from
-    order_model: OrderSummary | None = None
 
     @classmethod
     def from_doc(cls, row: dict) -> LearningPlan:
         out = fields(row, PLAN_FIELDS)
         plan = out["plan"] or {}  # type: ignore[index]
-        order = plan.get("order_model")
         return cls(
             plan_id=out["plan_id"],  # type: ignore[index]
             owner_id=out["account_id"],  # type: ignore[index]
@@ -240,8 +211,6 @@ class LearningPlan:
             active=bool(out["active"]),  # type: ignore[index]
             created_at=out["created_at"],  # type: ignore[index]
             warnings=list(plan.get("warnings") or ()),
-            candidates=plan.get("candidates"),
-            order_model=OrderSummary.from_doc(order) if order else None,
         )
 
     def view(self) -> dict:
@@ -253,8 +222,6 @@ class LearningPlan:
             "created_at": self.created_at,
             "goal": self.goal.as_dict(),
             "plan": {
-                "candidates": self.candidates,
-                "order_model": self.order_model.as_dict() if self.order_model else None,
                 "warnings": list(self.warnings),
                 "units": [u.as_dict() for u in self.units],
             },
@@ -283,9 +250,9 @@ class PlanRepository(MongoStore):
                 "plan_id": plan_id,
                 "account_id": account_id,
                 "audience": audience,
-                "goal": goal,
+                "goal": {k: v for k, v in goal.items() if k != "path_title"},
                 # The goal is its own field (D105): not repeated inside the plan.
-                "plan": {k: v for k, v in plan.items() if k != "goal"},
+                "plan": {k: plan.get(k) or [] for k in PLAN_KEYS},
                 "active": 1,
                 "created_at": _now(),
             }

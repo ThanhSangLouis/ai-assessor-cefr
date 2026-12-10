@@ -264,7 +264,9 @@ def test_d104_keeps_only_the_reports_own_fields(db):
 
     # The keys a stored response keeps of its report: the contract `Response`
     # without what the store keeps beside it (reviews, upgrade, speaker, task).
-    assert set(migrations.D104_REPORT_KEYS) == set(REPORT_KEYS)
+    # D129 named two of them anew afterwards; migration 29 renames what this one keeps.
+    then = {"speech_recognition": "asr", "audio_quality": "qc"}
+    assert set(migrations.D104_REPORT_KEYS) == {then.get(k, k) for k in REPORT_KEYS}
     report = {"response_id": "r1", "status": "COMPLETED", "config_version": "v1", "practice": None}
     db["response"].insert_one({"response_id": "r1", "report_json": json.dumps(report),
                                "overall_0_6": 3.0, "teacher_verified": 0})  # fmt: skip

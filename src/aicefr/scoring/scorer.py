@@ -31,7 +31,7 @@ from aicefr.contracts import (
 )
 from aicefr.scoring import artifacts
 from aicefr.scoring.band_map import BAND_MAP_VERSION, thresholds_of, to_band
-from aicefr.scoring.conformal import ConformalCalibrator, weakest
+from aicefr.scoring.conformal import ConformalCalibrator
 
 # ridge_resp_v2 is ridge_resp_v1 with one term removed: `filler_ratio`, whose
 # coefficient was fitted on a column that is constant zero in the training data
@@ -343,7 +343,7 @@ class RidgeScorer:
         # the learner's level, the mean of several responses (`report/level.py`).
 
         return Assessment(
-            overall_0_6=overall,
+            overall_score=overall,
             overall_band=band,
             criteria=criteria,
             model_version=self.model_version,
@@ -365,5 +365,4 @@ class RidgeScorer:
             teacher_verified=False,
             interval=interval,
             indicators=indicators,
-            weakest_criteria=weakest(indicators),
         )

@@ -129,7 +129,7 @@ def test_inv_loudness_does_not_change_the_score(req, gain) -> None:
     base = run(speechish(), req)
     louder = run((speechish() * gain).astype(np.float32), req)
     assert [f.value for f in louder.features.items] == [f.value for f in base.features.items]
-    assert louder.assessment.overall_0_6 == base.assessment.overall_0_6
+    assert louder.assessment.overall_score == base.assessment.overall_score
 
 
 @pytest.mark.unit
@@ -185,8 +185,8 @@ def test_dir_longer_pauses_never_raise_the_score() -> None:
         w, s, d = _timed(EXAM, None if pause_s == 0 else len(EXAM) // 2, pause_s)
         feats = ex.extract(w, s, d)
         a = scorer.score(feats)
-        assert a.overall_0_6 is not None, f"bai ngoai phan bo o muc ngung {pause_s} s"
-        scores.append(a.overall_0_6)
+        assert a.overall_score is not None, f"bai ngoai phan bo o muc ngung {pause_s} s"
+        scores.append(a.overall_score)
         pauses.append(feats.value_of("vad_mean_pause"))
     assert pauses == sorted(pauses)
     assert scores == sorted(scores, reverse=True)
@@ -208,7 +208,9 @@ def test_known_limit_content_is_invisible_to_the_score_but_the_shield_sees_it() 
     on_w, segs, dur = _timed(EXAM[:n])
     off_w, _, _ = _timed(FOOTBALL[:n])
     on, off = ex.extract(on_w, segs, dur), ex.extract(off_w, segs, dur)
-    assert scorer.score(on).overall_0_6 == pytest.approx(scorer.score(off).overall_0_6, abs=0.35)
+    assert scorer.score(on).overall_score == pytest.approx(
+        scorer.score(off).overall_score, abs=0.35
+    )
 
     class P4:
         prompt_text = "Hãy mô tả một quy trình bạn quen thuộc."

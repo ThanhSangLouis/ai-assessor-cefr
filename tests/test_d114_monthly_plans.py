@@ -101,12 +101,12 @@ def test_a_second_plan_waits_for_its_own_cycle(ledger):
 def test_an_upgrade_adds_recordings_and_keeps_the_end(ledger):
     plan = ledger.start_plan("a1", "GT1", "plus", "Plus", 60 * RUN, 30)
     raised = ledger.upgrade_plan("a1", "NG1", "pro", "Pro", 90 * RUN)
-    assert (raised["tier"], raised["units"], raised["ends_at"]) == (
+    assert (raised["tier"], raised["milli_runs"], raised["ends_at"]) == (
         "pro",
         150 * RUN,
         plan["ends_at"],
     )
-    assert ledger.upgrade_plan("a1", "NG1", "pro", "Pro", 90 * RUN)["units"] == 150 * RUN
+    assert ledger.upgrade_plan("a1", "NG1", "pro", "Pro", 90 * RUN)["milli_runs"] == 150 * RUN
     at(ledger, START + timedelta(days=40))
     assert ledger.upgrade_plan("a1", "NG2", "pro", "Pro", 90 * RUN) is None
 

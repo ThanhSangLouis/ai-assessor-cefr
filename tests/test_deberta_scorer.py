@@ -120,9 +120,9 @@ def typical(models):
 def test_fused_score_is_the_stacked_combination(typical):
     text = FakeText(4.2)
     a = DebertaScorer("fusion_resp_v4", text_model=text).score(typical, text="I like my city")
-    ridge = RidgeScorer("ridge_resp_v4").score(typical).overall_0_6
+    ridge = RidgeScorer("ridge_resp_v4").score(typical).overall_score
     expected = FUSION["intercept"] + FUSION["w_ridge"] * ridge + FUSION["w_text"] * 4.2
-    assert a.overall_0_6 == pytest.approx(expected, abs=0.011)
+    assert a.overall_score == pytest.approx(expected, abs=0.011)
     assert a.model_version == "fusion_resp_v4"
     assert text.calls == ["I like my city"]
     assert a.interval.method == "oof-residual-quantile"
@@ -142,8 +142,8 @@ def test_the_fused_band_is_the_band_of_the_score_that_is_stored(typical):
         (wanted - FUSION["intercept"] - FUSION["w_ridge"] * ridge) / FUSION["w_text"]
     )
     a = scorer.score(typical, text="I like my city")
-    assert a.overall_0_6 == pytest.approx(th["B1_B2"])
-    assert a.overall_band is to_band(a.overall_0_6, th)
+    assert a.overall_score == pytest.approx(th["B1_B2"])
+    assert a.overall_band is to_band(a.overall_score, th)
     assert scorer.max_direct_seconds == RidgeScorer("ridge_resp_v4").max_direct_seconds
 
 
@@ -151,7 +151,7 @@ def test_the_fused_band_is_the_band_of_the_score_that_is_stored(typical):
 @pytest.mark.parametrize("text", [None, "", "   "])
 def test_no_transcript_means_ridge_alone_and_says_so(typical, text):
     a = DebertaScorer("fusion_resp_v4", text_model=FakeText()).score(typical, text=text)
-    assert a.overall_0_6 == RidgeScorer("ridge_resp_v4").score(typical).overall_0_6
+    assert a.overall_score == RidgeScorer("ridge_resp_v4").score(typical).overall_score
     # The stored version names an artifact that really produced this number.
     assert a.model_version == "ridge_resp_v4"
     assert a.calibration_version.endswith("-ridge")
@@ -163,7 +163,7 @@ def test_text_model_failure_falls_back_instead_of_losing_the_response(typical):
     a = DebertaScorer("fusion_resp_v4", text_model=FakeText(fail=True)).score(
         typical, text="hello there"
     )
-    assert a.overall_0_6 is not None
+    assert a.overall_score is not None
     assert a.model_version == "ridge_resp_v4"
 
 
@@ -173,7 +173,7 @@ def test_out_of_distribution_input_is_not_scored_and_text_not_read(typical):
     values["total_dur"] = 10_000.0
     text = FakeText()
     a = DebertaScorer("fusion_resp_v4", text_model=text).score(feature_set(values), text="words")
-    assert a.overall_0_6 is None and a.overall_band is None
+    assert a.overall_score is None and a.overall_band is None
     assert ReasonCode.OUT_OF_DISTRIBUTION in a.reasons
     assert text.calls == []
 
@@ -244,7 +244,7 @@ def test_pipeline_hands_the_transcript_to_the_scorer(tone, sr):
         request, tone, sr
     )
     assert scorer.texts and all(t for t in scorer.texts)
-    assert scorer.texts[-1] == report.asr.text or report.assessment.windows
+    assert scorer.texts[-1] == report.speech_recognition.text or report.assessment.windows
 
 
 @pytest.mark.unit

@@ -53,7 +53,6 @@ class Classroom:
     created_at: str
     teacher_ids: list[str] = field(default_factory=list)  # account ids
     archived: bool = False
-    # Kept as `members` and `invited` in the stored document.
     member_ids: list[str] = field(default_factory=list)  # account ids, in joining order
     invited_ids: list[str] = field(default_factory=list)  # account ids not yet answered (D109)
     join_code: str | None = None  # None: nobody joins by code (D109)
@@ -67,15 +66,13 @@ class Classroom:
             teacher_ids=list(doc.get("teacher_ids") or [t for t in [doc.get("teacher_id")] if t]),
             created_at=doc["created_at"],
             archived=bool(doc.get("archived", False)),
-            member_ids=list(doc.get("members", [])),
-            invited_ids=list(doc.get("invited", [])),
+            member_ids=list(doc.get("member_ids", [])),
+            invited_ids=list(doc.get("invited_ids", [])),
             join_code=doc.get("join_code"),
         )
 
     def to_doc(self) -> dict:
         doc = asdict(self)
-        doc["members"] = doc.pop("member_ids")
-        doc["invited"] = doc.pop("invited_ids")
         # No code is no field: the unique index covers only the classes that have one.
         if doc["join_code"] is None:
             del doc["join_code"]
@@ -170,19 +167,19 @@ class ClassroomRepository(MongoStore):
         """Whether the student is a member of a class the teacher teaches and that
         is not archived (D108)."""
         found = self.col("classroom").find_one(
-            {"teacher_ids": teacher_id, "members": student_id, **ACTIVE}, {"_id": 1}
+            {"teacher_ids": teacher_id, "member_ids": student_id, **ACTIVE}, {"_id": 1}
         )
         return found is not None
 
     def students_of(self, teacher_id: str) -> set[str]:
         """Every member of every class the teacher teaches, archived classes aside (D108)."""
-        rows = self.col("classroom").find({"teacher_ids": teacher_id, **ACTIVE}, {"members": 1})
-        return {m for r in rows for m in r.get("members", [])}
+        rows = self.col("classroom").find({"teacher_ids": teacher_id, **ACTIVE}, {"member_ids": 1})
+        return {m for r in rows for m in r.get("member_ids", [])}
 
     def teachers_of(self, student_id: str) -> set[str]:
         """Every teacher of every class the student is a member of (D086), archived
         classes aside (D108)."""
-        rows = self.col("classroom").find({"members": student_id, **ACTIVE}, {"teacher_ids": 1})
+        rows = self.col("classroom").find({"member_ids": student_id, **ACTIVE}, {"teacher_ids": 1})
         return {t for r in rows for t in r.get("teacher_ids", [])}
 
     # ------------------------------------------------------------ members
@@ -195,8 +192,8 @@ class ClassroomRepository(MongoStore):
         answered by it (D109).
         """
         done = self.col("classroom").update_one(
-            {"class_id": class_id, "members": {"$ne": account_id}},
-            {"$push": {"members": account_id}, "$pull": {"invited": account_id}},
+            {"class_id": class_id, "member_ids": {"$ne": account_id}},
+            {"$push": {"member_ids": account_id}, "$pull": {"invited_ids": account_id}},
         )
         return bool(done.modified_count)
 
@@ -205,28 +202,33 @@ class ClassroomRepository(MongoStore):
     def invite(self, class_id: str, account_id: str) -> str:
         """ "invited", "already" (a member) or "pending" (invited before)."""
         done = self.col("classroom").update_one(
-            {"class_id": class_id, "members": {"$ne": account_id}, "invited": {"$ne": account_id}},
-            {"$push": {"invited": account_id}},
+            {
+                "class_id": class_id,
+                "member_ids": {"$ne": account_id},
+                "invited_ids": {"$ne": account_id},
+            },
+            {"$push": {"invited_ids": account_id}},
         )
         if done.modified_count:
             return "invited"
         found = self.col("classroom").find_one(
-            {"class_id": class_id, "members": account_id}, {"_id": 1}
+            {"class_id": class_id, "member_ids": account_id}, {"_id": 1}
         )
         return "already" if found else "pending"
 
     def withdraw(self, class_id: str, account_id: str) -> bool:
         """The teacher takes an invitation back; False when there was none."""
         done = self.col("classroom").update_one(
-            {"class_id": class_id, "invited": account_id}, {"$pull": {"invited": account_id}}
+            {"class_id": class_id, "invited_ids": account_id},
+            {"$pull": {"invited_ids": account_id}},
         )
         return bool(done.modified_count)
 
     def accept(self, class_id: str, account_id: str) -> bool:
         """The student takes up an invitation to a running class; False when there is none."""
         done = self.col("classroom").update_one(
-            {"class_id": class_id, "invited": account_id, **ACTIVE},
-            {"$pull": {"invited": account_id}, "$addToSet": {"members": account_id}},
+            {"class_id": class_id, "invited_ids": account_id, **ACTIVE},
+            {"$pull": {"invited_ids": account_id}, "$addToSet": {"member_ids": account_id}},
         )
         return bool(done.modified_count)
 
@@ -237,18 +239,20 @@ class ClassroomRepository(MongoStore):
         """The running classes that invite this student, newest first."""
         rows = (
             self.col("classroom")
-            .find({"invited": account_id, **ACTIVE})
+            .find({"invited_ids": account_id, **ACTIVE})
             .sort([("created_at", DESCENDING)])
         )
         return [Classroom.from_doc(r).view() for r in rows]
 
     def count_invitations(self, account_id: str) -> int:
-        return self.col("classroom").count_documents({"invited": account_id, **ACTIVE})
+        return self.col("classroom").count_documents({"invited_ids": account_id, **ACTIVE})
 
     def joined_by(self, account_id: str) -> list[dict]:
         """The classes this account is a member of, running ones first, newest first."""
         rows = (
-            self.col("classroom").find({"members": account_id}).sort([("created_at", DESCENDING)])
+            self.col("classroom")
+            .find({"member_ids": account_id})
+            .sort([("created_at", DESCENDING)])
         )
         found = [Classroom.from_doc(r).view() for r in rows]
         return sorted(found, key=lambda c: c["archived"])
@@ -289,7 +293,7 @@ class ClassroomRepository(MongoStore):
 
     def remove_member(self, class_id: str, account_id: str) -> bool:
         done = self.col("classroom").update_one(
-            {"class_id": class_id, "members": account_id}, {"$pull": {"members": account_id}}
+            {"class_id": class_id, "member_ids": account_id}, {"$pull": {"member_ids": account_id}}
         )
         return bool(done.modified_count)
 
@@ -298,7 +302,7 @@ class ClassroomRepository(MongoStore):
         return [{"account_id": m} for m in (found.member_ids if found else [])]
 
     def classes_of(self, account_id: str) -> list[str]:
-        rows = self.col("classroom").find({"members": account_id}, {"class_id": 1})
+        rows = self.col("classroom").find({"member_ids": account_id}, {"class_id": 1})
         return [r["class_id"] for r in rows]
 
     def count_members(self, class_id: str) -> int:
@@ -309,11 +313,11 @@ class ClassroomRepository(MongoStore):
         """Erasure (FR-37): the account leaves every class, as a member, a teacher or
         an invited student."""
         self.col("classroom").update_many(
-            {"members": account_id}, {"$pull": {"members": account_id}}
+            {"member_ids": account_id}, {"$pull": {"member_ids": account_id}}
         )
         self.col("classroom").update_many(
             {"teacher_ids": account_id}, {"$pull": {"teacher_ids": account_id}}
         )
         self.col("classroom").update_many(
-            {"invited": account_id}, {"$pull": {"invited": account_id}}
+            {"invited_ids": account_id}, {"$pull": {"invited_ids": account_id}}
         )

@@ -442,7 +442,7 @@ class AnalysisWindow(BaseModel):
     index: int
     start_s: float
     end_s: float
-    overall_0_6: float | None = None
+    overall_score: float | None = None
     band: Band | None = None
     reasons: list[ReasonCode] = Field(default_factory=list)
 
@@ -452,7 +452,7 @@ class AnalysisWindow(BaseModel):
 
     @property
     def was_scored(self) -> bool:
-        return self.overall_0_6 is not None
+        return self.overall_score is not None
 
 
 class Comment(BaseModel):
@@ -529,6 +529,27 @@ class CriterionIndicator(BaseModel):
         return self.percentile if self.higher_is_better else 1.0 - self.percentile
 
 
+def weakest(indicators: list[CriterionIndicator]) -> list[Criterion]:
+    """Tieu chi co trung binh `standing` thap nhat; hoa thi tra ca hai.
+
+    So voi PHAN BO BAI NOI THAM CHIEU, khong so voi band cua chinh nguoi hoc --
+    "yeu nhat" o day nghia la "xa nhat ve phia duoi so voi bai noi trung binh".
+    """
+    by_crit: dict[Criterion, list[float]] = {}
+    for ind in indicators:
+        by_crit.setdefault(ind.criterion, []).append(ind.standing)
+    if not by_crit:
+        return []
+    means = {c: sum(v) / len(v) for c, v in by_crit.items()}
+    low = min(means.values())
+    return [c for c in Criterion if c in means and abs(means[c] - low) < 1e-9]
+
+
+# What an assessment works out from its other fields: sent with a report,
+# never kept in the stored one (D129).
+ASSESSMENT_DERIVED = frozenset({"is_calibrated", "weakest_criteria", "window_spread"})
+
+
 class OutOfRange(BaseModel):
     """One measurement outside the range the model was trained on, with the numbers.
 
@@ -578,7 +599,7 @@ class Assessment(BaseModel):
     not be hard-coded in the source.
     """
 
-    overall_0_6: float | None
+    overall_score: float | None
     overall_band: Band | None
     criteria: list[CriterionCoverage] = Field(default_factory=list)
     evidence: list[Evidence] = Field(default_factory=list)
@@ -593,9 +614,6 @@ class Assessment(BaseModel):
     # Empty for a recording short enough to score in one piece. Non-empty means
     # the score is a median across windows and carries SCORE_AGGREGATED.
     windows: list[AnalysisWindow] = Field(default_factory=list)
-    # Spread between the highest and lowest window, in points. A wide spread is
-    # the honest signal that one number does not describe this recording.
-    window_spread: float | None = None
     # Which measurements fell outside the range the model was trained on, with
     # the numbers. Without these the report can only say "not enough reliable
     # evidence", which tells the student nothing they can act on.
@@ -604,10 +622,9 @@ class Assessment(BaseModel):
     # D022. Rong khi chua co artifact hieu chinh hoac khong co diem.
     interval: ScoreInterval | None = None
     indicators: list[CriterionIndicator] = Field(default_factory=list)
-    weakest_criteria: list[Criterion] = Field(default_factory=list)
     # D127. `vocabulary` is the count behind the vocabulary ceiling.
     # `model_score` and `model_band` are what the model gave before the ceiling
-    # was applied; `overall_0_6` and `overall_band` are the result after it.
+    # was applied; `overall_score` and `overall_band` are the result after it.
     # All three are empty on a response scored without the ceiling, and the
     # two `model_*` equal the overall pair when the ceiling changed nothing.
     vocabulary: VocabularyProfile | None = None
@@ -616,7 +633,28 @@ class Assessment(BaseModel):
 
     @property
     def was_scored(self) -> bool:
-        return self.overall_0_6 is not None
+        return self.overall_score is not None
+
+    @computed_field
+    @property
+    def window_spread(self) -> float | None:
+        """Spread between the highest and lowest scored window, in points.
+
+        A wide spread is the honest signal that one number does not describe
+        this recording. Read from `windows`, never kept beside them (D129).
+        """
+        values = [w.overall_score for w in self.windows if w.overall_score is not None]
+        return round(max(values) - min(values), 2) if values else None
+
+    @computed_field
+    @property
+    def weakest_criteria(self) -> list[Criterion]:
+        """The criteria standing lowest against the reference responses (D022).
+
+        Read from `indicators`, never kept beside them (D129); empty for a
+        response scored without per-criterion indicators.
+        """
+        return weakest(self.indicators)
 
     @computed_field
     @property
@@ -661,9 +699,7 @@ class Review(BaseModel):
     old_band: Band | None = None
     new_band: Band | None = None
     reason: str
-    # When the teacher decided. Kept and sent as `created_at`, the key the
-    # stored documents and the screens have always read.
-    decided_at: str = Field(alias="created_at")
+    decided_at: str  # when the teacher decided
     # D060: a review is part of its response's document; numbered in the order
     # decisions were taken.
     review_id: int | None = None
@@ -873,7 +909,7 @@ class CoachUpgrade(BaseModel):
 
     from_band: Band
     to_band: Band
-    upgraded: str
+    rewritten_text: str  # the answer as the coach wrote it again
     changes: list[UpgradeChange] = Field(default_factory=list)
     phrases: list[UpgradePhrase] = Field(default_factory=list)
     created_at: str
@@ -891,8 +927,8 @@ class Response(BaseModel):
     speaker_id: str | None = Field(default=None, exclude=True)
     task_id: str | None = Field(default=None, exclude=True)
     status: ResponseStatus
-    qc: QcResult | None = None
-    asr: Transcript | None = None
+    audio_quality: QcResult | None = None
+    speech_recognition: Transcript | None = None
     features: FeatureSet | None = None
     assessment: Assessment | None = None
     reasons: list[ReasonCode] = Field(default_factory=list)
@@ -916,7 +952,7 @@ class Response(BaseModel):
     @property
     def transcript(self) -> str:
         """What was said, as text; empty when nothing was transcribed."""
-        return self.asr.text if self.asr else ""
+        return self.speech_recognition.text if self.speech_recognition else ""
 
     @property
     def needs_teacher(self) -> bool:
@@ -931,7 +967,7 @@ class Response(BaseModel):
 #
 # A run-pack order that ended paid or failed. Published once by the billing
 # service; payload: order_id, account_id, status ("paid" | "failed"), runs,
-# amount_vnd, gateway_title, reference, live, settled_at. Never an email.
+# amount_vnd, gateway_title, bank_transaction_code, live, settled_at. Never an email.
 ORDER_SETTLED = "billing.order_settled"
 
 # D109: a teacher invited a student to a class. Published once per new

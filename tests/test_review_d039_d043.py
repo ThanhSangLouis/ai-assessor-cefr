@@ -57,7 +57,7 @@ def _completed(rid: str, score: float) -> Response:
         response_id=rid,
         status=ResponseStatus.COMPLETED,
         config_version="v1",
-        assessment=Assessment(overall_0_6=score, overall_band=Band.B1, model_version="m"),
+        assessment=Assessment(overall_score=score, overall_band=Band.B1, model_version="m"),
     )
 
 
@@ -95,7 +95,7 @@ def test_a_second_worker_result_does_not_replace_the_first(tmp_path) -> None:
     again = repo.save(_completed("r1", 5.0), "P3", account_id="acc1", must_exist=True)
 
     assert again is False
-    assert repo.get("r1").assessment.overall_0_6 == 3.0
+    assert repo.get("r1").assessment.overall_score == 3.0
 
 
 # ------------------------------------------------- D039: what a word gives a chance to show

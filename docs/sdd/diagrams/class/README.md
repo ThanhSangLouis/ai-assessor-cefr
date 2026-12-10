@@ -9,7 +9,7 @@ Mọi sơ đồ lớp của hệ thống đang chạy nằm trong thư mục nà
 | **Trình bày với giảng viên, đưa vào báo cáo** | [`02_class_core.drawio`](02_class_core.drawio) | [`02_class_core.png`](../../images/02_class_core.png) (Hình 2a trong SDD) |
 | Rã xuống code, đối chiếu từng trường, đặt ở phụ lục | [`detailed/02_class_detailed.drawio`](detailed/02_class_detailed.drawio) | [`02_class_detailed.png`](../../images/02_class_detailed.png) (Hình 2c) |
 
-Hai hình có **cùng bố cục, cùng vị trí hộp và đường nối**. Bản chi tiết có 34 lớp, 8 kiểu liệt kê, 65 quan hệ; bản trình bày có 22 lớp, 8 kiểu liệt kê, 46 quan hệ:
+Hai hình có **cùng bố cục, cùng vị trí hộp và đường nối**. Bản chi tiết có 34 lớp, 8 kiểu liệt kê, 65 quan hệ; bản trình bày có 22 lớp, 8 kiểu liệt kê, 45 quan hệ:
 
 - **Bản trình bày (gọn):** mỗi lớp chỉ giữ thuộc tính chính, gồm mã định danh, thuộc tính thể hiện quan hệ, trạng thái nghiệp vụ, và trường mà một luật nghiệp vụ dựa vào. Bản này ẩn 12 bản ghi con, mỗi bản ghi chỉ thuộc một lớp cha: `Grant`, `RunPack`, `PlanOffer`, `UpgradeChange`, `UpgradePhrase`, `Comment`, `CriterionIndicator`, `VocabularyProfile`, `PlanGoal`, `PlannedUnit`, `PlannedLesson`, `StepResult`. Ẩn lớp nào thì ẩn luôn thuộc tính có kiểu lớp đó và mọi đường nối tới nó, nên trên hình không có thuộc tính nào trỏ tới hộp không vẽ. Danh sách lớp ẩn nằm ở `HIDDEN_IN_CORE` trong `tools/derive_class_diagram.py`.
 - **Bản chi tiết:** đủ trường nghiệp vụ; vẫn bỏ chi tiết kỹ thuật thuần (mốc thời gian không luật nào dựa vào, mã tham chiếu cổng thanh toán, mã OTP, khoá duyệt).
@@ -57,7 +57,7 @@ Hình là nguồn chuẩn. Mỗi dòng trên hình tìm được trong lớp cod
 
 | Trên hình | Trong code | Ví dụ |
 |---|---|---|
-| Tên thuộc tính, phương thức `camelCase` | Cùng tên, viết `snake_case` | `dailyGoalS` → `daily_goal_s`; `isDue()` → `is_due()` |
+| Tên thuộc tính, phương thức `camelCase` | Cùng tên, viết `snake_case` | `dailyGoalSeconds` → `daily_goal_seconds`; `isDue()` → `is_due()` |
 | Kiểu `str`, `int`, `float`, `bool` | Giữ nguyên | `balance: int` |
 | Kiểu `datetime`, `date` | `str` dạng ISO-8601 | `decidedAt: datetime` → `decided_at: str` |
 | `List<T>` | `list[T]` hoặc `tuple[T, ...]` | `rounds: List<int>` → `rounds: list[int]` |
@@ -65,10 +65,9 @@ Hình là nguồn chuẩn. Mỗi dòng trên hình tìm được trong lớp cod
 | Thuộc tính của đường **composition** ◆ | Giữ chính đối tượng bộ phận | `reviews: List<Review>` → `reviews: list[Review]` |
 | Thuộc tính của đường **aggregation** ◇ | Giữ **mã** của đối tượng kia: `<tên>_id: str`, hoặc `<tên số ít>_ids: list[str]` | `learner: Account` → `learner_id: str`; `teachers: List<Account>` → `teacher_ids: list[str]` |
 
-Hai điều cần biết khi đọc code:
+Một điều cần biết khi đọc code:
 
-- **Một tên không đổi được theo luật:** `overall06` là `overall_0_6` (điểm trên thang 0 đến 6).
-- **Tên trong lớp khác tên trường lưu ở MongoDB ở vài chỗ.** Lớp theo hình, document giữ nguyên để không phải chuyển dữ liệu; chỗ đổi tên nằm trong `from_doc` / `to_doc` của chính lớp đó. Ví dụ `Wallet.owner_id` lưu là `user_ref`; `learner_id` lưu là `account_id`; `Classroom.member_ids` lưu là `members`; `Review.decided_at` lưu là `created_at`. Tên trường lưu xem ở từ điển dữ liệu.
+- **Tên trong lớp, tên trường lưu ở MongoDB và tên trên hình là một** (D129, 10/12/2026): `Classroom.member_ids` lưu là `member_ids`, `Review.decided_at` lưu là `decided_at`, `Order.order_type` lưu là `order_type`. Chỗ còn khác chỉ là thuộc tính trỏ tới tài khoản: lớp gọi theo vai (`Wallet.owner_id`, `learner_id`, `speaker_id`), document lưu chung một tên `account_id`; chỗ đổi nằm trong `from_doc` / `to_doc` của chính lớp đó. Tên trường lưu xem ở từ điển dữ liệu.
 
 `tests/test_class_diagram_in_code.py` áp bảng luật trên cho từng dòng của cả ba hình và kiểm giá trị của từng kiểu liệt kê với code. Lệch một dòng là test đỏ.
 
@@ -91,9 +90,8 @@ Sau đó xuất lại ba ảnh PNG vào `docs/sdd/images/` bằng draw.io (`-s 2
 
 ## Những gì class diagram không chứa
 
-- **Lớp ghi chép kỹ thuật** (D110): `AuditEntry` (`audit_log`, nhật ký ai làm gì) và `LedgerEntry` (`ledger`, bút toán giữ, trừ, trả lượt), cùng `LedgerState`, `MeteredAction`. Vẫn có trong code, ERD và từ điển dữ liệu.
-- **`StepAttempt.overriddenBy`** (D128): chức năng giảng viên sửa kết quả lượt luyện đã gỡ ngày 06/12/2026 (SCRUM-182), không còn nơi nào ghi trường này. Trường `overridden_by` vẫn còn trong code và ERD để đọc dữ liệu cũ.
-- **`StepAttempt.override`** (D128): cùng lý do với `overriddenBy`. Code có lớp `TeacherOverride` và `WordFix` để đọc bản ghi cũ.
+- **Lớp ghi chép kỹ thuật** (D110): `AuditEntry` (`audit_log`, nhật ký ai làm gì) và `LedgerEntry` (`run_ledger`, bút toán giữ, trừ, trả lượt), cùng `LedgerState`, `MeteredAction`. Vẫn có trong code, ERD và từ điển dữ liệu.
+- **`StepAttempt.override`, `StepAttempt.overriddenBy`** (D128, D129): chức năng giảng viên sửa kết quả lượt luyện đã gỡ ngày 06/12/2026 (SCRUM-182). Từ D129 code và kho không còn hai trường này: lượt đã sửa trước đó được migration 28 ghi thẳng vào `StepResult` (`teacherReviewed`, `teacherNote`, trạng thái từng từ).
 - **Chi tiết kỹ thuật của bài nói và kết quả chấm** (D128): `Response` không vẽ kết quả kiểm âm thanh (`qc`), bản chép lời có mốc thời gian (`asr`; hình chỉ vẽ `transcript`), bộ đặc trưng (`features`), mã lý do (`reasons`); `Assessment` không vẽ điểm thô từng tiêu chí, bằng chứng, các mã phiên bản, độ ổn định giữa các đoạn và đặc trưng ngoài vùng đã học. Tất cả vẫn có trong code.
 - **`MonthlyPlan.upgrades`** (D128): danh sách mã đơn nâng hạng đã áp, chỉ để không áp một đơn hai lần. Vẫn có trong code.
 - **Dữ liệu dạng bảng tra, không phải bản ghi**, nên vẫn là `dict` hoặc danh sách lồng trong code: `VocabularyProfile.counts` và `words` (band → số từ, band → các từ), `PlannedLesson.signals` (tên tín hiệu → số), `OrderEvent.detail` (nội dung cổng thanh toán gửi, không có khuôn cố định), `Step.markers` (các nhóm từ nối thay được cho nhau).

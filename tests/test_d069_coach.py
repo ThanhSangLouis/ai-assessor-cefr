@@ -45,7 +45,7 @@ def shifted(shift: float):
 @pytest.mark.unit
 def test_targets_point_to_the_next_band_inside_the_trained_range():
     model, features = shifted(-0.6)
-    score = RidgeScorer("ridge_resp_v2").score(features).overall_0_6
+    score = RidgeScorer("ridge_resp_v2").score(features).overall_score
     plan = next_band_plan(model, features, score)
     assert plan and plan["to_band"] != plan["from_band"]
     assert plan["threshold"] > score and 1 <= len(plan["targets"]) <= 3
@@ -80,7 +80,7 @@ def test_a_teacher_band_below_the_score_sets_where_the_plan_starts():
 @pytest.mark.unit
 def test_a_teacher_band_above_the_score_still_measures_the_gap():
     model, features = shifted(-0.6)
-    score = RidgeScorer("ridge_resp_v2").score(features).overall_0_6
+    score = RidgeScorer("ridge_resp_v2").score(features).overall_score
     band = to_band(score, thresholds_of(model["band_thresholds"])).value
     plan = next_band_plan(model, features, score, band=band)
     assert plan == next_band_plan(model, features, score)
@@ -161,10 +161,10 @@ def scored(m, rid: str, band: str = "B1", score: float = 3.2) -> None:
     _, features = shifted(-0.3)
     report = m.repo.get(rid)
     report.status = ResponseStatus.COMPLETED
-    report.asr = Transcript(text=TRANSCRIPT, engine="fake", model_version="small")
+    report.speech_recognition = Transcript(text=TRANSCRIPT, engine="fake", model_version="small")
     report.features = features
     report.assessment = Assessment(
-        model_version="ridge_resp_v2", overall_0_6=score, overall_band=Band(band)
+        model_version="ridge_resp_v2", overall_score=score, overall_band=Band(band)
     )
     store()["response"].update_one(
         {"response_id": rid},
@@ -314,7 +314,7 @@ def test_the_upgrade_names_the_higher_band_words_it_adds(m, coach_on):
     made = student.post(f"/api/v1/responses/{rid}/upgrade").json()
     assert made["to_band"] == before["upgrade_to"]
     task = svc().tasks.get((m.repo.status_of(rid) or {}).get("task_id") or "")
-    expected = new_words(made["upgraded"], TRANSCRIPT, task.prompt_text if task else "")
+    expected = new_words(made["rewritten_text"], TRANSCRIPT, task.prompt_text if task else "")
     assert made["new_words"] == expected and expected["counts"]
     said = TRANSCRIPT.lower().split()
     for band, words in made["new_words"]["words"].items():

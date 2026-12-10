@@ -42,8 +42,8 @@ def test_model_operates_at_single_response_level(model):
 
 def test_normal_input_is_scored(typical):
     a = RidgeScorer().score(typical)
-    assert a.overall_0_6 is not None
-    assert 1.0 <= a.overall_0_6 <= 6.0
+    assert a.overall_score is not None
+    assert 1.0 <= a.overall_score <= 6.0
     assert a.overall_band in set(Band)
     assert len(a.criteria) == 5
 
@@ -61,7 +61,7 @@ def test_band_mapping_by_threshold():
 def test_missing_features_prevent_scoring(typical):
     typical = feature_set({**{f.name: f.value for f in typical.items}, "n_words": None})
     a = RidgeScorer().score(typical)
-    assert a.overall_0_6 is None
+    assert a.overall_score is None
     assert ReasonCode.FEATURE_NOT_COMPUTABLE in a.criteria[0].reasons
 
 
@@ -73,7 +73,7 @@ def test_out_of_distribution_input_refuses_scoring(typical, model):
     )
     assert out_of_distribution(typical, model)
     a = RidgeScorer().score(typical)
-    assert a.overall_0_6 is None
+    assert a.overall_score is None
     assert ReasonCode.OUT_OF_DISTRIBUTION in a.criteria[0].reasons
 
 
@@ -114,7 +114,7 @@ def test_v2_cho_diem_y_het_v1_tren_moi_dau_vao_thuc_te() -> None:
         }
         values["filler_ratio"] = 0.0  # điều bộ nhận dạng hiện tại luôn sinh ra
         fs = feature_set(values)
-        assert v1.score(fs).overall_0_6 == v2.score(fs).overall_0_6
+        assert v1.score(fs).overall_score == v2.score(fs).overall_score
 
 
 def test_v2_khong_con_dac_trung_filler_ratio() -> None:
@@ -156,8 +156,8 @@ def test_the_band_is_the_band_of_the_score_that_is_stored(model, boundary: str) 
     scorer = RidgeScorer()
     th = scorer.band_thresholds
     a = scorer.score(_scoring(model, th[boundary] - 0.003))
-    assert a.overall_0_6 == pytest.approx(round(th[boundary], 2))
-    assert a.overall_band is to_band(a.overall_0_6, th)
+    assert a.overall_score == pytest.approx(round(th[boundary], 2))
+    assert a.overall_band is to_band(a.overall_score, th)
 
 
 def test_the_scorer_states_the_longest_recording_it_scores_whole(model, typical) -> None:

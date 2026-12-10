@@ -86,7 +86,7 @@ def test_the_store_moves_an_order_once_whatever_arrives_after(tmp_path, monkeypa
     assert store.settle(order_id, S.PAID, "REF3") is False
     store.expire_pending("9999-12-31T00:00:00+00:00")
     order = store.order(order_id)
-    assert (order["status"], order["reference"]) == ("paid", "REF1")
+    assert (order["status"], order["bank_transaction_code"]) == ("paid", "REF1")
     # An expired order still takes a payment that arrives late.
     other = buyer.post("/api/v1/me/credit-orders", json={"runs": 10}).json()["order"]["order_id"]
     assert store.expire_pending("9999-12-31T00:00:00+00:00") == [other]

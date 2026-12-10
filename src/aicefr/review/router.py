@@ -94,7 +94,7 @@ class ReviewRouter:
         qc_needs_human = qc.qc_status is QcStatus.REVIEW
         reasons += [r for r in qc.reasons if r not in reasons]
 
-        if assessment is None or assessment.overall_0_6 is None:
+        if assessment is None or assessment.overall_score is None:
             # Carry every flag through, including the ones raised about the
             # assessment as a whole. This branch used to read only the
             # per-criterion lists, so anything the scorer or the pipeline said

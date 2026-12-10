@@ -230,8 +230,8 @@ function OrderEvents({ id }: { id: string }) {
         const x = e.detail ?? {};
         const facts = [x.outcome, x.code, x.reference, x.via, x.amount != null ? dong(x.amount) : ""].filter(Boolean) as string[];
         return (
-          <li key={i} className={e.kind === "rejected" ? "bad" : x.applied ? "ok" : undefined}>
-            <b>{KINDS[e.kind] ?? e.kind}</b>
+          <li key={i} className={e.event_type === "rejected" ? "bad" : x.applied ? "ok" : undefined}>
+            <b>{KINDS[e.event_type] ?? e.event_type}</b>
             {e.repeats ? <Badge>×{e.repeats + 1}</Badge> : null}
             <span className="muted"> {vnShort(e.created_at)}</span>{" "}
             {facts.map((f) => (

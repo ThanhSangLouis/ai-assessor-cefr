@@ -41,7 +41,7 @@ def encode_account(account: Account | None) -> str:
         "avatar_icon": account.avatar_icon,
         "avatar_color": account.avatar_color,
         "avatar_image": account.avatar_image,
-        "daily_goal_s": account.daily_goal_s,
+        "daily_goal_seconds": account.daily_goal_seconds,
         # D071: the pages greet the person by name.
         "email": account.email,
         "full_name": account.full_name,
@@ -63,7 +63,7 @@ def decode_account(value: str | None) -> Account | None:
             must_change_password=bool(data.get("must_change_password")),
             avatar_icon=data.get("avatar_icon"),
             avatar_color=data.get("avatar_color"),
-            daily_goal_s=int(data.get("daily_goal_s") or DEFAULT_DAILY_GOAL),
+            daily_goal_seconds=int(data.get("daily_goal_seconds") or DEFAULT_DAILY_GOAL),
             full_name=data.get("full_name"),
             avatar_image=data.get("avatar_image"),
             email_verified=bool(data.get("email_verified")),

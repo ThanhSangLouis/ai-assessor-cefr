@@ -8102,6 +8102,16 @@
       "minimum": 0.3,
       "title": "Pass Ratio",
       "default": 0.8
+     },
+     "published_version": {
+      "type": "integer",
+      "title": "Published Version",
+      "default": 0
+     },
+     "archived": {
+      "type": "boolean",
+      "title": "Archived",
+      "default": false
      }
     },
     "type": "object",
@@ -8667,7 +8677,7 @@
       ],
       "title": "Avatar Color"
      },
-     "daily_goal_s": {
+     "daily_goal_seconds": {
       "anyOf": [
        {
         "type": "integer"
@@ -8676,7 +8686,7 @@
         "type": "null"
        }
       ],
-      "title": "Daily Goal S"
+      "title": "Daily Goal Seconds"
      }
     },
     "type": "object",
@@ -8841,7 +8851,7 @@
       "type": "string",
       "title": "Status"
      },
-     "overall_0_6": {
+     "overall_score": {
       "anyOf": [
        {
         "type": "number"
@@ -8850,7 +8860,7 @@
         "type": "null"
        }
       ],
-      "title": "Overall 0 6"
+      "title": "Overall Score"
      },
      "overall_band": {
       "anyOf": [
@@ -8918,7 +8928,7 @@
      "account_id",
      "task_id",
      "status",
-     "overall_0_6",
+     "overall_score",
      "overall_band",
      "teacher_verified",
      "created_at"
@@ -9001,9 +9011,9 @@
       "type": "string",
       "title": "Reason"
      },
-     "created_at": {
+     "decided_at": {
       "type": "string",
-      "title": "Created At"
+      "title": "Decided At"
      },
      "review_id": {
       "anyOf": [
@@ -9021,7 +9031,7 @@
     "required": [
      "reviewer_id",
      "reason",
-     "created_at"
+     "decided_at"
     ],
     "title": "Review",
     "description": "Mot lan giang vien giu hoac sua ket qua. FR-30, FR-31.\n\nTruoc day `Repository.review_history` tra ve `list[dict]`, nghia la hinh\ndang cua mot quyet dinh duyet chi ton tai trong dau nguoi viet cau SQL.\nDay la thu ma ca he thong ton tai de phuc vu -- no xung dang co mot lop.\n\nLuu y `old_*` co the rong: mot bai ma may tu choi cham van duoc duyet, va\nkhi do khong co gi de \"sua tu\"."
@@ -9467,10 +9477,10 @@
       "minLength": 1,
       "title": "Title"
      },
-     "function": {
+     "communicative_function": {
       "type": "string",
       "maxLength": 300,
-      "title": "Function",
+      "title": "Communicative Function",
       "default": ""
      },
      "band": {

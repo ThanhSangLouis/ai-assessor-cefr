@@ -25,13 +25,13 @@ def _scored(rid: str, text: str = "my name is Nguyen Van A") -> Response:
         response_id=rid,
         status=ResponseStatus.COMPLETED,
         config_version="v1",
-        asr=Transcript(
+        speech_recognition=Transcript(
             text=text,
             words=[Word(text="my", start_s=0.0, end_s=0.2, prob=0.9)],
             engine="fake",
             model_version="fake-v1",
         ),
-        assessment=Assessment(overall_0_6=3.2, overall_band=Band.B1, model_version="m"),
+        assessment=Assessment(overall_score=3.2, overall_band=Band.B1, model_version="m"),
     )
 
 
@@ -63,7 +63,7 @@ def test_a_late_worker_does_not_overwrite_a_finished_response(tmp_path) -> None:
     repo.save(_queued("r1"), "P3")
     repo.save(_scored("r1", "first"), "P3", must_exist=True)
     assert repo.save(_scored("r1", "second"), "P3", must_exist=True) is False
-    assert repo.get("r1").asr.text == "first"
+    assert repo.get("r1").speech_recognition.text == "first"
 
 
 # ------------------------------------------------- muc 2: bom giai nen FLAC/OGG
@@ -209,7 +209,7 @@ def test_a_teacher_can_score_a_response_the_machine_could_not(tmp_path) -> None:
     assert out is not None and out.status is ResponseStatus.COMPLETED
     a = repo.get("r1").assessment
     assert a.model_version == "teacher" and a.teacher_verified
-    assert a.overall_0_6 == 3.0 and a.overall_band is Band.B1
+    assert a.overall_score == 3.0 and a.overall_band is Band.B1
 
 
 @pytest.mark.integration
@@ -262,7 +262,7 @@ def _measured_but_unscored(rid: str) -> Response:
         status=ResponseStatus.REVIEW_REQUIRED,
         config_version="v1",
         assessment=Assessment(
-            overall_0_6=None,
+            overall_score=None,
             overall_band=None,
             model_version="m",
             reasons=[ReasonCode.FEATURE_NOT_COMPUTABLE],
@@ -294,7 +294,7 @@ def test_a_teacher_can_score_a_result_that_has_no_score(tmp_path) -> None:
     out = repo.apply_review("r1", "gv1", 3.0, None, "nghe lai: noi it nhung ro")
     assert out is not None and out.status is ResponseStatus.COMPLETED
     a = repo.get("r1").assessment
-    assert a.teacher_verified and a.overall_0_6 == 3.0 and a.overall_band is Band.B1
+    assert a.teacher_verified and a.overall_score == 3.0 and a.overall_band is Band.B1
 
 
 @pytest.mark.integration
@@ -317,7 +317,7 @@ def test_a_teacher_score_is_stored_with_two_decimals_and_its_own_band(tmp_path) 
     repo.save(_measured_but_unscored("r1"), "P3", account_id="acc1")
     repo.apply_review("r1", "gv1", 2.7499, None, "nghe lai: du y, cau don")
     a = repo.get("r1").assessment
-    assert a.overall_0_6 == 2.75 and a.overall_band is Band.B1
+    assert a.overall_score == 2.75 and a.overall_band is Band.B1
 
 
 @pytest.mark.integration
@@ -341,7 +341,7 @@ def test_the_review_page_offers_no_agreement_when_there_is_no_score() -> None:
     import aicefr.api as api
 
     page = (Path(api.__file__).parent / "static" / "review_one.js").read_text(encoding="utf-8")
-    assert "renderDecisionForm(a, a.overall_0_6 == null && a.overall_band == null)" in page
+    assert "renderDecisionForm(a, a.overall_score == null && a.overall_band == null)" in page
     assert "renderDecisionForm(a, d.assessment == null)" not in page
 
 

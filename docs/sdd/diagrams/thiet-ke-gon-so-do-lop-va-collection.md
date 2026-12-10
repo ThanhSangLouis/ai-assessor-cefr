@@ -97,7 +97,7 @@
 | Thành tựu | `Achievement` | Đạt lúc nào |
 | Lộ trình gợi ý | `LearningPlan` | Của học viên, hoặc đề xuất của giảng viên; đề xuất đã lưu thành lộ trình nháp thì không còn hiệu lực |
 | Nạp lượt | `Order` | Phần mua và phần cổng thanh toán, kèm sự kiện của cổng (D104 gộp `Payment` của D084) |
-| Tính lượt | `Wallet`, `PriceList` | Lượt miễn phí theo chu kỳ và các lần cộng lượt nằm trong ví. Bảng giá có phiên bản (D078). Bút toán giữ, trừ, trả lượt (`ledger`) là cơ chế kỹ thuật, D110 không vẽ trên sơ đồ lớp |
+| Tính lượt | `Wallet`, `PriceList` | Lượt miễn phí theo chu kỳ và các lần cộng lượt nằm trong ví. Bảng giá có phiên bản (D078). Bút toán giữ, trừ, trả lượt (`run_ledger`) là cơ chế kỹ thuật, D110 không vẽ trên sơ đồ lớp |
 
 ### Enum: chỉ giữ cái điều khiển nghiệp vụ
 
@@ -131,14 +131,14 @@ Code vẫn dùng các enum này; sơ đồ chỉ không vẽ chúng.
 | Database | Collection | Thực thể | Nhúng | Từ đâu |
 | --- | --- | --- | --- | --- |
 | core | `account` | `Account` | danh tính, mã email | D060 gộp `account`, `account_identity`, `seen_marker`; D103 bỏ dấu đã xem |
-| | `task` | `Task` | | |
+| | `speaking_task` | `Task` | | D129: tên `task` trước đó |
 | | `response` | `Response` | `Assessment` (gồm `ScoreInterval`, `CriterionIndicator`, `Comment`, `VocabularyProfile`), `Review`, `CoachUpgrade` (gồm `UpgradeChange`, `UpgradePhrase`), nhãn nghe lại, khoá duyệt; báo cáo chấm là chính các trường của document | D060 gộp `response`, `replay_label`, `review_action`; D104 gộp lại `review_session` |
-| | `classroom` | `Classroom` | giảng viên, thành viên, người được mời, mã vào lớp | D060; `Assignment` gỡ ở D075; `invited`, `join_code` thêm ở D109 |
+| | `classroom` | `Classroom` | giảng viên, thành viên, người được mời, mã vào lớp | D060; `Assignment` gỡ ở D075; `invited_ids` (`invited` trước D129), `join_code` thêm ở D109 |
 | | `order` | `Order` | sự kiện cổng thanh toán | D060 gộp `billing_order`; D104 gộp lại `payment` |
-| learning | `path` | `LessonPath` | `Unit` | D060 gộp `lesson_path`, `lesson_unit` |
+| learning | `lesson_path` | `LessonPath` | `Unit` | D060 gộp `lesson_path`, `lesson_unit` thành `path`; D129 gọi lại `lesson_path` |
 | | `lesson` | `Lesson` | `Step`, các phiên bản, media | D060 gộp `lesson`, `lesson_version`, `lesson_media` |
-| | `attempt` | `StepAttempt` | `StepResult` | D128 |
-| | `review_item` | `ReviewItem` | | D104: cả cụm từ của Sổ cụm từ |
+| | `step_attempt` | `StepAttempt` | `StepResult` | D128; D129: tên `attempt` trước đó |
+| | `practice_item` | `ReviewItem` | | D104: cả cụm từ của Sổ cụm từ; D129: tên `review_item` trước đó (`review` là lần duyệt của giảng viên) |
 | | `achievement` | `Achievement` | | |
 | | `learning_plan` | `LearningPlan` | `PlanGoal`, `PlannedUnit` (gồm `PlannedLesson`) | D128 |
 | | `word_drill` | `WordDrill` | các lượt nói lại (tối đa 20) | D089, migration 18 |
@@ -146,10 +146,10 @@ Code vẫn dùng các enum này; sơ đồ chỉ không vẽ chúng.
 | metering | `wallet` | `Wallet` | lượt miễn phí theo chu kỳ, các lần cộng (`Grant`), gói tháng (`MonthlyPlan`, D114) | D060 gộp `credit_wallet`, `free_quota`, `credit_grant` |
 | | `price_list` | `PriceList` | gói lượt (`RunPack`), gói tháng đang bán (`PlanOffer`) | D078; D128 |
 | kỹ thuật | `session` (chỉ core) | | | Phiên đăng nhập |
-| | `system` (mỗi database) | | | Cấu hình, bộ đếm, migration |
+| | `system_setting` (mỗi database) | | | Cấu hình, bộ đếm, migration; D129: tên `system` trước đó |
 | | `push_subscription` (chỉ core) | | | Đăng ký nhận thông báo của trình duyệt; D088 để ở ERD, không ở sơ đồ lớp |
 | | `audit_log` (mỗi database) | | | Nhật ký ai làm gì (lớp `AuditEntry` trong code); D110 để ở ERD, không ở sơ đồ lớp |
-| | `ledger` (chỉ metering) | | | Bút toán giữ, trừ, trả lượt đúng một lần (lớp `LedgerEntry`); D110 để ở ERD, không ở sơ đồ lớp |
+| | `run_ledger` (chỉ metering) | | | D129: tên `ledger` trước đó. Bút toán giữ, trừ, trả lượt đúng một lần (lớp `LedgerEntry`); D110 để ở ERD, không ở sơ đồ lớp |
 
 Mỗi database có `audit_log` riêng vì mỗi phần ghi nhật ký vào database của mình.
 
@@ -157,9 +157,9 @@ Mỗi database có `audit_log` riêng vì mỗi phần ghi nhật ký vào datab
 
 | Cặp | Vì sao không |
 | --- | --- |
-| `wallet`, `ledger` vào `account` | Khác database (metering), và mỗi lần chấm thêm một bút toán. |
-| `lesson` vào `path` | Mỗi bài giữ mọi phiên bản đã xuất bản nên lớn dần. Lượt luyện, ôn tập, lộ trình gợi ý đều tìm bài theo mã bài. |
-| `attempt`, `review_item`, `achievement` vào một chỗ | Ba thực thể khác vòng đời và đều tăng theo từng lượt luyện. Không có document học viên nào ở database learning để nhúng vào. |
+| `wallet`, `run_ledger` vào `account` | Khác database (metering), và mỗi lần chấm thêm một bút toán. |
+| `lesson` vào `lesson_path` | Mỗi bài giữ mọi phiên bản đã xuất bản nên lớn dần. Lượt luyện, ôn tập, lộ trình gợi ý đều tìm bài theo mã bài. |
+| `step_attempt`, `practice_item`, `achievement` vào một chỗ | Ba thực thể khác vòng đời và đều tăng theo từng lượt luyện. Không có document học viên nào ở database learning để nhúng vào. |
 | `word_drill` vào `response` | Khác database: bài nói ở core, việc luyện ở learning. |
 | `drill_passage` vào `word_drill` | Một đoạn đọc gom nhiều từ, có thể của nhiều bài nói khác nhau. |
 | `learning_plan` vào `account` | Khác database. |
@@ -177,7 +177,7 @@ Sơ đồ là thiết kế mà code theo. Các kiểm tra sau chạy trong CI:
    - hợp thành nào cũng có trường chứa thật và chỉ một chủ;
    - bội số khớp giới hạn code ép.
 3. **`tests/test_class_diagram_in_code.py`** đối chiếu tới từng dòng của cả ba hình, theo bảng luật ở [`class/README.md`](class/README.md), mục "Rã từ hình xuống code" (D128):
-   - **cùng tên**, viết kiểu snake case, trên lớp của thực thể (`dailyGoalS` → `Account.daily_goal_s`), và **đúng kiểu**;
+   - **cùng tên**, viết kiểu snake case, trên lớp của thực thể (`dailyGoalSeconds` → `Account.daily_goal_seconds`), và **đúng kiểu**;
    - **bộ phận** (đường composition): code giữ chính đối tượng (`reviews: list[Review]`);
    - **tham chiếu** (đường aggregation): code giữ mã, tên là tên thuộc tính thêm `_id` hoặc `_ids` (`learner: Account` → `learner_id: str`).
 

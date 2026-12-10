@@ -51,7 +51,7 @@ INDEXES = {
         (("created_at",), False),
         (("status", "expires_at"), False),
         (("buyer_id",), False),
-        (("checkout_ref",), False),
+        (("gateway_checkout_id",), False),
     ],
 }
 SETTING = "billing."  # this part's keys in `system`
@@ -72,7 +72,7 @@ class OrderEvent:
     more times the very same message came.
     """
 
-    kind: str
+    event_type: str
     fingerprint: str
     detail: dict
     created_at: str
@@ -82,7 +82,7 @@ class OrderEvent:
     @classmethod
     def from_doc(cls, doc: dict) -> OrderEvent:
         return cls(
-            kind=doc["kind"],
+            event_type=doc["event_type"],
             fingerprint=doc.get("fingerprint") or "",
             detail=dict(doc.get("detail") or {}),
             created_at=doc["created_at"],
@@ -110,15 +110,16 @@ class Order:
     buyer_id: str  # the account that bought the runs (D110)
     created_at: str
     expires_at: str | None = None
-    credited_at: str | None = None
-    checkout_ref: str | None = None  # the gateway's id for the checkout opened
-    reference: str | None = None  # the gateway's transaction number
+    runs_credited_at: str | None = None  # when the runs reached the wallet or the plan
+    gateway_checkout_id: str | None = None  # the gateway's id for the checkout opened
+    bank_transaction_code: str | None = None  # the gateway's transaction number
+    # When the gateway's result was written: paid, but also failed or cancelled.
     settled_at: str | None = None
     events: list[OrderEvent] = field(default_factory=list)  # what the gateway said
     # D114: what was bought -- "pack" (runs, the default and every order
     # before D114), "plan" (a monthly plan of `runs` recordings for `days`) or
     # "plan_upgrade" (the running plan raised to `tier`, `runs` more).
-    kind: str = "pack"
+    order_type: str = "pack"
     tier: str | None = None
     days: int | None = None
 
@@ -155,14 +156,16 @@ class BillingRepository(MongoStore):
         return _view(made.to_doc())  # type: ignore[return-value]
 
     def set_checkout_ref(self, order_id: str, reference: str) -> None:
-        self.col("order").update_one({"order_id": order_id}, {"$set": {"checkout_ref": reference}})
+        self.col("order").update_one(
+            {"order_id": order_id}, {"$set": {"gateway_checkout_id": reference}}
+        )
 
     def _views(self, rows: list[dict]) -> list[dict]:
         return [_view(r) for r in rows]  # type: ignore[misc]
 
     def order_by_checkout(self, reference: str) -> dict | None:
         """The order whose checkout the gateway knows by `reference` (a payOS payment link id)."""
-        return _view(self.col("order").find_one({"checkout_ref": reference}, NO_EVENTS))
+        return _view(self.col("order").find_one({"gateway_checkout_id": reference}, NO_EVENTS))
 
     def order(self, order_id: str) -> dict | None:
         return _view(self.col("order").find_one({"order_id": order_id}, NO_EVENTS))
@@ -204,7 +207,7 @@ class BillingRepository(MongoStore):
                 {
                     "buyer_id": account_id,
                     "status": OrderStatus.PENDING.value,
-                    "kind": {"$in": ["plan", "plan_upgrade"]},
+                    "order_type": {"$in": ["plan", "plan_upgrade"]},
                 },
                 NO_EVENTS,
             )
@@ -239,7 +242,7 @@ class BillingRepository(MongoStore):
             either: list[dict] = []
             if text:
                 like = {"$regex": re.escape(text), "$options": "i"}
-                either += [{"order_id": like}, {"reference": like}]
+                either += [{"order_id": like}, {"bank_transaction_code": like}]
             if buyer_ids:
                 either.append({"buyer_id": {"$in": buyer_ids}})
             query["$or"] = either
@@ -270,14 +273,14 @@ class BillingRepository(MongoStore):
         """Paid run packs whose runs have not reached the wallet yet (D053)."""
         rows = list(
             self.col("order").find(
-                {"status": OrderStatus.PAID.value, "credited_at": None}, NO_EVENTS
+                {"status": OrderStatus.PAID.value, "runs_credited_at": None}, NO_EVENTS
             )
         )
         return self._views(rows)
 
     def mark_credited(self, order_id: str) -> bool:
         done = self.col("order").update_one(
-            {"order_id": order_id, "credited_at": None}, {"$set": {"credited_at": _now()}}
+            {"order_id": order_id, "runs_credited_at": None}, {"$set": {"runs_credited_at": _now()}}
         )
         return bool(done.modified_count)
 
@@ -323,7 +326,13 @@ class BillingRepository(MongoStore):
         allowed = [s.value for s in sources(status)]
         done = self.col("order").update_one(
             {"order_id": order_id, "status": {"$in": allowed}},
-            {"$set": {"status": status.value, "reference": reference, "settled_at": _now()}},
+            {
+                "$set": {
+                    "status": status.value,
+                    "bank_transaction_code": reference,
+                    "settled_at": _now(),
+                }
+            },
         )
         return bool(done.modified_count)
 
@@ -344,7 +353,7 @@ class BillingRepository(MongoStore):
         fingerprint = json.dumps(
             {k: v for k, v in detail.items() if k != "applied"}, sort_keys=True, ensure_ascii=False
         )
-        same = {"kind": kind, "fingerprint": fingerprint}
+        same = {"event_type": kind, "fingerprint": fingerprint}
         orders = self.col("order")
         now = _now()
         for _ in range(2):

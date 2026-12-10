@@ -161,7 +161,7 @@ export interface Orders {
 }
 
 export interface OrderEvent {
-  kind: string;
+  event_type: string;
   created_at: string;
   repeats?: number;
   detail?: {

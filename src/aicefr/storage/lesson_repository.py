@@ -31,7 +31,7 @@ from pathlib import Path
 from pymongo import ASCENDING, DESCENDING
 
 from aicefr.contracts import Band, Criterion
-from aicefr.lessons.model import Lesson, PathStatus, StepResult, Topic, WordStatus, new_id
+from aicefr.lessons.model import Lesson, PathStatus, StepResult, Topic, new_id
 from aicefr.lessons.seed import (
     SAMPLE_LAYOUT,
     SAMPLE_PATH,
@@ -51,7 +51,7 @@ from aicefr.storage.db import (
 from aicefr.storage.db import now_iso as _now
 
 # path.status: draft | published | archived. A unit's topic (D027): what it
-# talks about. review_item.kind: word | talk | phrase; a word from a drill
+# talks about. practice_item.item_type: word | talk | phrase; a word from a drill
 # (D089) has no lesson (lesson_id and step_id empty) and points back with
 # drill_id; a phrase of an upgraded answer (D070, D104) has neither, its
 # `word` is the phrase's key and it never ends (`done` stays 0). A
@@ -60,20 +60,20 @@ from aicefr.storage.db import now_iso as _now
 # The kind of a review item that is a phrase of the phrase book (D104).
 PHRASE = "phrase"
 INDEXES = {
-    "path": [(("path_id",), True), (("units.unit_id",), False)],
+    "lesson_path": [(("path_id",), True), (("units.unit_id",), False)],
     "lesson": [
         (("lesson_id",), True),
         (("unit_id", "position"), False),
         (("media.media_key",), False),
     ],
-    "attempt": [
+    "step_attempt": [
         (("attempt_id",), True),
         (("account_id", "lesson_id"), False),
         (("created_at",), False),
     ],
-    "review_item": [
+    "practice_item": [
         (("item_id",), True),
-        (("account_id", "kind", "lesson_id", "step_id", "word"), True),
+        (("account_id", "item_type", "lesson_id", "step_id", "word"), True),
         (("account_id", "done", "due_date"), False),
     ],
     "achievement": [(("account_id", "code"), True)],
@@ -93,7 +93,7 @@ UNIT_FIELDS = (
     "unit_id",
     "path_id",
     "title",
-    "function",
+    "communicative_function",
     "band",
     "criterion",
     "topic",
@@ -106,19 +106,16 @@ ATTEMPT_FIELDS = (
     "review_item_id",
     "audio_key",
     "result",
-    "override",
-    "overridden_by",
-    "overridden_at",
     "created_at",
 )
 REVIEW_FIELDS = (
     "item_id",
     "account_id",
-    "kind",
+    "item_type",
     "lesson_id",
     "step_id",
     "word",
-    "box",
+    "leitner_box",
     "due_date",
     "done",
     "created_at",
@@ -143,7 +140,7 @@ class Unit:
 
     unit_id: str
     title: str
-    function: str = ""
+    communicative_function: str = ""  # what the unit teaches a learner to do
     band: Band | None = None
     criterion: Criterion | None = None
     topic: str | None = None
@@ -202,37 +199,9 @@ class LessonPath:
         return next((u for u in self.units if u.unit_id == unit_id), None)
 
 
-@dataclass(frozen=True)
-class WordFix:
-    """A teacher's status for one word of a take, by the word's position."""
-
-    index: int
-    status: WordStatus
-
-
-@dataclass(frozen=True)
-class TeacherOverride:
-    """A teacher's correction of the machine's result (FR-49).
-
-    Kept as the document `{words: {position: status}, note, passed}`;
-    `passed` is there only when the teacher changed the verdict.
-    """
-
-    words: tuple[WordFix, ...] = ()
-    note: str = ""
-    passed: bool | None = None  # None: the machine's verdict stands
-
-    @classmethod
-    def from_doc(cls, doc: dict) -> TeacherOverride:
-        # Stored as a document, so the positions come back as strings and the
-        # statuses as plain strings.
-        return cls(
-            words=tuple(
-                WordFix(int(k), WordStatus(v)) for k, v in (doc.get("words") or {}).items()
-            ),
-            note=str(doc.get("note") or ""),
-            passed=bool(doc["passed"]) if "passed" in doc else None,
-        )
+# What a teacher's second look left on a result (FR-49). Nothing writes one any
+# more (SCRUM-182), so a result is kept without them unless it was reviewed.
+TEACHER_SIDE = {"teacher_reviewed", "teacher_note"}
 
 
 @dataclass
@@ -240,8 +209,8 @@ class StepAttempt:
     """One spoken take of one step, against the lesson version the learner saw.
 
     The step, round, speaking time, rules and verdict are the result's own
-    fields (D105): `result` is the machine's `StepResult`, `override` a
-    teacher's correction of it. Nothing is copied out of them.
+    fields (D105). Nothing is copied out of them. A teacher's correction made
+    before SCRUM-182 is part of the result itself (D129).
     """
 
     attempt_id: str
@@ -250,15 +219,11 @@ class StepAttempt:
     lesson_version: int
     review_item_id: str | None
     audio_key: str | None
-    result: StepResult  # the machine's; kept as a document (D104: no JSON string)
+    result: StepResult  # kept as a document (D104: no JSON string)
     created_at: str
-    override: TeacherOverride | None = None
-    overridden_by: str | None = None
-    overridden_at: str | None = None
 
     @classmethod
     def from_doc(cls, doc: dict) -> StepAttempt:
-        override = doc.get("override") or None
         return cls(
             attempt_id=doc["attempt_id"],
             learner_id=doc["account_id"],
@@ -268,13 +233,10 @@ class StepAttempt:
             audio_key=doc.get("audio_key"),
             result=StepResult.model_validate(doc["result"]),
             created_at=doc["created_at"],
-            override=TeacherOverride.from_doc(override) if override else None,
-            overridden_by=doc.get("overridden_by"),
-            overridden_at=doc.get("overridden_at"),
         )
 
     def to_doc(self) -> dict:
-        """The attempt as it is first kept: the machine's result, no correction yet."""
+        """The attempt as it is kept."""
         return {
             "attempt_id": self.attempt_id,
             "account_id": self.learner_id,
@@ -282,11 +244,10 @@ class StepAttempt:
             "lesson_version": self.lesson_version,
             "review_item_id": self.review_item_id,
             "audio_key": self.audio_key,
-            "result": self.result.model_dump(mode="json"),
+            "result": self.result.model_dump(
+                mode="json", exclude=None if self.result.teacher_reviewed else TEACHER_SIDE
+            ),
             "created_at": self.created_at,
-            "override": None,
-            "overridden_by": self.overridden_by,
-            "overridden_at": self.overridden_at,
         }
 
 
@@ -296,11 +257,11 @@ class ReviewItem:
 
     item_id: str
     learner_id: str  # the learner's account; kept as `account_id`
-    kind: str
+    item_type: str  # word | talk | phrase
     lesson_id: str
     step_id: str
     word: str
-    box: int
+    leitner_box: int
     due_date: str
     done: bool  # kept as 0 or 1
     created_at: str
@@ -354,7 +315,7 @@ class LessonRepository(MongoStore):
         missing, gives the sample units their title, topic and order, and puts
         each sample lesson in its unit; lesson drafts and attempts are untouched.
         """
-        exists = self.col("path").find_one({"path_id": SAMPLE_PATH_ID}) is not None
+        exists = self.col("lesson_path").find_one({"path_id": SAMPLE_PATH_ID}) is not None
         recorded = get_setting(self.db, SETTING + "sample_layout")
         if not exists:
             try:
@@ -394,7 +355,7 @@ class LessonRepository(MongoStore):
                 self.add_unit(
                     SAMPLE_PATH_ID,
                     unit["title"],
-                    unit["function"],
+                    unit["communicative_function"],
                     unit["band"],
                     None,
                     unit_id=uid,
@@ -404,7 +365,7 @@ class LessonRepository(MongoStore):
                 self.update_unit(
                     uid,
                     title=unit["title"],
-                    function=unit["function"],
+                    communicative_function=unit["communicative_function"],
                     band=unit["band"],
                     topic=unit["topic"],
                 )
@@ -441,7 +402,7 @@ class LessonRepository(MongoStore):
             return
         if _draft_changed(row):
             return
-        seeded = Lesson.model_validate(row["versions"][0]["lesson"])
+        seeded = _content_of(row["versions"][0]["lesson"], row)
         if seeded.model_dump(mode="json") == item.model_dump(mode="json"):
             return
         self.save_draft(item.lesson_id, item)
@@ -471,7 +432,7 @@ class LessonRepository(MongoStore):
             status=PathStatus(status),
             created_at=now,
         )
-        self.col("path").insert_one(made.to_doc())
+        self.col("lesson_path").insert_one(made.to_doc())
         return made.path_id
 
     def update_path(self, path_id: str, **changes) -> None:
@@ -484,41 +445,52 @@ class LessonRepository(MongoStore):
                 sets[key] = sets[key].value
         if not sets:
             return
-        done = self.col("path").update_one({"path_id": path_id}, {"$set": sets})
+        done = self.col("lesson_path").update_one({"path_id": path_id}, {"$set": sets})
         if not done.matched_count:
             raise NotFound(path_id)
 
     def paths(self, published_only: bool = False) -> list[dict]:
         query = {"status": "published"} if published_only else {"status": {"$ne": "archived"}}
-        rows = self.col("path").find(query).sort([("created_at", ASCENDING), ("_id", ASCENDING)])
+        rows = (
+            self.col("lesson_path")
+            .find(query)
+            .sort([("created_at", ASCENDING), ("_id", ASCENDING)])
+        )
         return [LessonPath.from_doc(r).view() for r in rows]
 
     def path(self, path_id: str) -> dict:
         return self._path(path_id).view()
 
+    def path_titles(self, path_ids: list[str]) -> dict[str, str]:
+        """The title of each path that still exists, by id."""
+        rows = self.col("lesson_path").find(
+            {"path_id": {"$in": list(path_ids)}}, {"path_id": 1, "title": 1}
+        )
+        return {r["path_id"]: r["title"] for r in rows}
+
     def _path(self, path_id: str) -> LessonPath:
-        row = self.col("path").find_one({"path_id": path_id})
+        row = self.col("lesson_path").find_one({"path_id": path_id})
         if row is None:
             raise NotFound(path_id)
         return LessonPath.from_doc(row)
 
     def _path_of_unit(self, unit_id: str) -> LessonPath | None:
-        row = self.col("path").find_one({"units.unit_id": unit_id})
+        row = self.col("lesson_path").find_one({"units.unit_id": unit_id})
         return LessonPath.from_doc(row) if row else None
 
     def _set_unit(self, unit_id: str, **sets) -> bool:
-        done = self.col("path").update_one(
+        done = self.col("lesson_path").update_one(
             {"units.unit_id": unit_id}, {"$set": {f"units.$.{k}": v for k, v in sets.items()}}
         )
         return bool(done.matched_count)
 
     def _order_units(self, path_id: str, order: list[str]) -> None:
         """Put a path's units in `order` (unit ids); units not named keep their order, last."""
-        row = self.col("path").find_one({"path_id": path_id}, {"units": 1})
+        row = self.col("lesson_path").find_one({"path_id": path_id}, {"units": 1})
         units = (row or {}).get("units") or []
         rank = {uid: n for n, uid in enumerate(order)}
         units = sorted(units, key=lambda u: rank.get(u["unit_id"], len(order)))
-        self.col("path").update_one({"path_id": path_id}, {"$set": {"units": units}})
+        self.col("lesson_path").update_one({"path_id": path_id}, {"$set": {"units": units}})
 
     def _next_position(self, collection: str, parent: str, parent_id: str) -> int:
         """The position after the last lesson of a unit."""
@@ -529,7 +501,7 @@ class LessonRepository(MongoStore):
         self,
         path_id: str,
         title: str,
-        function: str = "",
+        communicative_function: str = "",
         band: Band | None = None,
         criterion: Criterion | None = None,
         unit_id: str | None = None,
@@ -539,16 +511,18 @@ class LessonRepository(MongoStore):
         made = Unit(
             unit_id=unit_id or new_id("u"),
             title=title,
-            function=function,
+            communicative_function=communicative_function,
             band=Band(band) if band else None,
             criterion=Criterion(criterion) if criterion else None,
             topic=Topic(topic).value if topic else None,
         )
-        self.col("path").update_one({"path_id": path_id}, {"$push": {"units": made.to_doc()}})
+        self.col("lesson_path").update_one(
+            {"path_id": path_id}, {"$push": {"units": made.to_doc()}}
+        )
         return made.unit_id
 
     def update_unit(self, unit_id: str, **changes) -> None:
-        allowed = {"title", "function", "band", "criterion", "topic"}
+        allowed = {"title", "communicative_function", "band", "criterion", "topic"}
         sets = {k: v for k, v in changes.items() if k in allowed}
         for key in ("band", "criterion", "topic"):
             if key in sets and hasattr(sets[key], "value"):
@@ -569,7 +543,7 @@ class LessonRepository(MongoStore):
         if self.col("lesson").find_one({"unit_id": unit_id, "archived": 0}):
             raise ValueError("chặng còn bài học, chuyển hoặc lưu trữ các bài trước")
         self.col("lesson").delete_many({"unit_id": unit_id})
-        self.col("path").update_one(
+        self.col("lesson_path").update_one(
             {"units.unit_id": unit_id}, {"$pull": {"units": {"unit_id": unit_id}}}
         )
 
@@ -619,7 +593,7 @@ class LessonRepository(MongoStore):
                 "lesson_id": lesson.lesson_id,
                 "unit_id": unit_id,
                 "position": self._next_position("lesson", "unit_id", unit_id),
-                "draft": lesson.model_dump(mode="json"),
+                "draft": _content(lesson),
                 "published_version": 0,
                 "archived": 0,
                 "updated_at": _now(),
@@ -650,7 +624,7 @@ class LessonRepository(MongoStore):
             raise ValueError("mã bài học không khớp")
         done = self.col("lesson").update_one(
             {"lesson_id": lesson_id},
-            {"$set": {"draft": lesson.model_dump(mode="json"), "updated_at": _now()}},
+            {"$set": {"draft": _content(lesson), "updated_at": _now()}},
         )
         if not done.matched_count:
             raise NotFound(lesson_id)
@@ -660,7 +634,7 @@ class LessonRepository(MongoStore):
         version = meta["published_version"] + 1
         published = {
             "version": version,
-            "lesson": lesson.model_dump(mode="json"),
+            "lesson": _content(lesson),
         }
         # Guarded by the version read: of two teachers publishing at once, one
         # appends the version and moves the number, the other changes nothing.
@@ -680,7 +654,7 @@ class LessonRepository(MongoStore):
         if version is None:
             query["archived"] = 0
         row = self.col("lesson").find_one(
-            query, {"versions": 1, "published_version": 1, "archived": 1}
+            query, {"lesson_id": 1, "versions": 1, "published_version": 1, "archived": 1}
         )
         if row is None:
             return None
@@ -704,7 +678,7 @@ class LessonRepository(MongoStore):
         For learners (`published_only`) a lesson appears only once published, and
         its content is the published version; for teachers it is the draft.
         """
-        row = self.col("path").find_one({"path_id": path_id})
+        row = self.col("lesson_path").find_one({"path_id": path_id})
         units = LessonPath.from_doc(row).units if row else []
         lessons = list(
             self.col("lesson")
@@ -760,30 +734,25 @@ class LessonRepository(MongoStore):
             result=result,
             created_at=created_at or _now(),
         )
-        self.col("attempt").insert_one(made.to_doc())
+        self.col("step_attempt").insert_one(made.to_doc())
         return made.attempt_id
 
     @staticmethod
     def _attempt(row) -> dict:
         d = fields(row, ATTEMPT_FIELDS)
         made = StepAttempt.from_doc(d)  # type: ignore[arg-type]
-        machine = made.result
-        override = d.pop("override") or None  # type: ignore[union-attr]
-        d["result"] = apply_override(machine, made.override) if made.override else machine  # type: ignore[index]
-        d["passed"] = d["result"].passed  # type: ignore[index]
+        result = made.result
+        d["result"] = result  # type: ignore[index]
+        d["passed"] = result.passed  # type: ignore[index]
         # Read from the result, never stored beside it (D105).
-        d["step_id"] = machine.step_id  # type: ignore[index]
-        d["round"] = machine.round  # type: ignore[index]
-        d["speaking_s"] = machine.speaking_s if machine.measured else 0.0  # type: ignore[index]
-        d["rules_version"] = machine.rules_version  # type: ignore[index]
-        # Kept beside the corrected result, so a teacher editing a correction
-        # starts from what the machine said and what was changed.
-        d["machine_passed"] = machine.passed  # type: ignore[index]
-        d["override"] = override  # type: ignore[index]
+        d["step_id"] = result.step_id  # type: ignore[index]
+        d["round"] = result.round  # type: ignore[index]
+        d["speaking_s"] = result.speaking_s if result.measured else 0.0  # type: ignore[index]
+        d["rules_version"] = result.rules_version  # type: ignore[index]
         return d  # type: ignore[return-value]
 
     def attempt(self, attempt_id: str) -> dict:
-        row = self.col("attempt").find_one({"attempt_id": attempt_id})
+        row = self.col("step_attempt").find_one({"attempt_id": attempt_id})
         if row is None:
             raise NotFound(attempt_id)
         return self._attempt(row)
@@ -805,25 +774,16 @@ class LessonRepository(MongoStore):
                 return []
             query.setdefault("$and", []).append({"lesson_id": {"$in": list(lesson_ids)}})
         # Oldest first, ties broken by insertion order; with a limit, the newest.
-        found = self.col("attempt").find(query)
+        found = self.col("step_attempt").find(query)
         if limit:
             rows = list(found.sort([("created_at", DESCENDING), ("_id", DESCENDING)]).limit(limit))
         else:
             rows = list(found.sort([("created_at", ASCENDING), ("_id", ASCENDING)]))
         return [self._attempt(r) for r in rows]
 
-    def set_override(self, attempt_id: str, override: dict, by: str) -> None:
-        done = self.col("attempt").update_one(
-            {"attempt_id": attempt_id},
-            {"$set": {"override": _string_keys(override), "overridden_by": by,
-                      "overridden_at": _now()}},
-        )  # fmt: skip
-        if not done.matched_count:
-            raise NotFound(attempt_id)
-
     def delete_attempt(self, attempt_id: str) -> str | None:
         """Remove one attempt; returns its audio key so the caller deletes the file."""
-        row = self.col("attempt").find_one_and_delete({"attempt_id": attempt_id})
+        row = self.col("step_attempt").find_one_and_delete({"attempt_id": attempt_id})
         if row is None:
             raise NotFound(attempt_id)
         return row.get("audio_key")
@@ -835,12 +795,12 @@ class LessonRepository(MongoStore):
         """
         keys = [
             r["audio_key"]
-            for r in self.col("attempt").find(
+            for r in self.col("step_attempt").find(
                 {"account_id": account_id, "audio_key": {"$ne": None}}, {"audio_key": 1}
             )
         ]
-        self.col("attempt").delete_many({"account_id": account_id})
-        self.col("review_item").delete_many({"account_id": account_id})
+        self.col("step_attempt").delete_many({"account_id": account_id})
+        self.col("practice_item").delete_many({"account_id": account_id})
         self.col("achievement").delete_many({"account_id": account_id})
         return keys
 
@@ -853,7 +813,7 @@ class LessonRepository(MongoStore):
         stats: dict[str, dict] = {}
         learners: dict[str, set] = {}
         measured = {"result.speaking_s": {"$gt": 0}, "result.measured": {"$ne": False}}
-        for r in self.col("attempt").find(measured):
+        for r in self.col("step_attempt").find(measured):
             a = self._attempt(r)
             cell = stats.setdefault(a["lesson_id"], {"attempts": 0, "passed": 0, "learners": 0})
             cell["attempts"] += 1
@@ -864,13 +824,13 @@ class LessonRepository(MongoStore):
         return stats
 
     def count_attempts(self, account_id: str) -> int:
-        return self.col("attempt").count_documents({"account_id": account_id})
+        return self.col("step_attempt").count_documents({"account_id": account_id})
 
     # ------------------------------------------------------------ retention
 
     def blob_keys(self) -> set[str]:
         """Upload-folder files this store points at: recordings and teacher media."""
-        keys = set(self.col("attempt").distinct("audio_key", {"audio_key": {"$ne": None}}))
+        keys = set(self.col("step_attempt").distinct("audio_key", {"audio_key": {"$ne": None}}))
         keys |= {
             m["blob_key"]
             for row in self.col("lesson").find({"media.0": {"$exists": True}}, {"media": 1})
@@ -890,7 +850,7 @@ class LessonRepository(MongoStore):
         kept. Returns (attempts considered, recordings, transcripts, bytes).
         """
         rows = list(
-            self.col("attempt").find(
+            self.col("step_attempt").find(
                 {"created_at": {"$lt": cutoff}}, {"attempt_id": 1, "audio_key": 1, "result": 1}
             )
         )
@@ -912,7 +872,7 @@ class LessonRepository(MongoStore):
                     changed = True
             cleared += int(changed)
             if not dry_run and (changed or key):
-                self.col("attempt").update_one(
+                self.col("step_attempt").update_one(
                     {"attempt_id": row["attempt_id"]},
                     {"$set": {"result": result, "audio_key": None}},
                 )  # fmt: skip
@@ -959,10 +919,10 @@ class LessonRepository(MongoStore):
     ) -> None:
         """Add a review item, or bring a finished one back to box 1. An open item is left alone."""
         now = _now()
-        items = self.col("review_item")
+        items = self.col("practice_item")
         key = {
             "account_id": account_id,
-            "kind": kind,
+            "item_type": kind,
             "lesson_id": lesson_id,
             "step_id": step_id,
             "word": word,
@@ -970,8 +930,8 @@ class LessonRepository(MongoStore):
         row = items.find_one(key)
         if row is None:
             made = ReviewItem(
-                item_id=new_id("r"), learner_id=account_id, kind=kind, lesson_id=lesson_id,
-                step_id=step_id, word=word, box=1, due_date=due.isoformat(), done=False,
+                item_id=new_id("r"), learner_id=account_id, item_type=kind, lesson_id=lesson_id,
+                step_id=step_id, word=word, leitner_box=1, due_date=due.isoformat(), done=False,
                 created_at=now, drill_id=drill_id,
             )  # fmt: skip
             try:
@@ -981,43 +941,49 @@ class LessonRepository(MongoStore):
         elif row["done"]:
             items.update_one(
                 {"item_id": row["item_id"]},
-                {"$set": {"box": 1, "done": 0, "due_date": due.isoformat()}},
+                {"$set": {"leitner_box": 1, "done": 0, "due_date": due.isoformat()}},
             )
 
     def due_reviews(self, account_id: str, today: date) -> list[dict]:
         rows = (
-            self.col("review_item")
-            .find({"account_id": account_id, "done": 0, "kind": {"$ne": PHRASE}})
+            self.col("practice_item")
+            .find({"account_id": account_id, "done": 0, "item_type": {"$ne": PHRASE}})
             .sort([("due_date", ASCENDING), ("created_at", ASCENDING), ("_id", ASCENDING)])
         )
         return [i.to_doc() for i in map(ReviewItem.from_doc, rows) if i.is_due(today)]
 
     def open_reviews(self, account_id: str) -> list[dict]:
         rows = (
-            self.col("review_item")
-            .find({"account_id": account_id, "done": 0, "kind": {"$ne": PHRASE}})
+            self.col("practice_item")
+            .find({"account_id": account_id, "done": 0, "item_type": {"$ne": PHRASE}})
             .sort([("due_date", ASCENDING), ("_id", ASCENDING)])
         )
         return [fields(r, REVIEW_FIELDS) for r in rows]  # type: ignore[misc]
 
     def review(self, item_id: str) -> dict:
-        row = self.col("review_item").find_one({"item_id": item_id})
+        row = self.col("practice_item").find_one({"item_id": item_id})
         if row is None:
             raise NotFound(item_id)
         return fields(row, REVIEW_FIELDS)  # type: ignore[return-value]
 
     def phrase_reviews(self, account_id: str) -> dict[str, dict]:
         """Where each phrase of the phrase book is (D104): key -> box and due day."""
-        rows = self.col("review_item").find({"account_id": account_id, "kind": PHRASE})
-        return {r["word"]: {"box": r["box"], "due": r["due_date"]} for r in rows}
+        rows = self.col("practice_item").find({"account_id": account_id, "item_type": PHRASE})
+        return {r["word"]: {"box": r["leitner_box"], "due": r["due_date"]} for r in rows}
 
     def review_phrase(self, account_id: str, key: str, box: int, due: date) -> None:
         """Keep a phrase's box and due day after a review; its first review makes the record."""
         now = _now()
-        self.col("review_item").update_one(
-            {"account_id": account_id, "kind": PHRASE, "lesson_id": "", "step_id": "", "word": key},
+        self.col("practice_item").update_one(
             {
-                "$set": {"box": box, "due_date": due.isoformat()},
+                "account_id": account_id,
+                "item_type": PHRASE,
+                "lesson_id": "",
+                "step_id": "",
+                "word": key,
+            },
+            {
+                "$set": {"leitner_box": box, "due_date": due.isoformat()},
                 "$setOnInsert": {
                     "item_id": new_id("r"),
                     "done": 0,
@@ -1029,10 +995,10 @@ class LessonRepository(MongoStore):
         )
 
     def reschedule(self, item_id: str, box: int, due: date | None) -> None:
-        sets: dict = {"box": box, "done": int(due is None)}
+        sets: dict = {"leitner_box": box, "done": int(due is None)}
         if due is not None:
             sets["due_date"] = due.isoformat()
-        self.col("review_item").update_one({"item_id": item_id}, {"$set": sets})
+        self.col("practice_item").update_one({"item_id": item_id}, {"$set": sets})
 
     # ------------------------------------------------------------ media
 
@@ -1059,9 +1025,19 @@ class LessonRepository(MongoStore):
         return found
 
 
+def _content(lesson: Lesson) -> dict:
+    """A lesson's content as it is kept: its id is the document's, not repeated inside (D129)."""
+    return lesson.model_dump(mode="json", exclude={"lesson_id"})
+
+
+def _content_of(content: dict | None, row: dict) -> Lesson:
+    """The lesson kept as `content` in the document `row`, under the document's id."""
+    return Lesson.model_validate({**(content or {}), "lesson_id": row["lesson_id"]})
+
+
 def _lesson(content: dict, row: dict) -> Lesson:
     """A lesson read from its document: its content, and where it stands in the store."""
-    return Lesson.model_validate(content).model_copy(
+    return _content_of(content, row).model_copy(
         update={
             "published_version": int(row.get("published_version") or 0),
             "archived": bool(row.get("archived")),
@@ -1082,36 +1058,4 @@ def _draft_changed(row: dict) -> bool:
         return True
     # Compared as lessons, not as stored documents: a version published before
     # a field was added to `Lesson` lacks its default, and is the same lesson.
-    return Lesson.model_validate(row.get("draft")) != Lesson.model_validate(version.get("lesson"))
-
-
-def _string_keys(value):
-    """`value` with every mapping key a string, as a document needs it.
-
-    A teacher's correction maps word positions (ints) to statuses. Kept as a
-    JSON string before D104, the keys came back as strings, and
-    `apply_override` reads them that way.
-    """
-    if isinstance(value, dict):
-        return {str(k): _string_keys(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_string_keys(v) for v in value]
-    return value
-
-
-def apply_override(result: StepResult, override: TeacherOverride) -> StepResult:
-    """A teacher's corrections on top of the machine's result."""
-    words = {fix.index: fix.status for fix in override.words}
-    marks = []
-    for m in result.words:
-        if m.index in words:
-            m = m.model_copy(update={"teacher": words[m.index]})
-        marks.append(m)
-    update = {
-        "words": marks,
-        "teacher_reviewed": True,
-        "teacher_note": override.note,
-    }
-    if override.passed is not None:
-        update["passed"] = override.passed
-    return result.model_copy(update=update)
+    return _content_of(row.get("draft"), row) != _content_of(version.get("lesson"), row)

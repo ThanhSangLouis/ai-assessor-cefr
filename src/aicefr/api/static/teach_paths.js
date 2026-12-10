@@ -125,7 +125,7 @@ function unitBlock(u) {
     u.lessons.length ? `${live}/${u.lessons.length} bài đã xuất bản` : "chưa có bài",
   ].filter(Boolean);
   const body =
-    (u.function ? `<p class="muted t-unit-function">${escapeHtml(u.function)}</p>` : "") +
+    (u.communicative_function ? `<p class="muted t-unit-function">${escapeHtml(u.communicative_function)}</p>` : "") +
     (u.lessons.length
       ? `<ul class="t-lessons">${u.lessons.map(lessonRow).join("")}</ul>`
       : '<p class="muted t-empty">Chặng này chưa có bài học.</p>');
@@ -281,7 +281,7 @@ function openUnit(pathId, unitId) {
   const last = p && p.units.length ? p.units[p.units.length - 1].band : null;
   $("unit-dialog-h").textContent = u ? "Sửa chặng" : "Chặng mới";
   $("unit-title").value = u ? u.title : "";
-  $("unit-function").value = u ? u.function || "" : "";
+  $("unit-function").value = u ? u.communicative_function || "" : "";
   $("unit-band").value = (u && u.band) || last || BAND_ORDER[lo];
   $("unit-topic").value = (u && u.topic) || "";
   $("unit-dialog").showModal();
@@ -291,7 +291,7 @@ $("unit-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const body = {
     title: $("unit-title").value.trim(),
-    function: $("unit-function").value.trim(),
+    communicative_function: $("unit-function").value.trim(),
     band: $("unit-band").value,
     topic: $("unit-topic").value || null,
   };

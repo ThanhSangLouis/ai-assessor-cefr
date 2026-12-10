@@ -36,7 +36,7 @@ def test_reconcile_credits_a_payment_nobody_reported(payos):  # noqa: F811
     assert app.billing.reconcile() == []  # settled: never asked again, never credited twice
 
     assert wallet(buyer) == before + 10
-    events = [e["kind"] for e in app.billing.store.events(order["order_id"])]
+    events = [e["event_type"] for e in app.billing.store.events(order["order_id"])]
     assert "reconcile" in events and "credited" in events
 
 
@@ -50,7 +50,7 @@ def test_reconcile_leaves_an_unpaid_link_waiting(payos):  # noqa: F811
 
     kept = app.billing.store.order(order["order_id"])
     assert kept["status"] == "pending"
-    assert [e["kind"] for e in app.billing.store.events(order["order_id"])] == ["created"]
+    assert [e["event_type"] for e in app.billing.store.events(order["order_id"])] == ["created"]
 
 
 def test_reconcile_skips_a_gateway_that_cannot_be_asked(m):  # noqa: F811
@@ -111,7 +111,7 @@ def test_the_administrator_sees_every_order_and_the_money_of_each_day(payos):  #
     only_paid = admin.get("/api/v1/admin/credit-orders?status=paid").json()["orders"]
     assert [o["order_id"] for o in only_paid] == [paid["order_id"]]
     events = admin.get(f"/api/v1/admin/credit-orders/{paid['order_id']}/events").json()
-    assert [e["kind"] for e in events["events"]][:2] == ["created", "return"]
+    assert [e["event_type"] for e in events["events"]][:2] == ["created", "return"]
     assert admin.get("/api/v1/admin/credit-orders?status=nope").status_code == 422
 
 

@@ -40,7 +40,7 @@
                 <mxCell id="Account-6" parent="Account" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- mustChangePassword: bool" vertex="1">
                     <mxGeometry height="22" width="230" y="156" as="geometry" />
                 </mxCell>
-                <mxCell id="Account-7" parent="Account" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- dailyGoalS: int" vertex="1">
+                <mxCell id="Account-r1" parent="Account" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- dailyGoalSeconds: int" vertex="1">
                     <mxGeometry height="22" width="230" y="178" as="geometry" />
                 </mxCell>
                 <mxCell id="Account-11" parent="Account" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- emailReminders: bool" vertex="1">
@@ -76,31 +76,31 @@
                 <mxCell id="Resp" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;Response" vertex="1">
                     <mxGeometry height="244" width="230" x="1210" y="942" as="geometry" />
                 </mxCell>
-                <mxCell id="Resp-r1" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- responseId: str" vertex="1">
+                <mxCell id="Resp-r2" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- responseId: str" vertex="1">
                     <mxGeometry height="22" width="230" y="46" as="geometry" />
                 </mxCell>
-                <mxCell id="Resp-r2" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- speaker: Account" vertex="1">
+                <mxCell id="Resp-r3" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- speaker: Account" vertex="1">
                     <mxGeometry height="22" width="230" y="68" as="geometry" />
                 </mxCell>
-                <mxCell id="Resp-r3" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- task: Task" vertex="1">
+                <mxCell id="Resp-r4" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- task: Task" vertex="1">
                     <mxGeometry height="22" width="230" y="90" as="geometry" />
                 </mxCell>
-                <mxCell id="Resp-r4" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- status: ResponseStatus" vertex="1">
+                <mxCell id="Resp-r5" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- status: ResponseStatus" vertex="1">
                     <mxGeometry height="22" width="230" y="112" as="geometry" />
                 </mxCell>
-                <mxCell id="Resp-r5" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- transcript: str" vertex="1">
+                <mxCell id="Resp-r6" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- transcript: str" vertex="1">
                     <mxGeometry height="22" width="230" y="134" as="geometry" />
                 </mxCell>
-                <mxCell id="Resp-r6" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- assessment: Assessment" vertex="1">
+                <mxCell id="Resp-r7" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- assessment: Assessment" vertex="1">
                     <mxGeometry height="22" width="230" y="156" as="geometry" />
                 </mxCell>
-                <mxCell id="Resp-r7" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- reviews: List&amp;lt;Review&amp;gt;" vertex="1">
+                <mxCell id="Resp-r8" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- reviews: List&amp;lt;Review&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="178" as="geometry" />
                 </mxCell>
-                <mxCell id="Resp-r8" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- upgrade: CoachUpgrade" vertex="1">
+                <mxCell id="Resp-r9" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- upgrade: CoachUpgrade" vertex="1">
                     <mxGeometry height="22" width="230" y="200" as="geometry" />
                 </mxCell>
-                <mxCell id="Resp-r9" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- configVersion: str" vertex="1">
+                <mxCell id="Resp-r10" parent="Resp" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- configVersion: str" vertex="1">
                     <mxGeometry height="22" width="230" y="222" as="geometry" />
                 </mxCell>
                 <mxCell id="Review" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;Review" vertex="1">
@@ -139,13 +139,13 @@
                 <mxCell id="Upgrade-1" parent="Upgrade" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- toBand: Band" vertex="1">
                     <mxGeometry height="22" width="230" y="68" as="geometry" />
                 </mxCell>
-                <mxCell id="Upgrade-2" parent="Upgrade" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- upgraded: str" vertex="1">
+                <mxCell id="Upgrade-r11" parent="Upgrade" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- rewrittenText: str" vertex="1">
                     <mxGeometry height="22" width="230" y="90" as="geometry" />
                 </mxCell>
-                <mxCell id="Upgrade-r10" parent="Upgrade" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- changes: List&amp;lt;UpgradeChange&amp;gt;" vertex="1">
+                <mxCell id="Upgrade-r12" parent="Upgrade" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- changes: List&amp;lt;UpgradeChange&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="112" as="geometry" />
                 </mxCell>
-                <mxCell id="Upgrade-r11" parent="Upgrade" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- phrases: List&amp;lt;UpgradePhrase&amp;gt;" vertex="1">
+                <mxCell id="Upgrade-r13" parent="Upgrade" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- phrases: List&amp;lt;UpgradePhrase&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="134" as="geometry" />
                 </mxCell>
                 <mxCell id="Class" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;Classroom" vertex="1">
@@ -178,10 +178,10 @@
                 <mxCell id="Path-0" parent="Path" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- pathId: str" vertex="1">
                     <mxGeometry height="22" width="230" y="46" as="geometry" />
                 </mxCell>
-                <mxCell id="Path-r12" parent="Path" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- title: str" vertex="1">
+                <mxCell id="Path-r14" parent="Path" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- title: str" vertex="1">
                     <mxGeometry height="22" width="230" y="68" as="geometry" />
                 </mxCell>
-                <mxCell id="Path-r13" parent="Path" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- description: str" vertex="1">
+                <mxCell id="Path-r15" parent="Path" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- description: str" vertex="1">
                     <mxGeometry height="22" width="230" y="90" as="geometry" />
                 </mxCell>
                 <mxCell id="Path-3" parent="Path" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- bandFrom: Band" vertex="1">
@@ -205,7 +205,7 @@
                 <mxCell id="Unit-1" parent="Unit" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- title: str" vertex="1">
                     <mxGeometry height="22" width="230" y="68" as="geometry" />
                 </mxCell>
-                <mxCell id="Unit-2" parent="Unit" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- function: str" vertex="1">
+                <mxCell id="Unit-r16" parent="Unit" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- communicativeFunction: str" vertex="1">
                     <mxGeometry height="22" width="230" y="90" as="geometry" />
                 </mxCell>
                 <mxCell id="Unit-3" parent="Unit" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- band: Band" vertex="1">
@@ -226,13 +226,13 @@
                 <mxCell id="Lesson-0" parent="Lesson" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- lessonId: str" vertex="1">
                     <mxGeometry height="22" width="230" y="46" as="geometry" />
                 </mxCell>
-                <mxCell id="Lesson-r14" parent="Lesson" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- title: str" vertex="1">
+                <mxCell id="Lesson-r17" parent="Lesson" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- title: str" vertex="1">
                     <mxGeometry height="22" width="230" y="68" as="geometry" />
                 </mxCell>
-                <mxCell id="Lesson-r15" parent="Lesson" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- summary: str" vertex="1">
+                <mxCell id="Lesson-r18" parent="Lesson" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- summary: str" vertex="1">
                     <mxGeometry height="22" width="230" y="90" as="geometry" />
                 </mxCell>
-                <mxCell id="Lesson-r16" parent="Lesson" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- keywords: List&amp;lt;str&amp;gt;" vertex="1">
+                <mxCell id="Lesson-r19" parent="Lesson" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- keywords: List&amp;lt;str&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="112" as="geometry" />
                 </mxCell>
                 <mxCell id="Lesson-2" parent="Lesson" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- band: Band" vertex="1">
@@ -259,67 +259,67 @@
                 <mxCell id="Step" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;Step" vertex="1">
                     <mxGeometry height="508" width="230" x="2160" y="1400" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r17" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- stepId: str" vertex="1">
+                <mxCell id="Step-r20" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- stepId: str" vertex="1">
                     <mxGeometry height="22" width="230" y="46" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r18" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- kind: StepKind" vertex="1">
+                <mxCell id="Step-r21" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- kind: StepKind" vertex="1">
                     <mxGeometry height="22" width="230" y="68" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r19" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- title: str" vertex="1">
+                <mxCell id="Step-r22" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- title: str" vertex="1">
                     <mxGeometry height="22" width="230" y="90" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r20" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- instruction: str" vertex="1">
+                <mxCell id="Step-r23" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- instruction: str" vertex="1">
                     <mxGeometry height="22" width="230" y="112" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r21" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- text: str" vertex="1">
+                <mxCell id="Step-r24" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- text: str" vertex="1">
                     <mxGeometry height="22" width="230" y="134" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r22" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- hintWords: List&amp;lt;str&amp;gt;" vertex="1">
+                <mxCell id="Step-r25" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- hintWords: List&amp;lt;str&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="156" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r23" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- answers: List&amp;lt;str&amp;gt;" vertex="1">
+                <mxCell id="Step-r26" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- answers: List&amp;lt;str&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="178" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r24" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- keywords: List&amp;lt;str&amp;gt;" vertex="1">
+                <mxCell id="Step-r27" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- keywords: List&amp;lt;str&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="200" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r25" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- starter: str" vertex="1">
+                <mxCell id="Step-r28" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- starter: str" vertex="1">
                     <mxGeometry height="22" width="230" y="222" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r26" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- outline: List&amp;lt;str&amp;gt;" vertex="1">
+                <mxCell id="Step-r29" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- outline: List&amp;lt;str&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="244" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r27" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- useAtLeast: int" vertex="1">
+                <mxCell id="Step-r30" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- useAtLeast: int" vertex="1">
                     <mxGeometry height="22" width="230" y="266" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r28" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- minWords: int" vertex="1">
+                <mxCell id="Step-r31" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- minWords: int" vertex="1">
                     <mxGeometry height="22" width="230" y="288" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r29" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- prepSeconds: int" vertex="1">
+                <mxCell id="Step-r32" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- prepSeconds: int" vertex="1">
                     <mxGeometry height="22" width="230" y="310" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r30" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- showSeconds: int" vertex="1">
+                <mxCell id="Step-r33" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- showSeconds: int" vertex="1">
                     <mxGeometry height="22" width="230" y="332" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r31" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- minSeconds: int" vertex="1">
+                <mxCell id="Step-r34" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- minSeconds: int" vertex="1">
                     <mxGeometry height="22" width="230" y="354" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r32" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- maxSeconds: int" vertex="1">
+                <mxCell id="Step-r35" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- maxSeconds: int" vertex="1">
                     <mxGeometry height="22" width="230" y="376" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r33" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- rounds: List&amp;lt;int&amp;gt;" vertex="1">
+                <mxCell id="Step-r36" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- rounds: List&amp;lt;int&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="398" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r34" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- strictness: Strictness" vertex="1">
+                <mxCell id="Step-r37" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- strictness: Strictness" vertex="1">
                     <mxGeometry height="22" width="230" y="420" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r35" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- modelAudio: str" vertex="1">
+                <mxCell id="Step-r38" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- modelAudio: str" vertex="1">
                     <mxGeometry height="22" width="230" y="442" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r36" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- image: str" vertex="1">
+                <mxCell id="Step-r39" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- image: str" vertex="1">
                     <mxGeometry height="22" width="230" y="464" as="geometry" />
                 </mxCell>
-                <mxCell id="Step-r37" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- tip: str" vertex="1">
+                <mxCell id="Step-r40" parent="Step" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- tip: str" vertex="1">
                     <mxGeometry height="22" width="230" y="486" as="geometry" />
                 </mxCell>
                 <mxCell id="Attempt" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;StepAttempt" vertex="1">
@@ -331,10 +331,10 @@
                 <mxCell id="Attempt-1" parent="Attempt" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- learner: Account" vertex="1">
                     <mxGeometry height="22" width="230" y="68" as="geometry" />
                 </mxCell>
-                <mxCell id="Attempt-r38" parent="Attempt" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- result: StepResult" vertex="1">
+                <mxCell id="Attempt-r41" parent="Attempt" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- result: StepResult" vertex="1">
                     <mxGeometry height="22" width="230" y="90" as="geometry" />
                 </mxCell>
-                <mxCell id="Attempt-r39" parent="Attempt" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- reviewItem: ReviewItem" vertex="1">
+                <mxCell id="Attempt-r42" parent="Attempt" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- reviewItem: ReviewItem" vertex="1">
                     <mxGeometry height="22" width="230" y="112" as="geometry" />
                 </mxCell>
                 <mxCell id="Drill" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;WordDrill" vertex="1">
@@ -370,10 +370,10 @@
                 <mxCell id="Passage-1" parent="Passage" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- learner: Account" vertex="1">
                     <mxGeometry height="22" width="230" y="68" as="geometry" />
                 </mxCell>
-                <mxCell id="Passage-r40" parent="Passage" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- drills: List&amp;lt;WordDrill&amp;gt;" vertex="1">
+                <mxCell id="Passage-r43" parent="Passage" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- drills: List&amp;lt;WordDrill&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="90" as="geometry" />
                 </mxCell>
-                <mxCell id="Passage-r41" parent="Passage" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- words: List&amp;lt;str&amp;gt;" vertex="1">
+                <mxCell id="Passage-r44" parent="Passage" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- words: List&amp;lt;str&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="112" as="geometry" />
                 </mxCell>
                 <mxCell id="Passage-4" parent="Passage" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- text: str" vertex="1">
@@ -394,25 +394,25 @@
                 <mxCell id="RevItem-2" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- lesson: Lesson" vertex="1">
                     <mxGeometry height="22" width="230" y="90" as="geometry" />
                 </mxCell>
-                <mxCell id="RevItem-r42" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- drill: WordDrill" vertex="1">
+                <mxCell id="RevItem-r45" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- drill: WordDrill" vertex="1">
                     <mxGeometry height="22" width="230" y="112" as="geometry" />
                 </mxCell>
-                <mxCell id="RevItem-r43" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- step: Step" vertex="1">
+                <mxCell id="RevItem-r46" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- step: Step" vertex="1">
                     <mxGeometry height="22" width="230" y="134" as="geometry" />
                 </mxCell>
-                <mxCell id="RevItem-4" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- kind: str" vertex="1">
+                <mxCell id="RevItem-r47" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- itemType: str" vertex="1">
                     <mxGeometry height="22" width="230" y="156" as="geometry" />
                 </mxCell>
                 <mxCell id="RevItem-5" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- word: str" vertex="1">
                     <mxGeometry height="22" width="230" y="178" as="geometry" />
                 </mxCell>
-                <mxCell id="RevItem-6" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- box: int" vertex="1">
+                <mxCell id="RevItem-r48" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- leitnerBox: int" vertex="1">
                     <mxGeometry height="22" width="230" y="200" as="geometry" />
                 </mxCell>
-                <mxCell id="RevItem-r44" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- dueDate: date" vertex="1">
+                <mxCell id="RevItem-r49" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- dueDate: date" vertex="1">
                     <mxGeometry height="22" width="230" y="222" as="geometry" />
                 </mxCell>
-                <mxCell id="RevItem-r45" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- done: bool" vertex="1">
+                <mxCell id="RevItem-r50" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- done: bool" vertex="1">
                     <mxGeometry height="22" width="230" y="244" as="geometry" />
                 </mxCell>
                 <mxCell id="RevItem-8" parent="RevItem" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="+ isDue(today: date): bool" vertex="1">
@@ -436,13 +436,13 @@
                 <mxCell id="Plan-1" parent="Plan" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- owner: Account" vertex="1">
                     <mxGeometry height="22" width="230" y="68" as="geometry" />
                 </mxCell>
-                <mxCell id="Plan-r46" parent="Plan" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- goal: PlanGoal" vertex="1">
+                <mxCell id="Plan-r51" parent="Plan" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- goal: PlanGoal" vertex="1">
                     <mxGeometry height="22" width="230" y="90" as="geometry" />
                 </mxCell>
                 <mxCell id="Plan-3" parent="Plan" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- audience: Role" vertex="1">
                     <mxGeometry height="22" width="230" y="112" as="geometry" />
                 </mxCell>
-                <mxCell id="Plan-r47" parent="Plan" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- units: List&amp;lt;PlannedUnit&amp;gt;" vertex="1">
+                <mxCell id="Plan-r52" parent="Plan" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- units: List&amp;lt;PlannedUnit&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="134" as="geometry" />
                 </mxCell>
                 <mxCell id="Plan-6" parent="Plan" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- active: bool" vertex="1">
@@ -463,19 +463,19 @@
                 <mxCell id="Order-3" parent="Order" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- status: OrderStatus" vertex="1">
                     <mxGeometry height="22" width="230" y="112" as="geometry" />
                 </mxCell>
-                <mxCell id="Order-r48" parent="Order" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- buyer: Account" vertex="1">
+                <mxCell id="Order-r53" parent="Order" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- buyer: Account" vertex="1">
                     <mxGeometry height="22" width="230" y="134" as="geometry" />
                 </mxCell>
-                <mxCell id="Order-r49" parent="Order" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- expiresAt: datetime" vertex="1">
+                <mxCell id="Order-r54" parent="Order" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- expiresAt: datetime" vertex="1">
                     <mxGeometry height="22" width="230" y="156" as="geometry" />
                 </mxCell>
-                <mxCell id="Order-r50" parent="Order" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- kind: str" vertex="1">
+                <mxCell id="Order-r55" parent="Order" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- orderType: str" vertex="1">
                     <mxGeometry height="22" width="230" y="178" as="geometry" />
                 </mxCell>
-                <mxCell id="Order-r51" parent="Order" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- tier: str" vertex="1">
+                <mxCell id="Order-r56" parent="Order" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- tier: str" vertex="1">
                     <mxGeometry height="22" width="230" y="200" as="geometry" />
                 </mxCell>
-                <mxCell id="Order-r52" parent="Order" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- days: int" vertex="1">
+                <mxCell id="Order-r57" parent="Order" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- days: int" vertex="1">
                     <mxGeometry height="22" width="230" y="222" as="geometry" />
                 </mxCell>
                 <mxCell id="Wallet" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;Wallet" vertex="1">
@@ -490,7 +490,7 @@
                 <mxCell id="Wallet-2" parent="Wallet" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- freeUsed: int" vertex="1">
                     <mxGeometry height="22" width="230" y="90" as="geometry" />
                 </mxCell>
-                <mxCell id="Wallet-3" parent="Wallet" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- period: str" vertex="1">
+                <mxCell id="Wallet-r58" parent="Wallet" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- billingPeriod: str" vertex="1">
                     <mxGeometry height="22" width="230" y="112" as="geometry" />
                 </mxCell>
                 <mxCell id="Wallet-6" parent="Wallet" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- lessonDay: str" vertex="1">
@@ -502,10 +502,10 @@
                 <mxCell id="Wallet-8" parent="Wallet" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- lessonFreeUsed: int" vertex="1">
                     <mxGeometry height="22" width="230" y="178" as="geometry" />
                 </mxCell>
-                <mxCell id="Wallet-r53" parent="Wallet" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- grants: List&amp;lt;Grant&amp;gt;" vertex="1">
+                <mxCell id="Wallet-r59" parent="Wallet" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- grants: List&amp;lt;Grant&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="200" as="geometry" />
                 </mxCell>
-                <mxCell id="Wallet-r54" parent="Wallet" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- plans: List&amp;lt;MonthlyPlan&amp;gt;" vertex="1">
+                <mxCell id="Wallet-r60" parent="Wallet" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- plans: List&amp;lt;MonthlyPlan&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="222" as="geometry" />
                 </mxCell>
                 <mxCell id="Wallet-5" parent="Wallet" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="+ available(): int" vertex="1">
@@ -526,7 +526,7 @@
                 <mxCell id="MPlan-r3" parent="MPlan" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- name: str" vertex="1">
                     <mxGeometry height="22" width="230" y="112" as="geometry" />
                 </mxCell>
-                <mxCell id="MPlan-r4" parent="MPlan" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- units: int" vertex="1">
+                <mxCell id="MPlan-r4" parent="MPlan" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- milliRuns: int" vertex="1">
                     <mxGeometry height="22" width="230" y="134" as="geometry" />
                 </mxCell>
                 <mxCell id="MPlan-r5" parent="MPlan" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- used: int" vertex="1">
@@ -610,7 +610,7 @@
                 <mxCell id="Assess" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;Assessment" vertex="1">
                     <mxGeometry height="266" width="280" x="1210" y="1810" as="geometry" />
                 </mxCell>
-                <mxCell id="Assess-r0" parent="Assess" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- overall06: float" vertex="1">
+                <mxCell id="Assess-r0" parent="Assess" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- overallScore: float" vertex="1">
                     <mxGeometry height="22" width="280" y="46" as="geometry" />
                 </mxCell>
                 <mxCell id="Assess-r1" parent="Assess" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- overallBand: Band" vertex="1">
@@ -677,7 +677,7 @@
                     <mxGeometry height="22" width="230" y="90" as="geometry" />
                 </mxCell>
                 <mxCell id="PGoal" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;PlanGoal" vertex="1">
-                    <mxGeometry height="178" width="230" x="2780" y="600" as="geometry" />
+                    <mxGeometry height="156" width="230" x="2780" y="600" as="geometry" />
                 </mxCell>
                 <mxCell id="PGoal-r0" parent="PGoal" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- bandFrom: Band" vertex="1">
                     <mxGeometry height="22" width="230" y="46" as="geometry" />
@@ -693,9 +693,6 @@
                 </mxCell>
                 <mxCell id="PGoal-r4" parent="PGoal" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- assignedBy: str" vertex="1">
                     <mxGeometry height="22" width="230" y="134" as="geometry" />
-                </mxCell>
-                <mxCell id="PGoal-r5" parent="PGoal" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- pathTitle: str" vertex="1">
-                    <mxGeometry height="22" width="230" y="156" as="geometry" />
                 </mxCell>
                 <mxCell id="SResult" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;" value="«entity»&lt;br&gt;StepResult" vertex="1">
                     <mxGeometry height="222" width="230" x="2470.0" y="1090" as="geometry" />
@@ -751,7 +748,7 @@
                 <mxCell id="Grant-r0" parent="Grant" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- grantId: str" vertex="1">
                     <mxGeometry height="22" width="150" y="46" as="geometry" />
                 </mxCell>
-                <mxCell id="Grant-r1" parent="Grant" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- units: int" vertex="1">
+                <mxCell id="Grant-r1" parent="Grant" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- milliRuns: int" vertex="1">
                     <mxGeometry height="22" width="150" y="68" as="geometry" />
                 </mxCell>
                 <mxCell id="Grant-r2" parent="Grant" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- source: str" vertex="1">
@@ -823,10 +820,10 @@
                 <mxCell id="Price-6" parent="Price" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- freeRuns: float" vertex="1">
                     <mxGeometry height="22" width="230" y="244" as="geometry" />
                 </mxCell>
-                <mxCell id="Price-r55" parent="Price" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- packs: List&amp;lt;RunPack&amp;gt;" vertex="1">
+                <mxCell id="Price-r61" parent="Price" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- packs: List&amp;lt;RunPack&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="266" as="geometry" />
                 </mxCell>
-                <mxCell id="Price-r56" parent="Price" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- plans: List&amp;lt;PlanOffer&amp;gt;" vertex="1">
+                <mxCell id="Price-r62" parent="Price" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=6;overflow=hidden;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;rotatable=0;whiteSpace=wrap;html=1;fontSize=12;" value="- plans: List&amp;lt;PlanOffer&amp;gt;" vertex="1">
                     <mxGeometry height="22" width="230" y="288" as="geometry" />
                 </mxCell>
                 <mxCell id="Role" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=46;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#eef2f8;strokeColor=#000000;fontSize=13;" value="«enumeration»&lt;br&gt;Role" vertex="1">
@@ -1602,7 +1599,7 @@
                         <mxPoint x="12" y="-12" as="offset" />
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="n13" edge="1" parent="1" source="Plan" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=diamondThin;startFill=1;endFill=0;startSize=22;edgeStyle=none;exitX=1.0000;exitY=0.3258;exitPerimeter=0;entryX=0.0000;entryY=0.5056;entryPerimeter=0;" target="PGoal">
+                <mxCell id="n13" edge="1" parent="1" source="Plan" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;fontSize=11;jumpStyle=arc;startArrow=diamondThin;startFill=1;endFill=0;startSize=22;edgeStyle=none;exitX=1.0000;exitY=0.3258;exitPerimeter=0;entryX=0.0000;entryY=0.5769;entryPerimeter=0;" target="PGoal">
                     <mxGeometry relative="1" as="geometry">
                         </mxGeometry>
                 </mxCell>

@@ -80,7 +80,7 @@ ACCOUNT_FIELDS = (
     "password_changed_at",
     "avatar_icon",
     "avatar_color",
-    "daily_goal_s",
+    "daily_goal_seconds",
     "identities",
     "email",
     "email_verified",
@@ -162,7 +162,7 @@ class Account:
     # D029 profile, read with the session so every page can draw the avatar.
     avatar_icon: str | None = None
     avatar_color: str | None = None
-    daily_goal_s: int = DEFAULT_DAILY_GOAL
+    daily_goal_seconds: int = DEFAULT_DAILY_GOAL
     # D060: the providers of the outside identities linked to the account.
     identities: tuple[str, ...] = ()
     # D071: what a teacher reads. None until the owner gives one.
@@ -245,7 +245,7 @@ class AuthRepository(MongoStore):
             "avatar_icon": None,
             "avatar_color": None,
             "avatar_image": None,
-            "daily_goal_s": DEFAULT_DAILY_GOAL,
+            "daily_goal_seconds": DEFAULT_DAILY_GOAL,
             "identities": [],
             # Verified once Google, or a code sent to it, has vouched for it.
             "email_verified": 0,
@@ -591,7 +591,7 @@ class AuthRepository(MongoStore):
             must_change_password=bool(row["must_change_password"]),
             avatar_icon=row["avatar_icon"],
             avatar_color=row["avatar_color"],
-            daily_goal_s=row["daily_goal_s"] or DEFAULT_DAILY_GOAL,
+            daily_goal_seconds=row["daily_goal_seconds"] or DEFAULT_DAILY_GOAL,
             identities=tuple(i["provider"] for i in row["identities"] or []),
             full_name=row["full_name"],
             avatar_image=row["avatar_image"],
@@ -872,7 +872,13 @@ class AuthRepository(MongoStore):
                 "email_reminders": {"$ne": 0},
                 "reminder_sent_on": {"$ne": day},
             },
-            {"account_id": 1, "email": 1, "full_name": 1, "daily_goal_s": 1, "reminder_hour": 1},
+            {
+                "account_id": 1,
+                "email": 1,
+                "full_name": 1,
+                "daily_goal_seconds": 1,
+                "reminder_hour": 1,
+            },
         )
         return [dict(r) for r in rows]
 
@@ -952,7 +958,7 @@ class AuthRepository(MongoStore):
         account_id: str,
         avatar_icon: str | None = None,
         avatar_color: str | None = None,
-        daily_goal_s: int | None = None,
+        daily_goal_seconds: int | None = None,
     ) -> None:
         """Change the parts of the profile that were given; refuse anything off the lists."""
         changes: dict[str, object] = {}
@@ -964,10 +970,10 @@ class AuthRepository(MongoStore):
             if avatar_color not in AVATAR_COLORS:
                 raise ValueError("màu ảnh đại diện không có trong danh sách")
             changes["avatar_color"] = avatar_color
-        if daily_goal_s is not None:
-            if daily_goal_s not in DAILY_GOALS:
+        if daily_goal_seconds is not None:
+            if daily_goal_seconds not in DAILY_GOALS:
                 raise ValueError("mục tiêu mỗi ngày phải là 1, 2, 3, 5 hoặc 10 phút")
-            changes["daily_goal_s"] = daily_goal_s
+            changes["daily_goal_seconds"] = daily_goal_seconds
         if not changes:
             return
         self.col("account").update_one({"account_id": account_id}, {"$set": changes})

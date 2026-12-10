@@ -92,7 +92,19 @@ REPLACE = {
     ("LessonPath", "title"): ["- title: str", "- description: str"],
     ("Order", "createdBy"): ["- buyer: Account"],
     # D114: what an order bought, the wallet's monthly plans, the plans on sale.
-    ("Order", "expiresAt"): ["- expiresAt: datetime", "- kind: str", "- tier: str", "- days: int"],
+    ("Order", "expiresAt"): [
+        "- expiresAt: datetime",
+        "- orderType: str",
+        "- tier: str",
+        "- days: int",
+    ],
+    # D129: names that say what the field holds, as the code and the store keep them.
+    ("Account", "dailyGoalS"): ["- dailyGoalSeconds: int"],
+    ("CoachUpgrade", "upgraded"): ["- rewrittenText: str"],
+    ("ReviewItem", "kind"): ["- itemType: str"],
+    ("ReviewItem", "box"): ["- leitnerBox: int"],
+    ("Unit", "function"): ["- communicativeFunction: str"],
+    ("Wallet", "period"): ["- billingPeriod: str"],
     ("Wallet", "grants"): ["- grants: List<Grant>", "- plans: List<MonthlyPlan>"],
     # D128: a record kept inside its holder is a class of its own, never `List<str>`.
     ("CoachUpgrade", "changes"): ["- changes: List<UpgradeChange>"],
@@ -127,24 +139,23 @@ RESPONSE_ROWS = [
 # `--level core`: the main attributes of each class. The rows typed by a class
 # in `HIDDEN_IN_CORE` are listed here too and left out when the page is written.
 CORE_ROWS = {
-    "Account": ["- accountId: str", "- email: str", "- emailVerified: bool", "- fullName: str",
-                "- role: Role", "- dailyGoalS: int"],
+    "Account": ["- accountId: str", "- email: str", "- fullName: str",
+                "- role: Role", "- dailyGoalSeconds: int"],
     "Task": ["- taskId: str", "- title: str", "- promptText: str", "- topicKeywords: List<str>",
              "- band: Band"],
     "Response": ["- responseId: str", "- speaker: Account", "- task: Task",
                  "- status: ResponseStatus", "- transcript: str", "- assessment: Assessment",
                  "- reviews: List<Review>", "- upgrade: CoachUpgrade"],
-    "Assessment": ["- overall06: float", "- overallBand: Band", "- interval: ScoreInterval",
+    "Assessment": ["- overallScore: float", "- overallBand: Band", "- interval: ScoreInterval",
                    "- indicators: List<CriterionIndicator>", "- comments: List<Comment>",
                    "- vocabulary: VocabularyProfile"],
     "VocabularyProfile": ["- totalWords: int", "- band: Band", "- needed: int"],
-    "ScoreInterval": ["- low: float", "- high: float", "- bandSet: List<Band>",
-                      "+ isSingleBand(): bool"],
+    "ScoreInterval": ["- low: float", "- high: float", "+ isSingleBand(): bool"],
     "CriterionIndicator": ["- criterion: Criterion", "- feature: str", "- percentile: float"],
     "Comment": ["- criterion: Criterion", "- text: str"],
-    "Review": ["- reviewId: int", "- reviewer: Account", "- oldBand: Band", "- newBand: Band",
+    "Review": ["- reviewer: Account", "- oldBand: Band", "- newBand: Band",
                "- reason: str"],
-    "CoachUpgrade": ["- fromBand: Band", "- toBand: Band", "- upgraded: str",
+    "CoachUpgrade": ["- fromBand: Band", "- toBand: Band", "- rewrittenText: str",
                      "- changes: List<UpgradeChange>", "- phrases: List<UpgradePhrase>"],
     "Classroom": ["- classId: str", "- name: str", "- joinCode: str", "- teachers: List<Account>",
                   "- members: List<Account>", "- invited: List<Account>", "- archived: bool"],
@@ -154,7 +165,7 @@ CORE_ROWS = {
              "- lessons: List<Lesson>"],
     "Lesson": ["- lessonId: str", "- title: str", "- band: Band", "- criterion: Criterion",
                "- passRatio: float", "- steps: List<Step>"],
-    "Step": ["- stepId: str", "- kind: StepKind", "- text: str", "- prepSeconds: int",
+    "Step": ["- stepId: str", "- kind: StepKind", "- text: str",
              "- strictness: Strictness"],
     "StepAttempt": ["- attemptId: str", "- learner: Account", "- result: StepResult",
                     "- reviewItem: ReviewItem"],
@@ -168,27 +179,27 @@ CORE_ROWS = {
     "LearningPlan": ["- planId: str", "- owner: Account", "- goal: PlanGoal", "- audience: Role",
                      "- units: List<PlannedUnit>"],
     "Order": ["- orderId: str", "- runs: int", "- amountVnd: int", "- status: OrderStatus",
-              "- buyer: Account", "- kind: str", "- tier: str"],
+              "- buyer: Account", "- orderType: str", "- tier: str"],
     "Wallet": ["- owner: Account", "- balance: int", "- grants: List<Grant>",
                "- plans: List<MonthlyPlan>", "+ available(): int"],
-    "PriceList": ["- version: str", "- freeRuns: float", "- packs: List<RunPack>",
+    "PriceList": ["- freeRuns: float", "- packs: List<RunPack>",
                   "- plans: List<PlanOffer>"],
     "PlanOffer": ["- tier: str", "- runs: int", "- priceVnd: int", "- days: int"],
-    "Grant": ["- units: int", "- source: str", "- createdAt: datetime"],
+    "Grant": ["- milliRuns: int", "- source: str", "- createdAt: datetime"],
     "UpgradeChange": ["- before: str", "- after: str"],
     "UpgradePhrase": ["- phrase: str", "- meaningVi: str"],
     "StepResult": ["- step: Step", "- kind: StepKind", "- passed: bool", "- round: int"],
     "PlanGoal": ["- bandFrom: Band", "- bandTo: Band", "- wish: str"],
     "PlannedUnit": ["- title: str", "- lessons: List<PlannedLesson>"],
     "PlannedLesson": ["- lesson: Lesson", "- title: str", "- relevance: float"],
-    "MonthlyPlan": ["- planId: str", "- order: Order", "- tier: str", "- units: int",
+    "MonthlyPlan": ["- order: Order", "- tier: str", "- milliRuns: int",
                     "- used: int", "- endsAt: datetime", "+ left(): int"],
 }  # fmt: skip
 # D114: a monthly plan, a part of its wallet. Not on the A4 page: drawn below
 # `Wallet` in the commerce frame, where the column is free.
 MONTHLY_PLAN_ROWS = [
-    "- planId: str", "- order: Order", "- tier: str", "- name: str", "- units: int", "- used: int",
-    "- startsAt: datetime", "- endsAt: datetime", "+ left(): int",
+    "- planId: str", "- order: Order", "- tier: str", "- name: str", "- milliRuns: int",
+    "- used: int", "- startsAt: datetime", "- endsAt: datetime", "+ left(): int",
 ]  # fmt: skip
 # D128: what a price list puts on sale, each a part of it -- a pack of runs and
 # a monthly plan. Not on the A4 page: `RunPack` is drawn below `PriceList`,
@@ -202,19 +213,19 @@ PLAN_OFFER_ROWS = [
 # under it; `StepResult` in the free part of the learning frame's third column;
 # the three parts of `LearningPlan` in a fourth column of that frame.
 NEW_ROWS = {
-    "Grant": ["- grantId: str", "- units: int", "- source: str", "- ref: str",
+    "Grant": ["- grantId: str", "- milliRuns: int", "- source: str", "- ref: str",
               "- createdAt: datetime"],
     "UpgradeChange": ["- before: str", "- after: str", "- whyVi: str"],
     "UpgradePhrase": ["- phrase: str", "- meaningVi: str"],
     "StepResult": ["- step: Step", "- kind: StepKind", "- passed: bool", "- measured: bool",
                    "- round: int", "- speakingS: float", "- transcript: str", "- tip: str"],
     "PlanGoal": ["- bandFrom: Band", "- bandTo: Band", "- wish: str", "- length: int",
-                 "- assignedBy: str", "- pathTitle: str"],
+                 "- assignedBy: str"],
     "PlannedUnit": ["- title: str", "- topic: str", "- lessons: List<PlannedLesson>"],
     "PlannedLesson": ["- lesson: Lesson", "- title: str", "- summary: str", "- fromPath: str",
                       "- steps: int", "- relevance: float", "- reasons: List<str>"],
     # The score of a response and its parts, below the assessment frame's boxes.
-    "Assessment": ["- overall06: float", "- overallBand: Band", "- interval: ScoreInterval",
+    "Assessment": ["- overallScore: float", "- overallBand: Band", "- interval: ScoreInterval",
                    "- indicators: List<CriterionIndicator>", "- comments: List<Comment>",
                    "- vocabulary: VocabularyProfile", "- modelScore: float",
                    "- modelBand: Band", "- modelVersion: str", "- teacherVerified: bool"],
@@ -751,7 +762,9 @@ add_edge(
     like=("Response", "Review"),
 )
 mg = geo["MPlan"]
-y_out = mg[1] + TITLE + ROW * 1.5  # the `order` row, under `planId`
+# The `order` row: under `planId` on the detailed page, the first on the compact one.
+plan_rows = CORE_ROWS["MonthlyPlan"] if LEVEL == "core" else MONTHLY_PLAN_ROWS
+y_out = mg[1] + TITLE + ROW * (plan_rows.index("- order: Order") + 0.5)
 x_in = 475  # right of OrderStatus (ends at 460), left of Order's right side (490)
 add_edge(
     "n5",
@@ -1010,16 +1023,18 @@ add_edge(
     None,
     None,
 )
-add_edge(
-    "n25",
-    "ScoreInterval",
-    "Band",
-    (1.0, frac_y("ScoreInterval", INTERVAL_Y + 20)),
-    (1.0, frac_y("Band", 1310)),
-    [(1760, INTERVAL_Y + 20), (1760, 1310)],
-    None,
-    None,
-)
+# D129: the compact page does not draw `bandSet`, so it has no line to `Band`.
+if LEVEL != "core":
+    add_edge(
+        "n25",
+        "ScoreInterval",
+        "Band",
+        (1.0, frac_y("ScoreInterval", INTERVAL_Y + 20)),
+        (1.0, frac_y("Band", 1310)),
+        [(1760, INTERVAL_Y + 20), (1760, 1310)],
+        None,
+        None,
+    )
 add_edge(
     "n26",
     "CriterionIndicator",
@@ -1054,17 +1069,20 @@ add_edge(
     None,
 )
 # Step -> Strictness: straight across when Step reaches that low, else out of
-# Step's right side, down beside StepKind and across.
+# Step's bottom, down the column the shorter box leaves free, and across. (Not
+# out of its right side: on the compact page the line to StepKind leaves there,
+# at the height this one would.)
 step_bottom = st[1] + new_h[by_name["Step"]]
 y_strict = 1756
-y_out = min(y_strict, step_bottom - 16)
+x_down = st[0] + 200
+reaches = step_bottom - 16 >= y_strict
 add_edge(
     "n28",
     "Step",
     "Strictness",
-    (1.0, frac_y("Step", y_out)),
+    (1.0, frac_y("Step", y_strict)) if reaches else (frac_x("Step", x_down), 1.0),
     (0.0, frac_y("Strictness", y_strict)),
-    [] if y_out == y_strict else [(2450, y_out), (2450, y_strict)],
+    [] if reaches else [(x_down, y_strict)],
     None,
     None,
 )

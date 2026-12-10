@@ -227,13 +227,13 @@ def test_metered_the_upgrade_of_a_scored_recording_is_part_of_its_run(tmp_path, 
     student, rid = ready(m, "SV-M05")
     before = student.get("/api/v1/me/credits").json()["free_runs_left"]
     price = student.get(f"/api/v1/responses/{rid}/coach").json()["price"]
-    assert price == {"runs": 0, "idpoint": 0, "included": True}
+    assert price == {"runs": 0, "idpoint": 0, "covered_by_run": True}
     assert student.post(f"/api/v1/responses/{rid}/upgrade").status_code == 200
     entry = next(e for e in ledger(m, "SV-M05") if e["action"] == "upgrade")
-    assert (entry["state"], entry["charged"], entry["included"]) == ("charged", 0, True)
+    assert (entry["state"], entry["charged"], entry["covered_by_run"]) == ("charged", 0, True)
     credits = student.get("/api/v1/me/credits").json()
     assert credits["free_runs_left"] == before
-    assert any(h["action"] == "upgrade" and h["included"] for h in credits["history"])
+    assert any(h["action"] == "upgrade" and h["covered_by_run"] for h in credits["history"])
 
 
 @pytest.mark.integration

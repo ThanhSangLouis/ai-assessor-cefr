@@ -60,7 +60,7 @@ def send_due(
             continue  # a demo address: the email would only bounce
         try:
             why = reasons(
-                learning.daily(account_id=who, goal_seconds=row.get("daily_goal_s") or 180),
+                learning.daily(account_id=who, goal_seconds=row.get("daily_goal_seconds") or 180),
                 learning.reviews_due(account_id=who),
             )
         except Exception:  # noqa: BLE001 - one learner's facts must not stop the others

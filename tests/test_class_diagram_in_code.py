@@ -7,7 +7,7 @@ the detailed content laid out by `tools/gen_class_diagram.py`). Every attribute
 and operation drawn on an entity is a member of the entity's code class, found
 by rule, with no table of exceptions to keep:
 
-1. **name**: the drawn name in snake case (`dailyGoalS` -> `daily_goal_s`);
+1. **name**: the drawn name in snake case (`dailyGoalSeconds` -> `daily_goal_seconds`);
 2. **type**: `str`, `int`, `float`, `bool` as written; `datetime` and `date` are
    kept as ISO text (`str`); `List<T>` is a `list` or a `tuple` of `T`; an enum
    is that enum;
@@ -17,8 +17,7 @@ by rule, with no table of exceptions to keep:
    -- `learner: Account` is `learner_id: str`, `teachers: List<Account>` is
    `teacher_ids: list[str]`.
 
-One name cannot be turned into snake case by rule and is listed in `NAMES`.
-And every business collection in the schema snapshot belongs to an entity
+Every business collection in the schema snapshot belongs to an entity
 drawn, except the technical ones in `NOT_DRAWN`.
 """
 
@@ -102,8 +101,6 @@ HIDDEN_IN_CORE = {
     "PlanGoal", "PlannedUnit", "PlannedLesson", "StepResult",
 }  # fmt: skip
 
-# A drawn name snake case cannot give: the score is on a scale of 0 to 6.
-NAMES = {"overall06": "overall_0_6"}
 # A drawn type and the type that keeps it in the code.
 KEPT_AS = {"datetime": "str", "date": "str"}
 
@@ -112,15 +109,15 @@ KEPT_AS = {"datetime": "str", "date": "str"}
 # `Lesson`, ...): `EMBEDDED` names the root.
 COLLECTION = {
     "Account": "account",
-    "Task": "task",
+    "Task": "speaking_task",
     "Response": "response",
     "Classroom": "classroom",
-    "LessonPath": "path",
+    "LessonPath": "lesson_path",
     "Lesson": "lesson",
-    "StepAttempt": "attempt",
+    "StepAttempt": "step_attempt",
     "WordDrill": "word_drill",
     "DrillPassage": "drill_passage",
-    "ReviewItem": "review_item",
+    "ReviewItem": "practice_item",
     "Achievement": "achievement",
     "LearningPlan": "learning_plan",
     "Order": "order",
@@ -151,16 +148,16 @@ EMBEDDED = {
 # Collections of the technical machinery, not of the business: not drawn.
 NOT_DRAWN = {
     "session": "login sessions, a mechanism like a cookie",
-    "system": "configuration, counters, migrations",
+    "system_setting": "configuration, counters, migrations",
     "push_subscription": "a browser's push endpoint; D088 keeps it on the ERD only",
     "avatar": "the bytes of the photo an account uploads (D117); Account keeps its version",
     "audit_log": "who did what, a log; D110 keeps it on the ERD only",
-    "ledger": "how a run is held, charged or released once; D110: the wallet is the business",
+    "run_ledger": "how a run is held, charged or released once; D110: the wallet is the business",
 }
 
 
 def snake(name: str) -> str:
-    return NAMES.get(name) or re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower()
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower()
 
 
 @cache
@@ -391,7 +388,9 @@ def test_the_core_page_is_a_subset_of_the_detailed_page():
     The core page leaves out the records in `HIDDEN_IN_CORE`, each a part of one
     class, and some rows. What it draws is on the detailed page word for word;
     no attribute it draws names a class it hides; and it draws every relation
-    of the detailed page between two boxes it keeps.
+    of the detailed page between two boxes it keeps, but one whose attribute
+    it leaves out (`ScoreInterval.bandSet`, D129): a line with no attribute
+    behind it would say something the boxes do not.
     """
     core_rows, core_edges = _page(CORE)
     full_rows, full_edges = _page(DETAILED)
@@ -407,7 +406,16 @@ def test_the_core_page_is_a_subset_of_the_detailed_page():
     }
     dangling = {b: rs for b, rs in dangling.items() if rs}
     assert not dangling, f"thuộc tính trên trang gọn có kiểu là lớp đã ẩn: {dangling}"
-    kept = [e for e in full_edges if not {e[0], e[1]} & HIDDEN_IN_CORE]
+
+    def typed(rows: dict, holder: str, other: str) -> bool:
+        return any(other in re.findall(r"\w+", html.unescape(r)) for r in rows[holder])
+
+    def left_out(a: str, b: str) -> bool:
+        """The detailed page draws the attribute behind this line, the compact one does not."""
+        on_full = typed(full_rows, a, b) or typed(full_rows, b, a)
+        return on_full and not (typed(core_rows, a, b) or typed(core_rows, b, a))
+
+    kept = [e for e in full_edges if not {e[0], e[1]} & HIDDEN_IN_CORE and not left_out(e[0], e[1])]
     assert sorted(core_edges) == sorted(kept), "trang gọn phải vẽ đủ quan hệ giữa các hộp nó giữ"
 
 

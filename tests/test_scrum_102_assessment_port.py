@@ -135,7 +135,7 @@ def test_report_endpoint_returns_traceable_comments_and_evidence(assessment_serv
     comments = CommentBuilder().comments(features, evidence, 0.88, [])
     priorities = CommentBuilder().priorities({"ttr": -0.4}, 0.88)
     assessment = Assessment(
-        overall_0_6=3.4,
+        overall_score=3.4,
         overall_band=Band.B1,
         criteria=[CriterionCoverage(criterion=c, coverage=1.0) for c in Criterion],
         evidence=evidence,
@@ -146,7 +146,7 @@ def test_report_endpoint_returns_traceable_comments_and_evidence(assessment_serv
     report = Response(
         response_id="report-1",
         status=ResponseStatus.COMPLETED,
-        qc=QcResult(
+        audio_quality=QcResult(
             duration_ms=30_000,
             sample_rate_hz=16_000,
             channels=1,
@@ -154,7 +154,7 @@ def test_report_endpoint_returns_traceable_comments_and_evidence(assessment_serv
             clipping_ratio=0.0,
             qc_status=QcStatus.PASS,
         ),
-        asr=transcript,
+        speech_recognition=transcript,
         features=features,
         assessment=assessment,
         config_version="v1",
@@ -179,7 +179,7 @@ def test_review_queue_includes_pending_response_and_its_reviewer_can_lock_it(ass
         response_id="needs-review",
         status=ResponseStatus.REVIEW_REQUIRED,
         assessment=Assessment(
-            overall_0_6=3.4,
+            overall_score=3.4,
             overall_band=Band.B1,
             criteria=[CriterionCoverage(criterion=c, coverage=1.0) for c in Criterion],
             model_version="v1",

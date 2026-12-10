@@ -87,7 +87,7 @@ def scored(live_server, response_id: str) -> None:
     assessment = report.assessment or Assessment(model_version="test")
     report.assessment = assessment.model_copy(
         update={
-            "overall_0_6": 3.62,
+            "overall_score": 3.62,
             "overall_band": Band("B1"),
             "interval": ScoreInterval(
                 low=3.3,
@@ -166,7 +166,7 @@ def _machine_result(live_server, response_id: str, task_id: str, score: float, b
     doc = responses.find_one({"response_id": response_id})
     assessment = {
         **(doc.get("assessment") or {"model_version": "test"}),
-        "overall_0_6": score,
+        "overall_score": score,
         "overall_band": band,
         "teacher_verified": False,
     }
@@ -178,7 +178,7 @@ def _machine_result(live_server, response_id: str, task_id: str, score: float, b
                 "task_id": task_id,
                 "status": "COMPLETED",
                 "reasons": [],
-                "qc": {**(doc.get("qc") or {}), "qc_status": "PASS"},
+                "audio_quality": {**(doc.get("audio_quality") or {}), "qc_status": "PASS"},
             }
         },
     )
@@ -303,7 +303,7 @@ def test_a_result_without_a_score_is_scored_or_closed_never_agreed_with(context,
         learner.wait_for_timeout(100)
     # What the stand-in recogniser's transcript gets: a result, and no score in it.
     assert doc["status"] == "REVIEW_REQUIRED"
-    assert doc["assessment"] is not None and doc["assessment"]["overall_0_6"] is None
+    assert doc["assessment"] is not None and doc["assessment"]["overall_score"] is None
 
     teacher = context.browser.new_context(base_url=live_server.base_url).new_page()
     try:

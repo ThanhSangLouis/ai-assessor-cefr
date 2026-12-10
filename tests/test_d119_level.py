@@ -37,7 +37,7 @@ def _row(score: float | None, task: str, days_ago: float = 1.0, **more) -> dict:
     return {
         "response_id": f"r-{task}-{days_ago}",
         "task_id": task,
-        "overall_0_6": score,
+        "overall_score": score,
         "created_at": (NOW - timedelta(days=days_ago)).isoformat(timespec="seconds"),
         "reasons": [],
         "qc_review": False,
@@ -224,7 +224,7 @@ def test_the_level_names_the_responses_it_was_read_from_newest_first() -> None:
         "response_id": "r-T2-1",
         "task_id": "T2",
         "created_at": rows[1]["created_at"],
-        "overall_0_6": 4.0,
+        "overall_score": 4.0,
         "band": "B2",
         "teacher_verified": True,
     }
@@ -253,15 +253,15 @@ def _settle(response_id: str, score: float, task: str, **fields) -> None:
     assessment = doc.get("assessment") or {}
     assessment.update(
         {
-            "overall_0_6": score,
+            "overall_score": score,
             "overall_band": fields.pop("band", "B1"),
             "teacher_verified": fields.pop("verified", False),
         }
     )
-    qc = {**(doc.get("qc") or {}), "qc_status": fields.pop("qc_status", "PASS")}
+    qc = {**(doc.get("audio_quality") or {}), "qc_status": fields.pop("qc_status", "PASS")}
     sets = {
         "assessment": assessment,
-        "qc": qc,
+        "audio_quality": qc,
         "task_id": task,
         "reasons": fields.pop("reasons", []),
         "status": fields.pop("status", "COMPLETED"),
@@ -378,7 +378,7 @@ def test_level_rows_ask_once_for_a_whole_class(m) -> None:
     _answers(b, [2.0])
     unscored = submit_assessment(a)
     store()["response"].update_one(
-        {"response_id": unscored}, {"$set": {"assessment.overall_0_6": None}}
+        {"response_id": unscored}, {"$set": {"assessment.overall_score": None}}
     )
 
     ids = [account_id(m, "SV-001"), account_id(m, "SV-002"), "khong-co-ai"]
@@ -386,13 +386,13 @@ def test_level_rows_ask_once_for_a_whole_class(m) -> None:
     repo = svc().repo
     rows = repo.level_rows(ids, since)
     assert [r["response_id"] for r in rows[ids[0]]] == [second, first]
-    assert [r["overall_0_6"] for r in rows[ids[1]]] == [2.0]
+    assert [r["overall_score"] for r in rows[ids[1]]] == [2.0]
     assert rows["khong-co-ai"] == []
     assert set(rows[ids[0]][0]) == {
         "response_id",
         "task_id",
         "created_at",
-        "overall_0_6",
+        "overall_score",
         "overall_band",
         "teacher_verified",
         "reasons",
@@ -434,7 +434,7 @@ def test_the_roster_names_the_responses_a_level_was_read_from(m) -> None:
     assert [r["response_id"] for r in rows] == [real, *reversed(ids)]
     assert rows[0]["task_title"] == svc().tasks.get("P3").title
     assert rows[1]["task_title"] is None  # a task the bank no longer holds
-    assert {(r["overall_0_6"], r["band"], r["teacher_verified"]) for r in rows} == {
+    assert {(r["overall_score"], r["band"], r["teacher_verified"]) for r in rows} == {
         (3.7, "B1", False)
     }
 
@@ -452,7 +452,7 @@ def test_a_teacher_confirms_or_corrects_a_completed_response(m) -> None:
     doc = store()["response"].find_one({"response_id": first})
     assert doc["status"] == "COMPLETED"
     assert doc["assessment"]["teacher_verified"] is True
-    assert doc["assessment"]["overall_0_6"] == 3.7
+    assert doc["assessment"]["overall_score"] == 3.7
     assert doc["account_id"] == account_id(m, "SV-001")  # the owner is kept
 
     # Correcting: the band follows the score, and the level reads the new score.
@@ -475,7 +475,9 @@ def test_a_teacher_confirms_or_corrects_a_completed_response(m) -> None:
         f"/api/v1/review/{second}", json={"new_score": 2.0, "reason": "đổi ý lần nữa"}
     )
     assert again.status_code == 409, again.text
-    assert store()["response"].find_one({"response_id": second})["assessment"]["overall_0_6"] == 4.3
+    assert (
+        store()["response"].find_one({"response_id": second})["assessment"]["overall_score"] == 4.3
+    )
     assert len(teacher.get(f"/api/v1/responses/{second}/history").json()) == 1
 
 
@@ -512,7 +514,7 @@ def test_a_band_moved_without_a_score_takes_the_response_out_of_the_level(m) -> 
     )
     assert r.status_code == 200, r.text
     stored = store()["response"].find_one({"response_id": first})["assessment"]
-    assert (stored["overall_0_6"], stored["overall_band"]) == (3.0, "B2")
+    assert (stored["overall_score"], stored["overall_band"]) == (3.0, "B2")
     # Two measurements left: no level, rather than one built on a number the teacher overruled.
     assert _level_of(teacher, cid, "SV-001") is None
     lv = student.get("/api/v1/me/progress").json()["level"]

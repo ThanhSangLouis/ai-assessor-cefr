@@ -372,7 +372,7 @@ def test_bai_dai_van_co_diem_thay_vi_bi_tu_choi() -> None:
     report = _process(95.0)
     a = report.assessment
     assert a is not None
-    assert a.overall_0_6 is not None, "bài dài vẫn không được chấm"
+    assert a.overall_score is not None, "bài dài vẫn không được chấm"
     assert len(a.windows) >= 2
     assert ReasonCode.SCORE_AGGREGATED in a.reasons
 
@@ -416,7 +416,7 @@ def test_bao_cao_noi_ro_cac_cua_so_lech_nhau_bao_nhieu() -> None:
     a = _process(95.0).assessment
     assert a is not None
     assert a.window_spread is not None
-    scores = [w.overall_0_6 for w in a.windows if w.overall_0_6 is not None]
+    scores = [w.overall_score for w in a.windows if w.overall_score is not None]
     assert a.window_spread == pytest.approx(round(max(scores) - min(scores), 2))
 
 
@@ -441,7 +441,7 @@ def test_noi_het_60_giay_van_duoc_cham_nguyen_bai() -> None:
     """
     report = _process(60.2)
     a = report.assessment
-    assert a is not None and a.overall_0_6 is not None
+    assert a is not None and a.overall_score is not None
     assert a.windows == []
     assert ReasonCode.SCORE_AGGREGATED not in a.reasons
     # Routed exactly as the same answer a fraction of a second shorter. (Both
@@ -458,7 +458,7 @@ def test_chi_cat_khi_qua_do_dai_mo_hinh_tu_nhan() -> None:
 
     limit = RidgeScorer().max_direct_seconds
     whole = _process(limit - 0.5).assessment
-    assert whole is not None and whole.overall_0_6 is not None and whole.windows == []
+    assert whole is not None and whole.overall_score is not None and whole.windows == []
     cut = _process(limit + 0.5).assessment
     assert cut is not None and len(cut.windows) >= 2
     assert ReasonCode.SCORE_AGGREGATED in cut.reasons
@@ -478,12 +478,12 @@ def test_bai_nguyen_ngoai_vung_o_phep_do_khac_thi_van_cat() -> None:
         def score(self, features, text=None):
             a = super().score(features, text)
             if features.value_of("total_dur") > MAX_WINDOW_S:
-                a.overall_0_6, a.overall_band = None, None
+                a.overall_score, a.overall_band = None, None
                 a.reasons = [ReasonCode.OUT_OF_DISTRIBUTION]
             return a
 
     a = _process(70.0, scorer=RefusesLongWhole()).assessment
-    assert a is not None and a.overall_0_6 is not None
+    assert a is not None and a.overall_score is not None
     assert len(a.windows) == 2
     assert ReasonCode.SCORE_AGGREGATED in a.reasons
     assert ReasonCode.OUT_OF_DISTRIBUTION not in a.reasons
@@ -512,13 +512,13 @@ def test_band_cua_diem_gop_la_band_cua_diem_duoc_luu() -> None:
         def score(self, features, text=None):
             a = super().score(features, text)
             if features.value_of("total_dur") <= MAX_WINDOW_S:
-                a.overall_0_6 = next(self.parts)
-                a.overall_band = to_band(a.overall_0_6, self.band_thresholds)
+                a.overall_score = next(self.parts)
+                a.overall_band = to_band(a.overall_score, self.band_thresholds)
                 a.reasons = []
             return a
 
     scorer = Preset()
     a = _process(95.0, scorer=scorer).assessment
-    assert a is not None and [w.overall_0_6 for w in a.windows] == [2.74, 2.75]
-    assert a.overall_0_6 == 2.75
-    assert a.overall_band is to_band(a.overall_0_6, scorer.band_thresholds)
+    assert a is not None and [w.overall_score for w in a.windows] == [2.74, 2.75]
+    assert a.overall_score == 2.75
+    assert a.overall_band is to_band(a.overall_score, scorer.band_thresholds)

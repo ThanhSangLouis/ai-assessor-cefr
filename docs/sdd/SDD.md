@@ -408,7 +408,7 @@ nào*, đúng tầng thiết kế của chúng.
 | Khung nhìn | Tệp nguồn | Định dạng | Nội dung |
 | --- | --- | --- | --- |
 | Lớp | `docs/sdd/diagrams/class/detailed/02_class.drawio` | draw.io | Mô hình nghiệp vụ đầy đủ (cập nhật 10/12/2026, tới D128): 34 thực thể, 8 kiểu liệt kê, 65 quan hệ, cùng nội dung với Hình 2c, bố cục do `tools/gen_class_diagram.py` tự xếp. Ánh xạ thực thể → 15 collection nghiệp vụ: [`thiet-ke-gon-so-do-lop-va-collection.md`](diagrams/thiet-ke-gon-so-do-lop-va-collection.md); `tests/test_class_diagram_in_code.py` đối chiếu từng thuộc tính với code |
-| Lớp — bản gọn | `docs/sdd/diagrams/class/02_class_core.drawio` | draw.io | Bố cục bản A4 của Nguyên, chỉ thuộc tính chính (Hình 2a): 22 thực thể, 8 kiểu liệt kê, 46 quan hệ; ẩn 12 bản ghi con của Hình 2c cùng thuộc tính và đường nối của chúng; dựng bằng `tools/derive_class_diagram.py --level core`; `tests/test_class_diagram_in_code.py` kiểm bản gọn là tập con của bản chi tiết và kiểm loại quan hệ theo quy tắc D128 |
+| Lớp — bản gọn | `docs/sdd/diagrams/class/02_class_core.drawio` | draw.io | Bố cục bản A4 của Nguyên, chỉ thuộc tính chính (Hình 2a): 22 thực thể, 8 kiểu liệt kê, 45 quan hệ; ẩn 12 bản ghi con của Hình 2c cùng thuộc tính và đường nối của chúng; dựng bằng `tools/derive_class_diagram.py --level core`; `tests/test_class_diagram_in_code.py` kiểm bản gọn là tập con của bản chi tiết và kiểm loại quan hệ theo quy tắc D128 |
 | Lớp — chi tiết | `docs/sdd/diagrams/class/detailed/02_class_detailed.drawio` | draw.io | Bố cục bản A4 của Nguyên, nội dung mức thiết kế chi tiết (Hình 2c): 34 thực thể, 8 kiểu liệt kê, 65 quan hệ (20 composition, 23 aggregation, 22 đường nét đứt tới kiểu liệt kê), dựng bằng `tools/derive_class_diagram.py`; `tests/test_class_diagram_in_code.py` kiểm từng thuộc tính với code và kiểm loại quan hệ theo quy tắc D128 |
 | Lớp — thiết kế đích v3, bản gọn | `docs/sdd/diagrams/target/02_class_v3_overview.drawio` | draw.io | Mô hình đối tượng để rã xuống mã: 25 lớp (một lớp trừu tượng `Actor` với ba lớp con theo vai trò, một interface `PaymentGateway`), 3 kiểu liệt kê, 29 quan hệ; là trang "So do lop v3" trên Drive |
 | Lớp — thiết kế đích v3, bản đầy đủ | `docs/sdd/diagrams/target/02_class_v3.drawio` | draw.io | Đủ thuộc tính: 78 hộp, 115 quan hệ; mỗi lớp của bản gọn là một lớp ở đây; mã chưa chuyển theo, xem `diagrams/target/README.md` (D021, D022, D023, bổ sung D025–D036) |
@@ -557,7 +557,7 @@ chỉ nối bằng mũi tên liền nét (hai thực thể, hai vòng đời).
 
 **Một thao tác chỉ được vẽ khi nó mã hoá một luật đoán không ra từ thuộc
 tính, **và có nơi gọi nó thật.** Bản trước vẽ mười lăm thao tác; mười cái
-trong số đó chỉ là phép suy một dòng — `wasScored()` là `overall06 != null`,
+trong số đó chỉ là phép suy một dòng — `wasScored()` là `overallScore != null`,
 `durationS()` là `endS - startS`, `changedBand()` là `oldBand != newBand`.
 Người đọc nhìn thuộc tính là biết, nên dòng đó không nói thêm gì mà vẫn chiếm
 chỗ. Năm cái còn lại mang luật thật, và mỗi cái đều có nơi gọi đếm được:
@@ -638,7 +638,7 @@ Cả bốn vẫn là lớp Pydantic thật, có luật đi kèm dữ liệu
 (`AuthSession.has_expired()`, `ReviewLock.has_expired()`) thay cho `dict` thô
 trả về từ SQL như trước — thay đổi đó được giữ lại. Chúng chỉ chuyển sang đúng
 hình: collection `session` ở `05c_erd_identity.mmd`, còn `response.review_lock`,
-`audit_log` và `system` ở `05_erd.mmd` (D060).
+`audit_log` và `system_setting` (tên `system` trước D129) ở `05_erd.mmd` (D060).
 
 **Hành vi về đúng chỗ dữ liệu.** `Word.is_uncertain` là ví dụ rõ nhất: luật
 "máy nghe không rõ" (`prob < 0.50`) trước đây được viết lại ở **ba nơi** —
@@ -653,7 +653,7 @@ thứ hai của một biểu thức chính quy trong `report.js`.
 
 ![Hình 2a. Sơ đồ lớp nghiệp vụ, bản gọn](images/02_class_core.png)
 
-*Hình 2a. Sơ đồ lớp nghiệp vụ, bản gọn cho người đọc: cùng bố cục, vị trí hộp và đường nối với Hình 2c (bố cục bản A4 do Nguyên sửa), 22 lớp, 8 kiểu liệt kê và 46 quan hệ (8 composition, 21 aggregation, 17 đường nét đứt tới kiểu liệt kê) theo cùng quy tắc; mỗi lớp chỉ giữ thuộc tính chính: mã định danh, thuộc tính thể hiện quan hệ, trạng thái nghiệp vụ và trường mà một luật dựa vào. Hình ẩn 12 bản ghi con chỉ thuộc một lớp cha (`Grant`, `RunPack`, `PlanOffer`, `UpgradeChange`, `UpgradePhrase`, `Comment`, `CriterionIndicator`, `VocabularyProfile`, `PlanGoal`, `PlannedUnit`, `PlannedLesson`, `StepResult`) cùng thuộc tính và đường nối của chúng; Hình 2c vẽ đủ. Mọi dòng trên hình đều là dòng của Hình 2c. Nguồn: `diagrams/class/02_class_core.drawio`, dựng bằng `tools/derive_class_diagram.py --level core`*
+*Hình 2a. Sơ đồ lớp nghiệp vụ, bản gọn cho người đọc: cùng bố cục, vị trí hộp và đường nối với Hình 2c (bố cục bản A4 do Nguyên sửa), 22 lớp, 8 kiểu liệt kê và 45 quan hệ (8 composition, 21 aggregation, 16 đường nét đứt tới kiểu liệt kê) theo cùng quy tắc; mỗi lớp chỉ giữ thuộc tính chính: mã định danh, thuộc tính thể hiện quan hệ, trạng thái nghiệp vụ và trường mà một luật dựa vào. Từ D129 hình bỏ sáu dòng kỹ thuật (`Account.emailVerified`, `PriceList.version`, `Review.reviewId`, `MonthlyPlan.planId`, `Step.prepSeconds`, `ScoreInterval.bandSet` cùng đường nét đứt `ScoreInterval` tới `Band`); Hình 2c vẫn vẽ. Hình ẩn 12 bản ghi con chỉ thuộc một lớp cha (`Grant`, `RunPack`, `PlanOffer`, `UpgradeChange`, `UpgradePhrase`, `Comment`, `CriterionIndicator`, `VocabularyProfile`, `PlanGoal`, `PlannedUnit`, `PlannedLesson`, `StepResult`) cùng thuộc tính và đường nối của chúng; Hình 2c vẽ đủ. Mọi dòng trên hình đều là dòng của Hình 2c. Nguồn: `diagrams/class/02_class_core.drawio`, dựng bằng `tools/derive_class_diagram.py --level core`*
 
 ![Hình 2c. Sơ đồ lớp chi tiết](images/02_class_detailed.png)
 
@@ -1090,17 +1090,18 @@ File: `docs/sdd/diagrams/05_erd.mmd`
 %% in A4: hinh 5c ve dinh danh. D104: khoa duyet nam lai trong response, bao cao
 %% la chinh cac truong cua response (khong con chuoi JSON).
 %% Duong lien: tham chieu do ma giu (MongoDB khong ep khoa ngoai).
+%% D129: speaking_task (truoc la task), system_setting (truoc la system), ten truong moi.
 erDiagram
     account ||--o{ response : "nộp · account_id"
-    task ||--o{ response : "đề bài · task_id"
-    account }o--o{ classroom : "dạy · teacher_ids, học · members (D071), được mời · invited (D109)"
+    speaking_task ||--o{ response : "đề bài · task_id"
+    account }o--o{ classroom : "dạy · teacher_ids, học · member_ids (D071), được mời · invited_ids (D109)"
     account ||--o{ audit_log : "ghi · actor_id"
 
     account {
         string account_id PK "chi tiết ở hình 5c"
     }
 
-    task {
+    speaking_task {
         string task_id PK
         string title
         string prompt_text
@@ -1109,7 +1110,7 @@ erDiagram
         int max_seconds
         string topic_keywords "từ khóa chủ đề, rỗng là đề mở (D022)"
         string band "A1 … C2, tên đề là Đề band (D076, D078)"
-        int active "đề còn giao"
+        bool active "đề còn giao"
     }
 
     response {
@@ -1117,8 +1118,8 @@ erDiagram
         string account_id
         string task_id
         string status "QUEUED · RUNNING · COMPLETED · REVIEW_REQUIRED · REJECTED · FAILED"
-        object qc "kiểm tra chất lượng âm thanh"
-        object asr "bản chép lời và từng từ"
+        object audio_quality "kiểm tra chất lượng âm thanh"
+        object speech_recognition "bản chép lời và từng từ"
         object features "các phép đo"
         object assessment "điểm 0–6, band A1 … C2, tiêu chí, giảng viên đã xác nhận (D104)"
         array reasons "vì sao bị từ chối hay chuyển giảng viên"
@@ -1131,8 +1132,8 @@ erDiagram
     classroom {
         string class_id PK
         array teacher_ids "giảng viên phụ trách, một hay nhiều (D071)"
-        array members "mã tài khoản theo thứ tự vào lớp; chỉ vào khi sinh viên tự đồng ý (D109)"
-        array invited "giảng viên mời, sinh viên chưa trả lời; chưa cho quyền xem (D109)"
+        array member_ids "mã tài khoản theo thứ tự vào lớp; chỉ vào khi sinh viên tự đồng ý (D109)"
+        array invited_ids "giảng viên mời, sinh viên chưa trả lời; chưa cho quyền xem (D109)"
         string join_code UK "mã vào lớp 6 ký tự; không có trường này là tắt mã (D109)"
         bool archived "lưu trữ thì giảng viên mất quyền xem, khôi phục thì có lại (D108)"
     }
@@ -1146,7 +1147,7 @@ erDiagram
         string created_at
     }
 
-    system {
+    system_setting {
         string key PK "theo phần: assessment.*, billing.*, coach_usage.*"
         string value
         string version "chỉ với cấu hình assessment.*"
@@ -1191,7 +1192,7 @@ erDiagram
         int must_change_password "D028"
         string avatar_icon "D029"
         string avatar_color "D029"
-        int daily_goal_s "D029"
+        int daily_goal_seconds "D029"
         array identities "provider, băm subject, liên kết lúc (D029); email Google vào account.email (D071)"
         object email_codes "mã gửi qua email, chỉ lưu băm (D079)"
         int email_reminders "nhắc học qua email (D079)"
@@ -1219,7 +1220,7 @@ erDiagram
 
 *Hình 5c. Tài khoản (liên kết Google và mốc "đã xem" nằm trong tài khoản) và phiên đăng nhập. Nguồn: `diagrams/05c_erd_identity.mmd`*
 
-**Cách đọc.** Ký hiệu chân quạ ở hai đầu quan hệ cho biết bội số: `||` là chính xác một, `o{` là không hoặc nhiều, `o|` là không hoặc một. Quan hệ giữa hai collection là tham chiếu do mã giữ (`account_id`, `task_id`): MongoDB không ép khoá ngoại. Kiểu ghi trong hình là kiểu của document (`string`, `int`, `float`, `bool`, `array`, `object`); thời điểm là chuỗi ISO-8601 UTC. `response` giữ toàn bộ báo cáo ở `report_json`, còn `overall_0_6`, `overall_band`, `status` là bản sao phẳng để truy vấn mà không phải mở JSON; lịch sử duyệt (`reviews`) nằm cạnh báo cáo chứ không trong nó. Không collection nào có trường họ tên, email hay MSSV; `identities` chỉ giữ băm của mã người dùng Google.
+**Cách đọc.** Ký hiệu chân quạ ở hai đầu quan hệ cho biết bội số: `||` là chính xác một, `o{` là không hoặc nhiều, `o|` là không hoặc một. Quan hệ giữa hai collection là tham chiếu do mã giữ (`account_id`, `task_id`): MongoDB không ép khoá ngoại. Kiểu ghi trong hình là kiểu của document (`string`, `int`, `float`, `bool`, `array`, `object`); thời điểm là chuỗi ISO-8601 UTC. `response` giữ toàn bộ báo cáo ở `report_json`, còn `overall_score`, `overall_band`, `status` là bản sao phẳng để truy vấn mà không phải mở JSON; lịch sử duyệt (`reviews`) nằm cạnh báo cáo chứ không trong nó. Không collection nào có trường họ tên, email hay MSSV; `identities` chỉ giữ băm của mã người dùng Google.
 
 **Ánh xạ sang mã nguồn.** Mỗi collection có một lớp miền cùng tên với thực thể trên sơ đồ lớp và một repository: `response` ở `src/aicefr/storage/repository.py` (`Response.reviews: list[Review]`), `task` ở `task_repository.py`, `classroom` ở `classroom_repository.py` (`Classroom`, `Assignment`), `account` và `session` ở `auth_repository.py`, `rating_batch` ở `rating_repository.py` (`RatingBatch`, `Rating`), `study` ở `study_repository.py` (`Study`, `Participant`). Danh sách đầy đủ 19 collection, phần nhúng và khoá ở `docs/db/TU_DIEN_DU_LIEU.md`; dữ liệu của bản trước D060 chuyển sang bằng migration 7 (`src/aicefr/storage/migrations.py`). Lược đồ nghiên cứu đầy đủ — `speaker`, `audio_file`, `qc_result`, `transcript`, `feature_set`, `assessment`, `criterion_score`, `evidence` — **chưa hiện thực**, tách hẳn sang hình 5b.
 
@@ -1959,11 +1960,11 @@ hình", "phủ kín không chồng lấn" và "điểm gộp luôn qua giảng v
 }
 ```
 
-**Thuật toán và ngưỡng.** `ReviewRouter.route(qc, assessment, features)` trả `ReviewDecision(status, reasons)`. `REJECTED` khi `qc.qc_status = REJECT`. Ngược lại `REVIEW_REQUIRED` khi thỏa **bất kỳ** điều kiện: (1) `qc.qc_status = REVIEW`; (2) chưa có `assessment` hoặc `overall_0_6` là `null`; (3) `asr_conf_mean < 0.65` (thuộc tính `lowAsrConf` của `ReviewRouter`, tham số khởi tạo `low_asr_conf`); (4) có reason thuộc tập kích hoạt (hằng `REVIEW_TRIGGERS` trong `review/router.py`): `HIGH_SILENCE_RATIO`, `CLIPPING_DETECTED`, `FEATURE_NOT_COMPUTABLE`, `OUT_OF_DISTRIBUTION`, `ASR_LOW_CONFIDENCE`, `ASR_HALLUCINATION`, `ASR_VERSION_MISMATCH`, `VAD_VERSION_MISMATCH` hoặc `SCORE_AGGREGATED`. Còn lại là `COMPLETED`. Từ D119, `SCORE_NEAR_BOUNDARY` không thuộc tập này và hai bộ chấm không gắn mã ấy nữa: khoảng tin cậy của một bài thường chạm hơn một band, nên luật cũ đưa phần lớn bài có điểm vào hàng đợi. Mã vẫn còn trong `ReasonCode` cho các bài đã lưu trước đó.
+**Thuật toán và ngưỡng.** `ReviewRouter.route(qc, assessment, features)` trả `ReviewDecision(status, reasons)`. `REJECTED` khi `qc.qc_status = REJECT`. Ngược lại `REVIEW_REQUIRED` khi thỏa **bất kỳ** điều kiện: (1) `qc.qc_status = REVIEW`; (2) chưa có `assessment` hoặc `overall_score` là `null`; (3) `asr_conf_mean < 0.65` (thuộc tính `lowAsrConf` của `ReviewRouter`, tham số khởi tạo `low_asr_conf`); (4) có reason thuộc tập kích hoạt (hằng `REVIEW_TRIGGERS` trong `review/router.py`): `HIGH_SILENCE_RATIO`, `CLIPPING_DETECTED`, `FEATURE_NOT_COMPUTABLE`, `OUT_OF_DISTRIBUTION`, `ASR_LOW_CONFIDENCE`, `ASR_HALLUCINATION`, `ASR_VERSION_MISMATCH`, `VAD_VERSION_MISMATCH` hoặc `SCORE_AGGREGATED`. Còn lại là `COMPLETED`. Từ D119, `SCORE_NEAR_BOUNDARY` không thuộc tập này và hai bộ chấm không gắn mã ấy nữa: khoảng tin cậy của một bài thường chạm hơn một band, nên luật cũ đưa phần lớn bài có điểm vào hàng đợi. Mã vẫn còn trong `ReasonCode` cho các bài đã lưu trước đó.
 
 **Trình độ hiện tại (D119, FR-106).** Độ bất định của một điểm được trả lời bằng trình độ của học viên, không bằng việc giữ từng bài. `report/level.py::current_level(rows, thresholds, now)` là hàm thuần: lấy các bài có điểm trong `LEVEL_WINDOW_DAYS = 30` ngày, bỏ bài mang một mã của `REVIEW_TRIGGERS` hoặc có `qc_status = REVIEW` mà giảng viên chưa xác nhận, mỗi `task_id` giữ bài mới nhất, lấy tối đa `LEVEL_MAX_RESULTS = 4` bài; dưới `LEVEL_MIN_RESULTS = 3` thì trả `status = "chua_du"`. Đủ bài thì trả trung bình làm tròn 2 chữ số, band qua `to_band` với bảng ngưỡng đang dùng, và `near_boundary` qua `near_boundary(mean, thresholds, LEVEL_MARGIN = 0,25)`. Dữ liệu đọc bằng `ResponseRepository.level_rows(account_ids, since)`: một truy vấn cho cả danh sách tài khoản, nên danh sách lớp không hỏi từng người. Không có trường mới nào được lưu. `GET /api/v1/me/progress` trả thêm `level`; `GET /api/v1/classes/{id}` trả `level` cho từng thành viên (chỉ khi đủ bài; lớp đã lưu trữ thì không, D108).
 
-**Bổ sung D120 (SCRUM-187).** (1) `current_level` trả thêm `responses`: các bài đã tính, mới nhất trước, mỗi bài gồm `response_id`, `task_id`, `created_at`, `overall_0_6`, `band`, `teacher_verified`; API lớp thêm `task_title` cho từng bài. Trả thêm `waiting` (bài có điểm trong cửa sổ đang chờ giảng viên) và `repeats` (bài bị bỏ vì cùng đề đã có bài mới hơn) để trang Tiến độ nói được vì sao chưa có trình độ. (2) `level_rows` đọc thêm `assessment.overall_band`. Bài đã `teacher_verified` mà band lưu khác band của điểm (giảng viên đổi band, không nhập điểm) không được tính: điểm của máy đã bị bác và chưa có điểm thay thế. (3) `Repository.apply_review` nhận thêm bài `COMPLETED` có điểm và chưa `teacher_verified`; bài đã có quyết định thì từ chối. `_claim_decision` giữ tính nguyên tử cho cả hai đường: từ `REVIEW_REQUIRED` thì điều kiện là trạng thái, từ `COMPLETED` thì điều kiện là `teacher_verified` chưa bật; lần giành quyền nào cũng bật `teacher_verified` khi bài đã có kết quả lưu, để giữa lúc giành quyền và lúc lưu không có giảng viên thứ hai quyết định lại. Không có trường mới nào được lưu, không sửa dữ liệu cũ.
+**Bổ sung D120 (SCRUM-187).** (1) `current_level` trả thêm `responses`: các bài đã tính, mới nhất trước, mỗi bài gồm `response_id`, `task_id`, `created_at`, `overall_score`, `band`, `teacher_verified`; API lớp thêm `task_title` cho từng bài. Trả thêm `waiting` (bài có điểm trong cửa sổ đang chờ giảng viên) và `repeats` (bài bị bỏ vì cùng đề đã có bài mới hơn) để trang Tiến độ nói được vì sao chưa có trình độ. (2) `level_rows` đọc thêm `assessment.overall_band`. Bài đã `teacher_verified` mà band lưu khác band của điểm (giảng viên đổi band, không nhập điểm) không được tính: điểm của máy đã bị bác và chưa có điểm thay thế. (3) `Repository.apply_review` nhận thêm bài `COMPLETED` có điểm và chưa `teacher_verified`; bài đã có quyết định thì từ chối. `_claim_decision` giữ tính nguyên tử cho cả hai đường: từ `REVIEW_REQUIRED` thì điều kiện là trạng thái, từ `COMPLETED` thì điều kiện là `teacher_verified` chưa bật; lần giành quyền nào cũng bật `teacher_verified` khi bài đã có kết quả lưu, để giữa lúc giành quyền và lúc lưu không có giảng viên thứ hai quyết định lại. Không có trường mới nào được lưu, không sửa dữ liệu cũ.
 
 **Bổ sung D121 (SCRUM-189).** Năm chỗ sửa ở lõi chấm, không đổi mô hình hay ngưỡng. (1) `SileroVad` giữ một `threading.Lock` quanh `get_speech_timestamps`: mạng Silero có trạng thái, một đối tượng dùng chung cho mọi job của dịch vụ speech (`AICEFR_MAX_JOBS` > 1), hai luồng cùng vào thì lỗi `RuntimeError` hoặc chết tiến trình. (2) `scoring/scorer.py::direct_duration_limit(model)` trả độ dài lớn nhất artifact chấm trong một lần (`feature_hi + ood_tolerance × span` của `total_dur`, không làm tròn); `RidgeScorer` và `DebertaScorer` công bố nó qua `max_direct_seconds`. `ResponseProcessor._scores_whole` hỏi bộ chấm trước: bài dài hơn một cửa sổ mà chưa quá mức này được chấm nguyên bài; chỉ khi quá mức, hoặc khi chấm nguyên bài bị `OUT_OF_DISTRIBUTION` ở phép đo khác, mới dùng `plan_windows`. Bộ chấm không công bố giới hạn thì cắt ở `MAX_WINDOW_S` như cũ. `plan_windows` không đổi. (3) `scoring/scorer.py::stored_score` làm tròn điểm hai chữ số; `RidgeScorer.score`, `DebertaScorer.score`, `_score_windows` và `current_level` đọc band từ số đã làm tròn. `report/level.py::_bands_of_stored` chấp nhận band của bài đã xác nhận nếu nó là band của một điểm chưa làm tròn nào có thể làm tròn thành điểm đang lưu (±0,005), để kết quả ghi trước bản sửa không rơi khỏi trình độ. (4) `Repository.apply_review` từ chối quyết định không điểm không band khi máy không để lại điểm lẫn band (`_nothing_to_agree_with`); `close_unscorable` nhận cùng trường hợp đó. Bản ghi "đã xác nhận nhưng không điểm" đã lưu trước đây được giữ nguyên, không có migration. (5) `qc/audio_qc.py::estimate_snr_db`: khi không khung nào dưới `silence_dbfs`, nền nhiễu là `NOISE_FLOOR_QUANTILE = 0,10` khung nhỏ nhất và tín hiệu là phần còn lại; trả `None` khi các khung chênh nhau dưới `FLAT_LEVEL_DB = 1,0` dB. Bộ ngưỡng QC và nhãn `qc_config_version` không đổi, vì nhãn đặt tên cho bộ ngưỡng chứ không cho cách ước lượng.
 
@@ -2245,7 +2246,7 @@ sequenceDiagram
 
 **Bất biến 2 — hai giám khảo khác nhau cho mỗi bài, tải đều, thứ tự riêng, tái lập được từ một hạt giống (FR-61).** `assign.plan` từ chối khi có dưới hai giám khảo. Nó xáo danh sách bài và danh sách mọi cặp giám khảo, giao bài thứ *i* cho cặp thứ *i* mod số cặp — hai giám khảo thì cả hai chấm mọi bài, nhiều hơn thì tải chia đều và các cặp gặp nhau xấp xỉ như nhau — bốc thăm ai giữ `slot` 1, ai giữ `slot` 2, rồi xáo thứ tự riêng của từng giám khảo. Mọi phép bốc đi từ **một** `random.Random(seed)`; hạt giống do quản trị viên nhập hoặc sinh bằng `secrets.randbelow(2**31)`, lưu ở `rating_batch.seed` và trong dòng kiểm toán `rating.batch_create`, nên cùng tập bài, cùng giám khảo, cùng hạt giống cho cùng một kế hoạch. Giám khảo phải là tài khoản giảng viên hoặc quản trị viên đang bật, không thì 422. `create_batch` truyền cho `plan` danh sách người đã xem kết quả của máy về từng bài (`seen_by`, bất biến 4b): bài đó đi tới cặp kế tiếp không có người ấy; không còn cặp nào thì bài ra khỏi đợt và được đếm ở `skipped_seen`; không còn bài nào thì 422. Không có ai bị loại thì kế hoạch đúng như hạt giống vẫn cho trước đây. Ở tầng CSDL, hai ràng buộc `UNIQUE` của `rating_assignment` chặn việc một chỗ chấm của một bài có hai người, hay một người chấm cùng một bài hai lần trong một đợt. Test: `tests/test_assign_unit.py`, `test_a_batch_needs_two_raters_and_something_to_rate`, `test_a_teacher_who_opened_the_machine_result_is_not_drawn_to_rate_that_response`.
 
-**Bất biến 3 — phiếu mù: không bút danh, không mã bài, không điểm máy, không điểm người khác (FR-62).** `_sheet` dựng phiếu **từng trường một**, không chuyển tiếp gì: mã phiếu, tên và trạng thái mở của đợt, vị trí và tổng số phiếu, cờ phân xử, đề bài (tên, nội dung, thời lượng), `audio_url`, và điểm của chính giám khảo nếu đã nộp. `rater_view` có trả `response_id` và `audio_path`, nhưng chỉ để máy chủ dùng — tra đề, phát tệp. Bản ghi phát qua `/api/v1/rate/assignments/{assignment_id}/audio` với tên tệp trung tính `bai-{position}.wav`, và mỗi lần nghe ghi `AUDIO_ACCESS` với chi tiết `blind_rating`. Phiếu của người khác trả 404 chứ không phải 403, để không xác nhận rằng phiếu đó tồn tại. Phiếu phân xử mù như mọi phiếu. Test: `test_the_rating_sheet_carries_no_pseudonym_response_id_or_machine_score` ghim tập khoá của phiếu và dò trong JSON mã bài, bút danh, điểm và band của máy, `assessment`, `evidence`, `comments`, `overall_0_6`; `test_a_rater_cannot_open_another_raters_sheet`.
+**Bất biến 3 — phiếu mù: không bút danh, không mã bài, không điểm máy, không điểm người khác (FR-62).** `_sheet` dựng phiếu **từng trường một**, không chuyển tiếp gì: mã phiếu, tên và trạng thái mở của đợt, vị trí và tổng số phiếu, cờ phân xử, đề bài (tên, nội dung, thời lượng), `audio_url`, và điểm của chính giám khảo nếu đã nộp. `rater_view` có trả `response_id` và `audio_path`, nhưng chỉ để máy chủ dùng — tra đề, phát tệp. Bản ghi phát qua `/api/v1/rate/assignments/{assignment_id}/audio` với tên tệp trung tính `bai-{position}.wav`, và mỗi lần nghe ghi `AUDIO_ACCESS` với chi tiết `blind_rating`. Phiếu của người khác trả 404 chứ không phải 403, để không xác nhận rằng phiếu đó tồn tại. Phiếu phân xử mù như mọi phiếu. Test: `test_the_rating_sheet_carries_no_pseudonym_response_id_or_machine_score` ghim tập khoá của phiếu và dò trong JSON mã bài, bút danh, điểm và band của máy, `assessment`, `evidence`, `comments`, `overall_score`; `test_a_rater_cannot_open_another_raters_sheet`.
 
 **Bất biến 4 — đường vòng cũng đóng: chống neo (FR-62).** Trong lúc một giảng viên còn nợ một phiếu mù về một bài, trong một đợt đang mở (`RatingRepository.has_open`; "nợ" là chưa nộp và chưa xem kết quả của máy, bất biến 4b), `_blind` trong `main.py` trả 403 cho chính người đó ở năm endpoint cho thấy kết quả của máy hoặc dùng để ra quyết định trên bài: `GET /api/v1/responses/{id}`, `GET /api/v1/responses/{id}/history`, `POST /api/v1/review/{id}/lock`, `POST /api/v1/review/{id}`, `POST /api/v1/review/{id}/close`; `review_queue` bỏ khỏi hàng đợi của họ mọi bài trong `blinded_responses`. Quản trị viên cũng có thể là giám khảo, nên màn quản trị chịu cùng luật: `GET /api/v1/responses` bỏ những bài đó như hàng đợi; bản xuất nghiên cứu, báo cáo và CSV của đợt có bài đó trả 409 cho tới khi nộp xong — từ chối chứ không bớt dòng, vì một bản xuất lặng lẽ thiếu dòng tệ hơn một bản xuất phải chờ. Con số `queue` trên thanh điều khiển (`count_waiting_review(exclude=…)`) trừ những bài bị che, để khớp số dòng người đó thấy. Nộp phiếu xong thì mọi thứ mở lại. Test: `test_the_machine_result_stays_closed_to_a_rater_until_they_have_rated`, `test_an_administrator_who_rates_stays_blind_on_the_administration_screens`, `test_the_waiting_count_leaves_out_what_the_teacher_rates_blind`.
 
@@ -2294,7 +2295,7 @@ sequenceDiagram
 1. **Chỉ công sức.** `Facts` có đúng mười một trường, không trường nào là điểm, band, tỷ lệ đạt hay số liệu của người khác; mọi `measure` của danh mục chỉ đọc `Facts`. Số bài đánh giá là **số bài có kết quả** (`Repository.progress_series`), không phải điểm của chúng. `test_no_achievement_reads_a_score_a_band_or_anyone_else` giữ điều này.
 2. **Chỉ lượt máy đo được tiếng nói.** Lượt im lặng, sai ngôn ngữ hay bị từ chối có `speaking_s = 0` và không vào bất kỳ con số nào — giống mục tiêu ngày của D023.
 3. **Đã đạt thì giữ.** Danh sách lấy trạng thái "đã đạt" từ bảng `achievement`, không tính lại từ lượt luyện; ô đã đạt luôn ghi giá trị bằng mức cần. Xoá lượt, sửa nhận định của giáo viên, đổi mục tiêu ngày hay lưu trữ dọn bản ghi đều không lấy lại thành tựu.
-4. **Ngày Việt Nam, mục tiêu của chính người học.** Ngày lấy qua `local_day` (UTC+7), mục tiêu từ `account.daily_goal_s`.
+4. **Ngày Việt Nam, mục tiêu của chính người học.** Ngày lấy qua `local_day` (UTC+7), mục tiêu từ `account.daily_goal_seconds`.
 5. **Không ai khác đọc được.** Hai route chỉ trả dữ liệu của người gọi; không màn hình giảng viên hay quản trị nào đọc bảng `achievement`.
 6. **Không để thành tựu làm hỏng lượt luyện.** `_just_reached` chạy sau khi lượt đã lưu và nuốt lỗi kèm ghi log: một lỗi ở đây không được biến lượt đã ghi thành lỗi 500 khiến người học ghi lại.
 
@@ -2676,7 +2677,7 @@ Khác 5.1 và 5.2 — lược đồ nghiên cứu dự kiến của hình 5b —
 
 | Bảng | Khóa chính | Khóa ngoại | Ràng buộc và luật chính |
 | --- | --- | --- | --- |
-| `account` (thêm cột) | `account_id` | — | D028: `must_change_password INTEGER NOT NULL DEFAULT 0`, `last_login_at`, `password_changed_at`; D029: `avatar_icon`, `avatar_color`, `daily_goal_s INTEGER NOT NULL DEFAULT 180`. Thêm bằng `AuthRepository._upgrade_schema` (`PRAGMA table_info` rồi `ALTER TABLE … ADD COLUMN`). Ba giá trị hồ sơ chỉ nhận từ danh sách, giữ ở `update_profile` chứ không bằng `CHECK` |
+| `account` (thêm cột) | `account_id` | — | D028: `must_change_password INTEGER NOT NULL DEFAULT 0`, `last_login_at`, `password_changed_at`; D029: `avatar_icon`, `avatar_color`, `daily_goal_seconds INTEGER NOT NULL DEFAULT 180`. Thêm bằng `AuthRepository._upgrade_schema` (`PRAGMA table_info` rồi `ALTER TABLE … ADD COLUMN`). Ba giá trị hồ sơ chỉ nhận từ danh sách, giữ ở `update_profile` chứ không bằng `CHECK` |
 | `auth_sessions` (thêm cột) | `token_hash` | `account_id → account` | D029: `device` (nhãn thô từ `device_label`), `method` (`password` hoặc `google`). Phiên tạo trước D029 không có `method` và được đọc là `password` |
 | `account_identity` (mới, D029) | (`provider`, `subject_hash`) | `account_id → account` | `UNIQUE (account_id, provider)`; `subject_hash` là SHA-256 của định danh `sub` ghép với tên nhà cung cấp; không có cột email, tên hay ảnh |
 | `seen_marker` (mới, D028) | (`account_id`, `marker`) | — (`account_id` không ràng buộc FK) | ghi đè bằng `INSERT … ON CONFLICT (account_id, marker) DO UPDATE`; `marker` hiện chỉ có `results`, vì endpoint chỉ nhận giá trị đó |
@@ -3007,7 +3008,7 @@ Bảng này là công cụ chính để hội đồng đối chiếu ngẫu nhi�
 | 86 | Dựng các cổng từ cấu hình | — | `build_gateways` trong `src/aicefr/billing/registry.py`; `payment_gateways`, `payments_live`, `stripe_*`, `momo_*` trong `src/aicefr/config.py` | FR-71; BR-34 |
 | 87 | Gọi HTTPS tới cổng | — | `https`, `Reply`, `Unreachable` trong `src/aicefr/billing/transport.py` | FR-72, FR-73; ADR-12 |
 | 88 | Chọn cổng, trả lời thông báo | 08 | `place_order`, `settle` (tham số `gateway`), `gateway` trong `src/aicefr/billing/service.py`; `billing_notify`, `billing_return` trong `src/aicefr/api/billing_api.py`; ô "Thanh toán qua" trong `static/admin_billing.js` | FR-71; BR-35 |
-| 89 | Cột cổng của đơn | — | `live`, `checkout_ref`, `order_by_checkout`, `set_checkout_ref` trong `src/aicefr/storage/billing_repository.py` | FR-71, FR-72 |
+| 89 | Cột cổng của đơn | — | `live`, `gateway_checkout_id` (tên `checkout_ref` trước D129), `order_by_checkout`, `set_checkout_ref` trong `src/aicefr/storage/billing_repository.py` | FR-71, FR-72 |
 | 90 | Cookie luồng Google có chữ ký | 07 | `encode_flow`, `decode_flow`, `cookie_name` trong `src/aicefr/auth/google.py`; `_cookie`, `_forget` trong `src/aicefr/api/google_api.py` | FR-74; BR-36; ADR-13 |
 | 91 | Khoá ký của máy chủ | — | bảng `server_secret`; `secret` trong `src/aicefr/storage/auth_repository.py` | FR-74 |
 | 92 | Khung cấu hình Google | — | `google_status` trong `src/aicefr/api/google_api.py` (khung `#google-setup` đã bỏ ngày 05/12/2026, SCRUM-172) | FR-74 |

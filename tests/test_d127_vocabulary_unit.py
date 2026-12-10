@@ -54,7 +54,7 @@ C1_WORDS = "sustainable drawback negligible"
 
 def _assessment(score: float | None) -> Assessment:
     return Assessment(
-        overall_0_6=score,
+        overall_score=score,
         overall_band=to_band(score, DEFAULT_THRESHOLDS) if score is not None else None,
         criteria=[],
         model_version="v1",
@@ -238,7 +238,7 @@ def test_the_result_is_lowered_one_band_to_just_under_the_models_band() -> None:
 
     assert (a.model_score, a.model_band) == (4.20, Band.B2)
     assert a.overall_band is Band.B1
-    assert a.overall_0_6 == pytest.approx(DEFAULT_THRESHOLDS["B1_B2"] - 0.01)
+    assert a.overall_score == pytest.approx(DEFAULT_THRESHOLDS["B1_B2"] - 0.01)
     assert a.reasons == [ReasonCode.VOCABULARY_CEILING]
     # Lowering is a result, not a request for a teacher.
     assert ReasonCode.VOCABULARY_CEILING not in REVIEW_TRIGGERS
@@ -247,7 +247,7 @@ def test_the_result_is_lowered_one_band_to_just_under_the_models_band() -> None:
 def test_words_that_reach_the_band_change_nothing() -> None:
     a = _assessment(4.20)
     apply_ceiling(a, _vocabulary(Band.B2), DEFAULT_THRESHOLDS)
-    assert (a.overall_0_6, a.overall_band, a.reasons) == (4.20, Band.B2, [])
+    assert (a.overall_score, a.overall_band, a.reasons) == (4.20, Band.B2, [])
     # The two parts are still stated, so the report can show how it was reached.
     assert a.model_band is Band.B2
 
@@ -255,13 +255,13 @@ def test_words_that_reach_the_band_change_nothing() -> None:
 def test_rare_words_never_raise_a_result() -> None:
     a = _assessment(3.00)
     apply_ceiling(a, _vocabulary(Band.C1), DEFAULT_THRESHOLDS)
-    assert (a.overall_0_6, a.overall_band, a.reasons) == (3.00, Band.B1, [])
+    assert (a.overall_score, a.overall_band, a.reasons) == (3.00, Band.B1, [])
 
 
 def test_a_gap_of_two_bands_goes_to_a_teacher_unchanged() -> None:
     a = _assessment(4.20)
     apply_ceiling(a, _vocabulary(Band.A2), DEFAULT_THRESHOLDS)
-    assert (a.overall_0_6, a.overall_band) == (4.20, Band.B2)
+    assert (a.overall_score, a.overall_band) == (4.20, Band.B2)
     assert a.reasons == [ReasonCode.VOCABULARY_BELOW_BAND]
     assert ReasonCode.VOCABULARY_BELOW_BAND in REVIEW_TRIGGERS
 
@@ -269,34 +269,34 @@ def test_a_gap_of_two_bands_goes_to_a_teacher_unchanged() -> None:
 def test_a_short_answer_is_not_lowered_on_its_words() -> None:
     a = _assessment(3.00)
     apply_ceiling(a, _vocabulary(Band.A2, short=True), DEFAULT_THRESHOLDS)
-    assert (a.overall_0_6, a.overall_band) == (3.00, Band.B1)
+    assert (a.overall_score, a.overall_band) == (3.00, Band.B1)
     assert a.reasons == [ReasonCode.VOCABULARY_BELOW_BAND]
 
 
 def test_a1_and_a2_are_never_checked() -> None:
     a = _assessment(2.00)
     apply_ceiling(a, _vocabulary(Band.A2), DEFAULT_THRESHOLDS)
-    assert (a.overall_0_6, a.overall_band, a.reasons) == (2.00, Band.A2, [])
+    assert (a.overall_score, a.overall_band, a.reasons) == (2.00, Band.A2, [])
 
 
 def test_c1_words_do_not_hold_back_c2() -> None:
     a = _assessment(5.90)
     apply_ceiling(a, _vocabulary(Band.C1), DEFAULT_THRESHOLDS)
-    assert (a.overall_0_6, a.overall_band, a.reasons) == (5.90, Band.C2, [])
+    assert (a.overall_score, a.overall_band, a.reasons) == (5.90, Band.C2, [])
 
 
 def test_a_response_the_model_did_not_score_gets_no_ceiling() -> None:
     a = _assessment(None)
     apply_ceiling(a, _vocabulary(Band.A2), DEFAULT_THRESHOLDS)
     assert a.vocabulary is not None
-    assert (a.overall_0_6, a.model_band, a.reasons) == (None, None, [])
+    assert (a.overall_score, a.model_band, a.reasons) == (None, None, [])
 
 
 def test_the_ceiling_follows_the_thresholds_of_the_model_in_use() -> None:
     moved = {**DEFAULT_THRESHOLDS, "B1_B2": 4.00}
-    a = Assessment(overall_0_6=4.20, overall_band=Band.B2, criteria=[], model_version="v1")
+    a = Assessment(overall_score=4.20, overall_band=Band.B2, criteria=[], model_version="v1")
     apply_ceiling(a, _vocabulary(Band.B1), moved)
-    assert a.overall_0_6 == pytest.approx(3.99)
+    assert a.overall_score == pytest.approx(3.99)
     assert a.overall_band is Band.B1
 
 
@@ -336,7 +336,7 @@ def test_observe_stores_the_count_and_changes_no_result() -> None:
     a = _assessment(4.20)
     apply_ceiling(a, _vocabulary(Band.A2), DEFAULT_THRESHOLDS, VocabularyMode.OBSERVE)
     assert a.vocabulary is not None
-    assert (a.overall_0_6, a.overall_band, a.reasons) == (4.20, Band.B2, [])
+    assert (a.overall_score, a.overall_band, a.reasons) == (4.20, Band.B2, [])
     assert (a.model_score, a.model_band) == (None, None)
 
 

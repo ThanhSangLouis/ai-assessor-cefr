@@ -70,7 +70,7 @@ class AssessmentFacade:
             "min_seconds": task.min_seconds,
             "max_seconds": task.max_seconds,
             "band": status.get("overall_band"),
-            "upgraded": upgrade["upgraded"] if upgrade else None,
+            "rewritten_text": upgrade["rewritten_text"] if upgrade else None,
         }
 
     @exposed
@@ -83,11 +83,11 @@ class AssessmentFacade:
         if self.repo.owner_of(response_id) != account_id:
             return None
         report = self.repo.get(response_id)
-        if report is None or not report.was_scored or report.asr is None:
+        if report is None or not report.was_scored or report.speech_recognition is None:
             return None
         return {
             "response_id": response_id,
-            "words": [w.model_dump(mode="json") for w in report.asr.words],
+            "words": [w.model_dump(mode="json") for w in report.speech_recognition.words],
         }
 
     @exposed
