@@ -1,5 +1,5 @@
 import type { Level } from "../types";
-import { levelView } from "./level";
+import { levelNext, levelView } from "./level";
 
 const base: Level = { status: "ok", score: 3.43, band: "B1", count: 4, needed: 3, max: 4, days: 30, near_boundary: false };
 
@@ -31,5 +31,26 @@ describe("levelView (D119)", () => {
 
   it("does not show a band the server did not state", () => {
     expect(levelView({ ...base, band: null }).value).toBe("—");
+  });
+});
+
+describe("levelNext (D124)", () => {
+  const few: Level = { ...base, status: "chua_du", score: null, band: null, count: 2 };
+
+  it("asks for nothing once there is a level", () => {
+    expect(levelNext(base)).toBeNull();
+  });
+
+  it("leads to the task the server names", () => {
+    expect(levelNext({ ...few, next_task: { task_id: "B1-P3-2", title: "Đề B1", band: "B1" } })).toEqual({ done: 2, needed: 3, href: "/?task=B1-P3-2" });
+  });
+
+  it("leads to the task list when the server names no task", () => {
+    expect(levelNext({ ...few, count: 0, next_task: null })).toEqual({ done: 0, needed: 3, href: "/" });
+  });
+
+  it("never shows more tasks done than a level needs", () => {
+    expect(levelNext({ ...few, count: 3 })?.done).toBe(3);
+    expect(levelNext({ ...few, count: 5 })?.done).toBe(3);
   });
 });

@@ -42,6 +42,23 @@
 .report .band-help { margin: 0; font-size: inherit; }
 .report .small-note { font-size: var(--t-sm); }
 
+/* D124: the learner's level under the score of one answer. */
+.report .level-strip {
+  display: flex; align-items: center; gap: var(--sp-4);
+  margin-top: var(--sp-3); padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border); border-radius: 14px;
+}
+.report .level-strip[hidden] { display: none; }
+.report .level-band { min-width: 2.4ch; font-size: 1.75rem; line-height: 1; font-weight: 600; color: var(--brand); }
+.report .level-text { flex: 1; min-width: 0; }
+.report .level-text strong { display: block; font-weight: 600; }
+.report .level-text span { display: block; margin-top: 2px; font-size: var(--t-sm); color: var(--fg-muted); }
+.report .level-pips { display: inline-flex; gap: 6px; }
+.report .level-pips i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--fg-muted); box-sizing: border-box; }
+.report .level-pips i.is-done { border-color: var(--brand); background: var(--brand); }
+.report .level-strip .button { display: inline-flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; }
+.report .level-strip .button .icon { width: 18px; height: 18px; }
+
 /* Four numbers off the recording. */
 .report-facts {
   list-style: none; margin: var(--sp-4) 0 0; padding: 0;
@@ -231,6 +248,8 @@ button.ref-chip:hover { border-color: var(--brand); background: var(--brand-soft
   .page-head .page-tools { display: flex; flex-direction: row; gap: var(--sp-2); }
   .page-head .page-tools > * { width: auto; }
   .report-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report .level-strip { flex-wrap: wrap; gap: var(--sp-3); }
+  .report .level-strip .button { flex-basis: 100%; justify-content: center; }
   .report .next-step .button-row { display: grid; grid-template-columns: 1fr 1fr; }
   .report .next-step .button { justify-content: center; }
   /* D126: three actions; the practice one leads, across the row. */

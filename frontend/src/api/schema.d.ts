@@ -788,7 +788,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        get: operations["billing_notify_api_v1_billing_notify__gateway__post"];
+        get: operations["billing_notify_api_v1_billing_notify__gateway__get"];
         put?: never;
         /**
          * Billing Notify
@@ -797,7 +797,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        post: operations["billing_notify_api_v1_billing_notify__gateway__post"];
+        post: operations["billing_notify_api_v1_billing_notify__gateway__get"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1044,6 +1044,30 @@ export interface paths {
          *     the export is still one file.
          */
         get: operations["export_my_data_api_v1_me_export_json_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Level
+         * @description The learner's current level on its own, for the screens that show one result. FR-106, D124.
+         *
+         *     A single response's band is an estimate of that recording. The report of a
+         *     response puts the level next to it, so the learner reads the band of several
+         *     responses as their result and the band of one as a step towards it.
+         */
+        get: operations["my_level_api_v1_me_level_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5505,7 +5529,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__post: {
+    billing_notify_api_v1_billing_notify__gateway__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5536,7 +5560,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__post: {
+    billing_notify_api_v1_billing_notify__gateway__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5925,6 +5949,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    my_level_api_v1_me_level_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

@@ -2,11 +2,11 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **189 thao tác**, trong đó **155** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
+Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
-| `student` | 51 |
+| `student` | 52 |
 | `teacher` | 43 |
 | `admin` | 32 |
 | `auth` | 23 |
@@ -15,7 +15,7 @@ Tổng: **189 thao tác**, trong đó **155** dưới `/api/` và 34 trang HTML 
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 157 |
+| `core` | 158 |
 | `web` | 32 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
@@ -117,6 +117,7 @@ Tổng: **189 thao tác**, trong đó **155** dưới `/api/` và 34 trang HTML 
 | GET | `/api/v1/me/events` | me | core | Events |
 | GET | `/api/v1/me/export.json` | student | core | Export My Data |
 | POST | `/api/v1/me/google/unlink` | auth | core | Unlink My Google |
+| GET | `/api/v1/me/level` | student | core | My Level |
 | GET | `/api/v1/me/nudges` | student | web | My Nudges |
 | POST | `/api/v1/me/password` | auth | core | Change My Password |
 | GET | `/api/v1/me/phrases` | student | core | My Phrases |
