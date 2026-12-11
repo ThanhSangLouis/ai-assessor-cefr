@@ -25,6 +25,7 @@ from aicefr.report.level import (
     LEVEL_WINDOW_DAYS,
     UNTRUSTED,
     current_level,
+    next_task,
 )
 from aicefr.review.router import REVIEW_TRIGGERS
 from aicefr.services.core.assessment.context import svc
@@ -67,6 +68,40 @@ def test_the_level_is_the_mean_of_the_recent_responses_as_one_band() -> None:
     assert lv["band"] == "B1" and lv["count"] == 4
     assert lv["near_boundary"] is False
     assert lv["response_ids"] == [r["response_id"] for r in reversed(rows)]
+
+
+CATALOGUE = [("A2-1", "A2"), ("B1-1", "B1"), ("B1-2", "B1"), ("B1-3", "B1"), ("B2-1", "B2")]
+
+
+@pytest.mark.unit
+def test_the_next_task_is_one_of_the_band_last_answered_that_adds_a_measurement() -> None:
+    """D124: answering B1-1 again would replace its score, not add one; B1-2 adds one."""
+    rows = [_row(3.2, "A2-1", 3), _row(3.4, "B1-1", 1)]
+    assert next_task(rows, CATALOGUE, NOW) == "B1-2"
+
+
+@pytest.mark.unit
+def test_the_next_task_leaves_the_band_when_that_band_is_used_up() -> None:
+    rows = [_row(3.2, "B1-1", 3), _row(3.4, "B1-2", 2), _row(3.3, "B1-3", 1)]
+    assert next_task(rows, CATALOGUE, NOW) == "A2-1"
+
+
+@pytest.mark.unit
+def test_a_task_answered_before_the_window_may_be_suggested_again() -> None:
+    rows = [_row(3.2, "B1-2", LEVEL_WINDOW_DAYS + 2), _row(3.4, "B1-1", 1)]
+    assert next_task(rows, CATALOGUE, NOW) == "B1-2"
+
+
+@pytest.mark.unit
+def test_a_response_on_a_task_no_longer_in_the_catalogue_still_gets_a_suggestion() -> None:
+    assert next_task([_row(3.4, "gone", 1)], CATALOGUE, NOW) == "A2-1"
+
+
+@pytest.mark.unit
+def test_no_response_in_the_window_and_no_task_left_give_no_suggestion() -> None:
+    assert next_task([], CATALOGUE, NOW) is None
+    assert next_task([_row(None, "B1-1", 1)], CATALOGUE, NOW) is None
+    assert next_task([_row(3.0, t, 1) for t, _ in CATALOGUE], CATALOGUE, NOW) is None
 
 
 @pytest.mark.unit
@@ -532,3 +567,34 @@ def test_the_progress_page_says_what_waits_and_what_was_answered_again(m) -> Non
     lv = c.get("/api/v1/me/progress").json()["level"]
     assert (lv["status"], lv["count"], lv["needed"]) == ("chua_du", 1, 3)
     assert (lv["waiting"], lv["repeats"]) == (1, 2)
+
+
+@pytest.mark.integration
+def test_the_level_endpoint_names_the_next_task_until_there_is_a_level(m) -> None:
+    """D124: the report of one response shows the level, and what to answer next for one."""
+    c = login_as(m, "SV-001")
+    lv = c.get("/api/v1/me/level").json()
+    assert lv["status"] == "chua_du" and lv["next_task"] is None
+
+    _answers(c, [3.1, 3.9])
+    lv = c.get("/api/v1/me/level").json()
+    active = {t["task_id"]: t for t in c.get("/api/v1/tasks").json()}
+    assert (lv["status"], lv["count"], lv["needed"]) == ("chua_du", 2, 3)
+    assert lv["next_task"]["task_id"] in active
+    assert lv["next_task"]["band"] == active[lv["next_task"]["task_id"]]["band"]
+    assert lv["next_task"] == c.get("/api/v1/me/progress").json()["level"]["next_task"]
+
+    _settle(submit_assessment(c), 3.3, "T9")
+    lv = c.get("/api/v1/me/level").json()
+    assert lv["status"] == "ok" and lv["band"] == "B1" and lv["next_task"] is None
+
+
+@pytest.mark.integration
+def test_the_level_endpoint_is_the_callers_own_and_needs_a_login(m) -> None:
+    a, b = login_as(m, "SV-001"), login_as(m, "SV-002")
+    _answers(a, [3.1, 3.9, 3.3])
+    assert a.get("/api/v1/me/level").json()["status"] == "ok"
+    assert b.get("/api/v1/me/level").json()["count"] == 0
+    from fastapi.testclient import TestClient
+
+    assert TestClient(m.app).get("/api/v1/me/level").status_code == 401

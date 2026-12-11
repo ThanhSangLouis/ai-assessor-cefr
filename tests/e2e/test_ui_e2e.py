@@ -466,8 +466,12 @@ def test_a_learner_report_is_the_result_the_words_and_the_recording(context, liv
     expect(summary.locator(".score")).to_be_visible()
     expect(page.locator("#report-coach")).to_be_visible()
     expect(caption).to_be_visible()
-    expect(caption).to_have_text("Ước lượng tổng thể của máy · không phải chứng chỉ CEFR")
+    expect(caption).to_have_text("Ước lượng của máy cho riêng bài này · không phải chứng chỉ CEFR")
     page.emulate_media(media="screen")
+    # D124: the learner's result is the level of several answers, shown under this one's score.
+    strip = summary.locator("#level-strip")
+    expect(strip).to_be_visible()
+    expect(strip).to_contain_text("Trình độ hiện tại")
     # What to work on first: the comment on the weakest aspect, named, and the
     # measurement that costs most. Then three actions with one leading.
     focus = summary.locator(".focus")

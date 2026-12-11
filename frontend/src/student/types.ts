@@ -44,6 +44,8 @@ export interface Level {
   waiting?: number;
   /** SCRUM-187: responses left out because their task has a newer one. */
   repeats?: number;
+  /** D124: while there is no level, the task that would add a measurement to it. */
+  next_task?: { task_id: string; title: string; band: string | null } | null;
 }
 
 export interface Progress {

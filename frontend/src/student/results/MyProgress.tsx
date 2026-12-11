@@ -14,7 +14,7 @@ import { pronunciationHtml } from "../legacy";
 import { CardTitle, Hero, LoadError, ResponseRow, ResultsNav, score, SkeletonList, StagePage, StatePanel, TableHead, useTaskTitles } from "../stage";
 import type { Achievement, Level, Progress, ReplayNote } from "../types";
 import { HabitChart, HabitMovement, placeOf, shortDate, TrendChart } from "./charts";
-import { levelView } from "./level";
+import { levelNext, levelView } from "./level";
 import { PrintReport } from "./PrintReport";
 import { trendOf, useAchievements, useDrillOverview, useProgress, usePronunciation } from "./queries";
 
@@ -35,13 +35,27 @@ function Metric({ icon, value, text }: { icon: string; value: string | number; t
 function LevelLine({ level }: { level?: Level }) {
   if (!level) return null;
   const v = levelView(level);
+  // D124: until there is a level, how far the learner is and the way to the next task.
+  const next = levelNext(level);
   return (
     <div className="rs-level" id="current-level" data-state={level.status} data-band={level.band ?? undefined}>
       <b>{v.value}</b>
-      <div>
+      <div className="rs-level-text">
         <strong>Trình độ hiện tại</strong>
         <span>{v.note}</span>
       </div>
+      {next ? (
+        <div className="rs-level-next">
+          <div className="rs-level-pips" role="img" aria-label={`Đã có ${next.done} trên ${next.needed} đề`}>
+            {Array.from({ length: next.needed }, (_, i) => (
+              <i key={i} className={i < next.done ? "is-done" : undefined} />
+            ))}
+          </div>
+          <a className="rs-primary" href={next.href}>
+            Làm đề tiếp theo
+          </a>
+        </div>
+      ) : null}
     </div>
   );
 }
