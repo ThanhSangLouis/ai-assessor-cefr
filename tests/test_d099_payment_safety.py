@@ -187,4 +187,14 @@ def test_the_terms_are_open_and_linked_from_the_buy_page(payos, monkeypatch):  #
     assert "Hoàn tiền" not in page.text and "hoàn đủ" not in page.text
     assert "không phải hoá đơn VAT" in page.text
     credits = login_as(app, "SV-001").get("/credits").text
-    assert 'href="/payment-terms"' in credits
+    # The buy page is drawn by the React screen (SCRUM-208): its link to the terms is
+    # in the Credits chunk of the bundle, and the page loads that screen.
+    assert 'data-screen="credits"' in credits
+    from pathlib import Path
+
+    import aicefr
+
+    chunks = Path(aicefr.__file__).parent / "api" / "static" / "app"
+    assert any(
+        "/payment-terms" in p.read_text(encoding="utf-8") for p in chunks.glob("Credits-*.js")
+    )

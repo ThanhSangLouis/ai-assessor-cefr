@@ -72,3 +72,4 @@
 | TC-TL-E01 | `test_a_learner_buys_a_pack_and_gets_a_receipt` | AC-91.6 | Trang Lượt của tôi, cổng thử, trang kết quả, biên nhận, đơn đã thanh toán |
 | TC-TL-E02 | `test_a_cancelled_payment_credits_nothing` | FR-91 | Huỷ: ví không đổi |
 | TC-TL-E03 | `test_the_runs_page_fits_a_phone` | FR-91 | 390 px, không cuộn ngang |
+| TC-TL-E04 | `test_a_learner_buys_a_monthly_plan_and_sees_it_running` | FR-91 | Gói tháng (D114): mua Plus, trang hiện gói đang dùng |

@@ -52,6 +52,10 @@ async function screen(root: HTMLElement): Promise<ReactNode> {
       const { Passage } = await import("./practice/Passage");
       return <Passage hint={hint} />;
     }
+    case "credits": {
+      const { CreditsScreen } = await import("./billing/Credits");
+      return <CreditsScreen />;
+    }
     case "account": {
       const { AccountApp } = await import("./account/AccountApp");
       const json = document.getElementById("account-props")?.textContent ?? "{}";

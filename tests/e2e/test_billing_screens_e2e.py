@@ -1,0 +1,103 @@
+"""Layer 3 -- E2E: the four billing screens in a real browser.
+
+/credits (buy a pack), the sandbox's outcomes on the result page, the receipt,
+and the payment terms. Every page must render without JavaScript errors, and
+the phone width must not scroll sideways.
+
+Run:  pytest -m e2e tests/e2e/test_billing_screens_e2e.py
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+
+import pytest
+
+pytest.importorskip("playwright.sync_api")
+
+from playwright.sync_api import expect  # noqa: E402
+from test_billing_e2e import serve  # noqa: E402
+from test_practice_e2e import browser, login  # noqa: E402, F401
+
+pytestmark = pytest.mark.e2e
+
+PHONE = {"width": 390, "height": 844}
+
+
+@pytest.fixture(scope="module")
+def live_server(tmp_path_factory) -> Iterator:
+    yield from serve(tmp_path_factory.mktemp("e2e-billing-screens"))
+
+
+@pytest.fixture
+def screen(browser, live_server):  # noqa: F811
+    """A page of its own, and the list of JavaScript errors it raised."""
+    ctx = browser.new_context(
+        base_url=live_server.base_url, locale="vi-VN", service_workers="block"
+    )
+    ctx.set_default_timeout(15_000)
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+    page.on(
+        "console",
+        lambda m: errors.append(f"console: {m.text}") if m.type == "error" else None,
+    )
+    yield page, errors
+    ctx.close()
+
+
+def buy_pack(page, live_server, price: str = "49.000") -> None:
+    """Log in as a learner and start buying the pack at `price`; stops on the sandbox page."""
+    login(page, live_server, live_server.account("student"), "/credits")
+    expect(page.locator("#packs-card")).to_be_visible()
+    page.locator(".cr-pack", has_text=price).locator("[data-runs]").click()
+    page.wait_for_url(re.compile(r"/billing/sandbox/DL\w+\?t="))
+
+
+@pytest.mark.parametrize(
+    "outcome, heading",
+    [
+        ("paid", "Thanh toán thành công"),
+        ("failed", "Thanh toán không thành công"),
+        ("cancelled", "Đã huỷ giao dịch"),
+    ],
+)
+def test_each_sandbox_outcome_lands_on_its_result_page(screen, live_server, outcome, heading):
+    page, errors = screen
+    buy_pack(page, live_server)
+    page.locator(f'button[name="outcome"][value="{outcome}"]').click()
+    page.wait_for_url(re.compile(r"/billing/return/sandbox\?"))
+    expect(page.locator("#result-title")).to_contain_text(heading)
+    # No placeholder from the template leaks into the page.
+    expect(page.locator("main")).not_to_contain_text("{{")
+    if outcome == "paid":
+        expect(page.locator("#credit-value")).to_have_text("+10 lượt")
+    else:
+        expect(page.locator("main")).to_contain_text("Ví lượt không thay đổi")
+    assert errors == [], errors
+
+
+def test_the_receipt_shows_the_amount_and_fits_a_phone(screen, live_server):
+    page, errors = screen
+    buy_pack(page, live_server)
+    page.locator('button[name="outcome"][value="paid"]').click()
+    page.wait_for_url(re.compile(r"/billing/return/sandbox\?"))
+    page.get_by_role("link", name="Xem biên nhận").click()
+    page.wait_for_url(re.compile(r"/receipt$"))
+    expect(page.locator(".receipt-lines")).to_contain_text("49.000")
+    expect(page.locator(".receipt-note")).to_contain_text("không phải hoá đơn")
+    page.set_viewport_size(PHONE)
+    assert page.evaluate("document.documentElement.scrollWidth") <= PHONE["width"]
+    assert errors == [], errors
+
+
+def test_payment_terms_renders_and_fits_a_phone(screen, live_server):
+    page, errors = screen
+    page.goto("/payment-terms")
+    expect(page.get_by_role("heading", level=1)).to_be_visible()
+    expect(page.locator("main")).not_to_contain_text("{{")
+    page.set_viewport_size(PHONE)
+    assert page.evaluate("document.documentElement.scrollWidth") <= PHONE["width"]
+    assert errors == [], errors
