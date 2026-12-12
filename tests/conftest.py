@@ -32,7 +32,8 @@ SR = 16_000
 
 # SCRUM-191: every test belongs to exactly one layer, so each layer can be run
 # and counted on its own (`pytest -m unit`, `-m integration`, `-m e2e`).
-LAYERS = ("unit", "integration", "e2e")
+# SCRUM-210: `nonfunctional` measures response time under load (NFR-02).
+LAYERS = ("unit", "integration", "e2e", "nonfunctional")
 
 
 def layers_of(item) -> list[str]:

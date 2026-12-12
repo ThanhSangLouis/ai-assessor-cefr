@@ -182,8 +182,10 @@ jobs:
           else:
               raise SystemExit("MongoDB khong san sang sau 60 giay")
           PY
-      - name: Tang e2e - trinh duyet that tren may chu that
-        run: pytest --no-cov -m e2e
+      # SCRUM-210: layer 4 (nonfunctional) needs the same real server: response time
+      # under 20 concurrent users, NFR-02.
+      - name: Tang e2e va phi chuc nang - may chu that
+        run: pytest --no-cov -m "e2e or nonfunctional"
 
   # Four runners share layers 1 and 2 (tests/conftest.py, AICEFR_TEST_SHARD): one
   # runner took 21 minutes and held every release back that long. Each shard keeps
@@ -258,7 +260,7 @@ jobs:
       # Nguong 70% la muc 5 cua rubric TC2.5: tinh tren ca tang unit va tang
       # integration, nen hai tang chay chung mot lenh o day.
       - name: Tang 1 va 2 tren MongoDB, Redis va S3 that (mot phan tu)
-        run: pytest -m "not e2e" --cov-report=
+        run: pytest -m "not e2e and not nonfunctional" --cov-report=
 
       - name: Luu du lieu do phu cua phan nay
         if: always()          # bao cao van huu ich khi test do, nhat la luc do
@@ -319,7 +321,7 @@ jobs:
           done
           docker compose config -q
           # SCRUM-210: the files deploy.sh starts on the server, monitoring included.
-          echo "GRAFANA_PASSWORD=ci-$(openssl rand -hex 8)" >> .env
+          { echo "GRAFANA_PASSWORD=ci-$(openssl rand -hex 8)"; echo "AICEFR_DOMAIN=ci.example.org"; } >> .env
           docker compose -f docker-compose.yml -f docker-compose.prod.yml \
             -f docker-compose.observability.yml config -q
       - name: Anh dich vu
