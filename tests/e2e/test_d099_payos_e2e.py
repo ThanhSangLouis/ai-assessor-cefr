@@ -125,7 +125,7 @@ def test_a_learner_pays_through_payos_and_gets_a_receipt(browser, payos_server):
     page.get_by_role("button", name="Đã chuyển khoản").click()
     page.wait_for_url(re.compile(r"/billing/return/payos\?"))
     expect(page.get_by_role("heading", name="Thanh toán thành công")).to_be_visible()
-    expect(page.locator(".pay-lede")).to_contain_text("10 lượt")
+    expect(page.locator("#credit-value")).to_have_text("+10 lượt")
     page.get_by_role("link", name="Xem biên nhận").click()
     page.wait_for_url(re.compile(r"/receipt$"))
     expect(page.locator(".receipt-lines")).to_contain_text("49.000")
