@@ -249,6 +249,88 @@ export interface AuditRow {
  * call needs no type argument: `api.get("/api/v1/admin/accounts")` is already an
  * Account[]. A path missing here answers `unknown`, which the caller must check.
  */
+/** SCRUM-209: one task of a usability test session, as the admin reads it. */
+export interface UsabilityStep {
+  key: string;
+  outcome: "done" | "helped" | "skipped" | "n/a" | null;
+  started: boolean;
+  completed: boolean;
+  seconds: number | null;
+  hinted: boolean;
+  errors: number;
+  answer: string | null;
+  note: string | null;
+}
+
+export interface UsabilitySus {
+  answers: number[];
+  score: number;
+  hardest: string | null;
+  fix_first: string | null;
+  submitted_at: string;
+}
+
+export interface UsabilitySession {
+  code: string;
+  round: number;
+  device: string;
+  started_at: string;
+  finished_at: string | null;
+  steps: UsabilityStep[];
+  sus: UsabilitySus | null;
+}
+
+export interface UsabilityTaskFigures {
+  goal: string;
+  standard_s: number;
+  attempts: number;
+  unaided: number;
+  helped: number;
+  not_completed: number;
+  median_s: number | null;
+  errors: number;
+}
+
+export interface UsabilityFigures {
+  participants: number;
+  finished: number;
+  tasks: number;
+  open: number;
+  completion_rate: number | null;
+  completion_rate_with_help: number | null;
+  errors_per_task: number | null;
+  sus_mean: number | null;
+  sus_median: number | null;
+  per_task: Record<string, UsabilityTaskFigures>;
+}
+
+export interface UsabilityRecording {
+  code: string;
+  response_id: string;
+  status: string | null;
+  submitted_at: string | null;
+  model_band: string | null;
+  teacher_band: string | null;
+  scoring_s: number | null;
+}
+
+export interface UsabilityReport {
+  rounds: number[];
+  figures: Record<string, UsabilityFigures>;
+  model: {
+    recordings: number;
+    scored: number;
+    scoring_s_median: number | null;
+    scoring_s_max: number | null;
+    reviewed: number;
+    exact_rate: number | null;
+    within_one_rate: number | null;
+  };
+  sessions: UsabilitySession[];
+  recordings: UsabilityRecording[];
+  tasks: { key: string; goal: string; standard_s: number }[];
+}
+
 export interface Responses {
   "/api/v1/me": { get: Me };
   "/api/v1/admin/accounts": { get: Account[]; post: Created };
@@ -264,6 +346,7 @@ export interface Responses {
   "/api/v1/admin/accounts/{account_id}/delete": { post: Record<string, unknown> };
   "/api/v1/admin/credits/grant": { post: { credited: boolean; wallet_runs: number } };
   "/api/v1/admin/models": { get: Model[] | { models: Model[] } };
+  "/api/v1/admin/usability": { get: UsabilityReport };
   "/api/v1/admin/models/{name}/activate": { post: { active_model: string; previous_model?: string | null; note?: string } };
   "/api/v1/admin/config": { get: QcConfig; post: { qc_config_version: string } };
   "/api/v1/admin/google": { get: GoogleSetup };

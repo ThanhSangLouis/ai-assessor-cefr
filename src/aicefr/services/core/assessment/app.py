@@ -28,6 +28,7 @@ from aicefr.services.core.assessment import (
     review_api,
     scoring,
     tasks_api,
+    usability_api,
 )
 from aicefr.services.core.assessment.facade import AssessmentFacade
 from aicefr.storage.classroom_repository import ClassroomRepository
@@ -35,6 +36,7 @@ from aicefr.storage.push_repository import PushRepository
 from aicefr.storage.replay_repository import ReplayRepository
 from aicefr.storage.repository import Repository
 from aicefr.storage.task_repository import TaskRepository
+from aicefr.storage.usability_repository import UsabilityRepository
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +70,7 @@ def build(settings: Settings, peers: Peers, bus: MessageBus) -> Parts:
             replays=ReplayRepository(store),
             live=live,
             push=push,
+            usability=UsabilityRepository(store),
         )
     )
 
@@ -105,6 +108,7 @@ def build(settings: Settings, peers: Peers, bus: MessageBus) -> Parts:
             replay_api.router,
             coach_api.router,
             tasks_api.router,
+            usability_api.router,
             internal_router("assessment", facade, settings.internal_token),
         ],
         facade=facade,
