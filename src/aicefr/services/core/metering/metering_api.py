@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from aicefr.api import period
 from aicefr.api.deps import ADMIN_ONLY, require_login
 from aicefr.metering.pricing import (
     MAX_SECONDS,
@@ -103,6 +104,21 @@ def my_credits(account: Account = Depends(require_login)) -> dict:
         "lesson": s.peers.metering.lesson_quote(account_id=account.account_id),
         "history": [_entry(e, s.prices) for e in s.store.history(account.account_id, limit=20)],
     }
+
+
+@router.get("/api/v1/me/credits/history", tags=["student"])
+def my_credit_history(
+    window: dict[str, str] = Depends(period.days),
+    offset: int = Depends(period.offset),
+    limit: int = Depends(period.limit),
+    account: Account = Depends(require_login),
+) -> dict:
+    """SCRUM-212: the runs spent, a page at a time, over a range of days."""
+    s = svc()
+    if not s.enabled:
+        return {"items": [], "total": 0}
+    rows, total = s.store.history_page(account.account_id, window=window, skip=offset, limit=limit)
+    return {"items": [_entry(e, s.prices) for e in rows], "total": total}
 
 
 @router.get("/api/v1/me/credits/quote", tags=["student"])

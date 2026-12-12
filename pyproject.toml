@@ -162,6 +162,7 @@ extend-immutable-calls = [
 "tests/e2e/test_teacher_e2e.py" = ["F811"]
 "tests/e2e/test_accounts_e2e.py" = ["F811"]
 "tests/e2e/test_profile_e2e.py" = ["F811"]
+"tests/e2e/test_usability_e2e.py" = ["F811"]
 # Thắng's adventure-art tools (f84b377) write SVG and fixture strings whole;
 # breaking them over lines would only make the drawings harder to read.
 "tools/build_adventure_terrain.py" = ["E501"]
@@ -197,4 +198,5 @@ markers = [
   "unit: layer 1, pure logic, no database, no HTTP, no audio",
   "integration: layer 2, real pipeline + MongoDB (in memory, or AICEFR_TEST_MONGO) + API through TestClient",
   "e2e: layer 3, real browser (Playwright) against a local uvicorn server; needs extra e2e",
+  "nonfunctional: layer 4, response time under concurrent load against a local uvicorn server (NFR-02)",
 ]

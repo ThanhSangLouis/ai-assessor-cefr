@@ -17,7 +17,6 @@ export interface ReceiptProps {
   buyerName: string;
   supportEmail: string | null;
   admin: boolean;
-  images: { total: string; student: string; studentPortrait: string };
 }
 
 export function ReceiptScreen({ props: p }: { props: ReceiptProps }) {
@@ -72,7 +71,7 @@ export function ReceiptScreen({ props: p }: { props: ReceiptProps }) {
                 <span>Tổng thanh toán</span>
                 <strong>{p.amount}</strong>
               </div>
-              <img src={p.images.total} alt="" width={331} height={146} loading="lazy" />
+              <img src="/static/billing/receipt/total.webp" alt="" width={331} height={146} loading="lazy" />
             </div>
 
             <section aria-labelledby="line-title" className="receipt-lines">
@@ -197,8 +196,8 @@ export function ReceiptScreen({ props: p }: { props: ReceiptProps }) {
               </div>
             </div>
             <picture className="receipt-student">
-              <source media="(max-width: 900px)" srcSet={p.images.studentPortrait} />
-              <img src={p.images.student} alt="" width={565} height={482} loading="lazy" />
+              <source media="(max-width: 900px)" srcSet="/static/billing/receipt/student-portrait.webp" />
+              <img src="/static/billing/receipt/student.webp" alt="" width={565} height={482} loading="lazy" />
             </picture>
           </section>
         </div>

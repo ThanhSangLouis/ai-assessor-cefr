@@ -132,3 +132,39 @@ def test_student_can_read_terms_and_return_to_wallet(screen, live_server):
     page.locator(".terms-back").click()
     expect(page.locator("#packs-card")).to_be_visible()
     assert errors == [], errors
+
+
+def test_wallet_history_pages_and_resets_on_period_change(screen, live_server):
+    page, errors = screen
+    entry = {
+        "action": "assessment",
+        "state": "committed",
+        "created_at": "2026-12-12T01:00:00Z",
+        "charged_runs": 1,
+        "held_runs": 1,
+    }
+
+    def history(route):
+        url = route.request.url
+        if "from=" in url:
+            body = {"items": [], "total": 0}
+        elif "offset=10" in url:
+            body = {"items": [entry], "total": 11}
+        else:
+            body = {"items": [entry] * 10, "total": 11}
+        route.fulfill(json=body)
+
+    login(page, live_server, live_server.account("student"), "/practice")
+    page.route("**/api/v1/me/credits/history?*", history)
+    page.goto("/credits")
+    rows = page.locator("#panel-ledger .cr-row")
+    expect(rows).to_have_count(10)
+    page.get_by_role("button", name="Trang sau").click()
+    expect(rows).to_have_count(1)
+    with page.expect_request(
+        lambda req: "from=" in req.url and "/credits/history?" in req.url
+    ) as filtered:
+        page.get_by_role("button", name="Hôm nay", exact=True).click()
+    assert "offset=0" in filtered.value.url
+    expect(page.locator("#panel-ledger")).to_contain_text("Không có mục nào trong khoảng này.")
+    assert errors == [], errors

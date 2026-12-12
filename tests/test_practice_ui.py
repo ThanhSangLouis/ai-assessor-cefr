@@ -23,7 +23,11 @@ ROADMAP_DIR = Path(__file__).resolve().parent.parent / "frontend" / "src" / "stu
 
 def roadmap_source() -> str:
     """The roadmap's React source (frontend/src/student/path), its unit tests left out."""
-    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(ROADMAP_DIR.glob("*.ts*")) if ".test." not in p.name)
+    return "\n".join(
+        p.read_text(encoding="utf-8")
+        for p in sorted(ROADMAP_DIR.glob("*.ts*"))
+        if ".test." not in p.name
+    )
 
 
 def get_calendar_week_py(

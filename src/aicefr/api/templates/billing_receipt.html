@@ -21,12 +21,7 @@
   "transactionCode": order.bank_transaction_code or none,
   "buyerName": account.display_name,
   "supportEmail": support_email or none,
-  "admin": account.role.value == "admin",
-  "images": {
-    "total": asset('billing/receipt/total.webp'),
-    "student": asset('billing/receipt/student.webp'),
-    "studentPortrait": asset('billing/receipt/student-portrait.webp')
-  }
+  "admin": account.role.value == "admin"
 } | tojson }}</script>
 <div id="student-root" data-screen="receipt" aria-busy="true">
   <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>

@@ -47,7 +47,11 @@ def test_a_visitor_signs_up_and_a_forgotten_password_names_whom_to_ask(context, 
     expect(page).to_have_url(re.compile(r"/practice"))
 
     # Forgotten, with email off: no form, only whom to ask.
+    # A fresh tab: the old /practice tab, signed out by the cleared cookies, may redirect
+    # itself to /login at the same moment and abort this navigation (net::ERR_ABORTED).
     context.clear_cookies()
+    page.close()
+    page = context.new_page()
     page.goto("/login")
     page.locator("#forgot-link").click()
     expect(page.locator(".auth-card")).to_contain_text("mật khẩu tạm")

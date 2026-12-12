@@ -18,8 +18,9 @@ from fastapi import Response as HttpResponse
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 
+from aicefr.api import period
 from aicefr.api.deps import require_login
-from aicefr.api.schemas import QueueItem, SubmitResponse
+from aicefr.api.schemas import QueueItem, ResponsePage, SubmitResponse
 from aicefr.audio.decoder import SNIFF_BYTES, DecodeBudgetExceeded, probe_budget, sniff
 from aicefr.contracts import (
     ProcessingRequest,
@@ -260,6 +261,20 @@ def my_responses(
 ) -> list[QueueItem]:
     """The caller's own responses. Serves FR-04."""
     return [QueueItem(**r) for r in svc().repo.list_by_account(account.account_id, limit)]
+
+
+@router.get("/api/v1/me/responses/page", response_model=ResponsePage, tags=["student"])
+def my_responses_page(
+    window: dict[str, str] = Depends(period.days),
+    offset: int = Depends(period.offset),
+    limit: int = Depends(period.limit),
+    account: Account = Depends(require_login),
+) -> ResponsePage:
+    """The caller's own responses, a page at a time, over a range of days (SCRUM-212)."""
+    rows, total = svc().repo.page_by_account(
+        account.account_id, window=window, skip=offset, limit=limit
+    )
+    return ResponsePage(items=[QueueItem(**r) for r in rows], total=total)
 
 
 @router.get("/api/v1/tasks", tags=["student"])

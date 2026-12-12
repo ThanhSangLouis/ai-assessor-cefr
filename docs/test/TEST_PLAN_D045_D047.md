@@ -129,6 +129,7 @@
 | TC-DP-U10 | `test_the_deploy_never_ships_an_env_file` | AC-84.4 | `deploy.sh` không chép `.env` |
 | TC-DP-U11 | `test_speech_builds_with_silero_without_overriding_the_whisper_model` | FR-84 | Build speech với VAD=1, không ghi đè model Whisper đang dùng |
 | TC-DP-U12 | `test_the_metered_channel_reaches_core_and_web` | FR-84 | (D049, D057) Biến tính lượt (`AICEFR_METERING`, giá, IDPoint, gói lượt) tới được container core và web; có trong `.env.example` |
+| TC-DP-U13 | `test_the_deploy_adds_monitoring_only_when_grafana_has_a_password` | FR-84 | (SCRUM-210) `deploy.sh` chỉ thêm `docker-compose.observability.yml` khi `.env` có `GRAFANA_PASSWORD` |
 
 ## 5. Kết quả chạy
 

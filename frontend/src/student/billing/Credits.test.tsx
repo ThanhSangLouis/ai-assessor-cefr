@@ -26,6 +26,7 @@ afterEach(() => {
 
 function mount(catalogue: CreditPacks = offers) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  client.setQueryData(["me", "billing-history", "ledger", "", "", 0], { items: [], total: 0 });
   // The catalogue may arrive before the wallet.
   client.setQueryData(["me", "credit-packs"], catalogue);
   render(<QueryClientProvider client={client}><CreditsScreen /></QueryClientProvider>);

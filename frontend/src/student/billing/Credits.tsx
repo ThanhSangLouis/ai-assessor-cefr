@@ -4,9 +4,10 @@
 // Two services answer: metering for the balance and the ledger, billing for the
 // plans, packs and orders. A purchase is paid on the gateway's own page; runs reach
 // the wallet when the payment is settled, not when this page says so.
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { useCreditPacks, useWallet } from "./queries";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { HISTORY_PAGE_SIZE, useBillingHistory, useCreditPacks, useWallet } from "./queries";
 import { useBillingMutations } from "./useBillingMutations";
+import { ALL_DAYS, ListPager, PeriodFilter, type PeriodValue } from "../../ui/PeriodFilter";
 import { Icon } from "../../ui/Icon";
 import { Packs } from "./Packs";
 import { Plans } from "./Plans";
@@ -24,6 +25,8 @@ export function CreditsScreen() {
   const [tab, setTab] = useState<Tab>(() =>
     new URLSearchParams(location.search).get("tab") === "orders" ? "orders" : "ledger",
   );
+  const [period, setPeriod] = useState<PeriodValue>(ALL_DAYS);
+  const [pages, setPages] = useState({ ledger: 0, orders: 0 });
   const [chosen, setChosen] = useState("");
   const ledgerTab = useRef<HTMLButtonElement>(null);
   const ordersTab = useRef<HTMLButtonElement>(null);
@@ -33,19 +36,42 @@ export function CreditsScreen() {
   const onSale = !!pk?.on_sale;
   const offer = pk?.plan_offer ?? null;
   const gateways = pk?.gateways ?? [];
-  const orders: Order[] = pk?.orders ?? [];
   const gateway = gateways.find((g) => g.name === chosen)?.name ?? gateways[0]?.name ?? "";
   const showOrders = !!pk && (onSale || !!offer);
   const active: Tab = showOrders ? tab : "ledger";
+  const historyPages = useBillingHistory(period.range, pages, active, !!c && !packs.isPending);
+  const activeHistory = historyPages[active];
+  const entries = historyPages.ledger.data?.items ?? [];
+  const orders = historyPages.orders.data?.items ?? [];
+  const lastPage = activeHistory.data ? Math.max(0, Math.ceil(activeHistory.data.total / HISTORY_PAGE_SIZE) - 1) : null;
   const walletFailed = credits.isError && !credits.isFetching;
+
+  // Reset a page that no longer exists when its server result arrives.
+  if (lastPage !== null && pages[active] > lastPage) {
+    setPages({ ...pages, [active]: lastPage });
+  }
+
+  const historyBody = (children: ReactNode) => {
+    if (activeHistory.isError) {
+      return (
+        <div className="cr-empty" role="alert">
+          <span>Chưa tải được danh sách.</span>
+          <button type="button" className="cr-btn compact" onClick={() => void activeHistory.refetch()}>Thử lại</button>
+        </div>
+      );
+    }
+    if (activeHistory.isPending) return <div className="cr-empty" role="status">Đang tải danh sách…</div>;
+    return children;
+  };
 
   // The address shows the tab in use, so a reload or a shared link opens the same list.
   useEffect(() => {
+    if (!c || packs.isPending) return;
     const q = new URLSearchParams(location.search);
     if (active === "orders") q.set("tab", "orders");
     else q.delete("tab");
     history.replaceState(null, "", q.toString() ? `?${q}` : location.pathname);
-  }, [active]);
+  }, [active, c, packs.isPending]);
 
   const failureKey = failure?.key;
   // A refused order keeps the learner's place: the button that asked is focused again.
@@ -164,9 +190,14 @@ export function CreditsScreen() {
           </button>
         </div>
 
+        <div id="history-filter">
+          <PeriodFilter value={period} onChange={(next) => {
+            setPeriod(next);
+            setPages({ ledger: 0, orders: 0 });
+          }} />
+        </div>
         <div role="tabpanel" id="panel-ledger" aria-labelledby="tab-ledger" hidden={active !== "ledger"}>
-          {c &&
-            (c.history.length ? (
+          {c && active === "ledger" && historyBody(entries.length ? (
               <>
                 <div className="cr-list-head" aria-hidden="true">
                   <span>Thời gian</span>
@@ -174,7 +205,7 @@ export function CreditsScreen() {
                   <span>Số lượt</span>
                 </div>
                 <ul className="cr-list">
-                  {c.history.map((e, i) => {
+                  {entries.map((e, i) => {
                     const v = ledgerView(e);
                     return (
                       <li key={`${e.created_at}-${i}`} className="cr-row">
@@ -198,14 +229,13 @@ export function CreditsScreen() {
             ) : (
               <div className="cr-empty">
                 <Icon name="inbox" />
-                <span>Chưa có bài nào được tính lượt.</span>
+                <span>{period.kind === "all" ? "Chưa có bài nào được tính lượt." : "Không có mục nào trong khoảng này."}</span>
               </div>
             ))}
         </div>
 
         <div role="tabpanel" id="panel-orders" aria-labelledby="tab-orders" hidden={active !== "orders"}>
-          {c &&
-            (orders.length ? (
+          {c && active === "orders" && historyBody(orders.length ? (
               <ul className="cr-list">
                 {orders.map((o) => (
                   <OrderRow key={o.order_id} o={o} />
@@ -214,10 +244,20 @@ export function CreditsScreen() {
             ) : (
               <div className="cr-empty">
                 <Icon name="file-check" />
-                <span>Chưa có đơn mua lượt.</span>
+                <span>{period.kind === "all" ? "Chưa có đơn mua lượt." : "Không có mục nào trong khoảng này."}</span>
               </div>
             ))}
         </div>
+        {c && activeHistory.isSuccess && (
+          <ListPager
+            label={active === "ledger" ? "Trang lượt đã dùng" : "Trang đơn mua lượt"}
+            page={pages[active]}
+            size={HISTORY_PAGE_SIZE}
+            shown={activeHistory.data.items.length}
+            total={activeHistory.data.total}
+            onPage={(page) => setPages((current) => ({ ...current, [active]: page }))}
+          />
+        )}
       </section>
     </div>
   );
