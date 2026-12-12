@@ -42,9 +42,10 @@ def shifted(shift: float):
 # ================================================================= targets
 
 
+@pytest.mark.unit
 def test_targets_point_to_the_next_band_inside_the_trained_range():
     model, features = shifted(-0.6)
-    score = RidgeScorer("ridge_resp_v2").score(features).overall_0_6
+    score = RidgeScorer("ridge_resp_v2").score(features).overall_score
     plan = next_band_plan(model, features, score)
     assert plan and plan["to_band"] != plan["from_band"]
     assert plan["threshold"] > score and 1 <= len(plan["targets"]) <= 3
@@ -57,12 +58,14 @@ def test_targets_point_to_the_next_band_inside_the_trained_range():
         assert t["now"] != t["target"]
 
 
+@pytest.mark.unit
 def test_no_targets_without_a_score_or_above_the_last_threshold():
     model, features = shifted(0.0)
     assert next_band_plan(model, features, None) is None
     assert next_band_plan(model, features, 5.99) is None
 
 
+@pytest.mark.unit
 def test_a_teacher_band_below_the_score_sets_where_the_plan_starts():
     # Confirmed B2 while the machine scored C1: the plan climbs B2 -> C1 and has
     # no gap of points to quote, because the model already sits past it.
@@ -74,9 +77,10 @@ def test_a_teacher_band_below_the_score_sets_where_the_plan_starts():
     assert plan["targets"]
 
 
+@pytest.mark.unit
 def test_a_teacher_band_above_the_score_still_measures_the_gap():
     model, features = shifted(-0.6)
-    score = RidgeScorer("ridge_resp_v2").score(features).overall_0_6
+    score = RidgeScorer("ridge_resp_v2").score(features).overall_score
     band = to_band(score, thresholds_of(model["band_thresholds"])).value
     plan = next_band_plan(model, features, score, band=band)
     assert plan == next_band_plan(model, features, score)
@@ -102,12 +106,14 @@ def answer(**extra) -> str:
     return json.dumps(body)
 
 
+@pytest.mark.unit
 def test_a_change_must_point_at_words_the_learner_said():
     made = parse("```json\n" + answer() + "\n```", TRANSCRIPT)
-    assert [c["from"] for c in made.changes] == ["but sometimes"]
-    assert made.phrases[0]["phrase"] == "on balance"
+    assert [c.before for c in made.changes] == ["but sometimes"]
+    assert made.phrases[0].phrase == "on balance"
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize(
     "raw", ["not json", json.dumps({"upgraded": ""}), answer(upgraded="Too short.")]
 )
@@ -116,6 +122,7 @@ def test_an_unusable_answer_is_refused(raw):
         parse(raw, TRANSCRIPT)
 
 
+@pytest.mark.unit
 def test_the_provider_is_off_until_a_key_is_set(monkeypatch):
     from aicefr.config import Settings
 
@@ -131,6 +138,7 @@ def test_the_provider_is_off_until_a_key_is_set(monkeypatch):
     assert providers.provider_from(Settings()) is None
 
 
+@pytest.mark.integration
 def test_a_free_tier_cap_reads_as_a_sentence(monkeypatch):
     import urllib.error
 
@@ -153,10 +161,10 @@ def scored(m, rid: str, band: str = "B1", score: float = 3.2) -> None:
     _, features = shifted(-0.3)
     report = m.repo.get(rid)
     report.status = ResponseStatus.COMPLETED
-    report.asr = Transcript(text=TRANSCRIPT, engine="fake", model_version="small")
+    report.speech_recognition = Transcript(text=TRANSCRIPT, engine="fake", model_version="small")
     report.features = features
     report.assessment = Assessment(
-        model_version="ridge_resp_v2", overall_0_6=score, overall_band=Band(band)
+        model_version="ridge_resp_v2", overall_score=score, overall_band=Band(band)
     )
     store()["response"].update_one(
         {"response_id": rid},
@@ -181,6 +189,7 @@ def coach_on(monkeypatch):
     return calls
 
 
+@pytest.mark.integration
 def test_the_report_offers_targets_and_an_upgrade_made_once(m, coach_on):
     student = login_as(m, "SV-C01")
     rid = submit_assessment(student)
@@ -201,6 +210,7 @@ def test_the_report_offers_targets_and_an_upgrade_made_once(m, coach_on):
     assert student.get(f"/api/v1/responses/{rid}/coach").json()["upgrade"] == made
 
 
+@pytest.mark.integration
 def test_only_the_owner_upgrades_and_no_cap_per_student(m, coach_on):
     """SCRUM-172: each recording upgrades once and its run paid for it, so one
     learner is not held to a number a day; only the caps for everyone are."""
@@ -213,6 +223,7 @@ def test_only_the_owner_upgrades_and_no_cap_per_student(m, coach_on):
     assert [owner.post(f"/api/v1/responses/{r}/upgrade").status_code for r in rids] == [200] * 6
 
 
+@pytest.mark.integration
 def test_with_no_provider_the_upgrade_is_not_offered(m):
     student = login_as(m, "SV-C04")
     rid = submit_assessment(student)
@@ -221,6 +232,7 @@ def test_with_no_provider_the_upgrade_is_not_offered(m):
     assert student.post(f"/api/v1/responses/{rid}/upgrade").status_code == 503
 
 
+@pytest.mark.integration
 def test_saying_it_again_measures_three_rounds_against_the_first(m):
     student = login_as(m, "SV-C05")
     rid = submit_assessment(student)
@@ -241,6 +253,7 @@ def test_saying_it_again_measures_three_rounds_against_the_first(m):
     assert 'data-response-id="' + rid + '"' in student.get(f"/responses/{rid}/retell").text
 
 
+@pytest.mark.integration
 def test_only_the_owner_says_it_again(m):
     owner = login_as(m, "SV-C06")
     rid = submit_assessment(owner)
@@ -254,6 +267,7 @@ def test_only_the_owner_says_it_again(m):
     assert r.status_code == 404
 
 
+@pytest.mark.integration
 def test_a_busy_model_is_asked_once_more(monkeypatch):
     """Gemini's free tier answered 503 for a moment on the production host."""
     import io
@@ -279,3 +293,72 @@ def test_a_busy_model_is_asked_once_more(monkeypatch):
     monkeypatch.setattr(providers, "RETRY_WAIT_S", 0)
     p = providers.Provider("gemini", "gemini-3.5-flash-lite", "k")
     assert p.complete("{}") == "{}" and len(calls) == 2
+
+
+# ================================================================= D125: the words the rewrite adds
+
+
+@pytest.mark.integration
+def test_the_upgrade_names_the_higher_band_words_it_adds(m, coach_on):
+    from aicefr.scoring.vocabulary import band_of, new_words
+
+    student = login_as(m, "SV-C01")
+    rid = submit_assessment(student)
+    scored(m, rid)
+
+    from aicefr.services.core.assessment.context import svc
+
+    before = student.get(f"/api/v1/responses/{rid}/coach").json()
+    assert before["can_upgrade"] is True and before["upgrade_to"] == "B2"
+
+    made = student.post(f"/api/v1/responses/{rid}/upgrade").json()
+    assert made["to_band"] == before["upgrade_to"]
+    task = svc().tasks.get((m.repo.status_of(rid) or {}).get("task_id") or "")
+    expected = new_words(made["rewritten_text"], TRANSCRIPT, task.prompt_text if task else "")
+    assert made["new_words"] == expected and expected["counts"]
+    said = TRANSCRIPT.lower().split()
+    for band, words in made["new_words"]["words"].items():
+        assert band in ("B1", "B2", "C1", "C2") and made["new_words"]["counts"][band] >= len(words)
+        for word in words:
+            assert band_of(word)[1].value == band and word not in said
+
+    # The same words on every later read, and nothing of it is stored.
+    assert student.post(f"/api/v1/responses/{rid}/upgrade").json()["new_words"] == expected
+    assert student.get(f"/api/v1/responses/{rid}/coach").json()["upgrade"]["new_words"] == expected
+    assert "new_words" not in m.repo.upgrade_of(rid)
+
+
+@pytest.mark.integration
+def test_the_rewrite_band_follows_the_band_of_the_result_not_the_plan(m, coach_on):
+    """A stored band above the score's (a teacher's, or a rule's): the plan may
+    start elsewhere, the rewrite is written one band above the result."""
+    student = login_as(m, "SV-C01")
+    rid = submit_assessment(student)
+    scored(m, rid, band="B2", score=3.2)
+
+    c = student.get(f"/api/v1/responses/{rid}/coach").json()
+    assert c["upgrade_to"] == "C1"
+    assert student.post(f"/api/v1/responses/{rid}/upgrade").json()["to_band"] == "C1"
+    # Nothing to rewrite to: no band is named.
+    other = submit_assessment(student)
+    scored(m, other, band="C2", score=5.9)
+    c = student.get(f"/api/v1/responses/{other}/coach").json()
+    assert c["can_upgrade"] is False and c["upgrade_to"] is None
+
+
+@pytest.mark.integration
+def test_the_added_words_are_left_out_when_the_vocabulary_count_is_off(m, coach_on, monkeypatch):
+    student = login_as(m, "SV-C01")
+    rid = submit_assessment(student)
+    scored(m, rid)
+    from dataclasses import replace
+
+    from aicefr.services.core.assessment import context
+
+    services = context.svc()
+    off = replace(services.settings, vocab_ceiling="off")
+    monkeypatch.setattr(context, "_services", replace(services, settings=off))
+
+    made = student.post(f"/api/v1/responses/{rid}/upgrade").json()
+    assert "new_words" not in made
+    assert "new_words" not in student.get(f"/api/v1/responses/{rid}/coach").json()["upgrade"]

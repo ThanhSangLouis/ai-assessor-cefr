@@ -16,6 +16,8 @@ import soundfile as sf
 from dbutil import email_of
 from fastapi.testclient import TestClient
 
+pytestmark = pytest.mark.integration
+
 PASSWORD = "matkhau-kiem-thu"
 
 
@@ -188,14 +190,16 @@ def test_nguong_moi_duoc_ap_ngay_cho_bai_nop_sau_do(app) -> None:
 
     rid = _submit(student, seconds=25.0).json()["response_id"]
     before = student.get(f"/api/v1/responses/{rid}").json()
-    assert before["qc"]["qc_status"] == "REVIEW"
+    assert before["audio_quality"]["qc_status"] == "REVIEW"
 
     admin.post("/api/v1/admin/config", json={"review_duration_s": 20.0})
 
     rid2 = _submit(student, seconds=25.0).json()["response_id"]
     after = student.get(f"/api/v1/responses/{rid2}").json()
-    assert after["qc"]["qc_status"] == "PASS"
-    assert after["qc"]["qc_config_version"] != before["qc"]["qc_config_version"]
+    assert after["audio_quality"]["qc_status"] == "PASS"
+    assert (
+        after["audio_quality"]["qc_config_version"] != before["audio_quality"]["qc_config_version"]
+    )
 
 
 def test_nguong_ngoai_khoang_cho_phep_bi_tu_choi(app) -> None:

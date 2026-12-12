@@ -27,7 +27,7 @@ function Summary({ d, titles }: { d: Progress; titles: Record<string, string> })
     );
   }
   const where = last.band_position ? `,${placeOf(last)} band` : "";
-  const change = last.overall_0_6 - first.overall_0_6;
+  const change = last.overall_score - first.overall_score;
   const cell = (k: string, v: string, note?: string) => (
     <div key={k}>
       <dt>{k}</dt>
@@ -41,12 +41,12 @@ function Summary({ d, titles }: { d: Progress; titles: Record<string, string> })
         {/* D119: the level, once there is one, says where the learner is; one response does not. */}
         {d.level?.status === "ok"
           ? cell("Trình độ hiện tại", levelView(d.level).value, levelView(d.level).note)
-          : cell("Band gần nhất", last.overall_band || "—", `${pts(last.overall_0_6)} điểm${where}`)}
+          : cell("Band gần nhất", last.overall_band || "—", `${pts(last.overall_score)} điểm${where}`)}
         {cell(
           "So với bài đầu",
           rows.length > 1 ? `${change >= 0 ? "+" : "−"}${pts(Math.abs(change))}` : "—",
           rows.length > 1
-            ? `${first.overall_band || "—"} ${pts(first.overall_0_6)} → ${last.overall_band || "—"} ${pts(last.overall_0_6)}`
+            ? `${first.overall_band || "—"} ${pts(first.overall_score)} → ${last.overall_band || "—"} ${pts(last.overall_score)}`
             : "mới có một bài",
         )}
         {cell("Xu hướng", trendOf(d.trend?.direction).text, d.trend?.note || "")}
@@ -70,7 +70,7 @@ function Summary({ d, titles }: { d: Progress; titles: Record<string, string> })
                 <td>{dayOf(r.created_at)}</td>
                 <td>{titles[r.task_id] || r.task_id}</td>
                 <td>
-                  {pts(r.overall_0_6)} · {r.overall_band || "—"}
+                  {pts(r.overall_score)} · {r.overall_band || "—"}
                   {placeOf(r)}
                 </td>
                 <td>{r.teacher_verified ? "Đã xác nhận" : "—"}</td>

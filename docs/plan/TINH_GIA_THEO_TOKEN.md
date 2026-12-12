@@ -50,7 +50,7 @@ Bảng giá D057 cũ, để đối chiếu:
 | `AICEFR_IDPOINT_PER_RUN` | IDPoint cho 1 lượt | 2.000 |
 | `AICEFR_PRICE_UPGRADE_RUNS` | Lượt cho bản viết lại của bài không có lượt nào trả (D072); bản viết lại của bài đã chấm bằng lượt thì đã gồm (D107); số nguyên | 1 |
 | `AICEFR_PRICE_PASSAGE_RUNS` | Lượt cho một đoạn đọc AI vượt số đoạn đã gồm (mỗi bài đã chấm một đoạn, D107); đọc lại miễn phí; số nguyên | 1 |
-| `AICEFR_COACH_DRAFT_DAILY` | Số bản nháp AI một giảng viên được soạn miễn phí trong 24 giờ (D107) | 5 |
+| `AICEFR_COACH_DRAFT_DAILY` | Số bản nháp AI một giảng viên được soạn miễn phí trong 24 giờ; 0 là không giới hạn từng giảng viên (SCRUM-172; D107 từng đặt 5) | 0 |
 | `AICEFR_PRICE_LESSON_MINUTE_RUNS` | Lượt cho mỗi phút nói đã bắt đầu của một bản ghi trong lộ trình (D094), ít nhất một phút; số nguyên, 0 là miễn phí | 0 |
 | `AICEFR_LESSON_FREE_PER_DAY` | Số bản ghi lộ trình miễn phí mỗi ngày giờ Việt Nam (D094) | 5 |
 | `AICEFR_LESSON_DAILY_CAP` | Số bản ghi lộ trình đo tối đa mỗi ngày cho một người (D094); giữ máy 2 vCPU cho bài đánh giá | 30 |

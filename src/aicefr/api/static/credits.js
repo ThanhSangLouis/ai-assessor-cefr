@@ -125,9 +125,9 @@ const ACTION_ICON = { assessment: "mic", practice: "target", upgrade: "sparkle",
 // charged nothing (a lesson recording) reads "Miễn phí", not −0; D107: an AI
 // answer a scored recording's run paid for reads "Đã gồm trong lượt chấm".
 function ledgerRow(e) {
-  const free = e.state === "charged" && (e.included || e.free_slot || Number(e.charged_runs) === 0);
+  const free = e.state === "charged" && (e.covered_by_run || e.used_free_lesson || Number(e.charged_runs) === 0);
   const amount = free ? "0" : num(e.state === "charged" ? e.charged_runs : e.held_runs);
-  const state = e.included && e.state !== "released"
+  const state = e.covered_by_run && e.state !== "released"
     ? "Đã gồm trong lượt chấm"
     : free ? "Miễn phí" : STATE[e.state] || escapeHtml(e.state);
   return `<li class="ledger-row">
@@ -187,18 +187,18 @@ function showPacks(d) {
   packsEl.querySelectorAll("button[data-runs]").forEach((b) =>
     b.addEventListener("click", () => buy(Number(b.dataset.runs), b)),
   );
-  const orders = d.orders.filter((o) => o.status !== "expired" || o.credited);
+  // D131: the server lists what was bought; an order nobody paid is not kept.
+  const orders = d.orders;
   document.getElementById("orders-card").hidden = !orders.length;
-  const PILL = { paid: "state-on", pending: "state-warn", failed: "state-bad" };
   document.getElementById("orders").innerHTML = `<ul class="ledger">${orders
     .map(
       (o) => `<li class="ledger-row">
-        <span class="ledger-mark">${icon({ paid: "check-circle", pending: "clock" }[o.status] || "x")}</span>
+        <span class="ledger-mark">${icon("check-circle")}</span>
         <span class="ledger-what"><b>${escapeHtml(o.plan_name)} · ${vnd(o.amount_vnd)}</b>
-          <small><span class="badge ${PILL[o.status] || "state-off"}">${escapeHtml(o.status_name)}</span>${
-            o.status === "paid" && !o.credited ? " đang cộng lượt" : ""
+          <small><span class="badge state-on">${escapeHtml(o.status_name)}</span>${
+            o.credited ? "" : " đang cộng lượt"
           } · ${fmtWhen(o.created_at)}</small></span>
-        ${o.status === "paid" ? `<a class="button small secondary" href="/billing/orders/${encodeURIComponent(o.order_id)}/receipt">Biên nhận</a>` : ""}</li>`,
+        <a class="button small secondary" href="/billing/orders/${encodeURIComponent(o.order_id)}/receipt">Biên nhận</a></li>`,
     )
     .join("")}</ul>`;
 }

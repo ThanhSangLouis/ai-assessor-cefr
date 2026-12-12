@@ -33,11 +33,11 @@ def test_the_rewrite_of_a_scored_recording_is_part_of_its_run(tmp_path):
     store, facade = _facade(tmp_path)
     assert facade.hold(account_id="a1", action="assessment", key="r1", max_seconds=60) is None
     facade.settle(key="r1", action="assessment", result=True, seconds=48.0)
-    assert facade.upgrade_price("r1") == {"runs": 0, "idpoint": 0, "included": True}
+    assert facade.upgrade_price("r1") == {"runs": 0, "idpoint": 0, "covered_by_run": True}
     assert facade.hold_upgrade(account_id="a1", key="upgrade-r1", response_id="r1") is None
     facade.settle_upgrade(key="upgrade-r1", result=True)
     entry = store.entry("upgrade-r1", MeteredAction.UPGRADE)
-    assert (entry["included"], entry["held"], entry["charged"]) == (True, 0, 0)
+    assert (entry["covered_by_run"], entry["held"], entry["charged"]) == (True, 0, 0)
     assert store.balance("a1") == {"wallet": 0, "free_left": 2000}  # the one run of r1
 
 
@@ -58,11 +58,16 @@ def test_each_paid_run_brings_one_reading_passage_then_a_passage_is_a_run(tmp_pa
     for rid in ("r1", "r2"):
         facade.hold(account_id="a1", action="assessment", key=rid, max_seconds=60)
         facade.settle(key=rid, action="assessment", result=True, seconds=40.0)
-    assert facade.passage_price("a1") == {"runs": 0, "idpoint": 0, "included": True, "left": 2}
+    assert facade.passage_price("a1") == {
+        "runs": 0,
+        "idpoint": 0,
+        "covered_by_run": True,
+        "left": 2,
+    }
     for n in (1, 2):
         assert facade.hold_upgrade(account_id="a1", key=f"p{n}", action="drill_passage") is None
         facade.settle_upgrade(key=f"p{n}", result=True, action="drill_passage")
-        assert store.entry(f"p{n}", MeteredAction.DRILL_PASSAGE)["included"] is True
+        assert store.entry(f"p{n}", MeteredAction.DRILL_PASSAGE)["covered_by_run"] is True
     # A passage the model failed to write gives its place back: still none left here.
     assert facade.passage_price("a1") == {"runs": 1, "idpoint": 2000}
     assert facade.hold_upgrade(account_id="a1", key="p3", action="drill_passage") is None

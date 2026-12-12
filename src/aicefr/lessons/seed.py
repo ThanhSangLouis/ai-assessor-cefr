@@ -56,7 +56,13 @@ SAMPLE_PATH = {
 
 
 def _unit(unit_id: str, band: Band, topic: Topic, title: str, function: str) -> dict:
-    return {"unit_id": unit_id, "band": band, "topic": topic, "title": title, "function": function}
+    return {
+        "unit_id": unit_id,
+        "band": band,
+        "topic": topic,
+        "title": title,
+        "communicative_function": function,
+    }
 
 
 # The path, in order: three levels, each going through several topics, so the

@@ -14,6 +14,7 @@ bench = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(bench)
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize(
     ("k", "n", "expected"),
     [
@@ -26,10 +27,12 @@ def test_wilson_interval(k, n, expected) -> None:
     assert bench.wilson(k, n) == pytest.approx(expected, abs=1e-3)
 
 
+@pytest.mark.unit
 def test_wilson_on_an_empty_group_is_undefined() -> None:
     assert bench.wilson(0, 0) is None
 
 
+@pytest.mark.integration
 def test_silence_and_too_short_clips_are_never_issued(tmp_path) -> None:
     bench.synthesize(tmp_path, n=2)
     result = bench.run(tmp_path, bench.build_processor("fake"))
@@ -43,6 +46,7 @@ def test_silence_and_too_short_clips_are_never_issued(tmp_path) -> None:
     assert result["false_refusal_rate"]["rate"] is None
 
 
+@pytest.mark.integration
 def test_unknown_folders_are_ignored(tmp_path) -> None:
     bench.synthesize(tmp_path, n=1)
     (tmp_path / "linh_tinh").mkdir()

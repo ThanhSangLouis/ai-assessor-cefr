@@ -108,7 +108,9 @@ def test_an_unreachable_service_is_a_503():
 
 
 def test_the_account_header_round_trips_and_rejects_garbage():
-    account = Account("a1", "SV-001", Role.STUDENT, must_change_password=True, daily_goal_s=300)
+    account = Account(
+        "a1", "SV-001", Role.STUDENT, must_change_password=True, daily_goal_seconds=300
+    )
     back = decode_account(encode_account(account))
     assert back == account
     assert decode_account("") is None and decode_account("bm90IGpzb24") is None
@@ -120,7 +122,6 @@ def test_the_account_header_round_trips_and_rejects_garbage():
     [
         ("/api/v1/me", "core"),
         ("/api/v1/me/profile", "core"),
-        ("/api/v1/me/profile.json", "core"),
         ("/api/v1/me/progress", "core"),
         ("/api/v1/me/badges/results/seen", "web"),
         ("/api/v1/me/pronunciation", "core"),

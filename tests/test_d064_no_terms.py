@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
 from fastapi.testclient import TestClient
 
 from aicefr.storage import migrations
 from aicefr.storage.db import database
+
+pytestmark = pytest.mark.integration
 
 
 def test_migration_8_drops_the_acceptance_date_and_is_safe_to_repeat():

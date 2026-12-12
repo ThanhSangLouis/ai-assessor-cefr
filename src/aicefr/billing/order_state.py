@@ -133,3 +133,7 @@ def transitions() -> list[tuple[OrderStatus, OrderStatus]]:
 # The open states, and the names a buyer reads: kept for the readers of before.
 SETTLEABLE = frozenset(s.status for s in STATES.values() if s.settleable)
 ORDER_STATUS_NAMES = {s.status: s.name for s in STATES.values()}
+# Closed by the gateway without money: an order in one of these is not kept (D131).
+CLOSED_UNPAID = frozenset(
+    s.status for s in STATES.values() if s.final and s.status is not OrderStatus.PAID
+)

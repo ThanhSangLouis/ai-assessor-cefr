@@ -40,7 +40,7 @@ from aicefr.api.deps import (
 )
 from aicefr.api.web import templates
 from aicefr.billing.gateways import SandboxGateway
-from aicefr.billing.order_state import state_of
+from aicefr.billing.order_state import CLOSED_UNPAID, state_of
 from aicefr.billing.payments import Ack, GatewayError, Incoming, OrderStatus
 from aicefr.billing.service import (
     BillingOff,
@@ -126,9 +126,8 @@ def my_credit_packs(account: Account = Depends(require_login)) -> dict:
     billing = _billing()
     if not billing.sells_credits:
         return {"on_sale": False}
-    billing.store.expire_pending(billing._stamp())
-    mine = billing.store.orders_by(account.account_id)
-    for order in mine:
+    billing.sweep()
+    for order in billing.store.paid_by(account.account_id):
         billing.credit_order(order)  # a pack paid while the metering service was away
     return {
         "on_sale": True,
@@ -138,7 +137,8 @@ def my_credit_packs(account: Account = Depends(require_login)) -> dict:
         "gateways": [
             {"name": g.name, "title": g.title, "live": g.live} for g in billing.gateways.values()
         ],
-        "orders": [billing.order_view(o) for o in billing.store.orders_by(account.account_id)],
+        # D131: what this account bought. An order nobody paid is not shown, nor kept.
+        "orders": [billing.order_view(o) for o in billing.store.paid_by(account.account_id)],
     }
 
 
@@ -226,28 +226,31 @@ ADMIN_PAGE_SIZE = 20
 ADMIN_PAGE_MAX = 100
 
 
+# D131: the two counts the administrator reads: what was bought, and who is paying now.
+SHOWN_COUNTS = (OrderStatus.PAID.value, OrderStatus.PENDING.value)
+
+
 @router.get("/api/v1/admin/credit-orders", tags=["admin"])
 def admin_credit_orders(
-    status: str = "",
     q: str = Query("", max_length=80),
     days: int = Query(0, ge=0, le=3660),
     page: int = Query(1, ge=1),
     page_size: int = Query(ADMIN_PAGE_SIZE, ge=1, le=ADMIN_PAGE_MAX),
     account: Account = ADMIN_ONLY,
 ) -> dict:
-    """The orders, newest first, a page at a time; the counts by status and each day's money.
+    """The paid orders, newest first, a page at a time; the counts and each day's money.
 
-    `status`, `q` (the order's code, the gateway's reference, or the buyer's name
-    or email) and `days` (placed in the last N days, today included; 0 = ever)
-    narrow the list; `total` is how many orders match. The counts and the daily
-    money are of every order, whatever the filter.
+    D131: the list is of what was bought. An order nobody paid is not kept, so
+    it is not listed; `counts.pending` says how many buyers are paying right now.
+    `q` (the order's code, the gateway's reference, or the buyer's name or email)
+    and `days` (placed in the last N days, today included; 0 = ever) narrow the
+    list; `total` is how many orders match. The counts and the daily money are
+    of every order, whatever the filter.
     """
     billing = _billing()
     if not billing.enabled:
         return {"on_sale": False}
-    if status and status not in {s.value for s in OrderStatus}:
-        raise HTTPException(422, "trạng thái không hợp lệ")
-    billing.store.expire_pending(billing._stamp())
+    billing.sweep()
     today = billing.today()
     first = today - timedelta(days=ADMIN_DAYS - 1)
     # A day starts at midnight in Vietnam; a day earlier in UTC covers it.
@@ -263,7 +266,7 @@ def admin_credit_orders(
     rows, total = billing.store.page(
         limit=page_size,
         skip=(page - 1) * page_size,
-        status=status or None,
+        status=OrderStatus.PAID.value,
         since=_day_start(today - timedelta(days=days - 1)) if days else None,
         text=text,
         buyer_ids=finder(text) if finder and text else None,
@@ -274,7 +277,7 @@ def admin_credit_orders(
     return {
         "on_sale": billing.sells_credits,
         "live": any(g.live for g in billing.gateways.values()),
-        "counts": billing.store.count_by_status(),
+        "counts": {k: n for k, n in billing.store.count_by_status().items() if k in SHOWN_COUNTS},
         "days": [{"date": d, "paid": n, "revenue_vnd": v} for d, (n, v) in by_day.items()],
         "orders": [
             billing.order_view(o) | {"buyer": names.get(o["buyer_id"], o["buyer_id"])} for o in rows
@@ -421,7 +424,15 @@ def billing_return(
         return templates.TemplateResponse(request, "billing_result.html", context)
     what = billing.settle(result, "return", gw.name)
     order = billing.store.order(result.order_id) if what not in ("not_found", "amount") else None
-    if order is None:
+    if order is None and what != "amount" and result.outcome in CLOSED_UNPAID:
+        # D131: an order the gateway closed without money is not kept. The page
+        # says what the gateway vouched for: this order, this amount, not paid.
+        context.update(
+            state=result.outcome.value,
+            order={"order_id": result.order_id, "amount_vnd": result.amount_vnd},
+            message=result.message,
+        )
+    elif order is None:
         context["state"] = "amount" if what == "amount" else "not_found"
     else:
         context.update(
