@@ -17,7 +17,7 @@
   };
 
   function apply() {
-    const dark = document.documentElement.dataset.theme === "dark";
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
     const mobile = viewport.matches;
     const key = (mobile ? "mobile" : "desktop") + "-" + (dark ? "dark" : "light");
     const layout = resultLayouts[key][state];
