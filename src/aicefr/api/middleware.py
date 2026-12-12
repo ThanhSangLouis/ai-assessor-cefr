@@ -142,6 +142,9 @@ class LoginRateLimitMiddleware(BaseHTTPMiddleware):
             # D079: asking for and using a code sent by email.
             "/api/v1/auth/forgot/email",
             "/api/v1/auth/forgot/email/reset",
+            # SCRUM-209: starting a usability session needs no account, so a
+            # script could otherwise fill the collection.
+            "/api/v1/usability/start",
         }
     )
 

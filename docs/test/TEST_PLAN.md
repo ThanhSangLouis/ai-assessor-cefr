@@ -98,7 +98,9 @@ Mỗi tệp liệt kê rủi ro, test case có mã (ví dụ `TC-SR-I03`), tần
 | [TEST_PLAN_D098](TEST_PLAN_D098.md) | Vòng đời đơn gói lượt (mẫu State) |
 | [TEST_PLAN_D099](TEST_PLAN_D099.md) | Lưới an toàn khi bán lượt bằng tiền thật |
 | [TEST_PLAN_D101](TEST_PLAN_D101.md) | Lượt miễn phí cần email đã xác minh; sinh viên tự xoá tài khoản |
+| [TEST_PLAN_SCRUM212](TEST_PLAN_SCRUM212.md) | Phân trang và lọc theo thời gian ở danh sách học viên |
 | [TEST_PLAN_UI](TEST_PLAN_UI.md) | Làm lại giao diện (D024) |
+| [TEST_PLAN_SCRUM211](TEST_PLAN_SCRUM211.md) | Hướng dẫn lần đầu cho học viên |
 
 ## 8. Rủi ro của chính việc kiểm thử
 

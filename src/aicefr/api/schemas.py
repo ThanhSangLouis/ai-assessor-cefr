@@ -86,6 +86,13 @@ class QueueItem(BaseModel):
     reasons: list[str] = Field(default_factory=list)
 
 
+class ResponsePage(BaseModel):
+    """SCRUM-212: one page of the caller's responses and how many match the range."""
+
+    items: list[QueueItem]
+    total: int
+
+
 class ReviewClose(BaseModel):
     """Dong mot bai may khong cham duoc. Ly do bat buoc, nhu moi quyet dinh duyet."""
 

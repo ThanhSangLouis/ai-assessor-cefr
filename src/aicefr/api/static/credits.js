@@ -110,7 +110,7 @@
     if (open) open.addEventListener("click", (e) => { e.preventDefault(); selectTab("orders", true); $("history-card").scrollIntoView({ behavior: "smooth" }); });
     if (packs && offer) renderPlans(offer, packs.gateways);
     if (packs && onSale) renderPacks(packs);
-    renderHistory(credits, packs);
+    renderHistory(packs);
   }
 
   function renderError() {
@@ -269,18 +269,72 @@
       <span class="side">${receipt}</span></li>`;
   }
 
-  function renderHistory(c, packs) {
-    $("panel-ledger").innerHTML = c.history.length
-      ? `<div class="cr-list-head" aria-hidden="true"><span>Thời gian</span><span>Nội dung</span><span>Số lượt</span></div><ul class="cr-list">${c.history.map(ledgerRow).join("")}</ul>`
-      : `<div class="cr-empty">${icon("inbox")}<span>Chưa có bài nào được tính lượt.</span></div>`;
+  // SCRUM-212: both lists come a page at a time from the server, over the days the
+  // filter above the tabs picks (Tất cả, Hôm nay, Tuần này, Tháng này, Tuỳ chọn).
+  const PAGE = 10;
+  const LISTS = {
+    ledger: {
+      url: "/api/v1/me/credits/history",
+      pager: "Trang lượt đã dùng",
+      head: '<div class="cr-list-head" aria-hidden="true"><span>Thời gian</span><span>Nội dung</span><span>Số lượt</span></div>',
+      row: ledgerRow,
+      none: [icon("inbox"), "Chưa có bài nào được tính lượt."],
+    },
+    orders: {
+      url: "/api/v1/me/credit-orders",
+      pager: "Trang đơn mua lượt",
+      head: "",
+      row: orderRow,
+      none: [icon("file-check"), "Chưa có đơn mua lượt."],
+    },
+  };
+  const shown = { range: {}, kind: "all", page: { ledger: 0, orders: 0 }, asked: { ledger: 0, orders: 0 } };
+
+  async function loadList(name) {
+    const list = LISTS[name];
+    const panel = $(`panel-${name}`);
+    const asked = ++shown.asked[name];
+    const page = shown.page[name];
+    panel.setAttribute("aria-busy", "true");
+    const d = await getJson(`${list.url}?${window.suList.query(shown.range, page, PAGE)}`);
+    if (asked !== shown.asked[name]) return; // a newer filter or page answered first
+    panel.removeAttribute("aria-busy");
+    if (!d) {
+      panel.innerHTML = `<div class="cr-empty">${icon("alert")}<span>Chưa tải được danh sách.</span><button type="button" class="cr-btn compact" data-retry>${own("refresh")} Thử lại</button></div>`;
+      panel.querySelector("[data-retry]").addEventListener("click", () => loadList(name));
+      return;
+    }
+    if (!d.items.length && page > 0) {
+      shown.page[name] = 0; // the rows moved away under this page: go back to the first
+      loadList(name);
+      return;
+    }
+    const [mark, nothing] = list.none;
+    const empty = shown.kind === "all" ? nothing : "Không có mục nào trong khoảng này.";
+    panel.innerHTML = d.items.length
+      ? `${list.head}<ul class="cr-list">${d.items.map(list.row).join("")}</ul>${window.suList.pager(list.pager, page, PAGE, d.items.length, d.total)}`
+      : `<div class="cr-empty">${mark}<span>${empty}</span></div>`;
+    window.suList.onPage(panel, (to) => {
+      shown.page[name] = to;
+      loadList(name);
+      $("history-card").scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  }
+
+  function renderHistory(packs) {
     const showOrders = !!packs && (packs.on_sale || !!packs.plan_offer);
     $("tab-orders").hidden = !showOrders;
     if (!showOrders && activeTab === "orders") activeTab = "ledger";
+    if (!$("history-filter").firstChild) {
+      window.suList.mount($("history-filter"), "Lọc theo thời gian", (range, kind) => {
+        Object.assign(shown, { range, kind, page: { ledger: 0, orders: 0 } });
+        loadList("ledger");
+        if (!$("tab-orders").hidden) loadList("orders");
+      });
+    }
+    loadList("ledger");
     // D131: the server lists what was bought; an order nobody paid is not kept.
-    const orders = packs ? packs.orders : [];
-    $("panel-orders").innerHTML = orders.length
-      ? `<ul class="cr-list">${orders.map(orderRow).join("")}</ul>`
-      : `<div class="cr-empty">${icon("file-check")}<span>Chưa có đơn mua lượt.</span></div>`;
+    if (showOrders) loadList("orders");
     selectTab(activeTab, false);
   }
 

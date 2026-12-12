@@ -835,6 +835,26 @@ class MeteringRepository(MongoStore):
         )
         return [_entry(r) for r in rows]  # type: ignore[misc]
 
+    def history_page(
+        self, account_id: str, *, window: dict[str, str], skip: int, limit: int
+    ) -> tuple[list[dict], int]:
+        """One page of an account's ledger, newest first, and how many rows match.
+
+        SCRUM-212: `window` is `activity.day_window`, on the row's `created_at`.
+        """
+        query: dict = {"account_id": account_id}
+        if window:
+            query["created_at"] = window
+        rows = (
+            self.col("run_ledger")
+            .find(query)
+            .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
+            .skip(skip)
+            .limit(limit)
+        )
+        total = self.col("run_ledger").count_documents(query)
+        return [_entry(r) for r in rows], total  # type: ignore[misc]
+
     def totals(self, since: str, until: str) -> dict[str, int]:
         """Units charged per purpose in [since, until): the statement to reconcile."""
         out: dict[str, int] = {}
