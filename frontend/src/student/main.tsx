@@ -11,7 +11,13 @@ import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { ApiError } from "../api/client";
 import type { AccountProps } from "./account/props";
+import type { ReceiptProps } from "./billing/Receipt";
+import type { ResultProps } from "./billing/PaymentResult";
+import type { TermsProps } from "./billing/Terms";
 import { uploadHint } from "./Recorder";
+
+/** A page's props as its template wrote them: one JSON block, read once when the screen draws. */
+const propsOf = <T,>(id: string): T => JSON.parse(document.getElementById(id)?.textContent ?? "{}") as T;
 
 const client = new QueryClient({
   defaultOptions: {
@@ -79,6 +85,18 @@ async function screen(root: HTMLElement): Promise<ReactNode> {
     case "credits": {
       const { CreditsScreen } = await import("./billing/Credits");
       return <CreditsScreen />;
+    }
+    case "terms": {
+      const { TermsScreen } = await import("./billing/Terms");
+      return <TermsScreen props={propsOf<TermsProps>("terms-props")} />;
+    }
+    case "receipt": {
+      const { ReceiptScreen } = await import("./billing/Receipt");
+      return <ReceiptScreen props={propsOf<ReceiptProps>("receipt-props")} />;
+    }
+    case "result": {
+      const { PaymentResult } = await import("./billing/PaymentResult");
+      return <PaymentResult props={propsOf<ResultProps>("result-props")} />;
     }
     case "account": {
       const { AccountApp } = await import("./account/AccountApp");
