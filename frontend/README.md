@@ -17,6 +17,9 @@ Các màn hình đã chuyển sang React + TypeScript:
   (logic thuần ở `people.ts`); lộ trình và chặng thu gọn được, trạng thái nhớ ở `paths/folds.ts`. Màn Insights, API của nó và
   nhập/xuất lộ trình đã bỏ (dev, SCRUM-182). Template chỉ còn
   `<div id="teacher-root" data-screen="…">`; `teacher/main.tsx` gắn đúng màn. Giữ `style.css` và `staff.css`.
+  Từ SCRUM-202 thêm màn Duyệt một bài nói (`/teach/review/{id}`, `review/`, khoá bài, phím tắt, dòng thời gian bằng chứng)
+  và Soạn bài học (`/teach/lessons/{id}`, `lesson/`, tự lưu, ghi âm mẫu qua `student/Recorder.tsx`, cần nạp `recorder.js`
+  trước `teacher.js`).
   **Bảng:** đặt `<table>` trong `ui/TableScroll` (`.table-scroll`), nếu không `common.js` tự bọc bảng và React lỗi `removeChild`.
 
 Các trang khác vẫn là template Jinja và JavaScript thuần trong `src/aicefr/api/`.
@@ -74,5 +77,5 @@ src/
     results/ classes/ practice/ account/
   teacher/    main.tsx (gắn màn theo data-screen), catalog.ts, types.ts, support.ts, Dialog.tsx, PageHead.tsx,
               PeoplePicker.tsx, people.ts, ClassFilter.tsx, Paging.tsx, Hint.tsx
-    classes/ tasks/ paths/ stats/ queue/
+    classes/ tasks/ paths/ stats/ queue/ review/ lesson/
 ```

@@ -24,7 +24,7 @@ Màu band (giao diện sáng): A1 `#4a6cc9`, A2 `#2a7a89`, B1 `#3a7d52`, B2 `#85
 
 - [staff-world-mockup.html](staff-world-mockup.html): bản phác khung nhìn đầu đã chọn (1440 × 900).
 - `evidence/`: ảnh chụp bản build thật trên dữ liệu demo, 1440 px sáng/tối và 390 px.
-- Code: `src/aicefr/api/static/staff.css` (chỉ nạp cho vai trò giảng viên và quản trị, phạm vi `body.staff`), `queue.js` (dạng tuần), `review_one.js` (dải bản ghi), `cohort_stats.js` (thanh band).
+- Code: `src/aicefr/api/static/staff.css` (chỉ nạp cho vai trò giảng viên và quản trị, phạm vi `body.staff`), `queue.js` (dạng tuần), `frontend/src/teacher/review/ReviewOne.tsx` (dải bản ghi, React từ SCRUM-202), `cohort_stats.js` (thanh band).
 
 ## Không làm
 
