@@ -56,6 +56,9 @@ def nav_texts(page) -> list[str]:
 
 def recorder_ready(page) -> bool:
     """Wait for /api/v1/health to switch the recorder on or off; True if on."""
+    # The submit screen is drawn by React after its module loads (SCRUM-208), so
+    # the recorder's markup may not be in the page yet when this is asked.
+    expect(page.locator("#rec-live")).to_be_attached()
     wait_until(
         page,
         "!document.getElementById('rec-live').hidden"
@@ -251,9 +254,10 @@ def test_saying_the_task_again_from_a_report_sends_a_new_answer_to_be_scored(con
     again = page.locator("#report-summary").get_by_role("link", name="Nói lại đề này")
     expect(again).to_have_attribute("href", f"/?task={task_id}")
     again.click()
-    # The same task, already at the recording step.
+    # The same task, already at the recording step (the recorder is there whether or
+    # not this server can record live, so the check does not need ffmpeg).
     expect(page.locator("#task_id")).to_have_value(task_id)
-    expect(page.get_by_role("button", name="Bắt đầu ghi âm")).to_be_visible()
+    expect(page.locator("#rec")).to_be_visible()
     page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
     page.get_by_role("button", name="Nộp bài và chấm").click()
     page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
@@ -543,7 +547,7 @@ def test_chosen_prompt_sits_above_the_record_button(context, live_server):
     second.click()
     page.get_by_role("button", name="Nói về đề này").click()  # D093: one step at a time
     expect(page.locator("#chosen-prompt .prompt-text")).to_have_text(prompt)
-    expect(page.get_by_role("button", name="Bắt đầu ghi âm")).to_be_visible()
+    expect(page.locator("#rec")).to_be_visible()
     expect(page.locator("#task_id")).to_have_value(second.locator("input").get_attribute("value"))
 
 

@@ -9,6 +9,7 @@ Guards:
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -17,6 +18,12 @@ import pytest
 pytestmark = pytest.mark.unit
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "src" / "aicefr" / "api" / "static"
+ROADMAP_DIR = Path(__file__).resolve().parent.parent / "frontend" / "src" / "student" / "path"
+
+
+def roadmap_source() -> str:
+    """The roadmap's React source (frontend/src/student/path), its unit tests left out."""
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted(ROADMAP_DIR.glob("*.ts*")) if ".test." not in p.name)
 
 
 def get_calendar_week_py(
@@ -120,14 +127,14 @@ class TestCalendarWeekLogic:
 class TestPracticePathJavaScriptIntegrity:
     """Verify fixed calendar week helpers and the selectors other tests rely on."""
 
-    def test_js_has_calendar_week_helper(self):
-        js = (STATIC_DIR / "practice_path.js").read_text(encoding="utf-8")
-        assert "function getCalendarWeek(t)" in js
-        assert 'const LABELS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];' in js
-        assert "extraHiddenRest" in js
+    def test_the_calendar_week_runs_monday_to_sunday(self):
+        src = roadmap_source()
+        assert "export function calendarWeek" in src
+        assert 'const LABELS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];' in src
+        assert "hiddenRest" in src
 
-    def test_js_preserves_e2e_selectors(self):
-        js = (STATIC_DIR / "practice_path.js").read_text(encoding="utf-8")
+    def test_the_source_keeps_the_e2e_selectors(self):
+        src = roadmap_source()
         # Selectors read by the Playwright tests (tests/e2e).
         for hook in (
             "today-card",
@@ -143,35 +150,37 @@ class TestPracticePathJavaScriptIntegrity:
             "node-coin",
             "node-flag",
             "lesson-state",
-            'card.id = "node-card"',
+            'id="node-card"',
+            'id="path-units"',
+            'id="band-from"',
         ):
-            assert hook in js, hook
+            assert hook in src, hook
 
-    def test_js_draws_the_mockup_parts(self):
-        js = (STATIC_DIR / "practice_path.js").read_text(encoding="utf-8")
+    def test_the_source_draws_the_mockup_parts(self):
+        src = roadmap_source()
         # D092: the start flag, the lesson card beside it and the scenery.
-        assert "Bắt đầu" in js
-        assert "rm-bubble" in js
-        assert "Tiếp tục học" in js
-        assert "window.rmMascots.ART[cast.name]" in js
-        assert "/static/art/mascot_girl.png" in js
-        assert "rm-reward-emblem" in js
-        assert "i === part.lessons.length - 1" in js
-        assert "rm-victory-lock" not in js
-        assert "rm-adventure-finish" not in js
+        assert "Bắt đầu" in src
+        assert "rm-bubble" in src
+        assert "Tiếp tục học" in src
+        assert "CAST[band]" in src
+        assert "/static/art/mascot_girl.png" in src
+        assert "rm-reward-emblem" in src
+        assert "i === lessons.length - 1" in src
+        assert "rm-victory-lock" not in src
+        assert "rm-adventure-finish" not in src
 
-    def test_js_draws_the_plan_when_there_is_one(self):
-        js = (STATIC_DIR / "practice_path.js").read_text(encoding="utf-8")
-        # D074: the roadmap follows the plan band_plan.js announces.
-        assert 'addEventListener("bandplan"' in js
-        assert "plan.units" in js
+    def test_the_source_draws_the_plan_when_there_is_one(self):
+        src = roadmap_source()
+        # D074: the trail is drawn from the plan the bands request returns.
+        assert "bands.data?.plan" in src
+        assert "plan.units" in src
 
 
 class TestRoadmapCompanions:
     """A companion and a tip beside every band's part (D092)."""
 
     def test_every_band_has_a_companion_and_a_tip(self):
-        js = (STATIC_DIR / "practice_mascots.js").read_text(encoding="utf-8")
+        js = (ROADMAP_DIR / "mascots.ts").read_text(encoding="utf-8")
         for band in ("A1", "A2", "B1", "B2", "C1", "C2"):
             assert f"{band}: {{ name:" in js, band
         for name in ("forest", "volcano", "snow", "river", "desert", "flowers"):
@@ -179,9 +188,23 @@ class TestRoadmapCompanions:
             assert f"mascot-{name}-v3.webp" in js, name
             assert asset.is_file(), name
 
-    def test_the_page_loads_the_companions_before_the_roadmap(self):
-        html = (STATIC_DIR.parent / "templates" / "practice_path.html").read_text(encoding="utf-8")
-        assert html.index("practice_mascots.js") < html.index("practice_path.js")
+    def test_the_adventure_paints_its_terrain_in_both_themes_without_a_filter(self):
+        css = (STATIC_DIR / "practice_adventure.css").read_text(encoding="utf-8")
+        backgrounds = re.findall(r"url\('([^']+-(?:day|night)-[ab]-v3-[^']+)'\)", css)
+        assert len(set(backgrounds)) == 120
+        for world in ("forest", "volcano", "snow", "river", "desert", "flowers"):
+            assert len({u for u in backgrounds if f"/{world}-" in u}) == 20, world
+        for url in backgrounds:
+            assert (STATIC_DIR.parent / url.lstrip("/")).is_file(), url
+        assert "brightness(" not in css
+        assert "/landscape-" not in css
+
+    def test_forest_scenery_assets_the_css_names_exist(self):
+        css = (STATIC_DIR / "practice_adventure.css").read_text(encoding="utf-8")
+        urls = set(re.findall(r"url\('([^']+forest-(?:day|night)-[^']+)'\)", css))
+        assert len(urls) == 20
+        for url in urls:
+            assert (STATIC_DIR.parent / url.lstrip("/")).is_file(), url
 
 
 class TestPracticeStyleSheetIntegrity:
@@ -215,16 +238,16 @@ class TestPracticeStyleSheetIntegrity:
 class TestBandPlanIntegrity:
     """The band bar of the mockup and its hooks."""
 
-    def test_band_plan_js_has_the_bar_and_selectors(self):
-        js = (STATIC_DIR / "band_plan.js").read_text(encoding="utf-8")
-        assert 'id="band-from"' in js
-        assert 'id="band-to"' in js
-        assert 'id="band-form"' in js
-        assert "Trình độ hiện tại" in js
-        assert "Mục tiêu" in js
-        assert "Kiểm tra trình độ" in js
-        assert "Tạo lộ trình" in js
-        assert 'new CustomEvent("bandplan"' in js
+    def test_band_plan_source_has_the_bar_and_selectors(self):
+        src = (ROADMAP_DIR / "BandPlan.tsx").read_text(encoding="utf-8")
+        assert 'id="band-from"' in src
+        assert 'id="band-to"' in src
+        assert 'id="band-form"' in src
+        assert "Trình độ hiện tại" in src
+        assert "Mục tiêu" in src
+        assert "Kiểm tra trình độ" in src
+        assert "Tạo lộ trình" in src
+        assert "Lộ trình học" in src
 
     def test_band_plan_css_has_the_bar(self):
         css = (STATIC_DIR / "practice_path.css").read_text(encoding="utf-8")

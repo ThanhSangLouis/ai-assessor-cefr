@@ -1,5 +1,5 @@
 // The student screens in React (SCRUM-156..161 moved over from the page scripts,
-// after D115 did the admin page). One entry for the seven: each template gives a
+// after D115 did the admin page). One entry for these screens: each template gives a
 // <div id="student-root" data-screen="…"> and this file mounts that screen, its code
 // loaded on demand so a page downloads only its own.
 //
@@ -11,7 +11,12 @@ import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { ApiError } from "../api/client";
 import type { AccountProps } from "./account/props";
-import { uploadHint } from "./Recorder";
+import type { ReceiptProps } from "./billing/Receipt";
+import type { ResultProps } from "./billing/PaymentResult";
+import type { TermsProps } from "./billing/Terms";
+
+/** A page's props as its template wrote them: one JSON block, read once when the screen draws. */
+const propsOf = <T,>(id: string): T => JSON.parse(document.getElementById(id)?.textContent ?? "{}") as T;
 
 const client = new QueryClient({
   defaultOptions: {
@@ -26,6 +31,10 @@ const client = new QueryClient({
 
 async function screen(root: HTMLElement): Promise<ReactNode> {
   const d = root.dataset;
+  // Loaded on demand, not imported above: a static import would put Recorder into this
+  // file's chunk, and the screens that use it would then import this file by its bare
+  // path, which evaluates the entry a second time and mounts a second React root here.
+  const { uploadHint } = await import("./Recorder");
   const hint = uploadHint(d.maxSizeMib ?? "", d.sampleRateHz ?? "16000");
   switch (d.screen) {
     case "my-responses": {
@@ -51,6 +60,60 @@ async function screen(root: HTMLElement): Promise<ReactNode> {
     case "passage": {
       const { Passage } = await import("./practice/Passage");
       return <Passage hint={hint} />;
+    }
+    case "submit": {
+      const { SubmitScreen } = await import("./submit/Submit");
+      const limits = {
+        prepSeconds: Number(d.prepSeconds ?? 30),
+        minDurationS: Number(d.minDurationS ?? 0),
+        maxDurationS: Number(d.maxDurationS ?? 300),
+        maxSizeMib: Number(d.maxSizeMib ?? 25),
+        sampleRateHz: Number(d.sampleRateHz ?? 16000),
+      };
+      return <SubmitScreen limits={limits} />;
+    }
+    case "progress": {
+      const { ProgressScreen } = await import("./progress/Progress");
+      return <ProgressScreen responseId={d.responseId ?? ""} />;
+    }
+    case "phrases": {
+      const { Phrases } = await import("./phrases/Phrases");
+      return <Phrases />;
+    }
+    case "path": {
+      const { PathScreen } = await import("./path/PathScreen");
+      const goals = (d.goals ?? "").split(",").filter(Boolean).map(Number);
+      return <PathScreen goals={goals} />;
+    }
+    case "credits": {
+      const { CreditsScreen } = await import("./billing/Credits");
+      return <CreditsScreen />;
+    }
+    case "report": {
+      const { ReportScreen } = await import("./report/ReportScreen");
+      const limits = {
+        minSeconds: Number(d.minSeconds) || 20,
+        maxSeconds: Number(d.maxSeconds) || 300,
+        maxMib: Number(d.maxMib) || 25,
+      };
+      return <ReportScreen responseId={d.responseId ?? ""} role={d.role ?? "student"} limits={limits} />;
+    }
+    case "lesson": {
+      const { LessonScreen } = await import("./lesson/LessonScreen");
+      const mode = d.mode === "review" || d.mode === "preview" ? d.mode : "lesson";
+      return <LessonScreen mode={mode} lessonId={d.lessonId ?? ""} maxSizeMib={Number(d.maxSizeMib ?? 25)} />;
+    }
+    case "terms": {
+      const { TermsScreen } = await import("./billing/Terms");
+      return <TermsScreen props={propsOf<TermsProps>("terms-props")} />;
+    }
+    case "receipt": {
+      const { ReceiptScreen } = await import("./billing/Receipt");
+      return <ReceiptScreen props={propsOf<ReceiptProps>("receipt-props")} />;
+    }
+    case "result": {
+      const { PaymentResult } = await import("./billing/PaymentResult");
+      return <PaymentResult props={propsOf<ResultProps>("result-props")} />;
     }
     case "account": {
       const { AccountApp } = await import("./account/AccountApp");

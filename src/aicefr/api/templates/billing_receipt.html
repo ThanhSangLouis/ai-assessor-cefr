@@ -1,97 +1,35 @@
 {% extends "base.html" %}
-{% from "_icons.html" import icon %}
 {% block title %}Biên nhận {{ order.order_id }} · SpeakUp{% endblock %}
 {% block content %}
 {#- SCRUM-175, D033, D075. A receipt for a paid order, to print or save as PDF on A4.
     Not a VAT invoice: an invoice is issued by the seller's accounting outside this
     system, and the page says so. The sheet is the approved design (BR01–BR04);
-    its art is WebP in billing/receipt. The support line uses the same address as the
-    payment terms; without one, an administrator is told where to set it. -#}
+    its art is WebP in billing/receipt. Drawn by static/app/student.js (frontend/src/
+    student/billing/Receipt.tsx) from the JSON block below; the support line uses the
+    same address as the payment terms, and without one an administrator is told where
+    to set it. -#}
 <link rel="stylesheet" href="{{ asset('billing_receipt.css') }}">
-{%- set mailto_subject = ("Hỗ trợ đơn " ~ order.order_id) | urlencode %}
-<div class="receipt-page">
-  <div class="receipt-container">
-    <header class="receipt-toolbar">
-      <a class="receipt-back" href="/credits">{{ icon("chevron-left") }}Lượt của tôi</a>
-      <h1><span class="receipt-title-icon">{{ icon("file-check") }}</span>Biên nhận thanh toán</h1>
-      <button type="button" id="print" class="receipt-cta">{{ icon("printer") }}In hoặc lưu PDF</button>
-    </header>
-
-    <div class="receipt-grid">
-      <article class="receipt-paper" aria-label="Biên nhận thanh toán">
-        <header class="receipt-order">
-          <div class="receipt-print-heading">
-            <div>SpeakUp</div>
-            <h2>Biên nhận thanh toán</h2>
-          </div>
-          <span class="receipt-order-icon receipt-tile" aria-hidden="true">{{ icon("file-check") }}</span>
-          <div class="receipt-order-id"><span>Mã đơn hàng</span><strong id="order-code">{{ order.order_id }}</strong></div>
-          <span class="receipt-paid">{{ icon("check") }}Đã thanh toán</span>
-        </header>
-        {%- if test %}
-        <p class="receipt-sandbox" id="sandbox">Môi trường thử · Không có giá trị thanh toán</p>
-        {%- endif %}
-
-        <div class="receipt-total">
-          <div><span>Tổng thanh toán</span><strong>{{ order.amount_vnd | vnd }}</strong></div>
-          <img src="{{ asset('billing/receipt/total.webp') }}" alt="" width="331" height="146" loading="lazy">
-        </div>
-
-        <section aria-labelledby="line-title" class="receipt-lines">
-          <h2 id="line-title">{{ icon("layers") }}Chi tiết đơn hàng</h2>
-          <table aria-labelledby="line-title">
-            <thead><tr><th scope="col">Nội dung</th><th scope="col" class="receipt-quantity">Số lượt</th><th scope="col">Thành tiền</th></tr></thead>
-            <tbody><tr>
-              <td><span id="plan">{{ order.plan_name }}</span><small class="receipt-qty-mobile">{{ order.runs }} lượt</small></td>
-              <td class="receipt-quantity">{{ order.runs }}</td><td>{{ order.amount_vnd | vnd }}</td>
-            </tr></tbody>
-          </table>
-        </section>
-
-        <section class="receipt-info" aria-labelledby="transaction-title">
-          <h2 id="transaction-title">{{ icon("shield") }}Thông tin giao dịch</h2>
-          <dl>
-            <div class="receipt-fact"><dt>{{ icon("user") }}<span>Bên mua</span></dt><dd>{{ account.display_name }}</dd></div>
-            <div class="receipt-fact"><dt>{{ icon("home") }}<span>Bên bán</span></dt><dd>SpeakUp</dd></div>
-            <div class="receipt-fact"><dt>{{ icon("shield") }}<span>Cổng thanh toán</span></dt><dd>{{ order.gateway_title }}{% if test %} · thử{% endif %}</dd></div>
-            <div class="receipt-fact"><dt>{{ icon("clock") }}<span>Đặt lúc</span></dt><dd>{{ order.created_at | vn_time }}</dd></div>
-            <div class="receipt-fact"><dt>{{ icon("check") }}<span>Thanh toán lúc</span></dt><dd>{{ order.settled_at | vn_time }}</dd></div>
-            <div class="receipt-fact"><dt>{{ icon("file-check") }}<span>Mã giao dịch</span></dt><dd>{{ order.bank_transaction_code or "—" }}</dd></div>
-          </dl>
-        </section>
-
-        <div class="receipt-note">
-          <p>{{ icon("info") }}Biên nhận điện tử, không phải hoá đơn giá trị gia tăng.</p>
-          {%- if test %}
-          <p id="print-sandbox">Thanh toán ở môi trường thử, không có giá trị thanh toán.</p>
-          {%- endif %}
-        </div>
-      </article>
-
-      <section class="receipt-support" aria-labelledby="support-title">
-        <div class="receipt-support-copy">
-          <h2 id="support-title"><span class="receipt-tile">{{ icon("headphones") }}</span>Hỗ trợ giao dịch</h2>
-          {%- if support_email %}
-          <p id="support-message">Gặp sự cố thanh toán? Hãy gửi mã đơn hàng qua email hỗ trợ.</p>
-          <a id="support-email" href="mailto:{{ support_email }}?subject={{ mailto_subject }}">Gửi email hỗ trợ <span aria-hidden="true">→</span></a>
-          {%- else %}
-          <p id="support-message">Gửi mã đơn cho quản trị viên.</p>
-          {%- if account.role.value == "admin" %}
-          <p class="receipt-admin-hint">Chưa có email hỗ trợ. Đặt AICEFR_SUPPORT_EMAIL trên máy chủ để hiển thị địa chỉ này.</p>
-          {%- endif %}
-          {%- endif %}
-          <div class="receipt-support-policy">
-            <p>Lượt đã mua không hoàn tiền.<br>Sự cố được bù lượt theo điều khoản.</p>
-            <a href="/payment-terms">Điều khoản mua lượt</a>
-          </div>
-        </div>
-        <picture class="receipt-student">
-          <source media="(max-width: 900px)" srcset="{{ asset('billing/receipt/student-portrait.webp') }}">
-          <img src="{{ asset('billing/receipt/student.webp') }}" alt="" width="565" height="482" loading="lazy">
-        </picture>
-      </section>
-    </div>
-  </div>
+<script type="application/json" id="receipt-props">{{ {
+  "orderId": order.order_id,
+  "test": test,
+  "amount": order.amount_vnd | vnd,
+  "planName": order.plan_name,
+  "runs": order.runs,
+  "gatewayTitle": order.gateway_title,
+  "createdAt": order.created_at | vn_time,
+  "settledAt": order.settled_at | vn_time,
+  "transactionCode": order.bank_transaction_code or none,
+  "buyerName": account.display_name,
+  "supportEmail": support_email or none,
+  "admin": account.role.value == "admin",
+  "images": {
+    "total": asset('billing/receipt/total.webp'),
+    "student": asset('billing/receipt/student.webp'),
+    "studentPortrait": asset('billing/receipt/student-portrait.webp')
+  }
+} | tojson }}</script>
+<div id="student-root" data-screen="receipt" aria-busy="true">
+  <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{{ asset('billing_receipt.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('app/student.js') }}"></script>{% endblock %}

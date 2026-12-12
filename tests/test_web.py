@@ -90,12 +90,21 @@ def test_displayed_thresholds_match_qc_module() -> None:
     body = {"email": email_of("SV-QC1"), "password": "matkhau-kiem-thu"}
     assert student.post("/api/v1/auth/login", json=body).status_code == 200
     t = student.get("/").text
-    assert f"{int(audio_qc.MIN_DURATION_S)} đến {int(audio_qc.MAX_DURATION_S)} giây" in t
-    assert f"{audio_qc.MAX_BYTES // (1024 * 1024)} MiB" in t
+    # The submit screen is drawn by React from these data attributes (SCRUM-208).
+    import re
+
+    def number(name: str) -> float:
+        found = re.search(rf'{name}="([\d.]+)"', t)
+        assert found, name
+        return float(found.group(1))
+
+    assert number("data-min-duration-s") == float(audio_qc.MIN_DURATION_S)
+    assert number("data-max-duration-s") == float(audio_qc.MAX_DURATION_S)
+    assert number("data-max-size-mib") == audio_qc.MAX_BYTES // (1024 * 1024)
 
 
 def test_static_files_are_served() -> None:
-    for path in ("/static/style.css", "/static/submit.js", "/static/report.js"):
+    for path in ("/static/style.css", "/static/common.js", "/static/shadow.js"):
         assert client.get(path).status_code == 200
 
 

@@ -1,4 +1,21 @@
-// Small parts the practice screens (retell, drill, passage) share.
+// Small parts the practice screens (retell, drill, passage) and the report share.
+import { useEffect, useRef } from "react";
+
+/**
+ * The text read aloud by the browser's English voice (shadow.js), the learner saying it
+ * after. shadow.js adds its listeners to the host and cannot remove them, so it is set up
+ * once per text, even when an effect runs twice (StrictMode in development).
+ */
+export function Shadowing({ text, id, className }: { text: string; id?: string; className?: string }) {
+  const host = useRef<HTMLDivElement>(null);
+  const drawn = useRef<string | null>(null);
+  useEffect(() => {
+    if (!host.current || drawn.current === text) return;
+    drawn.current = text;
+    void window.setUpShadowing?.(host.current, text);
+  }, [text]);
+  return <div id={id} className={className} ref={host} />;
+}
 
 /** "← Báo cáo bài nói": the way back to where the practice started. */
 export function BackLink({ href, text }: { href: string; text: string }) {

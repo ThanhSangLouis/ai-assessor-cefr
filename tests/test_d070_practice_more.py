@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from dbutil import store
+from react_bundle import bundle_text
 from test_d069_coach import coach_on, scored  # noqa: F401
 from test_lessons_integration import login_as, m, submit_assessment  # noqa: F401
 
@@ -135,7 +136,8 @@ def test_the_phrase_book_page_needs_a_sign_in(m):
     assert anonymous.get("/practice/phrases").headers["location"] == "/login?next=/practice/phrases"
     student = login_as(m, "SV-P04")
     page = student.get("/practice/phrases").text
-    assert 'id="phrase-today"' in page and "shadow.js" in page and "phrases.js" in page
+    # The phrase book is the React screen (SCRUM-208): its markup is in the bundle.
+    assert "phrase-today" in bundle_text() and "shadow.js" in page and "app/student.js" in page
 
 
 # ================================================================= habits over time

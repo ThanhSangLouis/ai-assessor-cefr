@@ -91,7 +91,8 @@ def test_a_forged_or_altered_result_is_refused(m):
 
     forged = good | {"sig": "0" * 64}
     page = student.get("/billing/return/sandbox?" + urlencode(forged))
-    assert "Không xác nhận được kết quả thanh toán" in page.text
+    # The server decides the state and the page draws its words (SCRUM-174 in React).
+    assert '"state": "invalid"' in page.text
     notify = "/api/v1/billing/notify/sandbox?"
     assert student.get(notify + urlencode(forged)).json()["RspCode"] == "97"
     cheaper = gw.result(order_id, 1_000, "paid", datetime.now(UTC))  # signed, wrong amount
