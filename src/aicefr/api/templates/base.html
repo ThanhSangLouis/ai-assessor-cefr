@@ -95,7 +95,7 @@
             holds the same names). On an admin page React follows these links without
             a page load and moves aria-current; here the address decides it. -#}
         {%- set admin_at = request.url.path.rstrip("/") if here == "admin" else "" %}
-        {% for path, glyph, label in [("/admin", "home", "Tổng quan"), ("/admin/accounts", "user", "Tài khoản"), ("/admin/orders", "clipboard", "Đơn hàng"), ("/admin/ai", "sparkle", "AI viết lại"), ("/admin/models", "chip", "Mô hình"), ("/admin/config", "scale", "Cấu hình")] %}
+        {% for path, glyph, label in [("/admin", "home", "Tổng quan"), ("/admin/accounts", "user", "Tài khoản"), ("/admin/orders", "clipboard", "Đơn hàng"), ("/admin/ai", "sparkle", "AI viết lại"), ("/admin/models", "chip", "Mô hình"), ("/admin/config", "scale", "Cấu hình"), ("/admin/usability", "target", "Thực nghiệm")] %}
         <a href="{{ path }}" data-admin-tab{% if admin_at == path %} aria-current="page"{% endif %}>{{ icon(glyph) }}<span class="nav-label">{{ label }}</span></a>
         {% endfor %}
         <p class="nav-group" aria-hidden="true">Giảng dạy</p>
@@ -317,5 +317,13 @@
 
 <script src="{{ asset('common.js') }}"></script>
 {% block scripts %}{% endblock %}
+{#- SCRUM-209: while this browser takes part in the usability test (its cookie is
+    set by /usability), every page a student or a visitor sees shows the task
+    panel; staff pages never do. The start page loads the same script for itself. -#}
+{% if request.cookies.get("aicefr_usability") and (nav_here | default("")) != "usability"
+      and (not account or account.role.value == "student") %}
+<link rel="stylesheet" href="{{ asset('usability.css') }}">
+<script src="{{ asset('usability.js') }}"></script>
+{% endif %}
 </body>
 </html>

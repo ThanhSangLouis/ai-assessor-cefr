@@ -26,6 +26,7 @@ from aicefr.storage.classroom_repository import ClassroomRepository
 from aicefr.storage.replay_repository import ReplayRepository
 from aicefr.storage.repository import Repository
 from aicefr.storage.task_repository import TaskRepository
+from aicefr.storage.usability_repository import UsabilityRepository
 
 CONFIG_VERSION = "v1"
 # Preparation time before an assessed answer (D028): the 30 seconds of the
@@ -63,6 +64,7 @@ class Services:
     replays: ReplayRepository | None = None  # D056
     live: Live | None = None  # D086
     push: PushSender | None = None  # D088
+    usability: UsabilityRepository | None = None  # SCRUM-209
 
     @property
     def upload_dir(self) -> Path:
