@@ -138,6 +138,7 @@ Promise.all([reportData, ownList])
     wirePlayer();
     wireKaraoke(d);
     loadCoach();
+    loadLevel();
     // D056: guided listening adds its card once the player is on the page.
     document.dispatchEvent(new CustomEvent("report:ready"));
   })
@@ -195,6 +196,7 @@ function buildReport(d) {
       "result-h",
       head +
         scoreBlock(d, a) +
+        levelSlot(a) +
         (isStudent ? focusBlock(a) : factsBlock(d)) +
         nextStepBlock(a)
     ) +
@@ -211,6 +213,59 @@ function buildReport(d) {
 // this same page.
 function staffDetail(d, a, open) {
   return isStudent ? "" : detailCard(d, a, open);
+}
+
+// D124: one answer's band is an estimate of that recording; the learner's result
+// is the level, read from several answers. So the report of one answer carries
+// the level right under its own score: the band once there is one, and until
+// then how many tasks are counted and a way to the next one. Only the learner
+// sees it (it is their own level, asked from /api/v1/me/level), and only on a
+// scored answer.
+function levelSlot(a) {
+  if (!isStudent || a.overall_score == null) return "";
+  return '<div class="level-strip" id="level-strip" aria-live="polite" hidden></div>';
+}
+
+function levelPips(done, needed) {
+  let h = `<span class="level-pips" role="img" aria-label="Đã có ${done} trên ${needed} đề">`;
+  for (let i = 0; i < needed; i += 1) h += `<i${i < done ? ' class="is-done"' : ""}></i>`;
+  return `${h}</span>`;
+}
+
+function levelStrip(lv) {
+  if (lv.status === "ok" && lv.band && lv.score != null) {
+    return (
+      `<b class="level-band">${escapeHtml(lv.band)}</b>` +
+      '<div class="level-text"><strong>Trình độ hiện tại</strong>' +
+      `<span>Trung bình ${lv.count} bài gần nhất · ${lv.score.toFixed(2).replace(".", ",")} / 6</span></div>` +
+      `<a class="button secondary" href="/my-progress">${window.ui.icon("chart")}<span>Xem tiến độ</span></a>`
+    );
+  }
+  const done = Math.min(lv.count, lv.needed);
+  const missing = Math.max(1, lv.needed - lv.count);
+  const why = lv.waiting ? ` · ${lv.waiting} bài đang chờ giảng viên` : "";
+  const href = lv.next_task ? `/?task=${encodeURIComponent(lv.next_task.task_id)}` : "/";
+  return (
+    levelPips(done, lv.needed) +
+    '<div class="level-text"><strong>Trình độ hiện tại</strong>' +
+    `<span>Còn ${missing} đề nữa là có trình độ${why}</span></div>` +
+    `<a class="button" href="${href}">${window.ui.icon("mic")}<span>Làm đề tiếp theo</span></a>`
+  );
+}
+
+function loadLevel() {
+  const slot = document.getElementById("level-strip");
+  if (!slot) return;
+  // A report without this strip is still a whole report: a failed request leaves the slot hidden.
+  fetch("/api/v1/me/level")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((lv) => {
+      if (!lv || !lv.status) return;
+      slot.dataset.state = lv.status;
+      slot.innerHTML = levelStrip(lv);
+      slot.hidden = false;
+    })
+    .catch(() => {});
 }
 
 // D100: the recording in four numbers, read off the recording and the
@@ -531,7 +586,7 @@ function scoreBlock(d, a) {
   // because that is the copy that leaves the app.
   const estimate = verified
     ? "Giảng viên đã xác nhận band · không phải chứng chỉ CEFR"
-    : "Ước lượng tổng thể của máy · không phải chứng chỉ CEFR";
+    : "Ước lượng của máy cho riêng bài này · không phải chứng chỉ CEFR";
   h += isStudent
     ? `<p class="score-caption print-only">${estimate}</p>`
     : `<p class="score-caption">${estimate}` +

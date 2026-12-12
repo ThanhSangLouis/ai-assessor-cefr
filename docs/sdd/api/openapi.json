@@ -1593,13 +1593,13 @@
    }
   },
   "/api/v1/billing/notify/{gateway}": {
-   "post": {
+   "get": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
+    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
     "parameters": [
      {
       "name": "gateway",
@@ -1632,13 +1632,13 @@
      }
     }
    },
-   "get": {
+   "post": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
+    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
     "parameters": [
      {
       "name": "gateway",
@@ -2169,6 +2169,30 @@
       "content": {
        "application/json": {
         "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/level": {
+   "get": {
+    "tags": [
+     "student"
+    ],
+    "summary": "My Level",
+    "description": "The learner's current level on its own, for the screens that show one result. FR-106, D124.\n\nA single response's band is an estimate of that recording. The report of a\nresponse puts the level next to it, so the learner reads the band of several\nresponses as their result and the band of one as a step towards it.",
+    "operationId": "my_level_api_v1_me_level_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response My Level Api V1 Me Level Get"
+        }
        }
       }
      }

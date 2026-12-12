@@ -31,7 +31,7 @@ from aicefr.infra.blobs import audio_response
 from aicefr.observability import count
 from aicefr.practice.achievements import BY_CODE
 from aicefr.qc import audio_qc
-from aicefr.report.level import current_level, window_start
+from aicefr.report.level import current_level, next_task, window_start
 from aicefr.scoring.band_map import position, thresholds_of
 from aicefr.services.core.assessment import replay_api, scoring
 from aicefr.services.core.assessment.context import (
@@ -388,6 +388,38 @@ def export_my_data(account: Account = Depends(require_login)) -> JSONResponse:
 MIN_RESULTS_FOR_TREND = 5
 
 
+def _level_of(account: Account, limits: dict[str, float]) -> dict:
+    """The learner's level and, while it cannot be stated yet, the task to answer next (D124)."""
+    now = datetime.now(UTC)
+    rows = svc().repo.level_rows([account.account_id], window_start(now))[account.account_id]
+    level = current_level(rows, limits, now)
+    suggestion = None
+    if level["status"] != "ok":
+        tasks = svc().tasks.list_active()
+        task_id = next_task(
+            rows, [(t.task_id, t.band.value if t.band else None) for t in tasks], now
+        )
+        found = next((t for t in tasks if t.task_id == task_id), None)
+        if found:
+            suggestion = {
+                "task_id": found.task_id,
+                "title": found.title,
+                "band": found.band.value if found.band else None,
+            }
+    return {**level, "next_task": suggestion}
+
+
+@router.get("/api/v1/me/level", tags=["student"])
+def my_level(account: Account = Depends(require_login)) -> dict:
+    """The learner's current level on its own, for the screens that show one result. FR-106, D124.
+
+    A single response's band is an estimate of that recording. The report of a
+    response puts the level next to it, so the learner reads the band of several
+    responses as their result and the band of one as a step towards it.
+    """
+    return _level_of(account, _band_thresholds())
+
+
 @router.get("/api/v1/me/progress", tags=["student"])
 def my_progress(account: Account = Depends(require_login)) -> dict:
     """The learner's own results in time order, with the trend named plainly. FR-27.
@@ -444,12 +476,10 @@ def my_progress(account: Account = Depends(require_login)) -> dict:
             if r["overall_score"] is not None
             else None
         )
-    now = datetime.now(UTC)
-    recent = svc().repo.level_rows([account.account_id], window_start(now))
     return {
         "band_thresholds": limits,
         # D119: one band for the learner, read from several recent responses.
-        "level": current_level(recent[account.account_id], limits, now),
+        "level": _level_of(account, limits),
         "results": rows,
         "verified_count": sum(1 for r in rows if r["teacher_verified"]),
         "trend": trend,

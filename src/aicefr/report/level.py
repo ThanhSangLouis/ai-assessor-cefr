@@ -134,3 +134,31 @@ def current_level(rows: list[dict], thresholds: dict[str, float], now: datetime)
             for r in used
         ],
     }
+
+
+def next_task(rows: list[dict], tasks: list[tuple[str, str | None]], now: datetime) -> str | None:
+    """The task that would add a measurement to the level, or None if there is none.
+
+    `rows` are the learner's, as `current_level` reads them; `tasks` is the
+    active catalogue in its own order, `(task_id, band)`. A task that already
+    has a scored response in the window adds nothing when answered again (the
+    newer response replaces the older one), so it is never the suggestion. Among
+    the others, a task of the band the learner answered last comes first: that
+    is the difficulty they chose, and a level read from mixed difficulties says
+    less. A learner with no response in the window gets no suggestion; the task
+    list is theirs to choose from.
+    """
+    since = window_start(now)
+    in_window = sorted(
+        (r for r in rows if r["created_at"] >= since and r.get("overall_score") is not None),
+        key=lambda r: r["created_at"],
+        reverse=True,
+    )
+    if not in_window:
+        return None
+    answered = {r["task_id"] for r in in_window}
+    band_of = dict(tasks)
+    last_band = band_of.get(in_window[0]["task_id"])
+    open_tasks = [task_id for task_id, _ in tasks if task_id not in answered]
+    same_band = [task_id for task_id in open_tasks if last_band and band_of[task_id] == last_band]
+    return next(iter(same_band or open_tasks), None)

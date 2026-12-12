@@ -119,6 +119,9 @@ aicefr = [
   "api/static/art/results/*.json",
   # D113: the sample lessons' pictures; without this line production serves 404s.
   "api/static/art/lessons/*.svg",
+  # SCRUM-174: the Billing screens' WebP art (credits, payment result, receipt).
+  "api/static/billing/*/*.webp",
+  "api/static/billing/*/*/*.webp",
   # Roboto, served by the app itself (D031), and its licence.
   "api/static/fonts/*.woff2",
   "api/static/fonts/*.txt",
