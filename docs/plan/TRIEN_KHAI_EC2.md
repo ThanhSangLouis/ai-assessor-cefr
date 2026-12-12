@@ -163,7 +163,11 @@ Từ đây, mỗi pull request được merge vào `production` (từ `dev` ho�
 
 Mỗi lúc chỉ có một lần deploy; lần sau xếp hàng chờ lần trước xong. Muốn deploy lại mà không cần commit mới: **Run workflow** như ở bước 7.
 
-**Quay lại bản trước:** mở pull request `git revert` commit lỗi rồi merge; workflow sẽ deploy bản đã revert. Nếu dữ liệu đã hỏng, làm theo [mục 10](TRIEN_KHAI_VPS.md#10-quay-lại-bản-trước) với bản sao lưu mà job đã tạo ngay trước lần deploy lỗi.
+6. Khi `/healthz` đã trả lời, job gắn tag `release-YYYYMMDD-HHMM-<sha>` lên commit vừa deploy (SCRUM-210). Danh sách tag là danh sách phiên bản đã chạy được trên máy chủ.
+
+**Quay lại bản trước (SCRUM-210):** Actions → **Deploy EC2** → **Run workflow** trên `production`, ô `version` điền tag `release-...` của bản muốn quay về. Job vẫn sao lưu trước, rồi deploy đúng commit của tag đó. Chỉ nhận tag `release-...`, nên chỉ quay được về bản đã từng chạy tốt. Cách này chỉ đổi mã; migration MongoDB không chạy ngược. Muốn sửa hẳn thì mở pull request `git revert` commit lỗi rồi merge. Nếu dữ liệu đã hỏng, làm theo [mục 10](TRIEN_KHAI_VPS.md#10-quay-lại-bản-trước) với bản sao lưu mà job đã tạo ngay trước lần deploy lỗi.
+
+**Giám sát (D051, SCRUM-210):** khi `.env` trên máy chủ có `GRAFANA_PASSWORD`, `deploy.sh` bật thêm Prometheus, Grafana, Loki và Alloy (`docker-compose.observability.yml`). Alloy đọc log mọi container qua Docker socket (chỉ đọc) và đẩy về Loki, giữ 15 ngày. Grafana chỉ nghe `127.0.0.1:3000`: mở bằng `ssh -L 3000:127.0.0.1:3000 aicefr@<máy chủ>`, rồi Explore → Loki → `{service="core"}`. Cảnh báo: `uptime.yml` gọi `/healthz` mỗi 30 phút, lỗi thì mở issue nhãn `uptime` (GitHub gửi email cho người theo dõi repo), chạy lại thì tự đóng.
 
 ## 9. Tắt máy khi không dùng
 
