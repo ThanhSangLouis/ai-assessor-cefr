@@ -100,6 +100,18 @@ export function CreditsScreen() {
     selectTab(active === "ledger" ? "orders" : "ledger", true);
   }
 
+  // Thanh phan trang nam trong panel dang mo, nhu trang credits.js cu (SCRUM-212).
+  const pager = c && activeHistory.isSuccess && (
+    <ListPager
+      label={active === "ledger" ? "Trang lượt đã dùng" : "Trang đơn mua lượt"}
+      page={pages[active]}
+      size={HISTORY_PAGE_SIZE}
+      shown={activeHistory.data.items.length}
+      total={activeHistory.data.total}
+      onPage={(page) => setPages((current) => ({ ...current, [active]: page }))}
+    />
+  );
+
   return (
     <div className="cr-page">
       <header className="cr-head">
@@ -232,6 +244,7 @@ export function CreditsScreen() {
                 <span>{period.kind === "all" ? "Chưa có bài nào được tính lượt." : "Không có mục nào trong khoảng này."}</span>
               </div>
             ))}
+          {active === "ledger" && pager}
         </div>
 
         <div role="tabpanel" id="panel-orders" aria-labelledby="tab-orders" hidden={active !== "orders"}>
@@ -247,17 +260,8 @@ export function CreditsScreen() {
                 <span>{period.kind === "all" ? "Chưa có đơn mua lượt." : "Không có mục nào trong khoảng này."}</span>
               </div>
             ))}
+          {active === "orders" && pager}
         </div>
-        {c && activeHistory.isSuccess && (
-          <ListPager
-            label={active === "ledger" ? "Trang lượt đã dùng" : "Trang đơn mua lượt"}
-            page={pages[active]}
-            size={HISTORY_PAGE_SIZE}
-            shown={activeHistory.data.items.length}
-            total={activeHistory.data.total}
-            onPage={(page) => setPages((current) => ({ ...current, [active]: page }))}
-          />
-        )}
       </section>
     </div>
   );

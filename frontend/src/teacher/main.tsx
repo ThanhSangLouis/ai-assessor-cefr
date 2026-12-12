@@ -45,6 +45,14 @@ async function screen(root: HTMLElement): Promise<ReactNode> {
       const { QueueApp } = await import("./queue/QueueApp");
       return <QueueApp isAdmin={d.role === "admin"} />;
     }
+    case "review-one": {
+      const { ReviewOne } = await import("./review/ReviewOne");
+      return <ReviewOne responseId={d.responseId ?? ""} />;
+    }
+    case "lesson": {
+      const { LessonApp } = await import("./lesson/LessonApp");
+      return <LessonApp lessonId={d.lessonId ?? ""} maxSizeMib={d.maxSizeMib ?? ""} />;
+    }
     default:
       return null;
   }

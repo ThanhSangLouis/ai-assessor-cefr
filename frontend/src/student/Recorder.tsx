@@ -76,7 +76,7 @@ export function Recorder({
 
 function RecorderMarkup({ submitLabel, hint, floorSeconds }: { submitLabel: string; hint: string; floorSeconds: number }) {
   return (
-    <div className="rec" id="rec" data-state="idle" data-prep="ready" data-floor-seconds={floorSeconds}>
+    <div className="rec" id="rec" data-state="idle" data-prep="ready" data-floor-seconds={Math.trunc(floorSeconds)}>
       <div className="rec-review" id="rec-review" hidden>
         <p className="rec-take" id="rec-take" />
         <audio id="rec-preview" controls preload="metadata" />

@@ -612,6 +612,11 @@ body.staff #admin-root .adm-row-remove:focus-visible { outline: 2px solid var(--
   .adm-plan-grid > :nth-child(3) { grid-area: 3 / 1; }
   .adm-plan-grid > .adm-per { grid-area: 3 / 2; }
 }
+/* A phone: half a row cuts a six-figure price, so the price takes the row and its unit price goes under it. */
+@container ptable (max-width: 20rem) {
+  .adm-plan-grid > :nth-child(3) { grid-area: 3 / 1 / auto / -1; }
+  .adm-plan-grid > .adm-per { grid-area: 4 / 1 / auto / -1; text-align: left; }
+}
 /* A narrow pack sheet: runs and price on one line, the unit price and "remove" under them. */
 @container ptable (max-width: 20rem) {
   .adm-pack-head.adm-pack-grid { display: none; }
