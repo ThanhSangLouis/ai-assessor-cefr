@@ -1,51 +1,69 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
 {% block title %}Lượt của tôi · SpeakUp{% endblock %}
+{#- D049, D053, D114. A learner's runs: what is left and where it comes from,
+    the monthly plans and the run packs on sale, the ledger of runs spent, and
+    the orders. Numbers and tiles first (owner, D099). Everything below is
+    filled by credits.js from the server; nothing here is a sample. -#}
 {% block content %}
-{#- D049, D053. A learner's runs on the metered channel: what is left this
-    cycle, what each recording cost, and the packs on sale. -#}
-{#- Owner, 07/11/2026: numbers and icon tiles, not paragraphs (D099). -#}
-<div class="page-head">
-  <h1><span class="head-icon">{{ icon("star") }}</span>Lượt của tôi</h1>
-  <p class="lede">Mỗi bài nói được chấm là 1 lượt, đã gồm AI viết lại bài đó. Bài lỗi được trả lượt.</p>
+<link rel="stylesheet" href="{{ asset('credits_stage.css') }}">
+<div class="cr-page">
+  <header class="cr-head">
+    <h1>Lượt của tôi</h1>
+  </header>
+
+  <section class="cr-wallet" id="wallet" aria-live="polite" aria-busy="true" aria-label="Số lượt của bạn">
+    <div class="cr-total">
+      <span class="cr-tile-icon" aria-hidden="true">{{ icon("coins") }}</span>
+      <div style="flex:1">
+        <span class="cr-skel" style="width:150px;height:34px"></span>
+        <span class="cr-skel" style="width:110px;height:14px;margin-top:10px"></span>
+      </div>
+    </div>
+    <div class="cr-source"><span class="cr-skel" style="width:90px;height:14px"></span><span class="cr-skel" style="width:70px;height:22px;margin-top:10px"></span></div>
+    <div class="cr-source"><span class="cr-skel" style="width:90px;height:14px"></span><span class="cr-skel" style="width:70px;height:22px;margin-top:10px"></span></div>
+    <span class="visually-hidden">Đang tải số lượt</span>
+  </section>
+  <p class="cr-rule" id="cost-rule" hidden></p>
+  <div id="notices"></div>
+
+  <section class="cr-card" id="plans-card" aria-labelledby="plans-h" hidden>
+    <div class="cr-card-head">
+      <span class="cr-tile-icon" aria-hidden="true">{{ icon("calendar") }}</span>
+      <div><h2 id="plans-h">Gói tháng</h2><p class="cr-sub">Chọn nhịp luyện phù hợp với bạn.</p></div>
+      <span class="cr-pill" id="plans-note"></span>
+    </div>
+    <div id="plan-now"></div>
+    <div class="cr-plans" id="plans"></div>
+    <p class="cr-foot" id="plan-rule"></p>
+    <p class="cr-feedback" id="plans-feedback" role="alert" hidden></p>
+  </section>
+
+  <section class="cr-card" id="packs-card" aria-labelledby="packs-h" hidden>
+    <div class="cr-card-head">
+      <span class="cr-tile-icon" aria-hidden="true">{{ icon("coins") }}</span>
+      <div><h2 id="packs-h">Mua thêm lượt</h2></div>
+      <span class="cr-pill" id="packs-note"></span>
+    </div>
+    <label class="cr-gateway" id="gateway-field" hidden>
+      <span>Cổng thanh toán</span>
+      <select id="gateway"></select>
+    </label>
+    <div class="cr-packs" id="packs"></div>
+    <p class="cr-feedback" id="packs-feedback" role="alert" hidden></p>
+    <p class="cr-terms">{{ icon("lock") }}<a href="/payment-terms">Điều khoản mua lượt</a></p>
+  </section>
+
+  <section class="cr-card cr-history" id="history-card" aria-label="Lịch sử lượt và đơn mua">
+    <div class="cr-tabs" role="tablist" aria-label="Lịch sử">
+      <button type="button" role="tab" id="tab-ledger" aria-controls="panel-ledger" aria-selected="true">Lượt đã dùng gần đây</button>
+      <button type="button" role="tab" id="tab-orders" aria-controls="panel-orders" aria-selected="false" tabindex="-1" hidden>Đơn mua lượt</button>
+    </div>
+    <div role="tabpanel" id="panel-ledger" aria-labelledby="tab-ledger"></div>
+    <div role="tabpanel" id="panel-orders" aria-labelledby="tab-orders" hidden></div>
+  </section>
 </div>
 
-<div class="card" id="balance" aria-busy="true" aria-live="polite">
-  <div class="skeleton skeleton-title"></div>
-  <div class="skeleton skeleton-line"></div>
-</div>
-
-<section class="card" id="price-card" aria-labelledby="price-h" hidden>
-  <div class="card-head"><h2 id="price-h">Mỗi bài tốn bao nhiêu</h2></div>
-  <ul class="cost-tiles" id="price-tiles"></ul>
-</section>
-
-{#- D114: monthly plans. One plan a cycle; past its recordings, run packs as before. -#}
-<section class="card" id="plans-card" aria-labelledby="plans-h" hidden>
-  <div class="card-head"><h2 id="plans-h">Gói tháng</h2><span class="badge" id="plans-note"></span></div>
-  <div id="plan-now"></div>
-  <div class="plan-grid" id="plans"></div>
-  <p class="plan-rule muted" id="plan-rule"></p>
-</section>
-
-<section class="card" id="packs-card" aria-labelledby="packs-h" hidden>
-  <div class="card-head"><h2 id="packs-h">Mua thêm lượt</h2><span class="badge" id="packs-note"></span></div>
-  <div class="pack-grid" id="packs"></div>
-  <label class="field" id="gateway-field" hidden>
-    <span>Cổng thanh toán</span>
-    <select id="gateway"></select>
-  </label>
-  <p class="pack-terms">{{ icon("scale") }}<span>Bấm mua là đồng ý <a href="/payment-terms">điều khoản mua lượt</a>.</span></p>
-</section>
-
-<section class="card" aria-labelledby="history-h">
-  <div class="card-head"><h2 id="history-h">Lượt đã dùng gần đây</h2></div>
-  <div id="history"></div>
-</section>
-
-<section class="card" id="orders-card" aria-labelledby="orders-h" hidden>
-  <div class="card-head"><h2 id="orders-h">Đơn mua lượt</h2></div>
-  <div id="orders"></div>
-</section>
+<div class="cr-toast" id="toast" role="status" hidden></div>
 {% endblock %}
 {% block scripts %}<script src="{{ asset('credits.js') }}"></script>{% endblock %}

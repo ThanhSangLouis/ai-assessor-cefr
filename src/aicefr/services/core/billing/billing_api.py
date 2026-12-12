@@ -459,15 +459,25 @@ def _sandbox_order(order_id: str, token: str) -> tuple[SandboxGateway, dict]:
 
 
 @router.get("/billing/sandbox/{order_id}", response_class=HTMLResponse, tags=["web"])
-def sandbox_page(order_id: str, request: Request, t: str = ""):
-    """The sandbox gateway's payment page: the order, and the outcome to simulate."""
+def sandbox_page(
+    order_id: str,
+    request: Request,
+    t: str = "",
+    account: Account | None = Depends(optional_account),
+):
+    """The sandbox gateway's payment page: the order, and the outcome to simulate.
+
+    The token is the gate, not the session: a signed-in buyer sees the usual
+    header, a visitor with the link sees the guest header.
+    """
     _gw, order = _sandbox_order(order_id, t)
     billing = _billing()
     return templates.TemplateResponse(
         request,
         "billing_sandbox.html",
         {
-            "account": None,
+            "account": account,
+            "nav_here": "credits",
             "order": billing.order_view(order),
             "token": t,
             "payable": state_of(order["status"]).settleable,
