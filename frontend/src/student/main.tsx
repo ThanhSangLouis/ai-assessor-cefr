@@ -71,6 +71,11 @@ async function screen(root: HTMLElement): Promise<ReactNode> {
       const { Phrases } = await import("./phrases/Phrases");
       return <Phrases />;
     }
+    case "path": {
+      const { PathScreen } = await import("./path/PathScreen");
+      const goals = (d.goals ?? "").split(",").filter(Boolean).map(Number);
+      return <PathScreen goals={goals} />;
+    }
     case "credits": {
       const { CreditsScreen } = await import("./billing/Credits");
       return <CreditsScreen />;

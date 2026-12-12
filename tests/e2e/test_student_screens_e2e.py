@@ -45,6 +45,14 @@ def test_the_phrase_book_draws_its_screen_without_script_errors(context, live_se
     assert errors == []
 
 
+def test_the_roadmap_draws_its_greeting_and_its_column_without_script_errors(context, live_server):
+    page, errors = open_student_page(context, live_server, "/practice")
+    expect(page.locator("#path-head h1")).to_be_visible()
+    # The side column and the trail come with the course, or say there is none yet.
+    expect(page.locator("#path-units, #path-head h1 + p, .rm-card").first).to_be_visible()
+    assert errors == []
+
+
 def test_the_submit_page_draws_its_screen_without_script_errors(context, live_server):
     page, errors = open_student_page(context, live_server, "/")
     expect(page.locator("#sb-page")).to_be_visible()

@@ -1,5 +1,5 @@
 // The student stage (D093): which world a band belongs to, as on the roadmap
-// (practice_adventure.js), and the companion of that world. student_stage.css
+// (frontend/src/student/path/model.ts THEMES), and the companion of that world. student_stage.css
 // draws the scene from the page's data-world; this sets it and the mascot.
 (() => {
   "use strict";
