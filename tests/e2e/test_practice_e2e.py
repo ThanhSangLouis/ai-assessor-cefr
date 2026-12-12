@@ -184,8 +184,36 @@ def browser():
         b = p.chromium.launch(
             args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
         )
+        quiet_tour(b)
         yield b
         b.close()
+
+
+# SCRUM-211: a student's first page opens the first-visit tour over the app, and
+# a test that clicks the app would click the tour's veil instead. Every context
+# from the shared browser reads the tour as already seen; test_tour_e2e.py sets
+# window.__suTourOn in its own contexts to see it.
+TOUR_SEEN = """(() => {
+  const get = Storage.prototype.getItem;
+  Storage.prototype.getItem = function (key) {
+    if (typeof key === "string" && key.startsWith("su-tour-v1:") && !window.__suTourOn) {
+      return "done";
+    }
+    return get.call(this, key);
+  };
+})();"""
+
+
+def quiet_tour(browser) -> None:
+    """Make every new context of this browser read the tour as seen."""
+    new_context = browser.new_context
+
+    def without_tour(*args, **kwargs):
+        ctx = new_context(*args, **kwargs)
+        ctx.add_init_script(TOUR_SEEN)
+        return ctx
+
+    browser.new_context = without_tour
 
 
 @pytest.fixture

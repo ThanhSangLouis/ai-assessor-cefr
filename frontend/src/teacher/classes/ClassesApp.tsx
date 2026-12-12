@@ -14,6 +14,7 @@ import { Icon } from "../../ui/Icon";
 import { TableScroll } from "../../ui/TableScroll";
 import { Hint } from "../Hint";
 import { Loading, PageHead } from "../PageHead";
+import { TablePager, usePaging } from "../Paging";
 import { PeoplePicker, type PeoplePickerHandle } from "../PeoplePicker";
 import { loadError, say } from "../support";
 import type { ClassDetail, ClassRow, Member } from "../types";
@@ -80,31 +81,42 @@ function ClassList({ isAdmin }: { isAdmin: boolean }) {
             <h2 id="list-h">{isAdmin ? "Tất cả lớp" : "Lớp của tôi"}</h2>
           </div>
           {list.data.length ? (
-            <ul className="open-rows">
-              {list.data.map((c) => (
-                <li key={c.class_id}>
-                  <a className="open-row" href={`/teach/classes/${encodeURIComponent(c.class_id)}`}>
-                    <span className="open-row-mark">
-                      <Icon name="users" />
-                    </span>
-                    <span className="open-row-main">
-                      <b>{c.name}</b>
-                      {c.archived && <span className="badge state-off"> Đã lưu trữ</span>}
-                      <span className="open-row-meta">{teacherNames(c) || "Chưa phân công giảng viên"}</span>
-                    </span>
-                    <span className="open-row-count">
-                      <b>{c.members}</b> sinh viên
-                    </span>
-                    <Icon name="chevron-right" />
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <ClassRows rows={list.data} />
           ) : (
             <p className="muted">Chưa có lớp nào.</p>
           )}
         </section>
       )}
+    </>
+  );
+}
+
+/** SCRUM-212: every class on the list, 25 a page. */
+function ClassRows({ rows }: { rows: ClassRow[] }) {
+  const paging = usePaging(rows);
+  return (
+    <>
+      <ul className="open-rows">
+        {paging.shown.map((c) => (
+          <li key={c.class_id}>
+            <a className="open-row" href={`/teach/classes/${encodeURIComponent(c.class_id)}`}>
+              <span className="open-row-mark">
+                <Icon name="users" />
+              </span>
+              <span className="open-row-main">
+                <b>{c.name}</b>
+                {c.archived && <span className="badge state-off"> Đã lưu trữ</span>}
+                <span className="open-row-meta">{teacherNames(c) || "Chưa phân công giảng viên"}</span>
+              </span>
+              <span className="open-row-count">
+                <b>{c.members}</b> sinh viên
+              </span>
+              <Icon name="chevron-right" />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <TablePager at={paging.at} pages={paging.pages} total={rows.length} from={paging.from} count={paging.shown.length} onPage={paging.setPage} label="Trang danh sách lớp" />
     </>
   );
 }
@@ -339,19 +351,7 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
           </>
         )}
         {c.members.length ? (
-          <TableScroll label="Danh sách sinh viên">
-            <table>
-              <thead>
-                <tr>
-                  <th>Sinh viên</th>
-                  <th>Trình độ hiện tại</th>
-                  <th>Học theo band</th>
-                  <th />
-                </tr>
-              </thead>
-              <MemberRows members={c.members} classId={classId} onRemove={(id) => run(changes.remove.mutateAsync(id))} />
-            </table>
-          </TableScroll>
+          <MemberTable members={c.members} classId={classId} onRemove={(id) => run(changes.remove.mutateAsync(id))} />
         ) : (
           <p className="muted">Chưa có ai.</p>
         )}
@@ -443,6 +443,29 @@ function BandText({ member }: { member: Member }) {
 }
 
 /** Each student, and under them (when opened) the responses their level was read from, newest first. */
+/** SCRUM-212: a class of many students, 25 a page. */
+function MemberTable({ members, classId, onRemove }: { members: Member[]; classId: string; onRemove: (accountId: string) => void }) {
+  const paging = usePaging(members);
+  return (
+    <>
+      <TableScroll label="Danh sách sinh viên">
+        <table>
+          <thead>
+            <tr>
+              <th>Sinh viên</th>
+              <th>Trình độ hiện tại</th>
+              <th>Học theo band</th>
+              <th />
+            </tr>
+          </thead>
+          <MemberRows members={paging.shown} classId={classId} onRemove={onRemove} />
+        </table>
+      </TableScroll>
+      <TablePager at={paging.at} pages={paging.pages} total={members.length} from={paging.from} count={paging.shown.length} onPage={paging.setPage} label="Trang danh sách sinh viên" />
+    </>
+  );
+}
+
 function MemberRows({ members, classId, onRemove }: { members: Member[]; classId: string; onRemove: (accountId: string) => void }) {
   const [open, setOpen] = useState<string[]>([]);
   const toggle = (id: string) => setOpen((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));

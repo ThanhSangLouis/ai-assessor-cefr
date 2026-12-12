@@ -612,6 +612,11 @@ body.staff #admin-root .adm-row-remove:focus-visible { outline: 2px solid var(--
   .adm-plan-grid > :nth-child(3) { grid-area: 3 / 1; }
   .adm-plan-grid > .adm-per { grid-area: 3 / 2; }
 }
+/* A phone: half a row cuts a six-figure price, so the price takes the row and its unit price goes under it. */
+@container ptable (max-width: 20rem) {
+  .adm-plan-grid > :nth-child(3) { grid-area: 3 / 1 / auto / -1; }
+  .adm-plan-grid > .adm-per { grid-area: 4 / 1 / auto / -1; text-align: left; }
+}
 /* A narrow pack sheet: runs and price on one line, the unit price and "remove" under them. */
 @container ptable (max-width: 20rem) {
   .adm-pack-head.adm-pack-grid { display: none; }
@@ -978,3 +983,10 @@ body.staff .adm-sheet .adm-edit-foot button.secondary:disabled { opacity: 0.5; }
 .adm-pack-row > .adm-field-error { grid-column: 1 / -1; grid-row: auto; }
 .adm-packs > .adm-field-error { margin: 8px 0 0; }
 .adm-qc-cell > .adm-field-error { grid-column: 1 / -1; }
+
+/* SCRUM-209: the model's figures on the participants' recordings. */
+#admin-root .ut-figures { margin: 0; }
+#admin-root .ut-figures > div { padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; }
+#admin-root .ut-figures dt { color: var(--fg-muted); font-size: 0.8125rem; }
+#admin-root .ut-figures dd { margin: 4px 0 0; font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#admin-root .ut-figures dd .muted { font-size: 0.8125rem; font-weight: 400; }

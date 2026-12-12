@@ -769,6 +769,9 @@ class Repository(MongoStore):
         for r in rows:
             self._drop_audio(r.get("audio_key"))
         self._forget_responses([r["response_id"] for r in rows])
+        # SCRUM-209: the usability test sessions tied to the account go too; their
+        # notes are the participant's own words.
+        self.db["usability_session"].delete_many({"account_id": account_id})
         _audit(
             self.db,
             actor_id,
@@ -982,6 +985,23 @@ class Repository(MongoStore):
             .limit(limit)
         )
         return [_pick(r, LIST_FIELDS) for r in rows]  # type: ignore[misc]
+
+    def page_by_account(
+        self, account_id: str, *, window: dict[str, str], skip: int, limit: int
+    ) -> tuple[list[dict], int]:
+        """One page of a person's responses, newest first, and how many match (SCRUM-212)."""
+        query: dict = {"account_id": account_id}
+        if window:
+            query["created_at"] = window
+        rows = (
+            self.col("response")
+            .find(query)
+            .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
+            .skip(skip)
+            .limit(limit)
+        )
+        total = self.col("response").count_documents(query)
+        return [_pick(r, LIST_FIELDS) for r in rows], total  # type: ignore[misc]
 
     def count_waiting_review(
         self, exclude: Collection[str] = (), owners: set[str] | None = None

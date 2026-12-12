@@ -1,4 +1,4 @@
-export type TabKey = "overview" | "accounts" | "orders" | "ai" | "models" | "config";
+export type TabKey = "overview" | "accounts" | "orders" | "ai" | "models" | "config" | "usability";
 
 /**
  * The areas of the admin screen, in the order the sidebar lists them. The links
@@ -12,4 +12,5 @@ export const TAB_NAMES: Record<TabKey, string> = {
   ai: "AI viết lại",
   models: "Mô hình",
   config: "Cấu hình",
+  usability: "Thực nghiệm",
 };

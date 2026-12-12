@@ -88,7 +88,7 @@ def test_no_wording_calls_a_moment_a_pronunciation_error():
     banned = re.compile(r"lỗi phát âm|phát âm sai|sai phát âm|mispronunc", re.IGNORECASE)
     texts = [
         *CHOICES.values(),
-        (ROOT / "src/aicefr/api/static/replay.js").read_text(encoding="utf-8"),
+        (ROOT / "frontend/src/student/report/Replay.tsx").read_text(encoding="utf-8"),
         (ROOT / "src/aicefr/services/core/assessment/replay_api.py").read_text(encoding="utf-8"),
     ]
     assert not [t for t in texts if banned.search(t)]

@@ -255,3 +255,69 @@ export interface QueueRow {
   /** Why it was flagged (SCRUM-182): the queue filters by reason without asking for each response. */
   reasons?: string[];
 }
+
+// ---------------------------------------------------------------- one response under review (FR-29..31)
+
+/** One recognised word: `is_uncertain` is the server's rule (contracts.Word), not the page's. */
+export interface ReviewWord {
+  text: string;
+  start_s: number | null;
+  end_s?: number | null;
+  is_uncertain?: boolean;
+}
+
+/** A moment the machine points at (contracts.Evidence). */
+export interface ReviewEvidence {
+  criterion: string;
+  kind: string;
+  start_s?: number | null;
+  end_s?: number | null;
+  snippet?: string | null;
+  note: string;
+}
+
+/** One cut of a long recording, scored on its own (contracts.AnalysisWindow). */
+export interface ReviewWindow {
+  index: number;
+  start_s: number;
+  end_s: number;
+  overall_score?: number | null;
+  band?: string | null;
+}
+
+/** What the machine measured per criterion; `confidence` is the older name of `coverage`. */
+export interface ReviewCoverage {
+  criterion: string;
+  coverage?: number | null;
+  confidence?: number | null;
+}
+
+export interface ReviewAssessment {
+  overall_score?: number | null;
+  overall_band?: string | null;
+  teacher_verified?: boolean;
+  interval?: { low: number; high: number; coverage: number; band_set?: string[] } | null;
+  windows?: ReviewWindow[];
+  window_spread?: number | null;
+  criteria?: ReviewCoverage[];
+  evidence?: ReviewEvidence[];
+}
+
+/** `GET /api/v1/responses/{id}`, the parts the review screen reads. */
+export interface ReviewResponse {
+  response_id: string;
+  status: string;
+  reasons?: string[];
+  assessment?: ReviewAssessment | null;
+  speech_recognition?: { text?: string | null; words?: ReviewWord[] } | null;
+}
+
+/** One line of `GET /api/v1/responses/{id}/history` (FR-31). */
+export interface HistoryRow {
+  decided_at: string;
+  old_score?: number | null;
+  new_score?: number | null;
+  old_band?: string | null;
+  new_band?: string | null;
+  reason: string;
+}

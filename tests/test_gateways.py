@@ -84,10 +84,10 @@ def test_a_return_the_gateway_cannot_confirm_says_so(payos):
     m.billing.gateways["payos"]._send = down
     page = buyer.get(back)
 
-    assert "Chưa xác nhận được với payOS" in page.text
+    assert '"state": "unconfirmed"' in page.text
     assert m.billing_store.order(order["order_id"])["status"] == "pending"
     m.billing.gateways["payos"]._send = fake
-    assert "Thanh toán thành công" in buyer.get(back).text  # asked again, payOS answers
+    assert '"state": "paid"' in buyer.get(back).text  # asked again, payOS answers
 
 
 def test_one_gateway_cannot_settle_another_gateways_order(payos, tmp_path, monkeypatch):

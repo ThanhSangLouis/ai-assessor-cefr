@@ -7,9 +7,11 @@
 // screen only repeats it. Verified scores and machine estimates are drawn apart:
 // merged, a number nobody checked would look like a conclusion.
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { Icon } from "../../ui/Icon";
+import { inRange } from "../../ui/period";
+import { ALL_DAYS, ListPager, PeriodFilter, type PeriodValue } from "../../ui/PeriodFilter";
 import { pronunciationHtml } from "../legacy";
 import { CardTitle, Hero, LoadError, ResponseRow, ResultsNav, score, SkeletonList, StagePage, StatePanel, TableHead, useTaskTitles } from "../stage";
 import type { Achievement, Level, Progress, ReplayNote } from "../types";
@@ -131,23 +133,48 @@ function ProgressCards() {
       {/* "Từng bài": every scored result, newest first, in the rows of the responses tab. */}
       <section className="rs-card" id="progress-rows" aria-labelledby="rows-h" hidden={loading || !rows.length}>
         <CardTitle icon="file-check" text="Từng bài" id="rows-h" />
-        <div id="progress-rows-body">
-          {!loading && rows.length > 0 && (
-            <>
-              <TableHead />
-              {[...rows].reverse().map((r) => (
-                <ResponseRow
-                  key={r.response_id}
-                  r={r}
-                  title={titles[r.task_id] || r.task_id}
-                  when={shortDate(r.created_at)}
-                  bandText={`${r.overall_band || "—"}${placeOf(r)}`}
-                />
-              ))}
-            </>
-          )}
-        </div>
+        <div id="progress-rows-body">{!loading && rows.length > 0 && <ScoredRows rows={rows} titles={titles} />}</div>
       </section>
+    </>
+  );
+}
+
+// SCRUM-212: the scored rows, ten a page, over the days the filter picks. The
+// progress answer already holds every scored result, so both happen here.
+const ROWS_PAGE = 10;
+
+function ScoredRows({ rows, titles }: { rows: Progress["results"]; titles: Record<string, string> }) {
+  const [period, setPeriod] = useState<PeriodValue>(ALL_DAYS);
+  const [page, setPage] = useState(0);
+  const picked = [...rows].reverse().filter((r) => inRange(r.created_at, period.range));
+  const at = Math.min(page, Math.max(0, Math.ceil(picked.length / ROWS_PAGE) - 1));
+  const shown = picked.slice(at * ROWS_PAGE, (at + 1) * ROWS_PAGE);
+  return (
+    <>
+      <PeriodFilter
+        value={period}
+        onChange={(next) => {
+          setPeriod(next);
+          setPage(0);
+        }}
+      />
+      {shown.length ? (
+        <>
+          <TableHead />
+          {shown.map((r) => (
+            <ResponseRow
+              key={r.response_id}
+              r={r}
+              title={titles[r.task_id] || r.task_id}
+              when={shortDate(r.created_at)}
+              bandText={`${r.overall_band || "—"}${placeOf(r)}`}
+            />
+          ))}
+          <ListPager label="Trang từng bài" page={at} size={ROWS_PAGE} shown={shown.length} total={picked.length} onPage={setPage} />
+        </>
+      ) : (
+        <StatePanel compact title="Không có bài nào trong khoảng này" />
+      )}
     </>
   );
 }

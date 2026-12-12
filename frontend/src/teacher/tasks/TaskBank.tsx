@@ -8,6 +8,7 @@ import { TableScroll } from "../../ui/TableScroll";
 import { BANDS, asBand } from "../catalog";
 import { Dialog } from "../Dialog";
 import { Loading } from "../PageHead";
+import { TablePager, usePaging } from "../Paging";
 import { loadError, say } from "../support";
 import type { TaskRow } from "../types";
 import { visibleTasks, type StateFilter } from "./filter";
@@ -104,13 +105,24 @@ export function TaskBank() {
       </div>
       <div id="task-bank" aria-live="polite">
         {shown.length ? (
-          <Rows rows={shown} onEdit={(task) => setEditing({ task })} />
+          <Paged key={`${band}|${search}|${state}`} rows={shown} onEdit={(task) => setEditing({ task })} />
         ) : (
           <p className="muted bank-empty">Không có đề nào {search ? "khớp tìm kiếm" : `ở band ${band}`}.</p>
         )}
       </div>
       <TaskDialog editing={editing} band={band} onClose={() => setEditing(null)} onSaved={(saved) => pick(saved)} />
     </section>
+  );
+}
+
+/** SCRUM-212: 25 prompts a page; another band, search or state starts from the first. */
+function Paged({ rows, onEdit }: { rows: TaskRow[]; onEdit: (task: TaskRow) => void }) {
+  const paging = usePaging(rows);
+  return (
+    <>
+      <Rows rows={paging.shown} onEdit={onEdit} />
+      <TablePager at={paging.at} pages={paging.pages} total={rows.length} from={paging.from} count={paging.shown.length} onPage={paging.setPage} label="Trang ngân hàng đề" />
+    </>
   );
 }
 

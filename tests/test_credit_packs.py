@@ -50,7 +50,8 @@ def test_the_packs_on_sale_are_the_configured_ones(m):
 def test_a_paid_pack_reaches_the_buyers_wallet_once(m):
     student = login_as(m, "SV-001")
     done = pay(student, 10)
-    assert "10 lượt" in done["page"] and "/credits" in done["page"]
+    # The result page carries the facts; React draws the words (SCRUM-174 in React).
+    assert '"state": "paid"' in done["page"] and '"runs": 10' in done["page"]
     assert student.get("/api/v1/me/credits").json()["wallet_runs"] == 10
     # The gateway says it again: nothing more is credited.
     order = m.billing.store.order(done["order_id"])

@@ -2,8 +2,9 @@
 // baseline; rounds 2 and 3 are compared with it on pace and pauses (the server's
 // compare_rounds), and the rounds are listed side by side. SCRUM-158: a stepper
 // whose seconds come from the server, never fixed here.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useRetellRound } from "./usePracticeMutations";
+import { useQuery } from "@tanstack/react-query";
+import { useRef } from "react";
 import { api } from "../../api/client";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
@@ -11,7 +12,7 @@ import type { RecorderControl } from "../legacy";
 import { Recorder } from "../Recorder";
 import { CardTitle, Hero, messageOf, StagePage, useRecordingEnabled } from "../stage";
 import type { Retell as RetellData, RetellAttempt, Signal } from "../types";
-import { BackLink } from "./parts";
+import { BackLink, Shadowing } from "./parts";
 
 const UNUSABLE = "Bản ghi chưa dùng được, hãy nói lại lượt này.";
 
@@ -64,19 +65,6 @@ function RoundCard({ a, seconds }: { a: RetellAttempt & { round: number }; secon
   );
 }
 
-/** The upgraded answer read by the browser's voice (shadow.js), once before speaking. */
-function Shadowing({ text }: { text: string }) {
-  const host = useRef<HTMLDivElement>(null);
-  // shadow.js adds its listeners to the host and has no way to remove them: set it
-  // up once per text, even when an effect runs twice (StrictMode in development).
-  const drawn = useRef<string | null>(null);
-  useEffect(() => {
-    if (!host.current || drawn.current === text) return;
-    drawn.current = text;
-    void window.setUpShadowing?.(host.current, text);
-  }, [text]);
-  return <div id="retell-upgrade-text" ref={host} />;
-}
 
 export function Retell({ responseId, hint }: { responseId: string; hint: string }) {
   const q = useQuery({
@@ -84,10 +72,8 @@ export function Retell({ responseId, hint }: { responseId: string; hint: string 
     queryFn: () => api.get("/api/v1/learn/retell/{response_id}", { slots: { response_id: responseId } }) as Promise<RetellData>,
     retry: false,
   });
-  const qc = useQueryClient();
   const enabled = useRecordingEnabled();
   const recorderRef = useRef<RecorderControl | null>(null);
-  const [waiting, setWaiting] = useState(false);
 
   // The server's list is the only one: a round sent here is added to the cached
   // answer, so a later refetch (reconnecting) cannot count it twice.
@@ -99,28 +85,19 @@ export function Retell({ responseId, hint }: { responseId: string; hint: string 
   const next = Math.min(done.length + 1, limits.length);
   const finished = done.length >= limits.length;
 
-  const send = useMutation({
-    mutationFn: (body: FormData) =>
-      api.postForm("/api/v1/learn/retell/{response_id}/rounds", body, { slots: { response_id: responseId } }) as Promise<RetellAttempt>,
-  });
+  const send = useRetellRound(responseId);
 
   async function handleSubmit(audio: Blob, name: string) {
     const body = new FormData();
     body.append("audio", audio, name);
     body.append("round", String(next));
-    setWaiting(true);
     try {
       const d = await send.mutateAsync(body);
       // A round the machine could not use is shown but not counted: say it again.
-      if (d.result.measured !== false) {
-        qc.setQueryData<RetellData>(["learn", "retell", responseId], (old) => (old ? { ...old, done: [...(old.done ?? []), d] } : old));
-      }
-      else notify(d.result.tip || UNUSABLE, "error");
+      if (d.result.measured === false) notify(d.result.tip || UNUSABLE, "error");
       recorderRef.current?.reset();
     } catch (err) {
       notify(messageOf(err, "Không gửi được bản ghi."), "error", true);
-    } finally {
-      setWaiting(false);
     }
   }
 
@@ -172,7 +149,7 @@ export function Retell({ responseId, hint }: { responseId: string; hint: string 
                 </span>
               </summary>
               <p className="rs-muted">Nghe và nhại theo một lần. Khi ghi âm, nói bằng lời của bạn, không đọc.</p>
-              <Shadowing text={q.data.rewritten_text} />
+              <Shadowing id="retell-upgrade-text" text={q.data.rewritten_text} />
             </details>
           )}
 
@@ -192,7 +169,7 @@ export function Retell({ responseId, hint }: { responseId: string; hint: string 
               controlRef={recorderRef}
             />
             <div id="retell-wait" className="pr-wait" aria-live="polite">
-              {waiting ? "Đang đo lượt này…" : ""}
+              {send.isPending ? "Đang đo lượt này…" : ""}
             </div>
           </form>
 

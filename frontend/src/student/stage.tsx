@@ -11,7 +11,7 @@ import type { Bands, Health, ResultRow, Task } from "./types";
 
 // ---------------------------------------------------------------- world (D093)
 
-/** Which world a band belongs to, as on the roadmap (student_stage.js). */
+/** Which world a band belongs to, as on the roadmap (the retired student_stage.js). */
 const WORLDS: Record<string, string> = {
   A1: "forest",
   A2: "volcano",
