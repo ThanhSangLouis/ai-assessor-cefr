@@ -1,0 +1,139 @@
+/* SCRUM-211: the first-visit tour of a student (tour.js). One card, a light on the
+   place it talks about, the rest of the page dimmed. Above the app and its panels,
+   below nothing but the browser. */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+}
+
+.tour-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim, rgba(15, 23, 42, 0.55));
+}
+
+.tour-veil-clear {
+  background: transparent;
+}
+
+.tour-spot {
+  position: fixed;
+  border-radius: var(--r-md);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 0 9999px var(--scrim, rgba(15, 23, 42, 0.55));
+  pointer-events: none;
+  transition:
+    left var(--dur-med) var(--ease-out),
+    top var(--dur-med) var(--ease-out),
+    width var(--dur-med) var(--ease-out),
+    height var(--dur-med) var(--ease-out);
+}
+
+.tour-card {
+  position: fixed;
+  width: min(340px, calc(100vw - 24px));
+  padding: var(--sp-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--bg-elevated);
+  color: var(--fg);
+  box-shadow: var(--shadow-lg);
+  transition:
+    left var(--dur-med) var(--ease-out),
+    top var(--dur-med) var(--ease-out);
+}
+
+.tour-card-center {
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%);
+}
+
+.tour-count {
+  margin: 0 0 var(--sp-1);
+  color: var(--accent);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tour-title {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--t-lg);
+  line-height: var(--lh-tight);
+  text-wrap: balance;
+}
+
+.tour-text {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--t-sm);
+  line-height: var(--lh-normal);
+}
+
+.tour-dots {
+  display: flex;
+  gap: 6px;
+  margin: var(--sp-4) 0;
+}
+
+.tour-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--border-strong);
+  transition: width var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.tour-dots span.on {
+  width: 18px;
+  background: var(--accent);
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.tour-move {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+/* style.css makes buttons full width on a phone; these keep their own width. */
+.tour-actions button {
+  flex: none;
+  width: auto;
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+button.tour-skip {
+  margin-top: 0;
+  padding: var(--sp-1) 0;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+button.tour-skip:hover {
+  background: none;
+  color: var(--fg);
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot,
+  .tour-card,
+  .tour-dots span {
+    transition: none;
+  }
+}

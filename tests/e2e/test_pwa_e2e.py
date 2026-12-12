@@ -18,6 +18,7 @@ pytest.importorskip("playwright.sync_api")
 from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
     live_server,
     login,
+    quiet_tour,
     wait_until,
 )
 
@@ -32,6 +33,7 @@ def browser():
 
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chromium")
+        quiet_tour(b)
         yield b
         b.close()
 

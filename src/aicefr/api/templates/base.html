@@ -44,7 +44,10 @@
 {%- set role_names = {"student": "Sinh viên", "teacher": "Giảng viên", "admin": "Quản trị"} -%}
 {%- set homes = {"student": "/practice", "teacher": "/teach/review", "admin": "/admin"} -%}
 {%- set here = nav_here | default("") -%}
-<body class="role-{{ role }}{% if account %} has-sidebar{% endif %}{% if role in ("teacher", "admin") %} staff{% endif %}" data-icons="{{ asset('icons.svg') }}">
+{#- SCRUM-211: a student who may use the app gets the first-visit tour (tour.js);
+    data-tour names the account, so each account sees it once per browser. -#}
+{%- set tour = role == "student" and not account.must_change_password -%}
+<body class="role-{{ role }}{% if account %} has-sidebar{% endif %}{% if role in ("teacher", "admin") %} staff{% endif %}" data-icons="{{ asset('icons.svg') }}"{% if tour %} data-tour="{{ account.account_id }}"{% endif %}>
 <a class="skip-link" href="#main">Bỏ qua điều hướng, tới nội dung chính</a>
 {#- D037: the ground behind every page -- contour lines high on the right,
     terraced hills low on the right whose ridges are spoken phrases. Decoration
@@ -140,6 +143,11 @@
         </a>
         {#- Every row is icon, label, and at most one control at the right edge,
             so the icons share one column and the labels another. -#}
+        {% if tour %}
+        <button type="button" id="tour-replay" class="account-panel-item">
+          {{ icon("info") }}<span>Xem hướng dẫn</span>
+        </button>
+        {% endif %}
         <button type="button" id="theme-toggle" class="account-panel-item theme-toggle-btn" aria-pressed="false">
           {{ icon("moon") }}<span id="theme-toggle-label" data-static-label="Giao diện tối">Giao diện tối</span>
           <span class="toggle-switch" aria-hidden="true"><span class="toggle-thumb"></span></span>
@@ -317,5 +325,9 @@
 
 <script src="{{ asset('common.js') }}"></script>
 {% block scripts %}{% endblock %}
+{% if tour %}
+<link rel="stylesheet" href="{{ asset('tour.css') }}">
+<script src="{{ asset('tour.js') }}"></script>
+{% endif %}
 </body>
 </html>
