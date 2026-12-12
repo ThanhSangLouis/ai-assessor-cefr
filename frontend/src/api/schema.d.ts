@@ -674,7 +674,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * My Credit Orders
+         * @description SCRUM-212: what this account bought, a page at a time, over a range of days.
+         */
+        get: operations["my_credit_orders_api_v1_me_credit_orders_get"];
         put?: never;
         /**
          * My Credit Order
@@ -840,6 +844,9 @@ export interface paths {
         /**
          * Sandbox Page
          * @description The sandbox gateway's payment page: the order, and the outcome to simulate.
+         *
+         *     The token is the gate, not the session: a signed-in buyer sees the usual
+         *     header, a visitor with the link sees the guest header.
          */
         get: operations["sandbox_page_billing_sandbox__order_id__get"];
         put?: never;
@@ -1001,6 +1008,26 @@ export interface paths {
          * @description The caller's own responses. Serves FR-04.
          */
         get: operations["my_responses_api_v1_me_responses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/responses/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Responses Page
+         * @description The caller's own responses, a page at a time, over a range of days (SCRUM-212).
+         */
+        get: operations["my_responses_page_api_v1_me_responses_page_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2718,6 +2745,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/credits/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Credit History
+         * @description SCRUM-212: the runs spent, a page at a time, over a range of days.
+         */
+        get: operations["my_credit_history_api_v1_me_credits_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/credits/quote": {
         parameters: {
             query?: never;
@@ -4027,6 +4074,16 @@ export interface components {
             on: boolean;
             /** Hour */
             hour?: number | null;
+        };
+        /**
+         * ResponsePage
+         * @description SCRUM-212: one page of the caller's responses and how many match the range.
+         */
+        ResponsePage: {
+            /** Items */
+            items: components["schemas"]["QueueItem"][];
+            /** Total */
+            total: number;
         };
         /**
          * Review
@@ -5355,6 +5412,44 @@ export interface operations {
             };
         };
     };
+    my_credit_orders_api_v1_me_credit_orders_get: {
+        parameters: {
+            query?: {
+                /** @description Ngày đầu (YYYY-MM-DD) */
+                from?: string | null;
+                /** @description Ngày cuối, tính cả ngày đó */
+                to?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_credit_order_api_v1_me_credit_orders_post: {
         parameters: {
             query?: never;
@@ -5898,6 +5993,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueueItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_responses_page_api_v1_me_responses_page_get: {
+        parameters: {
+            query?: {
+                /** @description Ngày đầu (YYYY-MM-DD) */
+                from?: string | null;
+                /** @description Ngày cuối, tính cả ngày đó */
+                to?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResponsePage"];
                 };
             };
             /** @description Validation Error */
@@ -9056,6 +9187,44 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    my_credit_history_api_v1_me_credits_history_get: {
+        parameters: {
+            query?: {
+                /** @description Ngày đầu (YYYY-MM-DD) */
+                from?: string | null;
+                /** @description Ngày cuối, tính cả ngày đó */
+                to?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

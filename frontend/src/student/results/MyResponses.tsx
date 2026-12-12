@@ -4,9 +4,12 @@
 // and its first column was a twelve-character id. Each row leads with what the
 // student recognises -- the task -- and reads as one sentence: when, what state,
 // what result. Rows are grouped by the day they were sent, newest first.
-import { useQuery } from "@tanstack/react-query";
-import { Fragment } from "react";
+// SCRUM-212: ten a page, over the days the filter picks.
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Fragment, useState } from "react";
 import { api } from "../../api/client";
+import { pageQuery } from "../../ui/period";
+import { ALL_DAYS, ListPager, PeriodFilter, type PeriodValue } from "../../ui/PeriodFilter";
 import { CardTitle, Hero, ResponseRow, ResultsNav, SkeletonList, StagePage, StatePanel, TableHead, useTaskTitles } from "../stage";
 import type { ResultRow } from "../types";
 
@@ -35,9 +38,31 @@ function byDay(rows: ResultRow[]): { key: string; rows: ResultRow[] }[] {
   return days;
 }
 
+const PAGE = 10;
+
+interface ResponsePage {
+  items: ResultRow[];
+  total: number;
+}
+
 function History() {
   const { titles, ready } = useTaskTitles();
-  const q = useQuery({ queryKey: ["me", "responses"], queryFn: () => api.get("/api/v1/me/responses") as Promise<ResultRow[]> });
+  const [period, setPeriod] = useState<PeriodValue>(ALL_DAYS);
+  const [page, setPage] = useState(0);
+  const q = useQuery({
+    queryKey: ["me", "responses", "page", period.range.from ?? "", period.range.to ?? "", page],
+    queryFn: () => api.get("/api/v1/me/responses/page", { query: pageQuery(period.range, page, PAGE) }) as Promise<ResponsePage>,
+    placeholderData: keepPreviousData,
+  });
+  const filter = (
+    <PeriodFilter
+      value={period}
+      onChange={(next) => {
+        setPeriod(next);
+        setPage(0);
+      }}
+    />
+  );
 
   if (q.isPending || !ready) {
     return (
@@ -46,8 +71,10 @@ function History() {
       </div>
     );
   }
+  const rows = q.data?.items;
+  const total = q.data?.total ?? 0;
   let body;
-  if (q.isError || !Array.isArray(q.data)) {
+  if (q.isError || !Array.isArray(rows)) {
     body = (
       <StatePanel
         kind="error"
@@ -60,7 +87,32 @@ function History() {
         }
       />
     );
-  } else if (!q.data.length) {
+  } else if (!rows.length && page > 0) {
+    // The rows moved away under this page (one deleted elsewhere).
+    body = (
+      <StatePanel
+        compact
+        title="Trang này không còn bài nào"
+        actions={
+          <button type="button" className="rs-ghost" onClick={() => setPage(0)}>
+            Về trang đầu
+          </button>
+        }
+      />
+    );
+  } else if (!rows.length && period.kind !== "all") {
+    body = (
+      <StatePanel
+        compact
+        title="Không có bài nào trong khoảng này"
+        actions={
+          <a className="rs-ghost" href="/my-responses">
+            Xem tất cả
+          </a>
+        }
+      />
+    );
+  } else if (!rows.length) {
     body = (
       <StatePanel
         title="Bạn chưa nộp bài nói nào"
@@ -84,7 +136,7 @@ function History() {
     body = (
       <>
         <TableHead />
-        {byDay(q.data).map((d) => (
+        {byDay(rows).map((d) => (
           <Fragment key={d.key || "?"}>
             <div className="rs-day">
               <span>{d.key || "Không rõ ngày"}</span>
@@ -102,16 +154,18 @@ function History() {
             ))}
           </Fragment>
         ))}
+        <ListPager label="Trang lịch sử nộp bài" page={page} size={PAGE} shown={rows.length} total={total} onPage={setPage} />
       </>
     );
   }
-  const count = Array.isArray(q.data) && q.data.length ? `${q.data.length} bài nói` : "";
+  const count = total ? `${total} bài nói` : "";
   return (
     <>
       <p className="rs-muted rs-count" id="list-count">
         {count}
       </p>
-      <div id="list" aria-live="polite">
+      {(total > 0 || period.kind !== "all") && filter}
+      <div id="list" aria-live="polite" aria-busy={q.isFetching || undefined}>
         {body}
       </div>
     </>

@@ -2,11 +2,11 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
+Tổng: **193 thao tác**, trong đó **159** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
-| `student` | 52 |
+| `student` | 55 |
 | `teacher` | 43 |
 | `admin` | 32 |
 | `auth` | 23 |
@@ -15,7 +15,7 @@ Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML 
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 158 |
+| `core` | 161 |
 | `web` | 32 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
@@ -104,9 +104,11 @@ Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML 
 | POST | `/api/v1/me/classes/{class_id}/decline` | student | core | Decline Invite |
 | POST | `/api/v1/me/classes/{class_id}/leave` | student | core | Leave Class |
 | PATCH | `/api/v1/me/contact` | auth | core | Change My Contact |
+| GET | `/api/v1/me/credit-orders` | student | core | My Credit Orders |
 | POST | `/api/v1/me/credit-orders` | student | core | My Credit Order |
 | GET | `/api/v1/me/credit-packs` | student | core | My Credit Packs |
 | GET | `/api/v1/me/credits` | student | core | My Credits |
+| GET | `/api/v1/me/credits/history` | student | core | My Credit History |
 | GET | `/api/v1/me/credits/lesson` | student | core | Lesson Quote |
 | GET | `/api/v1/me/credits/quote` | student | core | Quote |
 | POST | `/api/v1/me/delete-account` | student | core | Delete My Account |
@@ -132,6 +134,7 @@ Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML 
 | PUT | `/api/v1/me/push` | me | core | Subscribe |
 | GET | `/api/v1/me/replay-labels` | student | core | My Replay Labels |
 | GET | `/api/v1/me/responses` | student | core | My Responses |
+| GET | `/api/v1/me/responses/page` | student | core | My Responses Page |
 | GET | `/api/v1/me/sessions` | auth | core | My Sessions |
 | POST | `/api/v1/me/sessions/revoke-others` | auth | core | Revoke My Other Sessions |
 | DELETE | `/api/v1/me/sessions/{session_id}` | auth | core | End My Session |

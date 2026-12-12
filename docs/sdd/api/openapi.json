@@ -1334,6 +1334,102 @@
    }
   },
   "/api/v1/me/credit-orders": {
+   "get": {
+    "tags": [
+     "student"
+    ],
+    "summary": "My Credit Orders",
+    "description": "SCRUM-212: what this account bought, a page at a time, over a range of days.",
+    "operationId": "my_credit_orders_api_v1_me_credit_orders_get",
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ngày đầu (YYYY-MM-DD)",
+       "title": "From"
+      },
+      "description": "Ngày đầu (YYYY-MM-DD)"
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ngày cuối, tính cả ngày đó",
+       "title": "To"
+      },
+      "description": "Ngày cuối, tính cả ngày đó"
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100000,
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 10,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response My Credit Orders Api V1 Me Credit Orders Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
    "post": {
     "tags": [
      "student"
@@ -1342,14 +1438,14 @@
     "description": "Order one run pack; the answer carries the address of the gateway's payment page.",
     "operationId": "my_credit_order_api_v1_me_credit_orders_post",
     "requestBody": {
+     "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/CreditOrderIn"
        }
       }
-     },
-     "required": true
+     }
     },
     "responses": {
      "200": {
@@ -1357,8 +1453,8 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
          "type": "object",
+         "additionalProperties": true,
          "title": "Response My Credit Order Api V1 Me Credit Orders Post"
         }
        }
@@ -1721,7 +1817,7 @@
      "web"
     ],
     "summary": "Sandbox Page",
-    "description": "The sandbox gateway's payment page: the order, and the outcome to simulate.",
+    "description": "The sandbox gateway's payment page: the order, and the outcome to simulate.\n\nThe token is the gate, not the session: a signed-in buyer sees the usual\nheader, a visitor with the link sees the guest header.",
     "operationId": "sandbox_page_billing_sandbox__order_id__get",
     "parameters": [
      {
@@ -2111,6 +2207,102 @@
           "$ref": "#/components/schemas/QueueItem"
          },
          "title": "Response My Responses Api V1 Me Responses Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/responses/page": {
+   "get": {
+    "tags": [
+     "student"
+    ],
+    "summary": "My Responses Page",
+    "description": "The caller's own responses, a page at a time, over a range of days (SCRUM-212).",
+    "operationId": "my_responses_page_api_v1_me_responses_page_get",
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ngày đầu (YYYY-MM-DD)",
+       "title": "From"
+      },
+      "description": "Ngày đầu (YYYY-MM-DD)"
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ngày cuối, tính cả ngày đó",
+       "title": "To"
+      },
+      "description": "Ngày cuối, tính cả ngày đó"
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100000,
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 10,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResponsePage"
         }
        }
       }
@@ -6416,6 +6608,104 @@
     }
    }
   },
+  "/api/v1/me/credits/history": {
+   "get": {
+    "tags": [
+     "student"
+    ],
+    "summary": "My Credit History",
+    "description": "SCRUM-212: the runs spent, a page at a time, over a range of days.",
+    "operationId": "my_credit_history_api_v1_me_credits_history_get",
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ngày đầu (YYYY-MM-DD)",
+       "title": "From"
+      },
+      "description": "Ngày đầu (YYYY-MM-DD)"
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ngày cuối, tính cả ngày đó",
+       "title": "To"
+      },
+      "description": "Ngày cuối, tính cả ngày đó"
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100000,
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 10,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response My Credit History Api V1 Me Credits History Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/me/credits/quote": {
    "get": {
     "tags": [
@@ -9055,6 +9345,28 @@
      "on"
     ],
     "title": "RemindersIn"
+   },
+   "ResponsePage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/QueueItem"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total"
+    ],
+    "title": "ResponsePage",
+    "description": "SCRUM-212: one page of the caller's responses and how many match the range."
    },
    "Review": {
     "properties": {

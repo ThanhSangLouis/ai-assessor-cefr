@@ -983,6 +983,23 @@ class Repository(MongoStore):
         )
         return [_pick(r, LIST_FIELDS) for r in rows]  # type: ignore[misc]
 
+    def page_by_account(
+        self, account_id: str, *, window: dict[str, str], skip: int, limit: int
+    ) -> tuple[list[dict], int]:
+        """One page of a person's responses, newest first, and how many match (SCRUM-212)."""
+        query: dict = {"account_id": account_id}
+        if window:
+            query["created_at"] = window
+        rows = (
+            self.col("response")
+            .find(query)
+            .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
+            .skip(skip)
+            .limit(limit)
+        )
+        total = self.col("response").count_documents(query)
+        return [_pick(r, LIST_FIELDS) for r in rows], total  # type: ignore[misc]
+
     def count_waiting_review(
         self, exclude: Collection[str] = (), owners: set[str] | None = None
     ) -> int:

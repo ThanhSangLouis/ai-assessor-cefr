@@ -7,6 +7,7 @@
     filled by credits.js from the server; nothing here is a sample. -#}
 {% block content %}
 <link rel="stylesheet" href="{{ asset('credits_stage.css') }}">
+<link rel="stylesheet" href="{{ asset('list_filter.css') }}">
 <div class="cr-page">
   <header class="cr-head">
     <h1>Lượt của tôi</h1>
@@ -56,9 +57,10 @@
 
   <section class="cr-card cr-history" id="history-card" aria-label="Lịch sử lượt và đơn mua">
     <div class="cr-tabs" role="tablist" aria-label="Lịch sử">
-      <button type="button" role="tab" id="tab-ledger" aria-controls="panel-ledger" aria-selected="true">Lượt đã dùng gần đây</button>
+      <button type="button" role="tab" id="tab-ledger" aria-controls="panel-ledger" aria-selected="true">Lượt đã dùng</button>
       <button type="button" role="tab" id="tab-orders" aria-controls="panel-orders" aria-selected="false" tabindex="-1" hidden>Đơn mua lượt</button>
     </div>
+    <div id="history-filter"></div>
     <div role="tabpanel" id="panel-ledger" aria-labelledby="tab-ledger"></div>
     <div role="tabpanel" id="panel-orders" aria-labelledby="tab-orders" hidden></div>
   </section>
@@ -66,4 +68,4 @@
 
 <div class="cr-toast" id="toast" role="status" hidden></div>
 {% endblock %}
-{% block scripts %}<script src="{{ asset('credits.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('list_filter.js') }}"></script><script src="{{ asset('credits.js') }}"></script>{% endblock %}
