@@ -131,7 +131,7 @@ def test_a_learner_buys_a_pack_and_gets_a_receipt(context, live_server):
     page.get_by_role("button", name="Thanh toán thành công").click()
     page.wait_for_url(re.compile(r"/billing/return/sandbox\?"))
     expect(page.get_by_role("heading", name="Thanh toán thành công")).to_be_visible()
-    expect(page.locator(".pay-lede")).to_contain_text("10 lượt")
+    expect(page.locator("#credit-value")).to_have_text("+10 lượt")
     page.get_by_role("link", name="Xem biên nhận").click()
     page.wait_for_url(re.compile(r"/receipt$"))
     expect(page.locator(".receipt-lines tfoot")).to_contain_text("49.000")
@@ -149,7 +149,7 @@ def test_a_cancelled_payment_credits_nothing(context, live_server):
 
     page.wait_for_url(re.compile(r"/billing/return/sandbox\?"))
     expect(page.get_by_role("heading", name="Đã huỷ giao dịch")).to_be_visible()
-    expect(page.locator(".pay-card")).to_contain_text("Ví lượt không thay đổi")
+    expect(page.locator("main")).to_contain_text("Ví lượt không thay đổi")
 
 
 def test_the_runs_page_fits_a_phone(context, live_server):
