@@ -1,10 +1,10 @@
 # Triển khai lên AWS EC2, tự động từ GitHub Actions
 
-Hướng dẫn này đưa hệ thống lên một máy EC2 chạy Ubuntu 24.04. Mỗi lần `production` có commit mới và CI xanh, hệ thống tự cập nhật. Máy EC2 được dùng như một VPS, nên phần lớn các bước dùng lại [TRIEN_KHAI_VPS.md](TRIEN_KHAI_VPS.md). Tài liệu này chỉ ghi phần riêng của AWS và phần tự động.
+Hướng dẫn này đưa hệ thống lên một máy EC2 chạy Ubuntu 24.04. Mỗi lần `production` có commit mới, hệ thống tự cập nhật. Máy EC2 được dùng như một VPS, nên phần lớn các bước dùng lại [TRIEN_KHAI_VPS.md](TRIEN_KHAI_VPS.md). Tài liệu này chỉ ghi phần riêng của AWS và phần tự động.
 
 | Tệp | Việc |
 | --- | --- |
-| [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml) | Workflow `Deploy EC2`: sau khi CI xanh trên `production`, runner của GitHub SSH vào EC2, sao lưu, rồi chạy `deploy/vps/deploy.sh` |
+| [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml) | Workflow `Deploy EC2`: mỗi lần `production` có commit mới, runner của GitHub SSH vào EC2, sao lưu, rồi chạy `deploy/vps/deploy.sh` |
 | `deploy/vps/*.sh`, `docker-compose.prod.yml`, `deploy/Caddyfile` | Giữ nguyên như trong hướng dẫn VPS |
 
 ```
@@ -156,10 +156,9 @@ Sau đó làm tiếp [mục 6](TRIEN_KHAI_VPS.md#6-tạo-quản-trị-viên-đ�
 
 Từ đây, mỗi pull request được merge vào `production` (từ `dev` hoặc `hotfix/*`, [GIT_RULES.md](../GIT_RULES.md)) sẽ đi qua các bước sau:
 
-1. CI chạy trên commit mới của `production`.
-2. CI xanh thì `Deploy EC2` bắt đầu. CI đỏ thì không có gì xảy ra.
-3. Job bỏ qua nếu commit đó không còn là commit mới nhất của `production`. Nhờ vậy, khi hai lần CI xong không theo thứ tự, máy chủ không bị đưa về bản cũ.
-4. Job chạy `backup.sh` trên máy chủ, như [mục 9.2](TRIEN_KHAI_VPS.md#9-cập-nhật-phiên-bản). Nếu sao lưu lỗi thì dừng, không deploy.
+1. `Deploy EC2` bắt đầu ngay trên commit mới của `production`. Không có lượt test nào ở đây (SCRUM-201): branch protection chỉ cho PR có CI xanh vào `production`.
+2. Job bỏ qua nếu commit đó không còn là commit mới nhất của `production`. Nhờ vậy, khi hai lần merge sát nhau chạy không theo thứ tự, máy chủ không bị đưa về bản cũ.
+3. Job chạy `backup.sh` trên máy chủ, như [mục 9.2](TRIEN_KHAI_VPS.md#9-cập-nhật-phiên-bản). Nếu sao lưu lỗi thì dừng, không deploy.
 5. Job chạy `deploy/vps/deploy.sh`: rsync mã, `docker compose up -d --build`, rồi chờ `https://<AICEFR_DOMAIN>/healthz`.
 
 Mỗi lúc chỉ có một lần deploy; lần sau xếp hàng chờ lần trước xong. Muốn deploy lại mà không cần commit mới: **Run workflow** như ở bước 7.

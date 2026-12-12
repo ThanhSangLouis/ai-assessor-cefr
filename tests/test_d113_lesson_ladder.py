@@ -29,6 +29,7 @@ def all_sample_lessons():
     return [lesson for unit in sample_lessons().values() for lesson in unit]
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize("band", [Band.A1, Band.A2, Band.B1])
 def test_picture_and_frame_sit_between_the_short_steps_and_the_long_talk(band):
     lesson = build_lesson("Khu phố", band, TEXT, KEYWORDS, "Tả khu phố của bạn.",
@@ -50,6 +51,7 @@ def test_picture_and_frame_sit_between_the_short_steps_and_the_long_talk(band):
     assert lesson.steps[-1].strictness is (Strictness.EASY if easy else Strictness.NORMAL)
 
 
+@pytest.mark.unit
 def test_above_b1_the_picture_and_frame_are_left_out():
     lesson = build_lesson("Khu phố", Band.B2, TEXT, KEYWORDS, "Tả khu phố của bạn.",
                           picture=PICTURE, starter=STARTER)  # fmt: skip
@@ -57,12 +59,14 @@ def test_above_b1_the_picture_and_frame_are_left_out():
     assert StepKind.PICTURE not in kinds and StepKind.STARTER not in kinds
 
 
+@pytest.mark.unit
 def test_a2_outline_keeps_the_lesson_words_at_hand():
     lesson = build_lesson("Khu phố", Band.A2, TEXT, KEYWORDS, "Tả khu phố của bạn.")
     outline = next(s for s in lesson.steps if s.kind is StepKind.OUTLINE)
     assert outline.keywords == KEYWORDS
 
 
+@pytest.mark.unit
 def test_every_sample_lesson_up_to_a2_climbs_from_a_model():
     for lesson in all_sample_lessons():
         if lesson.band in (Band.A1, Band.A2):
@@ -72,6 +76,7 @@ def test_every_sample_lesson_up_to_a2_climbs_from_a_model():
             assert len(lesson.steps[-1].round_limits()) == 2
 
 
+@pytest.mark.unit
 def test_consecutive_a1_a2_lessons_do_not_all_climb_the_same_ladder():
     ladders = [
         tuple(s.kind for s in lesson.steps)
@@ -84,6 +89,7 @@ def test_consecutive_a1_a2_lessons_do_not_all_climb_the_same_ladder():
     assert sum(StepKind.STARTER in g for g in guided) >= 6
 
 
+@pytest.mark.unit
 def test_every_sample_picture_is_shipped_art_with_a_description():
     pictures = [s for lesson in all_sample_lessons() for s in lesson.steps
                 if s.kind is StepKind.PICTURE]  # fmt: skip
@@ -97,11 +103,13 @@ def test_every_sample_picture_is_shipped_art_with_a_description():
         assert spec.image == f"art:{name}"
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize("key", ["art:../secret", "art:Street", "art:", "m-123", "art:a/b"])
 def test_only_plain_art_names_become_static_urls(key):
     assert art_url(key) is None
 
 
+@pytest.mark.integration
 def test_upgrade_replaces_untouched_sample_lessons_and_keeps_edited_ones(tmp_path):
     repo = LessonRepository(tmp_path / "lessons.db")
     untouched, edited = "lesson-a2-school", "lesson-pr-flu-a1"

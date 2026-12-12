@@ -81,7 +81,9 @@ def hold(ledger, key: str, units: int = MINUTE, day: str = DAY, free: int = 5, c
 
 def test_the_first_recordings_of_a_day_are_free_and_hold_nothing(ledger):
     entries = [hold(ledger, f"k{i}") for i in range(5)]
-    assert [(e["held"], e["free_slot"], e["day"]) for e in entries] == [(0, True, DAY)] * 5
+    assert [(e["held"], e["used_free_lesson"], e["lesson_day"]) for e in entries] == [
+        (0, True, DAY)
+    ] * 5
     assert ledger.lesson_today("a1", DAY) == {"used": 5, "free_used": 5}
     assert ledger.balance("a1") == {"wallet": 0, "free_left": 3000}  # the month's runs untouched
 
@@ -91,7 +93,7 @@ def test_past_the_free_ones_the_months_free_runs_pay_first_then_the_wallet(ledge
     for i in range(5):
         hold(ledger, f"free-{i}")
     sixth = hold(ledger, "k6")
-    assert (sixth["held"], sixth["free_slot"], sixth["from_free"]) == (MINUTE, False, MINUTE)
+    assert (sixth["held"], sixth["used_free_lesson"], sixth["from_free"]) == (MINUTE, False, MINUTE)
     for i in range(2):  # the month's other two runs
         hold(ledger, f"paid-{i}", free=5, cap=100)
     assert ledger.balance("a1") == {"wallet": 2 * MINUTE, "free_left": 0}
@@ -129,9 +131,12 @@ def test_a_recording_with_no_result_gives_its_place_and_runs_back(ledger):
     ledger.settle("paid", MeteredAction.LESSON, result=False)
     assert ledger.lesson_today("a1", DAY) == {"used": 0, "free_used": 0}
     assert ledger.balance("a1")["free_left"] == 3000
-    assert ledger.entry(free["key"], MeteredAction.LESSON)["state"] == LedgerState.RELEASED.value
+    assert (
+        ledger.entry(free["charge_key"], MeteredAction.LESSON)["state"]
+        == LedgerState.RELEASED.value
+    )
     # The free place came back: the next recording is free again.
-    assert hold(ledger, "again", free=1)["free_slot"] is True
+    assert hold(ledger, "again", free=1)["used_free_lesson"] is True
 
 
 def test_a_measured_recording_keeps_its_place_and_pays_what_was_said(ledger):
@@ -141,7 +146,7 @@ def test_a_measured_recording_keeps_its_place_and_pays_what_was_said(ledger):
     ledger.settle("long", MeteredAction.LESSON, result=True, charge=MINUTE)  # 40 s said
     free_entry = ledger.entry("free", MeteredAction.LESSON)
     assert (free_entry["state"], free_entry["charged"]) == ("charged", 0)  # free stays free
-    paid_entry = ledger.entry(paid["key"], MeteredAction.LESSON)
+    paid_entry = ledger.entry(paid["charge_key"], MeteredAction.LESSON)
     assert (paid_entry["state"], paid_entry["charged"]) == ("charged", MINUTE)
     assert ledger.balance("a1")["free_left"] == 3000 - MINUTE
     assert ledger.lesson_today("a1", DAY) == {"used": 2, "free_used": 1}
@@ -160,10 +165,10 @@ def test_a_new_day_starts_afresh_and_yesterday_never_comes_back(ledger):
     with pytest.raises(DailyCapReached):
         hold(ledger, "late", free=2, cap=3)
     tomorrow = hold(ledger, "k-tomorrow", day=NEXT_DAY, free=2, cap=3)
-    assert (tomorrow["day"], tomorrow["free_slot"]) == (NEXT_DAY, True)
+    assert (tomorrow["lesson_day"], tomorrow["used_free_lesson"]) == (NEXT_DAY, True)
     # A request computed a moment before midnight counts in the new day.
     late = hold(ledger, "k-late", day=DAY, free=2, cap=3)
-    assert late["day"] == NEXT_DAY
+    assert late["lesson_day"] == NEXT_DAY
     assert ledger.lesson_today("a1", NEXT_DAY) == {"used": 2, "free_used": 2}
     # Giving back yesterday's recording does not touch today's count.
     ledger.settle("k0", MeteredAction.LESSON, result=False)
@@ -325,7 +330,7 @@ def test_steps_are_free_then_charged_by_speech_then_capped(metered):
     for _ in range(4):
         record(student, SAMPLE, KEYWORDS, audio=wav(4.5))
     entries = lesson_entries(m, "SV-L01")
-    assert [(e["state"], e["free_slot"], e["charged"]) for e in entries] == [
+    assert [(e["state"], e["used_free_lesson"], e["charged"]) for e in entries] == [
         ("charged", True, 0),
         ("charged", True, 0),
         ("charged", False, MINUTE),  # 4.5 seconds said: one started minute
@@ -338,7 +343,7 @@ def test_steps_are_free_then_charged_by_speech_then_capped(metered):
     credits = student.get("/api/v1/me/credits").json()
     assert credits["free_runs_left"] == 1.0
     assert credits["lesson"]["left_today"] == 0
-    shown = [(h["action"], h["free_slot"]) for h in credits["history"]]
+    shown = [(h["action"], h["used_free_lesson"]) for h in credits["history"]]
     assert shown.count(("lesson", True)) == 2 and shown.count(("lesson", False)) == 2
 
 
@@ -400,7 +405,7 @@ def test_a_drill_take_is_a_lesson_recording_too(metered):
     r = take(student, rid, "three")
     assert r.status_code == 200, r.text
     [entry] = lesson_entries(m, "SV-L05")
-    assert entry["free_slot"] is True
+    assert entry["used_free_lesson"] is True
 
 
 def test_every_recording_endpoint_of_the_lesson_path_is_metered():

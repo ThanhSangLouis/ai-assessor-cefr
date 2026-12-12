@@ -4,17 +4,18 @@
 %% in A4: hinh 5c ve dinh danh. D104: khoa duyet nam lai trong response, bao cao
 %% la chinh cac truong cua response (khong con chuoi JSON).
 %% Duong lien: tham chieu do ma giu (MongoDB khong ep khoa ngoai).
+%% D129: speaking_task (truoc la task), system_setting (truoc la system), ten truong moi.
 erDiagram
     account ||--o{ response : "nộp · account_id"
-    task ||--o{ response : "đề bài · task_id"
-    account }o--o{ classroom : "dạy · teacher_ids, học · members (D071), được mời · invited (D109)"
+    speaking_task ||--o{ response : "đề bài · task_id"
+    account }o--o{ classroom : "dạy · teacher_ids, học · member_ids (D071), được mời · invited_ids (D109)"
     account ||--o{ audit_log : "ghi · actor_id"
 
     account {
         string account_id PK "chi tiết ở hình 5c"
     }
 
-    task {
+    speaking_task {
         string task_id PK
         string title
         string prompt_text
@@ -23,7 +24,7 @@ erDiagram
         int max_seconds
         string topic_keywords "từ khóa chủ đề, rỗng là đề mở (D022)"
         string band "A1 … C2, tên đề là Đề band (D076, D078)"
-        int active "đề còn giao"
+        bool active "đề còn giao"
     }
 
     response {
@@ -31,8 +32,8 @@ erDiagram
         string account_id
         string task_id
         string status "QUEUED · RUNNING · COMPLETED · REVIEW_REQUIRED · REJECTED · FAILED"
-        object qc "kiểm tra chất lượng âm thanh"
-        object asr "bản chép lời và từng từ"
+        object audio_quality "kiểm tra chất lượng âm thanh"
+        object speech_recognition "bản chép lời và từng từ"
         object features "các phép đo"
         object assessment "điểm 0–6, band A1 … C2, tiêu chí, giảng viên đã xác nhận (D104)"
         array reasons "vì sao bị từ chối hay chuyển giảng viên"
@@ -45,8 +46,8 @@ erDiagram
     classroom {
         string class_id PK
         array teacher_ids "giảng viên phụ trách, một hay nhiều (D071)"
-        array members "mã tài khoản theo thứ tự vào lớp; chỉ vào khi sinh viên tự đồng ý (D109)"
-        array invited "giảng viên mời, sinh viên chưa trả lời; chưa cho quyền xem (D109)"
+        array member_ids "mã tài khoản theo thứ tự vào lớp; chỉ vào khi sinh viên tự đồng ý (D109)"
+        array invited_ids "giảng viên mời, sinh viên chưa trả lời; chưa cho quyền xem (D109)"
         string join_code UK "mã vào lớp 6 ký tự; không có trường này là tắt mã (D109)"
         bool archived "lưu trữ thì giảng viên mất quyền xem, khôi phục thì có lại (D108)"
     }
@@ -60,7 +61,7 @@ erDiagram
         string created_at
     }
 
-    system {
+    system_setting {
         string key PK "theo phần: assessment.*, billing.*, coach_usage.*"
         string value
         string version "chỉ với cấu hình assessment.*"

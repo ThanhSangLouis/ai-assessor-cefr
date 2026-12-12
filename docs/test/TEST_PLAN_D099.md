@@ -45,12 +45,12 @@
 | TC-PG-I01 | `test_reconcile_credits_a_payment_nobody_reported` | AC-102.1 | Lần đầu trả về mã đơn, lần hai rỗng; ví +10; có sự kiện `reconcile` và `credited` |
 | TC-PG-I02 | `test_reconcile_leaves_an_unpaid_link_waiting` | AC-102.2 | Đơn vẫn `pending`; sự kiện chỉ có `created` |
 | TC-PG-I03 | `test_reconcile_skips_a_gateway_that_cannot_be_asked` | FR-102 | Đơn cổng thử vẫn `pending`, đối soát trả rỗng |
-| TC-PG-I04 | `test_too_many_waiting_orders_are_refused` | AC-102.3 | Đơn thứ sáu 429 "đơn chờ thanh toán"; payOS giả chỉ có năm link; người khác đặt được |
+| TC-PG-I04 | `test_too_many_waiting_orders_are_refused` | AC-102.3 | Đơn thứ sáu 429 "mở nhiều đơn" (D131: đơn bị đơn mới thay cũng tính); payOS giả chỉ có năm link; người khác đặt được |
 | TC-PG-I05 | `test_a_paid_order_frees_its_place` | FR-102 | Năm đơn chờ, trả một đơn, đặt thêm được |
-| TC-PG-I06 | `test_the_administrator_sees_every_order_and_the_money_of_each_day` | AC-102.4 | Đơn mới nhất trước, người mua `SV-001`, `{paid: 1, pending: 1}`, 14 ngày với hôm nay 1 đơn 49.000 đ; lọc `paid`; sự kiện `created`, `return`; trạng thái lạ 422 |
+| TC-PG-I06 | `test_the_administrator_sees_every_order_and_the_money_of_each_day` | AC-102.4 | D131: danh sách chỉ có đơn đã trả, người mua `SV-001`, `{paid: 1, pending: 1}`, 14 ngày với hôm nay 1 đơn 49.000 đ; sự kiện `created`, `return`; đơn đang chờ vẫn đọc được sự kiện theo mã |
 | TC-PG-I07 | `test_only_the_administrator_reads_the_orders` | AC-102.5 | Sinh viên và giảng viên: 403 cho danh sách và sự kiện |
 | TC-PG-I08 | `test_the_terms_are_open_and_linked_from_the_buy_page` | AC-102.6 | 200 không cần đăng nhập; có "Không hoàn tiền" và không có "Hoàn tiền" (D102), email liên hệ, "không phải hoá đơn VAT"; `/credits` có liên kết |
-| TC-PG-I09 | `test_the_administrator_finds_orders_and_reads_them_a_page_at_a_time` | AC-102.7 | 3 đơn, `page_size=2`: trang 1 hai đơn mới nhất, trang 2 một đơn, `total=3`; tìm theo mã đơn viết thường và theo email người mua viết hoa; `.*` không khớp gì; đơn lùi 3 ngày không còn trong `days=1`, còn trong `days=7`; `page=0`, `page_size=0`, `page_size=101`, `days=-1` nhận 422 |
+| TC-PG-I09 | `test_the_administrator_finds_orders_and_reads_them_a_page_at_a_time` | AC-102.7 | 3 đơn đã trả (D131), `page_size=2`: trang 1 hai đơn mới nhất, trang 2 một đơn, `total=3`; tìm theo mã đơn viết thường và theo email người mua viết hoa; `.*` không khớp gì; đơn lùi 3 ngày không còn trong `days=1`, còn trong `days=7`; `page=0`, `page_size=0`, `page_size=101`, `days=-1` nhận 422 |
 | TC-PG-E01 | `test_a_learner_pays_through_payos_and_gets_a_receipt` | FR-102 | Nhãn "Không hết hạn" và liên kết điều khoản; trang payOS giả hiện 49000; quay về "Thanh toán thành công", "10 lượt"; biên nhận 49.000; Lượt của tôi có "Đã thanh toán" và 10 lượt đã mua |
 
 ## 5. Kết quả

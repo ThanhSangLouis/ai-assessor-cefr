@@ -24,6 +24,8 @@ from aicefr.lessons.model import StepKind, StepResult, WordMark, WordStatus
 from aicefr.pronunciation.vietnamese import classify
 from aicefr.services.core.learning import drill_api
 
+pytestmark = pytest.mark.integration
+
 SPOKEN = [  # (word, probability)
     ("I", 0.95), ("worked", 0.21), ("very", 0.9), ("hard", 0.88), ("in", 0.97),
     ("three", 0.33), ("cities", 0.92), ("um", 0.1), ("last", 0.9), ("year.", 0.94),
@@ -38,11 +40,12 @@ def with_words(m, rid: str) -> None:
     for text, prob in SPOKEN:
         words.append(Word(text=text, start_s=round(t, 2), end_s=round(t + 0.4, 2), prob=prob))
         t += 0.5
-    report.asr = Transcript(
+    report.speech_recognition = Transcript(
         text=" ".join(w for w, _ in SPOKEN), words=words, engine="fake", model_version="small"
     )
     store()["response"].update_one(
-        {"response_id": rid}, {"$set": {"asr": report.asr.model_dump(mode="json")}}
+        {"response_id": rid},
+        {"$set": {"speech_recognition": report.speech_recognition.model_dump(mode="json")}},
     )
 
 

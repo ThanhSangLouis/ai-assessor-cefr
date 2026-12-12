@@ -1,14 +1,20 @@
-# CI of the project (W7): the submission repository's own guards (Markdown
-# links, forbidden files) plus the four jobs of the service architecture --
-# format, lint and tests; MongoDB and Redis; images and compose (with a
-# Trivy scan, D087); ESLint for the browser JS; the React frontend (D115);
-# secret scan. CodeQL runs in codeql.yml.
-# Ported from ThanhSangLouis/ai-assessor-cefr@059fa28 (.github/workflows/ci.yml).
+# CI of the project (W7), since SCRUM-201 in two sizes.
 #
-# Branch flow (docs/GIT_RULES.md): feature branch -> PR into `dev`
-# -> PR from `dev` into `production` -> deploy. CI runs on every pull request
-# and on every push to `dev` and `production`; Deploy EC2 follows CI only on
-# `production`.
+# Every pull request: the repository's own guards (Markdown links, forbidden
+# files, secret scan, the two Git rules), lint (ruff, ESLint), type check
+# (tsc), unit tests (pytest tier 1, Vitest), the browser tests (Playwright)
+# on a real MongoDB, and the images.
+#
+# A pull request into `production` (a release from `dev`, or a hotfix) also
+# runs the integration tier on real MongoDB, Redis and S3, with the coverage
+# threshold. It takes some twenty minutes, so it runs once per release, not
+# once per feature.
+#
+# Nothing runs on a push. `dev` and `production` only take pull requests whose
+# checks were green (branch protection), so a run after the merge repeated the
+# one before it. Deploy EC2 builds and deploys what reaches `production`
+# (deploy.yml). CodeQL runs in codeql.yml.
+# Ported from ThanhSangLouis/ai-assessor-cefr@059fa28 (.github/workflows/ci.yml).
 #
 # Only ".[dev]" for the main job: the `asr` and `vad` extras pull Whisper and
 # torch, which no test needs (`default_vad()` falls back to EnergyVad).
@@ -17,8 +23,6 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
-  push:
-    branches: [production, dev]
   workflow_dispatch:
 
 concurrency:
@@ -58,8 +62,8 @@ jobs:
     steps:
       # Every pull request into `dev` names its Jira task (SCRUM-<number>) in
       # its title or branch, so Jira links the PR and its commits by itself.
-      # Dependabot is exempt; "[NO-JIRA]" in the title is for repository
-      # upkeep with no task, and the PR description says why. On any
+      # Dependabot is the only exemption: a pull request with no task gets a
+      # Jira task first (SCRUM-192 removed the "[NO-JIRA]" title). On any
       # other event the job passes, so it can stay a required check.
       - name: Kiem tra ma SCRUM
         env:
@@ -77,10 +81,6 @@ jobs:
           fi
           if [[ "$TITLE" =~ SCRUM-[0-9]+ || "$HEAD" =~ SCRUM-[0-9]+ ]]; then
             echo "Co ma Jira: hop le."
-            exit 0
-          fi
-          if [[ "$TITLE" == *"[NO-JIRA]"* ]]; then
-            echo "::warning::PR khong gan task Jira ([NO-JIRA]); nguoi duyet can dong y."
             exit 0
           fi
           echo "::error::Tieu de PR hoac ten nhanh phai co ma task Jira, vi du [SCRUM-130] ... hoac feat/ten/SCRUM-130 (docs/GIT_RULES.md)."
@@ -102,9 +102,7 @@ jobs:
   kiem-tra:
     name: Dinh dang, lint, kiem thu
     runs-on: ubuntu-latest
-    # Gan 1500 test chay kem do phu mat hon 15 phut tren runner; bang voi job
-    # MongoDB (30) de khong bi huy giua chung.
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - name: Lay ma nguon
         uses: actions/checkout@v7
@@ -127,28 +125,72 @@ jobs:
       - name: Lint
         run: ruff check src tests tools scripts
 
-      # Nguong 70% la muc 5 cua rubric TC2.5. Hien tai dang 89%, tuc con 19
-      # diem du dia — de o day de biet khi nao tut, khong phai de chan duong.
-      - name: Kiem thu va do phu
-        run: pytest --cov-report=xml --cov-report=term --cov-fail-under=70
+      # SCRUM-201: o day chi con tang unit. Tang integration va nguong do phu
+      # nam o job `mongo-redis`, chay khi PR vao production.
+      - name: Tang 1 - unit (logic thuan, khong DB, khong HTTP)
+        run: pytest --no-cov -m unit
 
-      - name: Luu bao cao do phu
-        if: always()          # bao cao van huu ich khi test do, nhat la luc do
-        uses: actions/upload-artifact@v7
+  e2e:
+    name: E2E tren trinh duyet (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Tang e2e: Playwright Chromium tren may chu uvicorn that, moi module mot
+    # database rieng tren MongoDB that (tests/e2e).
+    # No health check on the mongo service: quoting a mongosh command inside
+    # `options` is fragile, and a failed check stops the job before any step.
+    # A step below waits for the server instead.
+    services:
+      mongo:
+        image: mongo:7.0  # 8.x cannot start on the runners' kernel (SERVER-121912)
+        ports: ["27017:27017"]
+    env:
+      AICEFR_TEST_MONGO: mongodb://localhost:27017
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          name: bao-cao-do-phu
-          path: coverage.xml
-          if-no-files-found: warn
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Cai phu thuoc
+        run: |
+          python -m pip install -U pip
+          pip install -e ".[dev,e2e]"
+      # The recording path transcodes what the browser's microphone gives (FR-39).
+      - name: Chromium va ffmpeg
+        run: |
+          playwright install --with-deps chromium
+          command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg; }
+      - name: Cho MongoDB san sang
+        run: |
+          python - <<'PY'
+          import time
+          from pymongo import MongoClient
+          for _ in range(60):
+              try:
+                  MongoClient("mongodb://localhost:27017", serverSelectionTimeoutMS=1000).admin.command("ping")
+                  break
+              except Exception:
+                  time.sleep(1)
+          else:
+              raise SystemExit("MongoDB khong san sang sau 60 giay")
+          PY
+      - name: Tang e2e - trinh duyet that tren may chu that
+        run: pytest --no-cov -m e2e
 
   mongo-redis:
     name: Kiem thu tren MongoDB va Redis (D048, D050)
+    # SCRUM-201: chi chay khi PR vao production (phat hanh tu dev, hoac hotfix),
+    # hoac khi chay tay (workflow_dispatch).
+    # O PR khac job nay bi bo qua, va mot check bat buoc bi bo qua duoc tinh la
+    # qua, nen branch protection cua `dev` khong can sua.
+    if: github.base_ref == 'production' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # Cung bo kiem thu, nhung moi test mot database rieng tren MongoDB that
-    # thay vi kho trong bo nho (mongomock), va bus that tren Redis/BullMQ cho
-    # test_bus_redis.py va ba dich vu noi qua Redis (test_services_split.py).
-    # Bat cho mongomock va may chu khac nhau truoc khi
-    # chung len docker compose.
+    timeout-minutes: 45
+    # Ca tang unit va tang integration, moi test mot database rieng tren
+    # MongoDB that, bus that tren Redis/BullMQ (test_bus_redis.py,
+    # test_services_split.py) va object storage S3 that. Bat cho kho trong bo
+    # nho va may chu khac nhau truoc khi ban phat hanh len docker compose.
     # No health check on the mongo service: quoting a mongosh command inside
     # `options` is fragile, and a failed check stops the job before any step.
     # A step below waits for the server instead.
@@ -196,10 +238,18 @@ jobs:
           docker run -d --name s3 -p 8333:8333 chrislusf/seaweedfs:4.48 server -s3
           for i in $(seq 1 60); do nc -z localhost 8333 && break; sleep 1; done
           echo "AICEFR_TEST_S3=http://ci:ci@localhost:8333" >> "$GITHUB_ENV"
-      - name: Bus Redis va BullMQ
-        run: pytest --no-cov tests/test_bus_redis.py
-      - name: Bo kiem thu tren MongoDB
-        run: pytest --no-cov -m "not e2e and not slow"
+      # Nguong 70% la muc 5 cua rubric TC2.5: tinh tren ca tang unit va tang
+      # integration, nen hai tang chay chung mot lenh o day.
+      - name: Tang 1 va 2 tren MongoDB, Redis va S3 that, va do phu ca bo
+        run: pytest -m "not e2e" --cov-report=xml --cov-report=term --cov-fail-under=70
+
+      - name: Luu bao cao do phu
+        if: always()          # bao cao van huu ich khi test do, nhat la luc do
+        uses: actions/upload-artifact@v7
+        with:
+          name: bao-cao-do-phu
+          path: coverage.xml
+          if-no-files-found: warn
 
   anh-docker:
     name: Dung anh va kiem docker compose (D043, D044)
