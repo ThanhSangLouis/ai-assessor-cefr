@@ -63,9 +63,9 @@ def _entry(e: dict, prices: PriceList) -> dict:
         "created_at": e["created_at"],
         "settled_at": e["settled_at"],
         # D094: one of the day's free lesson recordings.
-        "free_slot": bool(e.get("free_slot")),
+        "used_free_lesson": bool(e.get("used_free_lesson")),
         # D107: an AI answer a scored recording's run already paid for.
-        "included": bool(e.get("included")),
+        "covered_by_run": bool(e.get("covered_by_run")),
     }
 
 

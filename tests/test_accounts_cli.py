@@ -5,7 +5,11 @@ The CLI is how every account on every machine gets created -- the setup guide
 messages are part of the product, not debug output. D103: an account is its email.
 """
 
+import pytest
+
 from aicefr import accounts_cli
+
+pytestmark = pytest.mark.integration
 
 
 def _add(db: str, email: str, password: str = "matkhau123") -> int:

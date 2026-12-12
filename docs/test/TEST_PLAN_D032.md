@@ -71,7 +71,7 @@ Tiêu chí chấp nhận AC-65.1..AC-66.4 nằm ở `docs/srs/SRS.md`, mục 3.9
 | TC-TT-U05 | `test_a_step_counts_as_retried_once_a_pass_follows_a_miss` | FR-65 | Qua sau một lần chưa qua tính một lần mỗi bước; qua trước khi trượt, im lặng, và lượt ôn không tính |
 | TC-TT-U06 | `test_a_comeback_needs_three_days_without_practice` | FR-65 | Ba ngày không luyện rồi luyện lại là một lần quay lại; hai ngày thì chưa |
 | TC-TT-U07 | `test_free_steps_and_reviews_are_counted_apart` | FR-65 | Lượt nói tự do (kể cả ôn một bài nói tự do) và lượt ôn đếm riêng; lượt im lặng không tính |
-| TC-TT-U08 | `test_no_achievement_reads_a_score_a_band_or_anyone_else` | FR-65 | BR-28 bằng cấu trúc: `Facts` có đúng mười một trường công sức, không trường nào mang điểm, band, hạng hay người khác; mã nguồn không nhắc `overall_0_6` hay `Band`; mọi thành tựu trên dữ kiện rỗng là 0 |
+| TC-TT-U08 | `test_no_achievement_reads_a_score_a_band_or_anyone_else` | FR-65 | BR-28 bằng cấu trúc: `Facts` có đúng mười một trường công sức, không trường nào mang điểm, band, hạng hay người khác; mã nguồn không nhắc `overall_score` hay `Band`; mọi thành tựu trên dữ kiện rỗng là 0 |
 | TC-TT-U09 | `test_the_catalogue_is_well_formed` | FR-65 | 17 mã không trùng, đủ năm nhóm, mỗi thành tựu có tên, mô tả, đơn vị, mức cần ≥ 1 và một biểu tượng có trong `icons.svg` |
 | TC-TT-U10 | `test_the_trend_achievement_matches_the_progress_page` | FR-65 | Mức cần của "Đủ để thấy xu hướng" bằng `MIN_RESULTS_FOR_TREND` của trang Tiến độ, đọc từ mã nguồn |
 | TC-TT-U11 | `test_reached_achievements_follow_the_facts` | FR-65 | Một bộ dữ kiện cho đúng tám thành tựu; phút tính theo phút; giá trị không vượt mức cần |

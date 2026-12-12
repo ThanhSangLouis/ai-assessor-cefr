@@ -24,7 +24,7 @@ from aicefr.practice.assessment_bank import (
     MIN_SECONDS,
     title_of,
 )
-from aicefr.storage.db import MongoStore, ensure_indexes
+from aicefr.storage.db import MongoStore, ensure_indexes, ensure_system, setting_once
 
 # One document per task. min_seconds/max_seconds default to 40-60, not 60-180:
 # the scoring model was trained on responses of 26.7-60.7 seconds, and a task
@@ -34,9 +34,11 @@ from aicefr.storage.db import MongoStore, ensure_indexes
 # list; empty means an open prompt, never checked for being off topic.
 # Every task is an assessment prompt with a band (D076); the practice tasks of
 # D023 and their fields are gone (D083, migration 14).
-INDEXES = {"task": [(("task_id",), True), (("active",), False)]}
+INDEXES = {"speaking_task": [(("task_id",), True), (("active",), False)]}
 
-_NEW_TASK = {"active": 1, "topic_keywords": "", "band": None}
+_NEW_TASK = {"active": True, "topic_keywords": "", "band": None}
+# The store setting that says the long talk P5 was retired once (D076, D129).
+LONG_TALK_RETIRED = "task.long_talk_retired"
 
 # Recommended durations come from the SCORING MODEL's training distribution,
 # not from the SRS. The SRS suggests 60-180 seconds and the quality check passes
@@ -128,7 +130,7 @@ class TaskRepository(MongoStore):
         non-empty -- what this did before -- means a store created last month
         never learns about a prompt added this month.
         """
-        tasks = self.col("task")
+        tasks = self.col("speaking_task")
         for task_id, prompt, version, low, high in DEFAULT_TASKS:
             tasks.update_one(
                 {"task_id": task_id},
@@ -158,10 +160,14 @@ class TaskRepository(MongoStore):
         tasks.update_many(
             {"task_id": {"$in": ["P3", "P4"]}, "band": None}, {"$set": {"band": Band.B1.value}}
         )
-        tasks.update_one(
-            {"task_id": "P5", "retired": {"$exists": False}},
-            {"$set": {"active": 0, "retired": "D076"}},
-        )
+        # D129: that it was done is a setting of the store, not a field of the
+        # prompt. The `retired` test covers a store not migrated yet, where the
+        # prompt still carries the old marker.
+        ensure_system(self.db)
+        if setting_once(self.db, LONG_TALK_RETIRED, "D076")[1]:
+            tasks.update_one(
+                {"task_id": "P5", "retired": {"$exists": False}}, {"$set": {"active": False}}
+            )
         for p in ASSESSMENT_PROMPTS:
             tasks.update_one(
                 {"task_id": p.task_id},
@@ -184,18 +190,18 @@ class TaskRepository(MongoStore):
 
     def assessment_rows(self) -> list[dict]:
         """Every assessment prompt, retired ones too, for the teachers' screen."""
-        rows = self.col("task").find()
+        rows = self.col("speaking_task").find()
         out = []
         for r in rows:
             t = self._to_task(r)
-            out.append({**task_message(t), "active": bool(r.get("active", 1))})
+            out.append({**task_message(t), "active": bool(r.get("active", True))})
         order = {b.value: i for i, b in enumerate(Band)}
         return sorted(out, key=lambda t: (order.get(t["band"] or "", 9), t["task_id"]))
 
     def add_assessment(self, band: Band, prompt_text: str, topic_keywords: str) -> str:
         """A teacher's new prompt, 40-60 seconds like every assessment prompt."""
         task_id = f"{band.value}-{secrets.token_hex(3).upper()}"
-        self.col("task").insert_one(
+        self.col("speaking_task").insert_one(
             {
                 **_NEW_TASK,
                 "task_id": task_id,
@@ -212,7 +218,7 @@ class TaskRepository(MongoStore):
 
     def edit_assessment(self, task_id: str, changes: dict) -> bool:
         """Change a prompt. A new wording is a new version: earlier reports keep the old one."""
-        row = self.col("task").find_one({"task_id": task_id})
+        row = self.col("speaking_task").find_one({"task_id": task_id})
         if row is None:
             return False
         sets = dict(changes)
@@ -222,17 +228,17 @@ class TaskRepository(MongoStore):
             n = re.match(r"v(\d+)$", row.get("prompt_version") or "")
             sets["prompt_version"] = f"v{int(n.group(1)) + 1 if n else 2}"
         if "active" in sets:
-            sets["active"] = int(bool(sets["active"]))
-        self.col("task").update_one({"task_id": task_id}, {"$set": sets})
+            sets["active"] = bool(sets["active"])
+        self.col("speaking_task").update_one({"task_id": task_id}, {"$set": sets})
         return True
 
     def list_active(self) -> list[Task]:
         """The prompts a learner may be given."""
-        rows = self.col("task").find({"active": 1}).sort("task_id", 1)
+        rows = self.col("speaking_task").find({"active": True}).sort("task_id", 1)
         return [self._to_task(r) for r in rows]
 
     def get(self, task_id: str) -> Task | None:
-        row = self.col("task").find_one({"task_id": task_id})
+        row = self.col("speaking_task").find_one({"task_id": task_id})
         return self._to_task(row) if row else None
 
     @staticmethod

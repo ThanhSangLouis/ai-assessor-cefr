@@ -70,23 +70,23 @@ class LedgerEntry:
     """What one recording held, and what it was charged or given back."""
 
     entry_id: str
-    user_ref: str  # the wallet's owner
+    account_id: str  # the wallet's owner
     action: MeteredAction
-    key: str  # the response; "upgrade-<response id>" for an upgraded answer
+    charge_key: str  # the response; "upgrade-<response id>" for an upgraded answer
     from_free: int
     from_wallet: int
     charged: int
     state: LedgerState
-    period: str
+    billing_period: str  # the monthly cycle the free runs came from
     created_at: str
     settled_at: str | None = None
     # D094, a lesson recording: the Vietnam day whose count it took, and
     # whether it was one of that day's free recordings.
-    day: str | None = None
-    free_slot: bool | None = None
+    lesson_day: str | None = None
+    used_free_lesson: bool | None = None
     # D107: an AI answer a scored recording's run already paid for (its
     # rewrite, or the reading passage that run brought): held and charged 0.
-    included: bool | None = None
+    covered_by_run: bool | None = None
     # D114: what the monthly plan paid, and which plan (its order id).
     from_plan: int = 0
     plan_ref: str | None = None
@@ -121,7 +121,7 @@ class MonthlyPlan:
     order_id: str  # the order that bought it (`Order`)
     tier: str
     name: str
-    units: int  # recordings, in thousandths of a run
+    milli_runs: int  # what the plan gives, in thousandths of a run
     used: int
     starts_at: str
     ends_at: str
@@ -129,7 +129,7 @@ class MonthlyPlan:
 
     def left(self) -> int:
         """The units still to use."""
-        return max(0, self.units - self.used)
+        return max(0, self.milli_runs - self.used)
 
     @classmethod
     def from_doc(cls, doc: dict) -> MonthlyPlan:
@@ -137,15 +137,38 @@ class MonthlyPlan:
         return cls(**{k: v for k, v in doc.items() if k in names})
 
 
+@dataclass(frozen=True)
+class Grant:
+    """One top-up of a wallet, kept once per (source, ref)."""
+
+    grant_id: str
+    milli_runs: int  # what was added, in thousandths of a run
+    source: str  # where it came from: an order, an administrator
+    ref: str  # the order, or the administrator's own reference
+    by: str | None  # the administrator who gave it; None for an order
+    created_at: str
+
+    @classmethod
+    def from_doc(cls, doc: dict) -> Grant:
+        return cls(
+            grant_id=doc.get("grant_id") or "",
+            milli_runs=int(doc.get("milli_runs") or 0),
+            source=doc.get("source") or "",
+            ref=doc.get("ref") or "",
+            by=doc.get("by"),
+            created_at=doc.get("created_at") or "",
+        )
+
+
 @dataclass
 class Wallet:
     """One account's runs: prepaid balance, this cycle's free runs used, top-ups."""
 
-    user_ref: str  # the owner
+    owner_id: str  # the owner's account; kept as `account_id`
     balance: int = 0
-    period: str = ""  # the cycle `free_used` counts in
+    billing_period: str = ""  # the cycle `free_used` counts in
     free_used: int = 0
-    grants: list[dict] = field(default_factory=list)
+    grants: list[Grant] = field(default_factory=list)
     # D094: the lesson recordings of `lesson_day`, and how many were free.
     lesson_day: str = ""
     lesson_used: int = 0
@@ -158,11 +181,11 @@ class Wallet:
     @classmethod
     def from_doc(cls, doc: dict) -> Wallet:
         return cls(
-            user_ref=doc["user_ref"],
+            owner_id=doc["account_id"],
             balance=int(doc.get("balance", 0)),
-            period=doc.get("period", ""),
+            billing_period=doc.get("billing_period", ""),
             free_used=int(doc.get("free_used", 0)),
-            grants=list(doc.get("grants", [])),
+            grants=[Grant.from_doc(g) for g in doc.get("grants", [])],
             lesson_day=doc.get("lesson_day", ""),
             lesson_used=int(doc.get("lesson_used", 0)),
             lesson_free_used=int(doc.get("lesson_free_used", 0)),
@@ -179,7 +202,7 @@ class Wallet:
 
     def available(self, free_units: int, period: str, now: str | None = None) -> int:
         """What can be spent now: free runs left in `period`, (D114) the plan's, the balance."""
-        used = self.free_used if self.period == period else 0
+        used = self.free_used if self.billing_period == period else 0
         plan = self.plan_at(now or _now())
         plan_left = plan.left() if plan else 0
         return max(0, free_units - used) + plan_left + self.balance
@@ -275,15 +298,22 @@ class MeteringRepository(MongoStore):
             return int(round(float(doc["free_runs"]) * UNITS_PER_RUN))
         return self._free_units
 
-    def _wallet(self, user_ref: str) -> Wallet:
-        row = self.col("wallet").find_one({"user_ref": user_ref})
-        return Wallet.from_doc(row) if row else Wallet(user_ref=user_ref)
+    def _wallet(self, account_id: str) -> Wallet:
+        row = self.col("wallet").find_one({"account_id": account_id})
+        return Wallet.from_doc(row) if row else Wallet(owner_id=account_id)
 
-    def _ensure_wallet(self, user_ref: str) -> None:
+    def _ensure_wallet(self, account_id: str) -> None:
         try:
             self.col("wallet").update_one(
-                {"user_ref": user_ref},
-                {"$setOnInsert": {"balance": 0, "period": "", "free_used": 0, "grants": []}},
+                {"account_id": account_id},
+                {
+                    "$setOnInsert": {
+                        "balance": 0,
+                        "billing_period": "",
+                        "free_used": 0,
+                        "grants": [],
+                    }
+                },
                 upsert=True,
             )
         except IntegrityError:
@@ -291,35 +321,38 @@ class MeteringRepository(MongoStore):
 
     # ------------------------------------------------------------ balances
 
-    def wallet(self, user_ref: str) -> int:
-        return self._wallet(user_ref).balance
+    def wallet(self, account_id: str) -> int:
+        return self._wallet(account_id).balance
 
-    def free_left(self, user_ref: str, period: str | None = None, free: bool = True) -> int:
+    def free_left(self, account_id: str, period: str | None = None, free: bool = True) -> int:
         """The free units left in `period`; none for an account not allowed them (D101)."""
         if not free:
             return 0
-        w = self._wallet(user_ref)
-        used = w.free_used if w.period == (period or cycle()) else 0
+        w = self._wallet(account_id)
+        used = w.free_used if w.billing_period == (period or cycle()) else 0
         return max(0, self.free_units - used)
 
-    def balance(self, user_ref: str, free: bool = True) -> dict:
-        return {"wallet": self.wallet(user_ref), "free_left": self.free_left(user_ref, free=free)}
+    def balance(self, account_id: str, free: bool = True) -> dict:
+        return {
+            "wallet": self.wallet(account_id),
+            "free_left": self.free_left(account_id, free=free),
+        }
 
-    def available(self, user_ref: str, free: bool = True) -> int:
-        return self._wallet(user_ref).available(
+    def available(self, account_id: str, free: bool = True) -> int:
+        return self._wallet(account_id).available(
             self.free_units if free else 0, cycle(), self._stamp()
         )
 
     # ------------------------------------------------------------ monthly plans (D114)
 
-    def plan_left(self, user_ref: str) -> int:
+    def plan_left(self, account_id: str) -> int:
         """The units the running plan still has; 0 without one."""
-        plan = self._wallet(user_ref).plan_at(self._stamp())
+        plan = self._wallet(account_id).plan_at(self._stamp())
         return plan.left() if plan else 0
 
-    def plan_state(self, user_ref: str) -> dict:
+    def plan_state(self, account_id: str) -> dict:
         """The plan running now and the one bought for the next cycle, either may be None."""
-        w = self._wallet(user_ref)
+        w = self._wallet(account_id)
         now = self._stamp()
         current, after = w.plan_at(now), w.plan_after(now)
         return {
@@ -329,7 +362,7 @@ class MeteringRepository(MongoStore):
         }
 
     def start_plan(
-        self, user_ref: str, order_id: str, tier: str, name: str, units: int, days: int
+        self, account_id: str, order_id: str, tier: str, name: str, units: int, days: int
     ) -> dict:
         """Put a paid plan on the wallet once per order; the plan as kept.
 
@@ -339,9 +372,9 @@ class MeteringRepository(MongoStore):
         """
         if units <= 0 or days <= 0:
             raise ValueError("gói tháng phải có số bài và số ngày dương")
-        self._ensure_wallet(user_ref)
+        self._ensure_wallet(account_id)
         for _ in range(4):
-            w = self._wallet(user_ref)
+            w = self._wallet(account_id)
             kept = next((p for p in w.plans if p.order_id == order_id), None)
             if kept is not None:
                 return asdict(kept)
@@ -357,7 +390,7 @@ class MeteringRepository(MongoStore):
             # The list as read: no element past its end, and (when it has
             # one) the same last plan.
             where: dict = {
-                "user_ref": user_ref,
+                "account_id": account_id,
                 "plans": {"$not": {"$elemMatch": {"order_id": order_id}}},
                 f"plans.{len(w.plans)}": {"$exists": False},
             }
@@ -369,14 +402,14 @@ class MeteringRepository(MongoStore):
         raise RuntimeError("không ghi được gói tháng, thử lại")
 
     def upgrade_plan(
-        self, user_ref: str, order_id: str, tier: str, name: str, add_units: int
+        self, account_id: str, order_id: str, tier: str, name: str, add_units: int
     ) -> dict | None:
         """Raise the running plan to `tier`, `add_units` more, same end; once per order.
 
         None when no plan is running any more (the cycle ended before the
         payment came): the caller then credits the runs to the wallet instead.
         """
-        w = self._wallet(user_ref)
+        w = self._wallet(account_id)
         done_before = next((p for p in w.plans if order_id in p.upgrades), None)
         if done_before is not None:
             return asdict(done_before)
@@ -387,25 +420,25 @@ class MeteringRepository(MongoStore):
         i = w.plans.index(plan)
         moved = self.col("wallet").find_one_and_update(
             {
-                "user_ref": user_ref,
+                "account_id": account_id,
                 f"plans.{i}.order_id": plan.order_id,
                 f"plans.{i}.upgrades": {"$ne": order_id},
             },
             {
-                "$inc": {f"plans.{i}.units": add_units},
+                "$inc": {f"plans.{i}.milli_runs": add_units},
                 "$set": {f"plans.{i}.tier": tier, f"plans.{i}.name": name},
                 "$push": {f"plans.{i}.upgrades": order_id},
             },
             return_document=ReturnDocument.AFTER,
         )
         if moved is None:
-            return self.upgrade_plan(user_ref, order_id, tier, name, add_units)
+            return self.upgrade_plan(account_id, order_id, tier, name, add_units)
         return next(p for p in moved["plans"] if p["order_id"] == plan.order_id)
 
-    def _take_plan(self, user_ref: str, wanted: int) -> tuple[int, str | None]:
+    def _take_plan(self, account_id: str, wanted: int) -> tuple[int, str | None]:
         """Take up to `wanted` units of the running plan, atomically; (taken, its order id)."""
         for _ in range(8):
-            w = self._wallet(user_ref)
+            w = self._wallet(account_id)
             plan = w.plan_at(self._stamp())
             if plan is None:
                 return 0, None
@@ -417,7 +450,7 @@ class MeteringRepository(MongoStore):
             i = w.plans.index(plan)
             done = self.col("wallet").update_one(
                 {
-                    "user_ref": user_ref,
+                    "account_id": account_id,
                     f"plans.{i}.order_id": plan.order_id,
                     f"plans.{i}.used": plan.used,
                 },
@@ -427,23 +460,23 @@ class MeteringRepository(MongoStore):
                 return take, plan.order_id
         return 0, None
 
-    def _give_back_plan(self, user_ref: str, plan_ref: str | None, units: int) -> None:
+    def _give_back_plan(self, account_id: str, plan_ref: str | None, units: int) -> None:
         """Back into the plan it came from; a plan that has ended keeps it, unused."""
         if not (units and plan_ref):
             return
-        plans = self._wallet(user_ref).plans
+        plans = self._wallet(account_id).plans
         i = next((n for n, p in enumerate(plans) if p.order_id == plan_ref), None)
         if i is not None:
             self.col("wallet").update_one(
                 {
-                    "user_ref": user_ref,
+                    "account_id": account_id,
                     f"plans.{i}.order_id": plan_ref,
                     f"plans.{i}.used": {"$gte": units},
                 },
                 {"$inc": {f"plans.{i}.used": -units}},
             )
 
-    def grant(self, user_ref: str, units: int, source: str, ref: str, by: str | None) -> bool:
+    def grant(self, account_id: str, units: int, source: str, ref: str, by: str | None) -> bool:
         """Credit `units` once per (source, ref); False when this top-up was credited before.
 
         One update records the top-up and raises the balance, and only where
@@ -451,49 +484,49 @@ class MeteringRepository(MongoStore):
         """
         if units <= 0:
             raise ValueError("số lượt cộng phải dương")
-        self._ensure_wallet(user_ref)
-        top_up = {
-            "grant_id": uuid.uuid4().hex[:16],
-            "units": units,
-            "source": source,
-            "ref": ref,
-            "by": by,
-            "created_at": _now(),
-        }
+        self._ensure_wallet(account_id)
+        top_up = Grant(
+            grant_id=uuid.uuid4().hex[:16],
+            milli_runs=units,
+            source=source,
+            ref=ref,
+            by=by,
+            created_at=_now(),
+        )
         done = self.col("wallet").update_one(
             {
-                "user_ref": user_ref,
+                "account_id": account_id,
                 "grants": {"$not": {"$elemMatch": {"source": source, "ref": ref}}},
             },
-            {"$push": {"grants": top_up}, "$inc": {"balance": units}},
+            {"$push": {"grants": asdict(top_up)}, "$inc": {"balance": units}},
         )
         return bool(done.modified_count)
 
-    def _add_to_wallet(self, user_ref: str, units: int) -> None:
+    def _add_to_wallet(self, account_id: str, units: int) -> None:
         if units:
-            self._ensure_wallet(user_ref)
-            self.col("wallet").update_one({"user_ref": user_ref}, {"$inc": {"balance": units}})
+            self._ensure_wallet(account_id)
+            self.col("wallet").update_one({"account_id": account_id}, {"$inc": {"balance": units}})
 
     # ------------------------------------------------------------ hold, charge, release
 
-    def _take_free(self, user_ref: str, period: str, wanted: int) -> int:
+    def _take_free(self, account_id: str, period: str, wanted: int) -> int:
         """Take up to `wanted` free units of this cycle, atomically; what was taken."""
         wallets = self.col("wallet")
-        self._ensure_wallet(user_ref)
+        self._ensure_wallet(account_id)
         # A new cycle starts from nothing used.
         wallets.update_one(
-            {"user_ref": user_ref, "period": {"$ne": period}},
-            {"$set": {"period": period, "free_used": 0}},
+            {"account_id": account_id, "billing_period": {"$ne": period}},
+            {"$set": {"billing_period": period, "free_used": 0}},
         )
         for _ in range(8):
-            w = self._wallet(user_ref)
+            w = self._wallet(account_id)
             take = min(wanted, self.free_units - w.free_used)
             if take <= 0:
                 return 0
             # Compare-and-set on the count read: two holds at once never both
             # take the last free run.
             done = wallets.update_one(
-                {"user_ref": user_ref, "period": period, "free_used": w.free_used},
+                {"account_id": account_id, "billing_period": period, "free_used": w.free_used},
                 {"$inc": {"free_used": take}},
             )
             if done.modified_count:
@@ -502,26 +535,26 @@ class MeteringRepository(MongoStore):
 
     def _give_back(
         self,
-        user_ref: str,
+        account_id: str,
         period: str,
         free: int,
         wallet: int,
         plan: int = 0,
         plan_ref: str | None = None,
     ) -> None:
-        self._give_back_plan(user_ref, plan_ref, plan)
+        self._give_back_plan(account_id, plan_ref, plan)
         if free:
             # Only into the cycle it came from: a new cycle starts afresh anyway.
             self.col("wallet").update_one(
-                {"user_ref": user_ref, "period": period}, {"$inc": {"free_used": -free}}
+                {"account_id": account_id, "billing_period": period}, {"$inc": {"free_used": -free}}
             )
-        self._add_to_wallet(user_ref, wallet)
+        self._add_to_wallet(account_id, wallet)
 
     def entry(self, key: str, action: MeteredAction) -> dict | None:
-        return _entry(self.col("ledger").find_one({"key": key, "action": action.value}))
+        return _entry(self.col("run_ledger").find_one({"charge_key": key, "action": action.value}))
 
     def _take(
-        self, user_ref: str, period: str, units: int, free_ok: bool = True
+        self, account_id: str, period: str, units: int, free_ok: bool = True
     ) -> tuple[int, int, int, str | None]:
         """Take `units`: free runs of `period`, (D114) the running plan, then the wallet.
 
@@ -532,21 +565,21 @@ class MeteringRepository(MongoStore):
         a pack was paid for and is not. Raises InsufficientCredits, taking
         nothing, when they fall short together.
         """
-        free = self._take_free(user_ref, period, units) if free_ok else 0
-        plan, plan_ref = self._take_plan(user_ref, units - free) if units - free else (0, None)
+        free = self._take_free(account_id, period, units) if free_ok else 0
+        plan, plan_ref = self._take_plan(account_id, units - free) if units - free else (0, None)
         rest = units - free - plan
         if rest:
             paid = self.col("wallet").update_one(
-                {"user_ref": user_ref, "balance": {"$gte": rest}}, {"$inc": {"balance": -rest}}
+                {"account_id": account_id, "balance": {"$gte": rest}}, {"$inc": {"balance": -rest}}
             )
             if not paid.modified_count:
-                self._give_back(user_ref, period, free, 0, plan, plan_ref)
-                raise InsufficientCredits(units, self.available(user_ref, free_ok))
+                self._give_back(account_id, period, free, 0, plan, plan_ref)
+                raise InsufficientCredits(units, self.available(account_id, free_ok))
         return free, plan, rest, plan_ref
 
     def hold(
         self,
-        user_ref: str,
+        account_id: str,
         action: MeteredAction,
         key: str,
         units: int,
@@ -565,41 +598,41 @@ class MeteringRepository(MongoStore):
             return existing
         period = cycle()
         free, plan, rest, plan_ref = (
-            (0, 0, 0, None) if included else self._take(user_ref, period, units, free_ok)
+            (0, 0, 0, None) if included else self._take(account_id, period, units, free_ok)
         )
         entry = LedgerEntry(
             entry_id=uuid.uuid4().hex[:16],
-            user_ref=user_ref,
+            account_id=account_id,
             action=MeteredAction(action.value),
-            key=key,
+            charge_key=key,
             from_free=free,
             from_wallet=rest,
             charged=0,
             state=LedgerState.HELD,
-            period=period,
+            billing_period=period,
             created_at=_now(),
-            included=True if included else None,
+            covered_by_run=True if included else None,
             from_plan=plan,
             plan_ref=plan_ref,
         )
         try:
-            self.col("ledger").insert_one(entry.to_doc())
+            self.col("run_ledger").insert_one(entry.to_doc())
         except IntegrityError:
             # The same key held by a concurrent request: give back what this one took.
-            self._give_back(user_ref, period, free, rest, plan, plan_ref)
+            self._give_back(account_id, period, free, rest, plan, plan_ref)
             return self.entry(key, action)  # type: ignore[return-value]
         return _entry(entry.to_doc())
 
     # ------------------------------------------------------------ lesson recordings (D094)
 
-    def lesson_today(self, user_ref: str, day: str) -> dict:
+    def lesson_today(self, account_id: str, day: str) -> dict:
         """The lesson recordings of `day` so far: measured, and free among them."""
-        w = self._wallet(user_ref)
+        w = self._wallet(account_id)
         if w.lesson_day != day:
             return {"used": 0, "free_used": 0}
         return {"used": w.lesson_used, "free_used": w.lesson_free_used}
 
-    def _take_lesson_slot(self, user_ref: str, day: str, cap: int) -> str:
+    def _take_lesson_slot(self, account_id: str, day: str, cap: int) -> str:
         """Count one more lesson recording of `day`, or raise DailyCapReached.
 
         One conditional update moves the count up only while it is under the
@@ -609,39 +642,43 @@ class MeteringRepository(MongoStore):
         to the next one.
         """
         wallets = self.col("wallet")
-        self._ensure_wallet(user_ref)
+        self._ensure_wallet(account_id)
         # A new day starts from nothing. Only forward: a request computed a
         # moment before midnight never takes the wallet back a day.
         wallets.update_one(
             {
-                "user_ref": user_ref,
+                "account_id": account_id,
                 "$or": [{"lesson_day": {"$exists": False}}, {"lesson_day": {"$lt": day}}],
             },
             {"$set": {"lesson_day": day, "lesson_used": 0, "lesson_free_used": 0}},
         )
         for _ in range(3):
-            day = max(day, self._wallet(user_ref).lesson_day)
+            day = max(day, self._wallet(account_id).lesson_day)
             counted = wallets.update_one(
-                {"user_ref": user_ref, "lesson_day": day, "lesson_used": {"$lt": cap}},
+                {"account_id": account_id, "lesson_day": day, "lesson_used": {"$lt": cap}},
                 {"$inc": {"lesson_used": 1}},
             )
             if counted.modified_count:
                 return day
-            if self._wallet(user_ref).lesson_day == day:
+            if self._wallet(account_id).lesson_day == day:
                 raise DailyCapReached(cap)
         raise DailyCapReached(cap)
 
-    def _take_free_lesson(self, user_ref: str, day: str, free_per_day: int) -> bool:
+    def _take_free_lesson(self, account_id: str, day: str, free_per_day: int) -> bool:
         took = self.col("wallet").update_one(
-            {"user_ref": user_ref, "lesson_day": day, "lesson_free_used": {"$lt": free_per_day}},
+            {
+                "account_id": account_id,
+                "lesson_day": day,
+                "lesson_free_used": {"$lt": free_per_day},
+            },
             {"$inc": {"lesson_free_used": 1}},
         )
         return bool(took.modified_count)
 
-    def _give_back_slot(self, user_ref: str, day: str, free_slot: bool) -> None:
+    def _give_back_slot(self, account_id: str, day: str, free_slot: bool) -> None:
         """Uncount a lesson recording of `day` that got no result; a later day is left alone."""
         give: dict = {"lesson_used": -1}
-        where: dict = {"user_ref": user_ref, "lesson_day": day, "lesson_used": {"$gt": 0}}
+        where: dict = {"account_id": account_id, "lesson_day": day, "lesson_used": {"$gt": 0}}
         if free_slot:
             give["lesson_free_used"] = -1
             where["lesson_free_used"] = {"$gt": 0}
@@ -649,7 +686,7 @@ class MeteringRepository(MongoStore):
 
     def hold_lesson(
         self,
-        user_ref: str,
+        account_id: str,
         key: str,
         units: int,
         day: str,
@@ -668,38 +705,38 @@ class MeteringRepository(MongoStore):
         existing = self.entry(key, MeteredAction.LESSON)
         if existing is not None:
             return existing
-        day = self._take_lesson_slot(user_ref, day, cap)
+        day = self._take_lesson_slot(account_id, day, cap)
         # D101: no free recording of the day, nor free run of the month, for
         # an account whose email is not verified yet.
-        free_slot = free_ok and self._take_free_lesson(user_ref, day, free_per_day)
+        free_slot = free_ok and self._take_free_lesson(account_id, day, free_per_day)
         units = 0 if free_slot else units
         period = cycle()
         try:
-            free, plan, rest, plan_ref = self._take(user_ref, period, units, free_ok)
+            free, plan, rest, plan_ref = self._take(account_id, period, units, free_ok)
         except InsufficientCredits:
-            self._give_back_slot(user_ref, day, free_slot)
+            self._give_back_slot(account_id, day, free_slot)
             raise
         entry = LedgerEntry(
             entry_id=uuid.uuid4().hex[:16],
-            user_ref=user_ref,
+            account_id=account_id,
             action=MeteredAction.LESSON,
-            key=key,
+            charge_key=key,
             from_free=free,
             from_wallet=rest,
             charged=0,
             state=LedgerState.HELD,
-            period=period,
+            billing_period=period,
             created_at=_now(),
-            day=day,
-            free_slot=free_slot,
+            lesson_day=day,
+            used_free_lesson=free_slot,
             from_plan=plan,
             plan_ref=plan_ref,
         )
         try:
-            self.col("ledger").insert_one(entry.to_doc())
+            self.col("run_ledger").insert_one(entry.to_doc())
         except IntegrityError:
-            self._give_back(user_ref, period, free, rest, plan, plan_ref)
-            self._give_back_slot(user_ref, day, free_slot)
+            self._give_back(account_id, period, free, rest, plan, plan_ref)
+            self._give_back_slot(account_id, day, free_slot)
             return self.entry(key, MeteredAction.LESSON)  # type: ignore[return-value]
         return _entry(entry.to_doc())
 
@@ -727,8 +764,8 @@ class MeteringRepository(MongoStore):
             min(current["held"] if charge is None else charge, current["held"]) if result else 0
         )
         to = LedgerState.CHARGED if result else LedgerState.RELEASED
-        moved = self.col("ledger").find_one_and_update(
-            {"key": key, "action": action.value, "state": LedgerState.HELD.value},
+        moved = self.col("run_ledger").find_one_and_update(
+            {"charge_key": key, "action": action.value, "state": LedgerState.HELD.value},
             {"$set": {"state": to.value, "charged": charged, "settled_at": _now()}},
             return_document=ReturnDocument.AFTER,
         )
@@ -740,57 +777,59 @@ class MeteringRepository(MongoStore):
         to_wallet = min(refund, current["from_wallet"])
         to_plan = min(refund - to_wallet, int(current.get("from_plan") or 0))
         self._give_back(
-            current["user_ref"],
-            current["period"],
+            current["account_id"],
+            current["billing_period"],
             refund - to_wallet - to_plan,
             to_wallet,
             to_plan,
             current.get("plan_ref"),
         )
-        if not result and current.get("day"):
+        if not result and current.get("lesson_day"):
             # D094: a lesson recording with no result gives its place of the day back.
-            self._give_back_slot(current["user_ref"], current["day"], bool(current["free_slot"]))
+            self._give_back_slot(
+                current["account_id"], current["lesson_day"], bool(current["used_free_lesson"])
+            )
         return _entry(moved)
 
     def release_stale(self, cutoff: str) -> list[str]:
         """Release every hold older than `cutoff`: its result will never come."""
-        stale = self.col("ledger").find(
+        stale = self.col("run_ledger").find(
             {"state": LedgerState.HELD.value, "created_at": {"$lte": cutoff}},
-            {"key": 1, "action": 1},
+            {"charge_key": 1, "action": 1},
         )
         released = []
         for row in list(stale):
-            done = self.settle(row["key"], MeteredAction(row["action"]), result=False)
+            done = self.settle(row["charge_key"], MeteredAction(row["action"]), result=False)
             if done and done["state"] == LedgerState.RELEASED.value:
-                released.append(row["key"])
+                released.append(row["charge_key"])
         return released
 
-    def runs_paid(self, user_ref: str) -> int:
+    def runs_paid(self, account_id: str) -> int:
         """D107: the scored recordings a run was charged for, ever."""
-        return self.col("ledger").count_documents(
+        return self.col("run_ledger").count_documents(
             {
-                "user_ref": user_ref,
+                "account_id": account_id,
                 "action": MeteredAction.ASSESSMENT.value,
                 "state": LedgerState.CHARGED.value,
                 "charged": {"$gt": 0},
             }
         )
 
-    def included_taken(self, user_ref: str, action: MeteredAction) -> int:
+    def included_taken(self, account_id: str, action: MeteredAction) -> int:
         """D107: the `action` answers a run paid for, held or charged (not released)."""
-        return self.col("ledger").count_documents(
+        return self.col("run_ledger").count_documents(
             {
-                "user_ref": user_ref,
+                "account_id": account_id,
                 "action": action.value,
-                "included": True,
+                "covered_by_run": True,
                 "state": {"$ne": LedgerState.RELEASED.value},
             }
         )
 
-    def history(self, user_ref: str, limit: int = 50) -> list[dict]:
+    def history(self, account_id: str, limit: int = 50) -> list[dict]:
         rows = (
-            self.col("ledger")
-            .find({"user_ref": user_ref})
+            self.col("run_ledger")
+            .find({"account_id": account_id})
             .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
             .limit(limit)
         )
@@ -799,7 +838,7 @@ class MeteringRepository(MongoStore):
     def totals(self, since: str, until: str) -> dict[str, int]:
         """Units charged per purpose in [since, until): the statement to reconcile."""
         out: dict[str, int] = {}
-        rows = self.col("ledger").find(
+        rows = self.col("run_ledger").find(
             {"state": LedgerState.CHARGED.value, "settled_at": {"$gte": since, "$lt": until}},
             {"action": 1, "charged": 1},
         )

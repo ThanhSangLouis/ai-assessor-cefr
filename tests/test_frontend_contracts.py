@@ -14,6 +14,8 @@ import re
 
 import pytest
 
+pytestmark = pytest.mark.unit
+
 STATIC = pathlib.Path("src/aicefr/api/static")
 SCRIPTS = sorted(STATIC.glob("*.js"))
 TEMPLATES = pathlib.Path("src/aicefr/api/templates")

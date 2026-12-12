@@ -256,12 +256,37 @@ def collection_exists(target: str | Path, name: str) -> bool:
 # owns it prefixes it (`billing.organization`), so parts sharing a database
 # never read each other's keys by accident.
 
-SYSTEM = "system"
+SYSTEM = "system_setting"
 SYSTEM_INDEXES = {SYSTEM: [(("key",), True)]}
+# D129: the collection's name before; `system` said nothing of what it holds.
+LEGACY_SYSTEM = "system"
 
 
 def ensure_system(db: Database) -> None:
     ensure_indexes(db, SYSTEM_INDEXES, "system")
+    adopt_legacy_system(db)
+
+
+def adopt_legacy_system(db: Database) -> None:
+    """Settings kept under the collection's old name move to `system_setting` (D129).
+
+    Done here as well as in migration 30: a repository may open a store before
+    its migrations ran, and a signing secret read as missing would be made
+    anew, ending every session. Every writer of this release opens its
+    repository first, so the settings are moved before anything is written
+    under the new name. A setting already there is therefore the one to keep:
+    what turns up under the old name afterwards comes from a process of the
+    release before that was still running, and its new secret or its counter
+    started again must not replace the real one. Running it again changes nothing.
+    """
+    if LEGACY_SYSTEM not in db.list_collection_names():
+        return
+    for row in db[LEGACY_SYSTEM].find({}, {"_id": 0}):
+        try:
+            db[SYSTEM].update_one({"key": row.get("key")}, {"$setOnInsert": row}, upsert=True)
+        except DuplicateKeyError:
+            pass  # another process moved the same setting at the same moment
+    db.drop_collection(LEGACY_SYSTEM)
 
 
 def get_setting(db: Database, key: str) -> Any:

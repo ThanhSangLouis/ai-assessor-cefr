@@ -53,12 +53,14 @@ def test_migration_14_removes_the_practice_tasks_and_their_attempts(tmp_path, mo
     assert "purpose" not in db["response"].find_one({"response_id": "a1"})
     assert db["review_session"].count_documents({"response_id": "p1"}) == 0
     assert not recording.exists()
-    assert [
-        t["task_id"] for t in db["task"].find({"task_id": {"$in": ["PR-FLU-A2", "B1-ABC"]}})
-    ] == ["B1-ABC"]
-    kept = db["task"].find_one({"task_id": "B1-ABC"})
+    # D129: the tasks are in `speaking_task` once the store is at the latest schema.
+    tasks = db["speaking_task"]
+    assert [t["task_id"] for t in tasks.find({"task_id": {"$in": ["PR-FLU-A2", "B1-ABC"]}})] == [
+        "B1-ABC"
+    ]
+    kept = tasks.find_one({"task_id": "B1-ABC"})
     assert not {"purpose", "criterion", "missions_json", "tips_json", "reference_text"} & set(kept)
-    names = {ix["name"] for ix in db["task"].list_indexes()}
+    names = {ix["name"] for ix in tasks.list_indexes()}
     assert "i_active" in names and "i_purpose_active" not in names
 
 

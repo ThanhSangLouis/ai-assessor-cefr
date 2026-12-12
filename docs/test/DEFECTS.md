@@ -1,6 +1,6 @@
 # Danh sách defect
 
-Cập nhật 28/11/2026, đối chiếu `main` `2dfa4fc`.
+Cập nhật 28/11/2026, đối chiếu `main` `2dfa4fc`. Bổ sung DF-26 đến DF-30 ngày 08/12/2026 (SCRUM-189, chờ merge).
 
 **Nguồn:** dự án không dùng GitHub Issues. Lỗi được phát hiện qua review, test, rà bảo mật và thực nghiệm, rồi sửa trong commit hoặc PR. Danh sách dựng lại từ lịch sử `main`, mỗi dòng có commit hoặc PR để truy được. Lỗi phát sinh và được sửa ngay trong cùng một PR chưa merge không được tính.
 
@@ -40,6 +40,11 @@ Cập nhật 28/11/2026, đối chiếu `main` `2dfa4fc`.
 | DF-23 | 02/10 | Trung bình | Mô hình tải về không được kiểm nguồn gốc | Kiểm SHA-256 từng tệp mô hình | `98e70da` | Đã sửa |
 | DF-24 | 02/10 | Trung bình | Ứng dụng chạy cục bộ: đồng thuận, đăng xuất và màn duyệt trên điện thoại lỗi | Sửa ba luồng | `ffb325c` | Đã sửa |
 | DF-25 | 28/11 | Thấp | `teach_insights.js` khai biến toàn cục `open`, che `window.open` của trình duyệt cho mọi tệp nạp sau; `credits.js` khai `when` trùng biến có sẵn; 3 biến thừa | Đổi tên (`dialogAttempt`, `fmtWhen`), bỏ biến thừa. Phát hiện bằng ESLint | nhánh `docs/sang/submission-evidence`, [báo cáo ESLint trước khi sửa](../evidence/tc2-4-code-quality/reports/eslint-before-2026-11-28.txt) | Đã sửa, chờ merge |
+| DF-26 | 08/12 | Cao | Hai bài chấm cùng lúc làm dịch vụ speech lỗi `RuntimeError` hoặc sập: một `SileroVad` có trạng thái dùng chung cho mọi job, không có khoá | Khoá quanh lời gọi bộ tách tiếng, mỗi lúc một bài | SCRUM-189, `tests/test_vad.py` | Đã sửa, chờ merge |
+| DF-27 | 08/12 | Trung bình | Bài nói đủ 60 giây (file dài hơn 60,0 giây một chút) bị cắt đôi, lấy trung vị và luôn chuyển giảng viên, dù mô hình tự nhận độ dài đó | Chấm nguyên bài tới mức artifact tự nhận; chỉ cắt cửa sổ khi quá mức | SCRUM-189, `tests/test_windows.py`, `tests/test_scorer.py` | Đã sửa, chờ merge |
+| DF-28 | 08/12 | Trung bình | Giảng viên "đồng ý" được với bài máy không ra điểm: bài thành đã xác nhận, không điểm, không band, không sửa lại được | Từ chối quyết định rỗng cho bài không điểm không band; trang duyệt bỏ nút đồng ý, thêm nút đóng | SCRUM-189, `tests/test_review_fixes.py` | Đã sửa, chờ merge |
+| DF-29 | 08/12 | Trung bình | Điểm lưu làm tròn hai chữ số nhưng band tính từ điểm chưa làm tròn: sát dưới ngưỡng thì điểm và band lệch nhau, giảng viên đồng ý xong bài rơi khỏi trình độ | Làm tròn trước rồi mới quy band (từng bài, điểm gộp, trình độ, điểm giảng viên nhập); bài cũ đã xác nhận vẫn được tính | SCRUM-189, `tests/test_scorer.py`, `tests/test_deberta_scorer.py`, `tests/test_d119_level.py`, `tests/test_review_fixes.py` | Đã sửa, chờ merge |
+| DF-30 | 08/12 | Trung bình | Nhiễu nền từ −40 dBFS trở lên thì `snr_db` để trống và không có `LOW_SNR`: phòng càng ồn QC càng không thấy | Không còn khung im lặng thì lấy nền nhiễu từ 10 % khung nhỏ nhất | SCRUM-189, `tests/test_audio_qc.py` | Đã sửa, chờ merge |
 
 ## 2. Còn mở hoặc giới hạn đã biết
 

@@ -250,7 +250,11 @@ def payment_email(to: str, name: str, order: dict, site: str) -> Email:
             f"SpeakUp đã nhận {amount} cho {what} qua {gateway}.",
             _gained(order),
             f"Mã đơn: {order_id}"
-            + (f" · Mã giao dịch: {order['reference']}" if order.get("reference") else ""),
+            + (
+                f" · Mã giao dịch: {order['bank_transaction_code']}"
+                if order.get("bank_transaction_code")
+                else ""
+            ),
         ]
         link = ("Xem biên nhận", f"{site}/billing/orders/{order_id}/receipt") if site else None
     else:
@@ -272,7 +276,7 @@ def payment_email(to: str, name: str, order: dict, site: str) -> Email:
 def _bought(order: dict) -> str:
     """What an order bought, in a sentence: a run pack or (D114) a monthly plan."""
     runs = int(order["runs"])
-    kind = order.get("kind") or "pack"
+    kind = order.get("order_type") or "pack"
     if kind in ("plan", "plan_upgrade") and order.get("plan_name"):
         return str(order["plan_name"]).replace("Gói", "gói", 1).replace("Nâng", "nâng", 1)
     return f"gói {runs} lượt"
@@ -281,7 +285,7 @@ def _bought(order: dict) -> str:
 def _gained(order: dict) -> str:
     """What reached the buyer once paid."""
     runs = int(order["runs"])
-    kind = order.get("kind") or "pack"
+    kind = order.get("order_type") or "pack"
     if kind == "plan":
         days = order.get("days") or 30
         return f"Gói có {runs} lượt chấm bài nói trong {days} ngày, dùng ngay được."
@@ -305,7 +309,7 @@ def _when(stamp: str | None) -> str:
 def _payment_html(name: str, order: dict, site: str, link: tuple[str, str] | None) -> str:
     paid = order["status"] == "paid"
     runs, amount = int(order["runs"]), _dong(int(order["amount_vnd"]))
-    plan = (order.get("kind") or "pack") != "pack"
+    plan = (order.get("order_type") or "pack") != "pack"
     unit = "bài" if plan else "lượt"
     if paid:
         body = (
@@ -332,8 +336,8 @@ def _payment_html(name: str, order: dict, site: str, link: tuple[str, str] | Non
     if when := _when(order.get("settled_at")):
         rows.append(("Thời gian", escape(when)))
     rows.append(("Mã đơn", f'<span style="{MONO}">{escape(order["order_id"])}</span>'))
-    if order.get("reference"):
-        reference = escape(str(order["reference"]))
+    if order.get("bank_transaction_code"):
+        reference = escape(str(order["bank_transaction_code"]))
         style = f"{MONO};font-size:12px;word-break:break-all"
         rows.append(("Mã giao dịch", f'<span style="{style}">{reference}</span>'))
     actions = _button(*link) if link else ""

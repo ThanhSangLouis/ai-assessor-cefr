@@ -51,7 +51,7 @@
 
     <dl class="receipt-meta">
       <div><dt>Cổng</dt><dd>{{ order.gateway_title }}{% if test %} · thử{% endif %}</dd></div>
-      <div><dt>Mã giao dịch</dt><dd><code>{{ order.reference or "—" }}</code></dd></div>
+      <div><dt>Mã giao dịch</dt><dd><code>{{ order.bank_transaction_code or "—" }}</code></dd></div>
       <div><dt>Đặt lúc</dt><dd>{{ order.created_at | vn_time }}</dd></div>
       <div><dt>Trả lúc</dt><dd>{{ order.settled_at | vn_time }}</dd></div>
     </dl>

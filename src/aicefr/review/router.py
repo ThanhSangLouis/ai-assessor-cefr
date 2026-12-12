@@ -41,6 +41,10 @@ REVIEW_TRIGGERS: frozenset[ReasonCode] = frozenset(
         # La chan hop le (D022): diem giu nguyen nhung nguoi phai nghe lai.
         ReasonCode.OFF_TOPIC_SUSPECTED,
         ReasonCode.PROMPT_COPY_SUSPECTED,
+        # D127: the words fall too far short of the model's band, or the answer
+        # is too short to count them, for the machine to lower the band itself.
+        # VOCABULARY_CEILING is not here: one band down is the machine's call.
+        ReasonCode.VOCABULARY_BELOW_BAND,
     }
 )
 
@@ -90,7 +94,7 @@ class ReviewRouter:
         qc_needs_human = qc.qc_status is QcStatus.REVIEW
         reasons += [r for r in qc.reasons if r not in reasons]
 
-        if assessment is None or assessment.overall_0_6 is None:
+        if assessment is None or assessment.overall_score is None:
             # Carry every flag through, including the ones raised about the
             # assessment as a whole. This branch used to read only the
             # per-criterion lists, so anything the scorer or the pipeline said
