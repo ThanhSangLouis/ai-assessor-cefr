@@ -393,6 +393,7 @@ def billing_return(
         "gateway": gw.title,
         "order": None,
         "message": "",
+        "support_email": get_settings().support_email,
     }
     if query.get("left") == "1":
         context["state"] = "left"
@@ -529,5 +530,6 @@ def billing_receipt(
             "nav_here": "credits",
             "order": billing.order_view(order),
             "test": not billing.order_view(order)["live"],
+            "support_email": get_settings().support_email,
         },
     )
