@@ -151,7 +151,7 @@
         ? `lộ trình: còn ${num(c.lesson.free_left_today)}/${num(c.lesson.free_per_day)} lần ghi âm miễn phí hôm nay`
         : "luyện trong lộ trình miễn phí");
     }
-    $("cost-rule").innerHTML = `${icon("info")}<span>${parts.map(esc).join(" · ")}</span>`;
+    $("cost-rule").innerHTML = `${icon("info")}<span>${parts.map(escapeHtml).join(" · ")}</span>`;
     $("cost-rule").hidden = false;
   }
 

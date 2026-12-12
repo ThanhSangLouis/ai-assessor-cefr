@@ -122,9 +122,9 @@ def runs_page(context, live_server):
 def test_a_learner_buys_a_pack_and_gets_a_receipt(context, live_server):
     page = runs_page(context, live_server)
     expect(page.locator("#packs-note")).to_contain_text("Môi trường thử")
-    expect(page.locator(".pack")).to_have_count(2)
+    expect(page.locator(".cr-pack")).to_have_count(2)
 
-    page.locator(".pack", has_text="49.000").get_by_role("button", name="Mua gói này").click()
+    page.locator(".cr-pack", has_text="49.000").locator("[data-runs]").click()
 
     page.wait_for_url(re.compile(r"/billing/sandbox/DL\w+\?t="))
     expect(page.locator(".pay-amount")).to_contain_text("49.000")
@@ -137,12 +137,13 @@ def test_a_learner_buys_a_pack_and_gets_a_receipt(context, live_server):
     expect(page.locator(".receipt-lines tfoot")).to_contain_text("49.000")
     expect(page.locator(".receipt-note")).to_contain_text("không phải hoá đơn")
     page.locator(".receipt-tools").get_by_role("link", name="Lượt của tôi").click()
-    expect(page.locator("#orders")).to_contain_text("Đã thanh toán")
+    page.get_by_role("tab", name="Đơn mua lượt").click()
+    expect(page.locator("#panel-orders")).to_contain_text("Đã thanh toán")
 
 
 def test_a_cancelled_payment_credits_nothing(context, live_server):
     page = runs_page(context, live_server)
-    page.locator(".pack", has_text="129.000").get_by_role("button", name="Mua gói này").click()
+    page.locator(".cr-pack", has_text="129.000").locator("[data-runs]").click()
     page.wait_for_url(re.compile(r"/billing/sandbox/"))
 
     page.get_by_role("button", name="Huỷ giao dịch").click()
@@ -156,5 +157,5 @@ def test_the_runs_page_fits_a_phone(context, live_server):
     page = runs_page(context, live_server)
     page.set_viewport_size({"width": 390, "height": 844})
     page.reload()
-    expect(page.locator(".pack").first).to_be_visible()
+    expect(page.locator(".cr-pack").first).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
