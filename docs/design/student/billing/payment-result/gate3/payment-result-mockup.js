@@ -138,7 +138,7 @@ function renderSummary(scene, template) {
 
 function render() {
   const scene = scenes[element("scene").value];
-  const theme = element("theme").value;
+  const theme = element("theme").value === "dark" ? "dark" : "light";
   const template = templates[scene.state];
   const paid = scene.state === "paid";
   document.documentElement.dataset.theme = theme;
