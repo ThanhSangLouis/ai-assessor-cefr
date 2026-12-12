@@ -769,6 +769,9 @@ class Repository(MongoStore):
         for r in rows:
             self._drop_audio(r.get("audio_key"))
         self._forget_responses([r["response_id"] for r in rows])
+        # SCRUM-209: the usability test sessions tied to the account go too; their
+        # notes are the participant's own words.
+        self.db["usability_session"].delete_many({"account_id": account_id})
         _audit(
             self.db,
             actor_id,
