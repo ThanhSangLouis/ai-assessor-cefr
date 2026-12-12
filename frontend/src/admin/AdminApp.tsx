@@ -7,6 +7,7 @@ import { TAB_NAMES, type TabKey } from "./nav";
 import { OpsTab } from "./ops/OpsTab";
 import { OrdersTab } from "./orders/OrdersTab";
 import { pathOf, TAB_KEYS, tabFromLocation } from "./routes";
+import { UsabilityTab } from "./usability/UsabilityTab";
 
 const RENDER: Record<TabKey, () => ReactNode> = {
   overview: () => <OpsTab />,
@@ -15,6 +16,7 @@ const RENDER: Record<TabKey, () => ReactNode> = {
   ai: () => <CoachTab />,
   models: () => <ModelsTab />,
   config: () => <ConfigTab />,
+  usability: () => <UsabilityTab />,
 };
 
 // The open area lives in the address (/admin/config), so a reload, a bookmark or a

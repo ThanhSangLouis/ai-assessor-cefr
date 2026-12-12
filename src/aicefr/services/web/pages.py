@@ -286,6 +286,31 @@ def page_payment_terms(request: Request, account: Account | None = Depends(optio
     )
 
 
+@router.get("/usability", response_class=HTMLResponse, tags=["web"])
+def page_usability(
+    request: Request,
+    round: int = 1,
+    account: Account | None = Depends(optional_account),
+):
+    """Where a participant of the usability test agrees and begins (SCRUM-209, TC2.7).
+
+    Reached only from the link the team sends; no menu leads here. The tasks then
+    show in a panel on every page while the browser takes part (base.html).
+    """
+    from aicefr.research.usability import STUDENT, tasks_of
+
+    round_no = min(max(round, 1), 9)
+    return _page(
+        request,
+        "usability.html",
+        account,
+        "usability",
+        round_no=round_no,
+        task_count=len(tasks_of(STUDENT)),
+        minutes=15,
+    )
+
+
 @router.get("/terms", include_in_schema=False)
 @router.get("/consent", include_in_schema=False)
 def page_terms_gone() -> RedirectResponse:
@@ -604,7 +629,7 @@ def moved_forgot(request: Request) -> RedirectResponse:
 # made-up name; an unknown path stays a plain 404.
 # SCRUM-165: /admin itself is the overview (health, figures, audit log), the way an
 # admin console opens; the other six tabs follow in the order they are used.
-ADMIN_TABS = ("accounts", "orders", "ai", "models", "config", "erasure")
+ADMIN_TABS = ("accounts", "orders", "ai", "models", "config", "erasure", "usability")
 
 
 @router.get("/admin", response_class=HTMLResponse, tags=["web"])
@@ -614,8 +639,9 @@ ADMIN_TABS = ("accounts", "orders", "ai", "models", "config", "erasure")
 @router.get("/admin/models", response_class=HTMLResponse, include_in_schema=False)
 @router.get("/admin/config", response_class=HTMLResponse, include_in_schema=False)
 @router.get("/admin/erasure", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/admin/usability", response_class=HTMLResponse, include_in_schema=False)
 def page_admin(request: Request, account: Account | None = Depends(optional_account)):
-    """Administration screen, one page for its seven tabs. FR-08, FR-35, FR-36."""
+    """Administration screen, one page for its tabs. FR-08, FR-35, FR-36; SCRUM-209."""
     return _admin_gate(request, account) or _page(request, "admin.html", account, "admin")
 
 

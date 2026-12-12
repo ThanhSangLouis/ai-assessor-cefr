@@ -117,6 +117,7 @@ def test_each_role_sees_only_its_own_navigation_and_lands_on_its_home(context, l
             "AI viết lại",
             "Mô hình",
             "Cấu hình",
+            "Thực nghiệm",
             "Hàng đợi duyệt",
             "Thống kê",
             "Lớp học",

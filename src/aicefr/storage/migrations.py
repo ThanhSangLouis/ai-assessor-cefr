@@ -1617,6 +1617,28 @@ def _d129_collections(db: Database, target: str) -> None:
     adopt_legacy_system(db)
 
 
+def _scrum209_usability(db: Database, target: str) -> None:
+    """The sessions of the usability test inside SpeakUp: `usability_session` (SCRUM-209).
+
+    One document per participant per round: the anonymous code, the tasks with
+    their times and outcomes, the SUS form. The browser's token is found by its
+    hash; the admin screen reads a round, the code is looked up by account.
+    Nothing to move: the collection is new.
+    """
+    ensure_indexes(
+        db,
+        {
+            "usability_session": [
+                (("session_id",), True),
+                (("token_hash",), True),
+                (("account_id",), False),
+                (("round",), False),
+            ]
+        },
+        "migration-31",
+    )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(1, "baseline: the collections of D044", _baseline),
     Migration(
@@ -1672,6 +1694,9 @@ MIGRATIONS: tuple[Migration, ...] = (
     ),
     Migration(29, "stored fields named for what they hold (D129)", _d129_names),
     Migration(30, "collections named for what they hold (D129)", _d129_collections),
+    Migration(
+        31, "usability_session: the usability test of TC2.7 (SCRUM-209)", _scrum209_usability
+    ),
 )
 
 LATEST = MIGRATIONS[-1].version
