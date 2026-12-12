@@ -3,9 +3,11 @@
 Các màn hình đã chuyển sang React + TypeScript:
 
 - **Trang Quản trị** (`/admin`, entry `admin`, SCRUM-164).
-- **Bảy màn học viên** (entry `student`, SCRUM-171): Tiến độ (`/my-progress`), Bài đã nộp (`/my-responses`),
+- **Các màn dùng entry `student`** (SCRUM-171, SCRUM-208): Tiến độ (`/my-progress`), Bài đã nộp (`/my-responses`),
   Lớp của tôi (`/my-classes`), Nói lại đề này (`/responses/{id}/retell`), Luyện lại từ (`/responses/{id}/drill`),
-  Đọc đoạn văn (`/practice/passage`), Tài khoản (`/account`). Template chỉ còn `<div id="student-root" data-screen="…">`;
+  Đọc đoạn văn (`/practice/passage`), Tài khoản (`/account`), Lộ trình (`/practice`), Nộp bài, Tiến độ chấm, Sổ cụm từ, Bài học, Báo cáo,
+  Lượt của tôi (`/credits`), Điều khoản mua lượt (`/payment-terms`), Kết quả thanh toán và Biên nhận.
+  Trang điều khoản mở cả cho khách. Template chỉ còn `<div id="student-root" data-screen="…">`;
   `student/main.tsx` gắn đúng màn, mã của từng màn tải riêng. Giao diện giữ nguyên CSS đã duyệt
   (`results_stage.css`, `practice_stage.css`, `classes_stage.css`, `account_stage.css`). Bộ ghi âm (`recorder.js`)
   và giọng đọc (`shadow.js`) vẫn dùng chung với các trang chưa chuyển; React gọi qua `student/legacy.ts`.
@@ -71,7 +73,7 @@ src/
   admin/      AdminApp.tsx (7 tab), routes.ts (/admin/<tab>), queries.ts, admin.css
     accounts/ models/ config/ orders/ data/ coach/ ops/
   student/    main.tsx (gắn màn theo data-screen), stage.tsx (phần dùng chung), Recorder.tsx, legacy.ts, types.ts
-    results/ classes/ practice/ account/
+    results/ classes/ practice/ account/ path/ submit/ progress/ phrases/ lesson/ report/ billing/
   teacher/    main.tsx (gắn màn theo data-screen), catalog.ts, types.ts, support.ts, Dialog.tsx, PageHead.tsx,
               PeoplePicker.tsx, people.ts, ClassFilter.tsx, Paging.tsx, Hint.tsx
     classes/ tasks/ paths/ stats/ queue/

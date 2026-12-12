@@ -3,14 +3,10 @@
 // learner says a sentence of their own, then says whether it came. The server moves the
 // card (coach/phrasebook.py) and keeps its box in a review item (D104); nothing here
 // records or scores.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../api/client";
-import { notify } from "../../lib/shell";
+import { usePhraseBook } from "./usePhraseBook";
 import { Icon } from "../../ui/Icon";
 import { speakHtml } from "../legacy";
-import { applyReview, BOX_TEXT, dueDay, type PhraseBook, type PhraseCard } from "./model";
-
-const KEY = ["me", "phrases"] as const;
+import { BOX_TEXT, dueDay, type PhraseBook, type PhraseCard } from "./model";
 
 /** A play button drawn by the browser's voice (shadow.js); empty when there is no voice. */
 function Speak({ text, label = "" }: { text: string; label?: string }) {
@@ -18,18 +14,7 @@ function Speak({ text, label = "" }: { text: string; label?: string }) {
 }
 
 export function Phrases() {
-  const qc = useQueryClient();
-  const query = useQuery({
-    queryKey: KEY,
-    queryFn: () => api.get("/api/v1/me/phrases") as Promise<PhraseBook>,
-  });
-  const review = useMutation({
-    mutationFn: ({ key, remembered }: { key: string; remembered: boolean }) =>
-      api.post("/api/v1/me/phrases/review", { key, remembered }) as Promise<PhraseCard>,
-    onSuccess: (card) => qc.setQueryData<PhraseBook>(KEY, (book) => (book ? applyReview(book, card) : book)),
-    onError: () => notify("Chưa lưu được, hãy thử lại.", "error"),
-  });
-
+  const { query, review } = usePhraseBook();
   const book = query.data;
 
   return (

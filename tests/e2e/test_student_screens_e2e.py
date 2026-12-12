@@ -56,7 +56,9 @@ def test_the_roadmap_draws_its_greeting_and_its_column_without_script_errors(con
 def test_the_submit_page_draws_its_screen_without_script_errors(context, live_server):
     page, errors = open_student_page(context, live_server, "/")
     expect(page.locator("#sb-page")).to_be_visible()
-    expect(page.get_by_role("heading", name="Mỗi lần cất lời, thêm một lần tự tin.")).to_be_visible()
+    expect(
+        page.get_by_role("heading", name="Mỗi lần cất lời, thêm một lần tự tin.")
+    ).to_be_visible()
     expect(page.locator("#sb-choose")).to_be_visible()
     assert errors == []
 
@@ -66,4 +68,21 @@ def test_the_progress_page_says_when_a_response_is_not_there(context, live_serve
     expect(page.locator("#td")).to_be_visible()
     expect(page.locator("#tb")).to_contain_text("Không tìm thấy bài này.")
     expect(page.locator("#progress-bar")).to_have_attribute("aria-valuenow", "0")
+    assert errors == []
+
+
+def test_the_report_page_draws_its_screen_without_script_errors(context, live_server):
+    """A response that is not the learner's is not shown: the report says so, and the page draws."""
+    page, errors = open_student_page(context, live_server, "/responses/NOPE-404")
+    expect(page.get_by_role("heading", name="Báo cáo bài nói")).to_be_visible()
+    expect(page.get_by_role("heading", name="Không tìm thấy bài này")).to_be_visible()
+    expect(page.locator("#print-report")).to_be_visible()
+    assert errors == []
+
+
+def test_the_lesson_page_says_when_a_lesson_is_not_there(context, live_server):
+    """A lesson that does not exist is not drawn: the page says so and offers the way back."""
+    page, errors = open_student_page(context, live_server, "/practice/lessons/NOPE-404")
+    expect(page.get_by_role("heading", name="Không mở được bài học này")).to_be_visible()
+    expect(page.get_by_role("link", name="Quay lại lộ trình")).to_be_visible()
     assert errors == []

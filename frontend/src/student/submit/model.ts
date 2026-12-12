@@ -1,4 +1,4 @@
-// The submission screen's rules, without drawing (submit.js, student_stage.js): which
+// The submission screen's rules, without drawing (submit.js, the retired student_stage.js): which
 // three prompts a band shows, which band opens the page, the world a band belongs to,
 // and what a long recording will become. Tested in model.test.ts.
 
@@ -19,7 +19,7 @@ export interface Task {
   max_seconds: number;
 }
 
-/** The world of a band on the roadmap: its scene, its name and the companion's line (student_stage.js). */
+/** The world of a band on the roadmap: its scene, its name and the companion's line (the retired student_stage.js). */
 export interface World {
   world: string;
   name: string;

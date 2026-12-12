@@ -3,7 +3,8 @@
 // or the learner's own phrases put together (free). A reading is measured as a
 // read-aloud step; each word heard clearly counts towards its two clear takes in a
 // row (D089), a word that is not goes to spaced review.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { passageKey, usePassageMutations } from "./usePracticeMutations";
+import { useQuery } from "@tanstack/react-query";
 import { useRef, useState, type ReactNode } from "react";
 import { api } from "../../api/client";
 import { notify } from "../../lib/shell";
@@ -11,10 +12,9 @@ import { Icon } from "../../ui/Icon";
 import type { RecorderControl } from "../legacy";
 import { Recorder } from "../Recorder";
 import { CardTitle, Hero, messageOf, StagePage, useRecordingEnabled } from "../stage";
-import type { PassageMark, PassageState, PassageTake, PassageText, PassageWord } from "../types";
+import type { PassageMark, PassageState, PassageTake, PassageText } from "../types";
 import { BackLink, dmy, plain, SpeakButtons } from "./parts";
 
-const passageKey = ["learn", "passage"] as const;
 const runs = (n: number) => `${String(n).replace(".", ",")} lượt`;
 
 // The written words as the server counts them (lessons.text.split_words): a
@@ -120,30 +120,17 @@ function TakeResult({ d, allPassed }: { d: PassageTake; allPassed: boolean }) {
 }
 
 export function Passage({ hint }: { hint: string }) {
-  const qc = useQueryClient();
   const q = useQuery({ queryKey: passageKey, queryFn: () => api.get("/api/v1/learn/passage") as Promise<PassageState>, retry: false });
   const enabled = useRecordingEnabled();
   const recorderRef = useRef<RecorderControl | null>(null);
   const [made, setMade] = useState<PassageText | null>(null);
   const [take, setTake] = useState<PassageTake | null>(null);
-  const [waiting, setWaiting] = useState(false);
 
   const s = q.data;
   const passage = made ?? s?.passage ?? null;
   const allowed = !!s?.offer?.available && (s?.daily_left ?? 0) > 0;
 
-  const make = useMutation({
-    mutationFn: (body: { source: "model" | "phrases"; fresh: boolean }) => api.post("/api/v1/learn/passage", body) as Promise<PassageText>,
-    onSuccess: (_, body) => {
-      if (body.source === "model") {
-        qc.setQueryData<PassageState>(passageKey, (old) => (old ? { ...old, daily_left: Math.max(0, old.daily_left - 1) } : old));
-      }
-    },
-  });
-  const read = useMutation({
-    mutationFn: ({ id, form }: { id: string; form: FormData }) =>
-      api.postForm("/api/v1/learn/passage/{passage_id}/takes", form, { slots: { passage_id: id } }) as Promise<PassageTake>,
-  });
+  const { make, read } = usePassageMutations();
 
   async function handleMake(source: "model" | "phrases", fresh: boolean) {
     const dismiss = notify(source === "model" ? "AI đang viết đoạn…" : "Đang ghép đoạn…", "info");
@@ -163,7 +150,6 @@ export function Passage({ hint }: { hint: string }) {
     if (!passage) return;
     const form = new FormData();
     form.append("audio", audio, name);
-    setWaiting(true);
     try {
       const d = await read.mutateAsync({ id: passage.passage_id, form });
       recorderRef.current?.reset();
@@ -171,23 +157,9 @@ export function Passage({ hint }: { hint: string }) {
         notify(d.tip || "Bản ghi chưa dùng được, hãy đọc lại.", "error");
         return;
       }
-      // Each word's run of clear takes, as the server now counts it.
-      qc.setQueryData<PassageState>(passageKey, (old) =>
-        old
-          ? {
-              ...old,
-              words: old.words.map((kept): PassageWord => {
-                const w = d.words.find((x) => x.word === kept.word);
-                return w?.drill ? { ...kept, ...w.drill } : kept;
-              }),
-            }
-          : old,
-      );
       setTake(d);
     } catch (err) {
       notify(messageOf(err, "Không gửi được bản ghi."), "error", true);
-    } finally {
-      setWaiting(false);
     }
   }
 
@@ -271,7 +243,7 @@ export function Passage({ hint }: { hint: string }) {
           <form className="recorder-card pr-recorder" id="passage-form">
             <Recorder submitLabel="Gửi lần đọc này" hint={hint} maxSeconds={90} enabled={enabled} onSubmit={handleSubmit} controlRef={recorderRef} />
             <div id="passage-wait" className="pr-wait" aria-live="polite">
-              {waiting ? "Đang nghe lần đọc này…" : ""}
+              {read.isPending ? "Đang nghe lần đọc này…" : ""}
             </div>
           </form>
           <div className="drill-result pr-result" id="passage-result" aria-live="polite">

@@ -35,7 +35,7 @@
   --rc-focus: #ffbe90;
 }
 [hidden] { display: none !important; }
-main:has(> .receipt-page) { max-width: none; padding: 0; }
+main:has(> #student-root[data-screen="receipt"]) { max-width: none; padding: 0; }
 .receipt-page {
   position: relative;
   isolation: isolate;
@@ -233,7 +233,7 @@ main:has(> .receipt-page) { max-width: none; padding: 0; }
 :root[data-theme="dark"] .receipt-student img, :root[data-theme="dark"] .receipt-total img { filter: brightness(.81) saturate(.86); }
 
 @media (max-width: 900px) {
-  main:has(> .receipt-page) { padding-top: 56px; padding-bottom: 64px; }
+  main:has(> #student-root[data-screen="receipt"]) { padding-top: 56px; padding-bottom: 64px; }
   .receipt-page { min-height: calc(100vh - 120px); }
   .app-tabbar a { padding-block: 4px; }
   .receipt-container { width: min(560px,calc(100% - 32px)); padding: 11px 0 14px; }
@@ -293,7 +293,7 @@ main:has(> .receipt-page) { max-width: none; padding: 0; }
 @page { size: A4; margin: 16mm; }
 @media print {
   :root, :root[data-theme="dark"] { color-scheme: light; --rc-ink: #251d1b; }
-  html, main:has(> .receipt-page), .receipt-page {
+  html, main:has(> #student-root[data-screen="receipt"]), .receipt-page {
     display: block;
     min-height: 0;
     width: auto;

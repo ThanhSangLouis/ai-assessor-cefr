@@ -21,8 +21,10 @@ export interface LedgerEntry {
   held_runs: number;
 }
 
+export type WalletResponse = { metering: false } | Credits;
+
 export interface Credits {
-  metering: boolean;
+  metering: true;
   free_runs_left: number;
   free_runs_per_cycle: number;
   free_runs_renew_on: string;

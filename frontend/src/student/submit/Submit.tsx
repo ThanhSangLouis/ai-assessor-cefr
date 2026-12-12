@@ -12,6 +12,7 @@ import type { RecorderControl } from "../legacy";
 import { Recorder } from "../Recorder";
 import type { Bands } from "../types";
 import { isTakeReady, longTakeNote, mascotOf, openingBand, runsLeft, type Task, uploadHint, windowOf, worldOf } from "./model";
+import { useSubmitResponse } from "./useSubmitResponse";
 import { TaskPicker } from "./TaskPicker";
 
 export interface SubmitLimits {
@@ -43,6 +44,7 @@ interface Countdown {
 }
 
 export function SubmitScreen({ limits }: { limits: SubmitLimits }) {
+  const submit = useSubmitResponse();
   const { prepSeconds } = limits;
   const [wantedId] = useState(() => new URLSearchParams(location.search).get("task"));
   // null: the page's own default (the choose step, or the speaking step when a link named a task).
@@ -160,13 +162,13 @@ export function SubmitScreen({ limits }: { limits: SubmitLimits }) {
     setPhase("choose");
   }
 
-  async function submitTake(audio: Blob, name: string) {
-    if (!chosen) return;
+  async function handleSubmit(audio: Blob, name: string) {
+    if (!chosen || submit.isPending || submit.isSuccess) return;
     const body = new FormData();
     body.append("task_id", chosen.task_id);
     body.append("audio", audio, name);
     try {
-      const d = (await api.postForm("/api/v1/responses", body)) as { response_id: string };
+      const d = await submit.mutateAsync(body);
       recorderRef.current?.done();
       notify("Đã nhận bài, đang chuyển sang màn hình theo dõi…", "ok");
       location.href = `/responses/${d.response_id}/progress`;
@@ -361,7 +363,7 @@ export function SubmitScreen({ limits }: { limits: SubmitLimits }) {
             minSeconds={chosen?.min_seconds ?? 20}
             maxSeconds={chosen?.max_seconds ?? 300}
             enabled={health.isError ? false : health.data ? !!health.data.recording_enabled : undefined}
-            onSubmit={submitTake}
+            onSubmit={handleSubmit}
             onChange={onRecorderState}
             onTake={(take) => longTakeNote(take.seconds, scorableMax)}
             controlRef={recorderRef}

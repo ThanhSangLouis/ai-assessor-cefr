@@ -136,12 +136,12 @@ def test_paying_through_payos_is_read_back_and_credited_once(payos):
     assert link["amount"] == PRICE and link["returnUrl"].endswith("/billing/return/payos")
     assert order["order"]["live"] is True and order["order"]["gateway_title"] == "payOS"
     page = buyer.get(path_of(fake.pay(link_id)))
-    assert "Thanh toán thành công" in page.text
+    assert '"state": "paid"' in page.text
     assert fake.calls[-1] == ("GET", f"https://api-merchant.payos.vn/v2/payment-requests/{link_id}")
     assert wallet(buyer) == 10
     # The same address again: read from the database, payOS is not asked again.
     asked = len(fake.calls)
-    assert "Thanh toán thành công" in buyer.get(path_of(fake.pay(link_id))).text
+    assert '"state": "paid"' in buyer.get(path_of(fake.pay(link_id))).text
     assert len(fake.calls) == asked and wallet(buyer) == 10
 
 
@@ -176,7 +176,7 @@ def test_a_return_address_alone_proves_nothing(payos):
 
     page = buyer.get("/billing/return/payos?" + urlencode(claim))
 
-    assert "Thanh toán thành công" not in page.text and wallet(buyer) == 0
+    assert '"state": "paid"' not in page.text and wallet(buyer) == 0
     # A link no order of ours opened is not even asked about.
     asked = len(fake.calls)
     stranger = buyer.get("/billing/return/payos?" + urlencode(claim | {"id": "e" * 32}))

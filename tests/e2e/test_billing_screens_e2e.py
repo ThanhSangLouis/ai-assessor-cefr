@@ -26,8 +26,9 @@ PHONE = {"width": 390, "height": 844}
 
 
 @pytest.fixture(scope="module")
-def live_server(tmp_path_factory) -> Iterator:
-    yield from serve(tmp_path_factory.mktemp("e2e-billing-screens"))
+def live_server(tmp_path_factory, request) -> Iterator:
+    settings = getattr(request, "param", {})
+    yield from serve(tmp_path_factory.mktemp("e2e-billing-screens"), **settings)
 
 
 @pytest.fixture
@@ -88,7 +89,9 @@ def test_the_receipt_shows_the_amount_and_fits_a_phone(screen, live_server):
     page.wait_for_url(re.compile(r"/receipt$"))
     expect(page.locator(".receipt-lines")).to_contain_text("49.000")
     expect(page.locator(".receipt-note")).to_contain_text("không phải hoá đơn")
+    expect(page.locator("main")).to_have_css("max-width", "none")
     page.set_viewport_size(PHONE)
+    expect(page.locator("main")).to_have_css("padding-top", "56px")
     assert page.evaluate("document.documentElement.scrollWidth") <= PHONE["width"]
     assert errors == [], errors
 
@@ -100,4 +103,32 @@ def test_payment_terms_renders_and_fits_a_phone(screen, live_server):
     expect(page.locator("main")).not_to_contain_text("{{")
     page.set_viewport_size(PHONE)
     assert page.evaluate("document.documentElement.scrollWidth") <= PHONE["width"]
+    assert errors == [], errors
+
+
+@pytest.mark.parametrize("live_server", [{"AICEFR_METERING": "off"}], indirect=True)
+def test_unmetered_wallet_has_no_checkout_or_ledger(screen, live_server):
+    page, errors = screen
+    login(page, live_server, live_server.account("student"), "/credits")
+    expect(page.locator("#wallet")).to_contain_text("Bản triển khai này không tính lượt")
+    expect(page.locator("#history-card")).to_be_hidden()
+    expect(page.locator("[data-order]")).to_have_count(0)
+    assert errors == [], errors
+
+
+def test_student_can_read_terms_and_return_to_wallet(screen, live_server):
+    page, errors = screen
+    login(page, live_server, live_server.account("student"), "/credits")
+    page.locator("#packs-card a[href='/payment-terms']").click()
+    expect(page.locator(".terms-student")).to_be_visible()
+    expect(page.locator("#pending-minutes")).to_have_text(re.compile(r"\d+"))
+    expect(page.locator("#passage-runs")).to_have_text(re.compile(r"\d+"))
+    page.set_viewport_size(PHONE)
+    page.locator("#metering-ok").click()
+    # The fixed mobile header must not cover the back link after dismissing the notice.
+    header = page.locator(".mobile-topbar").bounding_box()
+    back = page.locator(".terms-back").bounding_box()
+    assert header and back and back["y"] >= header["y"] + header["height"]
+    page.locator(".terms-back").click()
+    expect(page.locator("#packs-card")).to_be_visible()
     assert errors == [], errors

@@ -26,7 +26,7 @@ templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
 def asset(path: str) -> str:
     """A static URL carrying the file's own modification time as a version.
 
-    Without this, a browser that has already seen `/static/report.js` keeps
+    Without this, a browser that has already seen `/static/shadow.js` keeps
     serving its cached copy after a deploy, and the student reads an old screen
     against a new API. It is not a theoretical risk: it cost a debugging session
     here, where a screen kept rendering without a block that was demonstrably in

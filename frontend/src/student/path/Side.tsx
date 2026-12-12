@@ -1,15 +1,15 @@
 // The column beside the trail: what to study next, today's speaking time and goal, the
 // course's progress and the level of each band, and what reviews wait. No score and no
 // ranking; a card that has nothing to say is left out.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
-import { notify } from "../../lib/shell";
+import { useDailyGoal } from "./usePathMutations";
 import { Icon } from "../../ui/Icon";
 import { AppSelect } from "../account/AppSelect";
 import type { PhraseBook } from "../phrases/model";
 import { Bolt, Glyph, Play } from "./Glyphs";
-import { learnKey, PHRASES_KEY } from "./queries";
+import { PHRASES_KEY } from "./queries";
 import {
   actionFor,
   BANDS,
@@ -166,19 +166,7 @@ function DayDot({ cell, rest }: { cell: WeekCell; rest: boolean }) {
 
 /** D068: the daily goal is set on the card that measures it, saved when picked. */
 function GoalPicker({ goal, goals, chosen }: { goal: number; goals: number[]; chosen: string | null }) {
-  const qc = useQueryClient();
-  const save = useMutation({
-    mutationFn: (seconds: number) =>
-      api.patch("/api/v1/me/profile", { daily_goal_seconds: seconds }) as Promise<{ daily_goal_seconds: number }>,
-    onSuccess: (saved) => {
-      const seconds = saved.daily_goal_seconds;
-      qc.setQueryData<LearnView>(learnKey(chosen), (d) =>
-        d && d.today ? { ...d, today: { ...d.today, goal_seconds: seconds, goal_met: d.today.seconds >= seconds } } : d,
-      );
-      notify(`Mục tiêu mới: ${Math.round(seconds / 60)} phút nói mỗi ngày.`, "ok");
-    },
-    onError: () => notify("Không lưu được mục tiêu.", "error"),
-  });
+  const save = useDailyGoal(chosen);
   if (!goals.length) return null;
   return (
     <div className="goal-pick">

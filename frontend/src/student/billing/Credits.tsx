@@ -4,48 +4,32 @@
 // Two services answer: metering for the balance and the ledger, billing for the
 // plans, packs and orders. A purchase is paid on the gateway's own page; runs reach
 // the wallet when the payment is settled, not when this page says so.
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { api } from "../../api/client";
+import { useCreditPacks, useWallet } from "./queries";
+import { useBillingMutations } from "./useBillingMutations";
 import { Icon } from "../../ui/Icon";
 import { Packs } from "./Packs";
 import { Plans } from "./Plans";
-import { ledgerView, dayMonth, num, ORDER_ICON, ORDER_PILL, totalOf, vnd, when, NO_LINK, orderErrorText } from "./model";
+import { ledgerView, dayMonth, num, ORDER_ICON, ORDER_PILL, totalOf, vnd, when } from "./model";
 import { CostRule, Wallet, WalletSkeleton, WalletState } from "./Wallet";
-import type { Attempt, Credits, CreditPacks, Failure, Order, OrderRequest } from "./types";
+import type { Attempt, Credits, CreditPacks, Order } from "./types";
 
 type Tab = "ledger" | "orders";
-type Checkout = { checkout_url?: string | null };
-
-/** The purchase the request names; each answers with the gateway's payment address. */
-function send(req: OrderRequest, gateway: string | null): Promise<Checkout> {
-  if (req.kind === "plan") return api.post("/api/v1/me/plan-orders", { tier: req.tier, gateway }) as Promise<Checkout>;
-  if (req.kind === "upgrade") return api.post("/api/v1/me/plan-upgrades", { gateway }) as Promise<Checkout>;
-  return api.post("/api/v1/me/credit-orders", { runs: req.runs, gateway }) as Promise<Checkout>;
-}
 
 export function CreditsScreen() {
-  const credits = useQuery({
-    queryKey: ["me", "credits"],
-    queryFn: () => api.get("/api/v1/me/credits") as Promise<Credits>,
-  });
-  // The packs are read on their own: when they fail the page says so, with the rest intact.
-  const packs = useQuery({
-    queryKey: ["me", "credit-packs"],
-    queryFn: () => api.get("/api/v1/me/credit-packs") as Promise<CreditPacks>,
-  });
+  const credits = useWallet();
+  const packs = useCreditPacks();
+  const { placeOrder, pending, failure } = useBillingMutations();
 
   const [tab, setTab] = useState<Tab>(() =>
     new URLSearchParams(location.search).get("tab") === "orders" ? "orders" : "ledger",
   );
   const [chosen, setChosen] = useState("");
-  const [pending, setPending] = useState<Attempt | null>(null);
-  const [failure, setFailure] = useState<Failure | null>(null);
   const ledgerTab = useRef<HTMLButtonElement>(null);
   const ordersTab = useRef<HTMLButtonElement>(null);
 
-  const c = credits.data;
-  const pk = packs.data ?? null;
+  const c = credits.isSuccess && credits.data.metering ? credits.data : null;
+  const pk = c && packs.isSuccess ? packs.data : null;
   const onSale = !!pk?.on_sale;
   const offer = pk?.plan_offer ?? null;
   const gateways = pk?.gateways ?? [];
@@ -63,34 +47,20 @@ export function CreditsScreen() {
     history.replaceState(null, "", q.toString() ? `?${q}` : location.pathname);
   }, [active]);
 
+  const failureKey = failure?.key;
   // A refused order keeps the learner's place: the button that asked is focused again.
   useEffect(() => {
-    if (failure) document.querySelector<HTMLElement>(`[data-order="${failure.key}"]`)?.focus();
-  }, [failure]);
+    if (failureKey) document.querySelector<HTMLElement>(`[data-order="${failureKey}"]`)?.focus();
+  }, [failureKey]);
 
-  async function place(a: Attempt) {
-    if (pending) return;
-    setFailure(null);
-    setPending(a);
-    let redirecting = false;
-    try {
-      const d = await send(a.req, gateway || null);
-      if (d.checkout_url) {
-        redirecting = true;
-        window.location.assign(d.checkout_url);
-        return;
-      }
-      setFailure({ ...a, text: NO_LINK });
-    } catch (err) {
-      setFailure({ ...a, text: orderErrorText(err) });
-    } finally {
-      if (!redirecting) setPending(null);
-    }
+  function handleOrder(attempt: Attempt) {
+    if (!pk || !gateway || pending) return;
+    placeOrder({ attempt, gateway });
   }
 
   const failedIn = (area: Attempt["area"]) => (failure && failure.area === area ? failure : null);
   const retry = () => {
-    if (failure) place({ area: failure.area, key: failure.key, req: failure.req });
+    if (failure) handleOrder({ area: failure.area, key: failure.key, req: failure.req });
   };
 
   function selectTab(next: Tab, focus: boolean) {
@@ -104,8 +74,6 @@ export function CreditsScreen() {
     selectTab(active === "ledger" ? "orders" : "ledger", true);
   }
 
-  const historyHidden = walletFailed || (!!c && !c.metering);
-
   return (
     <div className="cr-page">
       <header className="cr-head">
@@ -118,18 +86,18 @@ export function CreditsScreen() {
             <Icon name="refresh" /> Thử lại
           </button>
         </WalletState>
-      ) : !c || packs.isPending ? (
+      ) : !credits.isSuccess || (credits.data.metering && packs.isPending) ? (
         <WalletSkeleton />
-      ) : !c.metering ? (
+      ) : !c ? (
         <WalletState icon="info" title="Bản triển khai này không tính lượt" body="Mọi bài nói đều được chấm, không cần mua lượt." />
       ) : (
         <Wallet c={c} />
       )}
 
-      {c && c.metering && !packs.isPending && <CostRule c={c} />}
+      {c && !packs.isPending && <CostRule c={c} />}
 
       <div id="notices">
-        {c && c.metering && !packs.isPending && (
+        {c && !packs.isPending && (
           <Notices
             c={c}
             pk={pk}
@@ -149,7 +117,7 @@ export function CreditsScreen() {
           canPay={gateways.length > 0}
           pending={pending}
           failure={failedIn("plans")}
-          onOrder={place}
+          onOrder={handleOrder}
           onRetry={retry}
         />
       )}
@@ -162,12 +130,12 @@ export function CreditsScreen() {
           onGateway={setChosen}
           pending={pending}
           failure={failedIn("packs")}
-          onOrder={place}
+          onOrder={handleOrder}
           onRetry={retry}
         />
       )}
 
-      <section className="cr-card cr-history" id="history-card" aria-label="Lịch sử lượt và đơn mua" hidden={historyHidden}>
+      <section className="cr-card cr-history" id="history-card" aria-label="Lịch sử lượt và đơn mua" hidden={!c || packs.isPending}>
         <div className="cr-tabs" role="tablist" aria-label="Lịch sử" onKeyDown={onTabKey}>
           <button
             ref={ledgerTab}

@@ -1,13 +1,14 @@
 // "Học theo band" (D074): the bands the learner studies, from where they are (suggested by
 // the latest assessment, theirs to change) to where they want to be. A path a teacher
 // assigned takes its place, with who assigned it. The bar is the one of the mockup (D092).
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
-import { api, explain } from "../../api/client";
+import { api } from "../../api/client";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
 import { AppSelect } from "../account/AppSelect";
 import { BANDS_KEY } from "./queries";
+import { usePlanMutations } from "./usePathMutations";
 import type { Band } from "../types";
 import { BANDS } from "./model";
 import type { BandsView, Plan } from "./types";
@@ -44,7 +45,6 @@ export function BandPlan() {
 }
 
 function BandBox({ data: d }: { data: BandsView }) {
-  const qc = useQueryClient();
   const plan: Plan | null = d.plan;
   const planFrom = plan?.goal.band_from || d.suggested_from;
   const planTo = plan?.goal.band_to || d.suggested_to;
@@ -54,24 +54,7 @@ function BandBox({ data: d }: { data: BandsView }) {
   const removeRef = useRef<HTMLButtonElement>(null);
   const unchanged = !!plan && from === plan.goal.band_from && to === plan.goal.band_to;
 
-  const make = useMutation({
-    mutationFn: () => api.post("/api/v1/learn/bands", { band_from: from as Band, band_to: to as Band }),
-    onSuccess: () => {
-      notify(`Đã tạo lộ trình ${from} → ${to}.`, "ok");
-      void qc.invalidateQueries({ queryKey: ["learn"] });
-    },
-    onError: (error) => notify(explain(error), "error"),
-  });
-
-  const drop = useMutation({
-    mutationFn: () => api.delete("/api/v1/learn/plan"),
-    onSuccess: () => {
-      dialogRef.current?.close();
-      notify("Đã bỏ lộ trình. Tiến độ học vẫn được giữ lại.", "ok");
-      void qc.invalidateQueries({ queryKey: ["learn"] });
-    },
-    onError: (error) => notify(explain(error), "error"),
-  });
+  const { make, drop } = usePlanMutations(() => dialogRef.current?.close());
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -81,7 +64,7 @@ function BandBox({ data: d }: { data: BandsView }) {
       return;
     }
     if (plan?.goal.assigned_by && !window.confirm("Lộ trình hiện tại do giảng viên giao. Tạo lộ trình riêng sẽ thay nó, vẫn tạo?")) return;
-    make.mutate();
+    make.mutate({ from: from as Band, to: to as Band });
   };
 
   const options = () =>
