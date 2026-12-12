@@ -4,7 +4,10 @@
 # workflow is the uptime record: uptime = successful runs / all runs in the period.
 # tools/uptime_report.py turns that history into the number for the report.
 #
-# Read-only: no secret, no SSH, nothing is written to the server.
+# Read-only towards the server: no secret, no SSH, nothing is written to it.
+# The alert (tools/uptime_alert.py) is a GitHub issue labelled `uptime`: opened on the
+# first failed check, closed with the downtime on the first check that passes again.
+# Opening it emails everyone watching the repository.
 name: Uptime
 
 on:
@@ -14,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  issues: write  # the alert issue, nothing else
 
 concurrency:
   group: uptime
@@ -25,6 +29,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Goi /healthz va trang chu
         run: |
           fail=0
@@ -36,3 +43,15 @@ jobs:
             [ "$code" = "200" ] || fail=1
           done
           exit $fail
+      - name: Bao dong khi trang khong phan hoi
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python tools/uptime_alert.py --status down --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+      - name: Dong bao dong khi trang chay lai
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python tools/uptime_alert.py --status up --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
