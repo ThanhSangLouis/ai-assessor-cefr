@@ -8,7 +8,7 @@ Ham thuan tuy: khong cham co so du lieu, de test.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from aicefr.practice.streak import LOCAL_TZ
 
@@ -28,6 +28,27 @@ def local_day(iso: str | None) -> date | None:
     if moment.tzinfo is None:
         return moment.date()
     return moment.astimezone(LOCAL_TZ).date()
+
+
+def day_window(first: date | None, last: date | None) -> dict[str, str]:
+    """A query on a stored UTC timestamp for Vietnamese days `first`..`last`, both counted.
+
+    SCRUM-212: the student's lists filter by calendar day as the learner reads it;
+    timestamps are stored in UTC ("2026-12-12T13:22:34+00:00", `db.now_iso`), so a
+    day starts at 00:00 +07, which is 17:00 the day before in UTC. Empty when no
+    end is given. Strings compare in time order because every stamp has one shape.
+    """
+    window: dict[str, str] = {}
+    if first is not None:
+        window["$gte"] = _utc_start(first)
+    if last is not None:
+        window["$lt"] = _utc_start(last + timedelta(days=1))
+    return window
+
+
+def _utc_start(day: date) -> str:
+    start = datetime(day.year, day.month, day.day, tzinfo=LOCAL_TZ)
+    return start.astimezone(UTC).isoformat(timespec="seconds")
 
 
 def bucket_start(day: date, granularity: str) -> date:

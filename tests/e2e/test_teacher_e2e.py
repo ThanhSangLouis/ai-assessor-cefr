@@ -182,6 +182,30 @@ def table_rows(page: Page, label: str):
     return page.get_by_role("region", name=label).locator("tbody tr")
 
 
+def test_a_large_class_lists_its_students_25_a_page(browser, live_server):
+    """SCRUM-212 TC-LS-E04: 30 students, a page of 25 and a page of 5, the arrows say where."""
+    teacher = live_server.account("teacher")
+    students = [live_server.account("student") for _ in range(30)]
+    class_id = live_server.teach(teacher, *students)
+    ctx = browser.new_context(base_url=live_server.base_url, locale="vi-VN")
+    ctx.set_default_timeout(20_000)
+    page = ctx.new_page()
+    try:
+        login(page, live_server, teacher, "/teach")
+        page.goto(f"/teach/classes/{class_id}")
+        rows = table_rows(page, "Danh sách sinh viên")
+        pager = page.get_by_role("navigation", name="Trang danh sách sinh viên")
+        expect(rows).to_have_count(ROWS)
+        expect(pager).to_contain_text("1–25 trong 30")
+        expect(pager.get_by_role("button", name="Trang trước")).to_be_disabled()
+        pager.get_by_role("button", name="Trang sau").click()
+        expect(rows).to_have_count(5)
+        expect(pager).to_contain_text("26–30 trong 30")
+        expect(pager.get_by_role("button", name="Trang sau")).to_be_disabled()
+    finally:
+        ctx.close()
+
+
 def test_the_class_chart_filters_by_day_week_month_and_a_custom_range(browser, live_server):
     """TC-TF-E11: the activity chart and its table follow Ngày / Tuần / Tháng, the presets
     and two dates of the teacher's own; a range that cannot be drawn is explained, not sent."""
@@ -192,14 +216,14 @@ def test_the_class_chart_filters_by_day_week_month_and_a_custom_range(browser, l
         label = "Số lượt theo thời gian"
         # 30 days by default: one page of 25, a second of 5.
         expect(table_rows(page, label)).to_have_count(ROWS)
-        expect(page.get_by_text("Trang 1/2")).to_be_visible()
+        expect(page.get_by_text("1–25 trong 30")).to_be_visible()
         page.get_by_role("button", name="Trang sau").click()
         expect(table_rows(page, label)).to_have_count(5)
         page.get_by_role("button", name="Trang trước").click()
         expect(table_rows(page, label)).to_have_count(ROWS)
 
         page.get_by_role("button", name="Tuần", exact=True).click()
-        expect(page.get_by_text("Trang 1/2")).to_have_count(0)
+        expect(page.get_by_text("1–25 trong 30")).to_have_count(0)
         expect(table_rows(page, label).first).to_contain_text("Tuần")
         page.get_by_role("button", name="Tháng", exact=True).click()
         expect(table_rows(page, label).first).to_contain_text("/20")  # mm/yyyy

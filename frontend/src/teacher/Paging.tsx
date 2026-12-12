@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "../ui/Icon";
 
 /** Rows per page of every table the staff screens page. */
 export const PAGE_SIZE = 25;
@@ -25,7 +26,7 @@ interface TablePagerProps {
   label: string;
 }
 
-/** Previous / next under a table; nothing at all when everything fits on one page. */
+/** "1–25 trong 80  ‹ ›" under a table (SCRUM-212); nothing at all when everything fits on one page. */
 export function TablePager({ at, pages, total, from, count, onPage, label }: TablePagerProps) {
   if (pages <= 1) return null;
   return (
@@ -33,14 +34,11 @@ export function TablePager({ at, pages, total, from, count, onPage, label }: Tab
       <span className="muted">
         {from + 1}–{from + count} trong {total}
       </span>
-      <button type="button" className="secondary small" disabled={at === 0} onClick={() => onPage(at - 1)}>
-        Trang trước
+      <button type="button" className="pager-arrow" aria-label="Trang trước" title="Trang trước" disabled={at === 0} onClick={() => onPage(at - 1)}>
+        <Icon name="chevron-left" />
       </button>
-      <span className="pager-at">
-        Trang {at + 1}/{pages}
-      </span>
-      <button type="button" className="secondary small" disabled={at >= pages - 1} onClick={() => onPage(at + 1)}>
-        Trang sau
+      <button type="button" className="pager-arrow" aria-label="Trang sau" title="Trang sau" disabled={at >= pages - 1} onClick={() => onPage(at + 1)}>
+        <Icon name="chevron-right" />
       </button>
     </nav>
   );
