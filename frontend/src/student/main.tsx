@@ -52,6 +52,25 @@ async function screen(root: HTMLElement): Promise<ReactNode> {
       const { Passage } = await import("./practice/Passage");
       return <Passage hint={hint} />;
     }
+    case "submit": {
+      const { SubmitScreen } = await import("./submit/Submit");
+      const limits = {
+        prepSeconds: Number(d.prepSeconds ?? 30),
+        minDurationS: Number(d.minDurationS ?? 0),
+        maxDurationS: Number(d.maxDurationS ?? 300),
+        maxSizeMib: Number(d.maxSizeMib ?? 25),
+        sampleRateHz: Number(d.sampleRateHz ?? 16000),
+      };
+      return <SubmitScreen limits={limits} />;
+    }
+    case "progress": {
+      const { ProgressScreen } = await import("./progress/Progress");
+      return <ProgressScreen responseId={d.responseId ?? ""} />;
+    }
+    case "phrases": {
+      const { Phrases } = await import("./phrases/Phrases");
+      return <Phrases />;
+    }
     case "credits": {
       const { CreditsScreen } = await import("./billing/Credits");
       return <CreditsScreen />;
