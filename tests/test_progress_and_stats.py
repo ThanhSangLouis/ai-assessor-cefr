@@ -25,6 +25,8 @@ import soundfile as sf
 from dbutil import email_of, one_school, store
 from fastapi.testclient import TestClient
 
+pytestmark = pytest.mark.integration
+
 PASSWORD = "matkhau-kiem-thu"
 
 
@@ -82,7 +84,7 @@ def _force_score(app, response_id: str, score: float, band: str = "B1") -> None:
     """
     responses = store()["response"]
     assessment = responses.find_one({"response_id": response_id}).get("assessment") or {}
-    assessment["overall_0_6"] = score
+    assessment["overall_score"] = score
     assessment["overall_band"] = band
     for criterion in assessment.get("criteria", []):
         criterion["score_0_6"] = score
@@ -146,7 +148,7 @@ def test_tien_do_khong_lan_sang_nguoi_khac(app) -> None:
 
     body = b.get("/api/v1/me/progress").json()
     assert len(body["results"]) == 1
-    assert body["results"][0]["overall_0_6"] == 2.0
+    assert body["results"][0]["overall_score"] == 2.0
 
 
 def test_tien_do_dem_rieng_so_bai_giang_vien_da_xac_nhan(app) -> None:
@@ -231,6 +233,46 @@ def test_sinh_vien_khong_xem_duoc_thong_ke_lop(app) -> None:
     assert login_as(app, "SV-001", "student").get("/api/v1/review/stats").status_code == 403
 
 
+def test_bieu_do_theo_thoi_gian_dem_luot_nop_va_da_cham(app) -> None:
+    a = login_as(app, "SV-001", "student")
+    _submit(a)  # máy không chấm được: vẫn là một lượt nộp
+    _force_score(app, _submit(a), 3.5)
+
+    t = login_as(app, "GV-01", "teacher")
+    for g in ("day", "week", "month"):
+        body = t.get("/api/v1/review/activity", params={"granularity": g}).json()
+        assert body["granularity"] == g
+        assert sum(b["submitted"] for b in body["buckets"]) == 2
+        assert sum(b["scored"] for b in body["buckets"]) == 1
+        assert sum(b["reviewed"] for b in body["buckets"]) == 0
+    day = t.get("/api/v1/review/activity").json()
+    assert len(day["buckets"]) == 30  # mặc định: 30 ngày gần nhất
+
+
+def test_bieu_do_theo_khoang_tuy_chon_va_khoang_khong_hop_le(app) -> None:
+    t = login_as(app, "GV-01", "teacher")
+    ok = t.get("/api/v1/review/activity", params={"from": "2020-01-01", "to": "2020-01-10"})
+    assert ok.status_code == 200
+    assert [b["start"] for b in ok.json()["buckets"]][0] == "2020-01-01"
+    assert (
+        t.get(
+            "/api/v1/review/activity", params={"from": "2020-02-01", "to": "2020-01-01"}
+        ).status_code
+        == 422
+    )
+    assert (
+        t.get(
+            "/api/v1/review/activity", params={"from": "2010-01-01", "to": "2020-01-01"}
+        ).status_code
+        == 422
+    )
+    assert t.get("/api/v1/review/activity", params={"granularity": "year"}).status_code == 422
+
+
+def test_sinh_vien_khong_xem_duoc_bieu_do_theo_thoi_gian(app) -> None:
+    assert login_as(app, "SV-001", "student").get("/api/v1/review/activity").status_code == 403
+
+
 def test_signed_in_pages_mark_the_current_nav_item_for_each_role(app) -> None:
     """`aria-current` on every screen of each role's own navigation.
 
@@ -274,7 +316,7 @@ def test_quan_tri_vien_xoa_thi_xoa_ca_tep_ghi_am(app) -> None:
 
     c = login_as(app, "SV-001", "student")
     rid = _submit(c)
-    path = m.repo.audio_path_of(rid)
+    path = m.repo.audio_key_of(rid)
     assert path and pathlib.Path(path).is_file()
 
     admin = login_as(app, "QT-01", "admin")

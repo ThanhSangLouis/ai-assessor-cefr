@@ -67,7 +67,7 @@ class MeteringFacade:
     @exposed
     def run_packs(self) -> list[list[int]]:
         """The run packs on sale, `[[runs, price_vnd], ...]` (D078: set on the dashboard)."""
-        return [list(p) for p in self.book.packs()]
+        return [[p.runs, p.price_vnd] for p in self.book.packs()]
 
     @exposed
     def is_enabled(self) -> bool:
@@ -237,13 +237,13 @@ class MeteringFacade:
     def upgrade_price(self, response_id: str | None = None) -> dict | None:
         """What the upgraded answer to `response_id` costs, in runs and IDPoint.
 
-        `{"included": True}` when the recording's own run already paid for it
+        `{"covered_by_run": True}` when the recording's own run already paid for it
         (D107); None when it is free or nothing is counted.
         """
         if not self.enabled:
             return None
         if self._run_paid_for(response_id):
-            return {"runs": 0, "idpoint": 0, "included": True}
+            return {"runs": 0, "idpoint": 0, "covered_by_run": True}
         units = upgrade_units(self.prices)
         if units <= 0:
             return None
@@ -260,14 +260,14 @@ class MeteringFacade:
     def passage_price(self, account_id: str | None = None) -> dict | None:
         """What `account_id`'s next reading passage costs (D090).
 
-        `{"included": True, "left": n}` while a scored recording's run still
+        `{"covered_by_run": True, "left": n}` while a scored recording's run still
         brings one (D107); None when it is free or nothing is counted.
         """
         if not self.enabled:
             return None
         left = self._passages_included(account_id)
         if left:
-            return {"runs": 0, "idpoint": 0, "included": True, "left": left}
+            return {"runs": 0, "idpoint": 0, "covered_by_run": True, "left": left}
         units = passage_units(self.prices)
         if units <= 0:
             return None
@@ -293,7 +293,7 @@ class MeteringFacade:
 
         D107: the upgrade of `response_id`, a recording scored for a run, and
         one reading passage for each such run take nothing: the run paid for
-        them. The ledger still keeps them, marked `included`, so the learner
+        them. The ledger still keeps them, marked `covered_by_run`, so the learner
         sees them in the history.
         """
         what = MeteredAction(action)
@@ -356,7 +356,7 @@ class MeteringFacade:
     @exposed
     def plans(self) -> list[dict]:
         """The monthly plans on sale, cheapest first."""
-        return self.book.plans() if self.enabled else []
+        return [p.as_dict() for p in self.book.plans()] if self.enabled else []
 
     @staticmethod
     def _plan_view(plan: dict | None) -> dict | None:
@@ -366,9 +366,9 @@ class MeteringFacade:
             "order_id": plan["order_id"],
             "tier": plan["tier"],
             "name": plan["name"],
-            "runs": as_runs(plan["units"]),
+            "runs": as_runs(plan["milli_runs"]),
             "used": as_runs(plan["used"]),
-            "left": as_runs(max(0, plan["units"] - plan["used"])),
+            "left": as_runs(max(0, plan["milli_runs"] - plan["used"])),
             "starts_at": plan["starts_at"],
             "ends_at": plan["ends_at"],
         }

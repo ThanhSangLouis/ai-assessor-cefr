@@ -41,6 +41,7 @@ def sidebar(page: str) -> str:
     return page.split('class="site-nav')[1].split("</nav>")[0]
 
 
+@pytest.mark.integration
 def test_a_student_has_one_results_entry_for_history_and_progress(m):
     student = login_as(m, "SV-N01")
     for url, screen in (("/my-progress", "my-progress"), ("/my-responses", "my-responses")):
@@ -53,6 +54,7 @@ def test_a_student_has_one_results_entry_for_history_and_progress(m):
         assert f'data-screen="{screen}"' in page
 
 
+@pytest.mark.integration
 def test_the_teacher_menu_has_no_blind_rating(m):
     # D078: the blind rating is gone.
     teacher = login_as(m, "GV-N03", "teacher")
@@ -61,6 +63,7 @@ def test_the_teacher_menu_has_no_blind_rating(m):
     assert "Thống kê" in nav and "Thống kê lớp" not in nav
 
 
+@pytest.mark.integration
 def test_practice_tasks_lead_to_the_lesson_path(m):
     student = login_as(m, "SV-N04")
     r = student.get("/practice/PR-FLU-B1", follow_redirects=False)
@@ -69,6 +72,7 @@ def test_practice_tasks_lead_to_the_lesson_path(m):
     assert 'id="my-plan"' not in practice  # learners no longer compose their own path
 
 
+@pytest.mark.integration
 def test_the_study_measurements_are_for_administrators_only(m):
     teacher = login_as(m, "GV-N05", "teacher")
     admin = login_as(m, "QT-N05", "admin")
@@ -82,6 +86,7 @@ def test_the_study_measurements_are_for_administrators_only(m):
         assert 'class="subnav"' not in stats
 
 
+@pytest.mark.integration
 def test_the_feedback_study_screen_is_gone(m):
     """D068 stopped the study; D078 removed it."""
     admin = login_as(m, "QT-N06", "admin")
@@ -90,16 +95,17 @@ def test_the_feedback_study_screen_is_gone(m):
     assert "Thực nghiệm phản hồi" not in admin.get("/admin").text
 
 
+@pytest.mark.unit
 def test_class_statistics_show_only_the_counts_and_the_band_spread() -> None:
-    """SCRUM-182: the agreement block, the note under the bands and the table by
+    """SCRUM-182 (React sources): the agreement block, the note under the bands and the table by
     prompt band left the screen; the review queue hides a filter with no choice."""
     from pathlib import Path
 
-    static = Path(__file__).resolve().parents[1] / "src" / "aicefr" / "api" / "static"
-    stats = (static / "cohort_stats.js").read_text(encoding="utf-8")
+    teacher = Path(__file__).resolve().parents[1] / "frontend" / "src" / "teacher"
+    stats = (teacher / "stats" / "StatsApp.tsx").read_text(encoding="utf-8")
     code = "\n".join(line for line in stats.splitlines() if not line.lstrip().startswith("//"))
     for gone in ("đồng ý với nhau", "Theo band của đề", "máy ước lượng", "d.agreement"):
         assert gone not in code, gone
     assert "Phân bố band" in code
-    queue = (static / "queue.js").read_text(encoding="utf-8")
-    assert 'getElementById("reason-filter").hidden = seen.size === 0' in queue
+    queue = (teacher / "queue" / "QueueApp.tsx").read_text(encoding="utf-8")
+    assert "{seen.length > 0 && (" in queue and 'id="reason-filter"' in queue

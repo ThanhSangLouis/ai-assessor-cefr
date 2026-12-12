@@ -33,7 +33,7 @@ def test_a_new_order_keeps_its_buyer(tmp_path):
     made = store.create_order(_order("DL-1", buyer_id="a1"))
     assert made["buyer_id"] == "a1"
     assert "created_by" not in store.col("order").find_one({"order_id": "DL-1"})
-    assert [o["order_id"] for o in store.orders_by("a1")] == ["DL-1"]
+    assert [o["order_id"] for o in store.page(limit=5, buyer_ids=["a1"])[0]] == ["DL-1"]
 
 
 def test_migration_26_renames_created_by_to_buyer_id(tmp_path, monkeypatch):

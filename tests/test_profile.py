@@ -146,7 +146,7 @@ def test_a_profile_takes_only_listed_avatars_and_goals(m):
     c = login_as(m, "SV-001")
     r = c.patch(
         "/api/v1/me/profile",
-        json={"avatar_icon": "leaf", "avatar_color": "education", "daily_goal_s": 300},
+        json={"avatar_icon": "leaf", "avatar_color": "education", "daily_goal_seconds": 300},
     )
     assert r.status_code == 200, r.text
     profile = c.get("/api/v1/me/account").json()["profile"]
@@ -154,18 +154,18 @@ def test_a_profile_takes_only_listed_avatars_and_goals(m):
         "avatar_icon": "leaf",
         "avatar_color": "education",
         "avatar_image": None,
-        "daily_goal_s": 300,
+        "daily_goal_seconds": 300,
     }
-    for bad in ({"avatar_icon": "<svg>"}, {"avatar_color": "red"}, {"daily_goal_s": 90}):
+    for bad in ({"avatar_icon": "<svg>"}, {"avatar_color": "red"}, {"daily_goal_seconds": 90}):
         assert c.patch("/api/v1/me/profile", json=bad).status_code == 422, bad
     entry = audit(m, "account.profile")[0]
-    assert entry.detail == "avatar_color avatar_icon daily_goal_s"
+    assert entry.detail == "avatar_color avatar_icon daily_goal_seconds"
 
 
 def test_the_daily_goal_sets_the_target_on_the_path_page(m):
     c = login_as(m, "SV-001")
     assert c.get("/api/v1/learn").json()["today"]["goal_seconds"] == 180
-    c.patch("/api/v1/me/profile", json={"daily_goal_s": 600})
+    c.patch("/api/v1/me/profile", json={"daily_goal_seconds": 600})
     assert c.get("/api/v1/learn").json()["today"]["goal_seconds"] == 600
 
 

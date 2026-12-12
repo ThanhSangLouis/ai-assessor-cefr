@@ -6858,10 +6858,13 @@ body.has-sidebar .ground-lines {
 .print-report { display: none; }
 @media print {
   @page { size: A4; margin: 14mm 14mm 12mm; }
-  body:has(#print-report) .site-header,
-  body:has(#print-report) .site-footer,
-  body:has(#print-report) main > :not(#print-report) { display: none !important; }
-  body:has(#print-report) main { max-width: none; margin: 0; padding: 0; }
+  /* `section#print-report`, not the bare id: the report of one answer has a
+     button with the same id ("In / PDF"), and the bare id hid that whole page
+     on paper, so its print came out blank. */
+  body:has(section#print-report) .site-header,
+  body:has(section#print-report) .site-footer,
+  body:has(section#print-report) main > :not(section#print-report) { display: none !important; }
+  body:has(section#print-report) main { max-width: none; margin: 0; padding: 0; }
   /* Hidden on screen, it would start its rise-in animation the moment paper
      shows it, and print half transparent. */
   .print-report { display: block; animation: none !important; color: #111; font-size: 10pt; line-height: 1.4; }

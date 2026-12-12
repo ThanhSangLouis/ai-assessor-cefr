@@ -29,6 +29,10 @@ dependencies = [
   # D088: Web Push. Signs each message with the server's VAPID key (RFC 8292)
   # and encrypts it for the browser (RFC 8291); MPL-2.0, used unmodified.
   "pywebpush>=2.0,<3",
+  # SCRUM-190: the prompts sent to a language model are files with a YAML
+  # header (aicefr.coach.prompt_files). MIT; already installed with
+  # uvicorn[standard], declared because the code imports it.
+  "pyyaml>=6.0,<7",
 ]
 
 [project.optional-dependencies]
@@ -88,6 +92,8 @@ where = ["src"]
 # container, which is to say in production.
 [tool.setuptools.package-data]
 aicefr = [
+  # D127: the word list of the vocabulary ceiling, from tools/build_cefr_words.py.
+  "scoring/data/*.csv",
   "api/templates/*.html",
   "api/static/*.css",
   "api/static/*.js",
@@ -113,9 +119,14 @@ aicefr = [
   "api/static/art/results/*.json",
   # D113: the sample lessons' pictures; without this line production serves 404s.
   "api/static/art/lessons/*.svg",
+  # SCRUM-174: the Billing screens' WebP art (credits, payment result, receipt).
+  "api/static/billing/*/*.webp",
+  "api/static/billing/*/*/*.webp",
   # Roboto, served by the app itself (D031), and its licence.
   "api/static/fonts/*.woff2",
   "api/static/fonts/*.txt",
+  # SCRUM-190: the prompts of the language-model features, one file each.
+  "coach/prompts/*.prompt.md",
 ]
 
 [tool.ruff]
@@ -148,6 +159,7 @@ extend-immutable-calls = [
 # F811 reads as redefinition.
 "tests/e2e/test_ui_e2e.py" = ["F811"]
 "tests/e2e/test_lessons_e2e.py" = ["F811"]
+"tests/e2e/test_teacher_e2e.py" = ["F811"]
 "tests/e2e/test_accounts_e2e.py" = ["F811"]
 "tests/e2e/test_profile_e2e.py" = ["F811"]
 # Thắng's adventure-art tools (f84b377) write SVG and fixture strings whole;
@@ -185,4 +197,5 @@ markers = [
   "unit: layer 1, pure logic, no database, no HTTP, no audio",
   "integration: layer 2, real pipeline + MongoDB (in memory, or AICEFR_TEST_MONGO) + API through TestClient",
   "e2e: layer 3, real browser (Playwright) against a local uvicorn server; needs extra e2e",
+  "nonfunctional: layer 4, response time under concurrent load against a local uvicorn server (NFR-02)",
 ]

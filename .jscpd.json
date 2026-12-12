@@ -1,0 +1,12 @@
+{
+  "threshold": 3,
+  "minTokens": 50,
+  "minLines": 5,
+  "format": ["python", "javascript", "typescript", "tsx", "jsx"],
+  "path": ["src", "frontend/src"],
+  "ignore": ["**/node_modules/**", "**/dist/**", "**/*.min.js", "**/*.test.ts", "**/*.test.tsx"],
+  "reporters": ["console", "markdown"],
+  "output": "jscpd-report",
+  "gitignore": true,
+  "absolute": false
+}

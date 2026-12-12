@@ -154,7 +154,7 @@ def test_a_recording_lives_in_the_store_and_is_heard_from_it(on_objects):
     m = on_objects
     student = login_as(m, "SV-001")
     rid = submit_assessment(student)
-    key = m.repo.audio_path_of(rid)
+    key = m.repo.audio_key_of(rid)
     assert key == f"{rid}.wav" and m.store.exists(key)  # a key, not a path on disk
     assert not list(Path.cwd().rglob(key)), "no copy left on disk"
     assert m.repo.status_of(rid)["status"] != "FAILED"  # the speech service read it from the store
@@ -186,7 +186,7 @@ def test_retention_and_the_orphan_sweep_work_on_the_store(on_objects):
     assert preview.audio_deleted == 1 and m.store.exists(f"{rid}.wav")
     apply_retention(m.repo, days=-1, dry_run=False)
     assert not m.store.exists(f"{rid}.wav")
-    assert m.repo.audio_path_of(rid) is None
+    assert m.repo.audio_key_of(rid) is None
 
 
 # ================================================================= the learning part's own database

@@ -15,6 +15,8 @@ from aicefr.pronunciation.vietnamese import (
     profile,
 )
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.mark.parametrize(
     ("expected", "said", "pattern"),

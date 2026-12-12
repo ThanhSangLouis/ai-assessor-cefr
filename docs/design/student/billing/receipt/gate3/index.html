@@ -1,0 +1,102 @@
+﻿<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Biên nhận thanh toán · SpeakUp</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../../shared/common-imports.css">
+  <link rel="stylesheet" href="../../../../shared/common-shell.css">
+  <link rel="stylesheet" href="receipt.css">
+  <script src="../../../../shared/common-chrome.js" defer></script>
+  <script src="receipt.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng, tới biên nhận</a>
+  <main id="main" tabindex="-1">
+    <div class="roadmap-page receipt-page">
+      <div class="receipt-container">
+        <header class="receipt-toolbar">
+          <a class="receipt-back" href="/credits"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-chevron-left"/></svg>Lượt của tôi</a>
+          <h1><span class="receipt-title-icon"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-file-check"/></svg></span>Biên nhận thanh toán</h1>
+          <button type="button" id="print" class="receipt-cta"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-printer"/></svg>In hoặc lưu PDF</button>
+        </header>
+
+        <div class="receipt-grid">
+          <article class="receipt-paper" aria-label="Biên nhận thanh toán">
+            <header class="receipt-order">
+              <div class="receipt-print-heading">
+                <div>SpeakUp</div>
+                <h2>Biên nhận thanh toán</h2>
+              </div>
+              <span class="receipt-order-icon receipt-tile" aria-hidden="true"><svg class="icon"><use href="/static/icons.svg#i-file-check"/></svg></span>
+              <div class="receipt-order-id"><span>Mã đơn hàng</span><strong id="order-code"></strong></div>
+              <span class="receipt-paid"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-check"/></svg>Đã thanh toán</span>
+            </header>
+            <p class="receipt-sandbox" id="sandbox" hidden>Môi trường thử · Không có giá trị thanh toán</p>
+
+            <div class="receipt-total">
+              <div><span>Tổng thanh toán</span><strong data-amount></strong></div>
+              <img src="art/total.webp" alt="" width="331" height="146">
+            </div>
+
+            <section aria-labelledby="line-title" class="receipt-lines">
+              <h2 id="line-title"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-layers"/></svg>Chi tiết đơn hàng</h2>
+              <table aria-labelledby="line-title">
+                <thead><tr><th scope="col">Nội dung</th><th scope="col" class="receipt-quantity">Số lượt</th><th scope="col">Thành tiền</th></tr></thead>
+                <tbody><tr>
+                  <td><span id="plan"></span><small class="receipt-qty-mobile" id="mobile-runs"></small></td>
+                  <td id="runs" class="receipt-quantity"></td><td data-amount></td>
+                </tr></tbody>
+              </table>
+            </section>
+
+            <section class="receipt-info" aria-labelledby="transaction-title">
+              <h2 id="transaction-title"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-shield"/></svg>Thông tin giao dịch</h2>
+              <dl id="receipt-details"></dl>
+            </section>
+
+            <div class="receipt-note">
+              <p><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-info"/></svg>Biên nhận điện tử, không phải hoá đơn giá trị gia tăng.</p>
+              <p id="print-sandbox" hidden>Thanh toán ở môi trường thử, không có giá trị thanh toán.</p>
+            </div>
+          </article>
+
+          <section class="receipt-support" aria-labelledby="support-title">
+            <div class="receipt-support-copy">
+              <h2 id="support-title"><span class="receipt-tile"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#i-headphones"/></svg></span>Hỗ trợ giao dịch</h2>
+              <p id="support-message"></p>
+              <a id="support-email" href="#" hidden>Gửi email hỗ trợ <span aria-hidden="true">→</span></a>
+              <div class="receipt-support-policy">
+                <p>Lượt đã mua không hoàn tiền.<br>Sự cố được bù lượt theo điều khoản.</p>
+                <a href="/payment-terms">Điều khoản mua lượt</a>
+              </div>
+            </div>
+            <picture class="receipt-student">
+              <source media="(max-width: 900px)" srcset="art/student-portrait.webp">
+              <img src="art/student.webp" alt="" width="565" height="482">
+            </picture>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <details id="review" class="receipt-review">
+    <summary>Mockup · SCRUM-175</summary>
+    <form>
+      <p>Dữ liệu minh họa.</p>
+      <label for="scene">Cảnh</label>
+      <select id="scene">
+        <option value="BR01">BR01 · Gói lẻ đã thanh toán</option>
+        <option value="BR02">BR02 · Môi trường thử</option>
+        <option value="BR03a">BR03a · Gói tháng Plus</option>
+        <option value="BR03b">BR03b · Nâng cấp Pro</option>
+        <option value="BR04">BR04 · Dữ liệu thiếu hoặc dài</option>
+      </select>
+      <label for="theme">Giao diện</label>
+      <select id="theme"><option value="light">Sáng</option><option value="dark">Tối</option></select>
+    </form>
+  </details>
+</body>
+</html>

@@ -7,6 +7,7 @@ report never presents grammar as measured.
 
 from __future__ import annotations
 
+import pytest
 from conftest import feature_set
 
 from aicefr.contracts import Criterion, EvidenceKind, Transcript, Word
@@ -14,6 +15,8 @@ from aicefr.report.bands import ASPECTS, Provenance
 from aicefr.report.comments import CommentBuilder
 from aicefr.report.connectors import connectors_used
 from aicefr.report.evidence import MIN_WORDS_FOR_CONNECTORS, EvidenceBuilder
+
+pytestmark = pytest.mark.unit
 
 
 def _words(text: str) -> list[Word]:

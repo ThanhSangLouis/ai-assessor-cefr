@@ -105,7 +105,9 @@ class EvidenceBuilder:
                     end_s=w.end_s,
                     snippet=_snippet(asr.words, w.start_s),
                     note=(
-                        f"Máy nhận dạng từ {w.text!r} với độ tin cậy {w.prob:.2f}. "
+                        # SCRUM-195: no probability in the sentence. The number
+                        # stays on the word itself (`asr.words[].prob`).
+                        f"Máy nghe từ {w.text!r} chưa rõ. "
                         "Có thể do phát âm chưa rõ hoặc do bản ghi."
                     ),
                 )

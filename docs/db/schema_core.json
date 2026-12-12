@@ -33,30 +33,6 @@
       "unique": true
     }
   ],
-  "attempt": [
-    {
-      "name": "i_account_id_lesson_id",
-      "keys": [
-        "account_id",
-        "lesson_id"
-      ],
-      "unique": false
-    },
-    {
-      "name": "i_created_at",
-      "keys": [
-        "created_at"
-      ],
-      "unique": false
-    },
-    {
-      "name": "u_attempt_id",
-      "keys": [
-        "attempt_id"
-      ],
-      "unique": true
-    }
-  ],
   "audit_log": [
     {
       "name": "i_service_id",
@@ -85,16 +61,16 @@
   ],
   "classroom": [
     {
-      "name": "i_invited",
+      "name": "i_invited_ids",
       "keys": [
-        "invited"
+        "invited_ids"
       ],
       "unique": false
     },
     {
-      "name": "i_members",
+      "name": "i_member_ids",
       "keys": [
-        "members"
+        "member_ids"
       ],
       "unique": false
     },
@@ -154,39 +130,6 @@
       "unique": true
     }
   ],
-  "ledger": [
-    {
-      "name": "i_state_created_at",
-      "keys": [
-        "state",
-        "created_at"
-      ],
-      "unique": false
-    },
-    {
-      "name": "i_user_ref_created_at",
-      "keys": [
-        "user_ref",
-        "created_at"
-      ],
-      "unique": false
-    },
-    {
-      "name": "u_entry_id",
-      "keys": [
-        "entry_id"
-      ],
-      "unique": true
-    },
-    {
-      "name": "u_key_action",
-      "keys": [
-        "key",
-        "action"
-      ],
-      "unique": true
-    }
-  ],
   "lesson": [
     {
       "name": "i_media.media_key",
@@ -211,6 +154,22 @@
       "unique": true
     }
   ],
+  "lesson_path": [
+    {
+      "name": "i_units.unit_id",
+      "keys": [
+        "units.unit_id"
+      ],
+      "unique": false
+    },
+    {
+      "name": "u_path_id",
+      "keys": [
+        "path_id"
+      ],
+      "unique": true
+    }
+  ],
   "order": [
     {
       "name": "i_buyer_id",
@@ -220,16 +179,16 @@
       "unique": false
     },
     {
-      "name": "i_checkout_ref",
+      "name": "i_created_at",
       "keys": [
-        "checkout_ref"
+        "created_at"
       ],
       "unique": false
     },
     {
-      "name": "i_created_at",
+      "name": "i_gateway_checkout_id",
       "keys": [
-        "created_at"
+        "gateway_checkout_id"
       ],
       "unique": false
     },
@@ -249,18 +208,31 @@
       "unique": true
     }
   ],
-  "path": [
+  "practice_item": [
     {
-      "name": "i_units.unit_id",
+      "name": "i_account_id_done_due_date",
       "keys": [
-        "units.unit_id"
+        "account_id",
+        "done",
+        "due_date"
       ],
       "unique": false
     },
     {
-      "name": "u_path_id",
+      "name": "u_account_id_item_type_lesson_id_step_id_word",
       "keys": [
-        "path_id"
+        "account_id",
+        "item_type",
+        "lesson_id",
+        "step_id",
+        "word"
+      ],
+      "unique": true
+    },
+    {
+      "name": "u_item_id",
+      "keys": [
+        "item_id"
       ],
       "unique": true
     }
@@ -298,9 +270,9 @@
       "unique": false
     },
     {
-      "name": "i_reviews.created_at",
+      "name": "i_reviews.decided_at",
       "keys": [
-        "reviews.created_at"
+        "reviews.decided_at"
       ],
       "unique": false
     },
@@ -319,31 +291,35 @@
       "unique": true
     }
   ],
-  "review_item": [
+  "run_ledger": [
     {
-      "name": "i_account_id_done_due_date",
+      "name": "i_account_id_created_at",
       "keys": [
         "account_id",
-        "done",
-        "due_date"
+        "created_at"
       ],
       "unique": false
     },
     {
-      "name": "u_account_id_kind_lesson_id_step_id_word",
+      "name": "i_state_created_at",
       "keys": [
-        "account_id",
-        "kind",
-        "lesson_id",
-        "step_id",
-        "word"
+        "state",
+        "created_at"
+      ],
+      "unique": false
+    },
+    {
+      "name": "u_charge_key_action",
+      "keys": [
+        "charge_key",
+        "action"
       ],
       "unique": true
     },
     {
-      "name": "u_item_id",
+      "name": "u_entry_id",
       "keys": [
-        "item_id"
+        "entry_id"
       ],
       "unique": true
     }
@@ -364,16 +340,7 @@
       "unique": true
     }
   ],
-  "system": [
-    {
-      "name": "u_key",
-      "keys": [
-        "key"
-      ],
-      "unique": true
-    }
-  ],
-  "task": [
+  "speaking_task": [
     {
       "name": "i_active",
       "keys": [
@@ -389,11 +356,44 @@
       "unique": true
     }
   ],
+  "step_attempt": [
+    {
+      "name": "i_account_id_lesson_id",
+      "keys": [
+        "account_id",
+        "lesson_id"
+      ],
+      "unique": false
+    },
+    {
+      "name": "i_created_at",
+      "keys": [
+        "created_at"
+      ],
+      "unique": false
+    },
+    {
+      "name": "u_attempt_id",
+      "keys": [
+        "attempt_id"
+      ],
+      "unique": true
+    }
+  ],
+  "system_setting": [
+    {
+      "name": "u_key",
+      "keys": [
+        "key"
+      ],
+      "unique": true
+    }
+  ],
   "wallet": [
     {
-      "name": "u_user_ref",
+      "name": "u_account_id",
       "keys": [
-        "user_ref"
+        "account_id"
       ],
       "unique": true
     }
