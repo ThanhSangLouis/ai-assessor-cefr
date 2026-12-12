@@ -197,12 +197,6 @@ def toast(page: Page, text: str) -> None:
     expect(page.locator("#toast-region .toast").filter(has_text=text).first).to_be_visible()
 
 
-def people_tags(page: Page, label: str):
-    """The tags of one people picker (React, SCRUM-198): found by the box's own label."""
-    box = page.get_by_role("combobox", name=label, exact=True)
-    return page.locator(".people-field").filter(has=box).locator(".people-tag")
-
-
 def find(page: Page, query: str) -> None:
     """Search the accounts list. Reloads first: accounts the test made after the page
     loaded are on the server, not in the list the page already holds."""
@@ -464,11 +458,17 @@ def choose(page: Page, trigger, option: str) -> None:
 def test_the_list_filters_sorts_and_downloads(page, admin_server):
     """TC-AD-E06: role, state and search narrow the list; a header sorts; the CSV is UTF-8."""
     teacher = admin_server.account("teacher")
+    # The list was read when the page opened, before this teacher existed. It used to
+    # pass only because an earlier test in the module had made teachers (SCRUM-210:
+    # with the tests split over runners, that test may run elsewhere).
+    page.reload()
     page.get_by_role("group", name="Lọc theo vai trò").get_by_role(
         "button", name="Giảng viên"
     ).click()
-    roles = page.locator("#accounts-body tbody .role-tag").all_inner_texts()
-    assert roles and set(roles) == {"Giảng viên"}
+    # Waits for the filtered list: reading it at once raced the refetch on a slow runner.
+    tags = page.locator("#accounts-body tbody .role-tag")
+    expect(tags.filter(has_not_text="Giảng viên")).to_have_count(0)
+    expect(tags).not_to_have_count(0)
     find(page, teacher)
     expect(page.locator("#accounts-body tbody tr")).to_have_count(1)
     choose(page, page.get_by_label("Lọc theo trạng thái"), "Đã tắt")
@@ -595,6 +595,12 @@ def test_the_account_sheet_holds_the_delete_step_and_staff_have_no_erase_step(pa
     expect(drawer.get_by_role("button", name="Xoá vĩnh viễn")).to_be_disabled()
 
 
+def picked(page, label: str):
+    """The tags of the React tag box (PeoplePicker) whose combobox is named `label`."""
+    box = page.get_by_role("combobox", name=label, exact=True)
+    return page.locator(".people-field").filter(has=box).locator(".people-tag")
+
+
 def test_classes_pick_teachers_and_students_as_tags(page, admin_server):
     """TC-AD-E18: on /teach/classes an administrator picks people instead of typing
     emails: the search lists only accounts of the wanted role, a pick becomes a tag,
@@ -603,7 +609,7 @@ def test_classes_pick_teachers_and_students_as_tags(page, admin_server):
     learner = admin_server.account("student")
     page.goto("/teach/classes")
     page.get_by_label("Tên lớp").fill(f"Lớp E2E {next(_counter)}")
-    pick = page.get_by_role("combobox", name="Giảng viên")
+    pick = page.get_by_role("combobox", name="Giảng viên", exact=True)
     # A student is not a teacher: the search does not offer them.
     pick.fill(learner)
     expect(page.get_by_role("listbox", name="Giảng viên", exact=True)).to_contain_text(
@@ -611,7 +617,7 @@ def test_classes_pick_teachers_and_students_as_tags(page, admin_server):
     )
     pick.fill(teacher.split("@")[0])
     page.get_by_role("option", name=teacher).click()
-    expect(people_tags(page, "Giảng viên")).to_have_text([teacher])
+    expect(picked(page, "Giảng viên")).to_have_text([teacher])
     page.get_by_role("button", name="Tạo lớp", exact=True).click()
     page.wait_for_url(re.compile(r"/teach/classes/[^/]+$"))
     teachers = page.locator('section[aria-labelledby="teachers-h"]')
@@ -633,10 +639,10 @@ def test_classes_pick_teachers_and_students_as_tags(page, admin_server):
     members.fill(learner.split("@")[0])
     members.press("Enter")
     members.type("khong-co@truong.edu.vn,")
-    expect(people_tags(page, "Thêm sinh viên")).to_have_text([learner, "khong-co@truong.edu.vn"])
+    expect(picked(page, "Thêm sinh viên")).to_have_text([learner, "khong-co@truong.edu.vn"])
     # Backspace on the empty box takes the last tag back.
     members.press("Backspace")
-    expect(people_tags(page, "Thêm sinh viên")).to_have_count(1)
+    expect(picked(page, "Thêm sinh viên")).to_have_count(1)
     page.get_by_role("button", name="Thêm", exact=True).click()
     toast(page, "Đã thêm 1")
     expect(page.locator('section[aria-labelledby="members-h"] tbody tr')).to_have_text(
@@ -690,13 +696,13 @@ def test_a_teacher_invites_students_by_email_tags(browser, admin_server):  # noq
     page.get_by_label("Tên lớp").fill(f"Lớp GV {next(_counter)}")
     page.get_by_role("button", name="Tạo lớp", exact=True).click()
     page.wait_for_url(re.compile(r"/teach/classes/[^/]+$"))
-    box = page.get_by_role("combobox", name="Mời sinh viên theo email")
+    box = page.get_by_role("combobox", name="Mời sinh viên theo email", exact=True)
     box.fill("nguyen van a")
     page.get_by_role("button", name="Gửi lời mời", exact=True).click()
     toast(page, "Hãy nhập đủ email của từng sinh viên.")
     box.fill(learner)
     box.press("Enter")
-    expect(people_tags(page, "Mời sinh viên theo email")).to_have_text([learner])
+    expect(picked(page, "Mời sinh viên theo email")).to_have_text([learner])
     page.get_by_role("button", name="Gửi lời mời", exact=True).click()
     toast(page, "Đã gửi 1 lời mời")
     # The accounts list is the administrator's: a teacher's page never asks for it.
@@ -735,7 +741,8 @@ def test_class_statistics_are_read_one_class_at_a_time(browser, admin_server):  
     page.reload()
     expect(head).to_contain_text("Tất cả lớp của tôi")
     expect(head).to_contain_text("2 lớp")
-    picker = page.locator("#class-filter select")
+    # The React screen (SCRUM-198) picks the class with the browser's own select.
+    picker = page.locator("#class-filter").get_by_label("Lớp", exact=True)
     picker.select_option(label=second)
     expect(head).to_contain_text(second)
     assert parse_qs(urlparse(page.url).query)["class"] == [made.json()["class_id"]]
@@ -791,9 +798,11 @@ def test_the_review_queue_is_read_one_class_at_a_time(page, admin_server):
     )
 
     page.goto("/teach/review")
-    picker = page.locator("#class-filter select")
-    count = page.locator("#queue-h .count")
+    # The React screen (SCRUM-198) picks the class with the browser's own select.
+    picker = page.locator("#class-filter").get_by_label("Lớp", exact=True)
     picker.select_option(label=busy["name"])
+    queue = page.locator('section[aria-labelledby="queue-h"]')
+    count = queue.locator("#queue-h .count")
     own = f"?class={busy['class_id']}"
     expect(count).to_have_text("2")
     assert urlparse(page.url).query == own.lstrip("?")
@@ -802,19 +811,17 @@ def test_the_review_queue_is_read_one_class_at_a_time(page, admin_server):
     )
     page.get_by_role("button", name="Bảng", exact=True).click()
     page.get_by_role("radio", name="Tháng", exact=True).click()
-    expect(page.locator(".queue-table tbody tr")).to_have_count(2)
+    expect(queue.locator(".queue-table tbody tr")).to_have_count(2)
     # The reason each row carries fills the filter: no request per response.
     expect(page.locator("#reason-filter")).to_be_visible()
     expect(page.locator("#filter-reason option")).to_have_count(2)
-    expect(
-        page.locator(f'.queue-table a[href="/teach/review/{waiting[1]}{own}"]').first
-    ).to_be_visible()
+    expect(queue.locator(f'a[href="/teach/review/{waiting[1]}{own}"]').first).to_be_visible()
     page.reload()
     expect(picker).to_have_value(busy["class_id"])
     expect(count).to_have_text("2")
 
     picker.select_option(label=quiet["name"])
-    expect(page.locator('section[aria-labelledby="queue-h"] .empty-state')).to_contain_text(
+    expect(queue.locator(".empty-state")).to_contain_text(
         f"Lớp {quiet['name']} không có bài nào chờ duyệt."
     )
     expect(picker).to_be_visible()

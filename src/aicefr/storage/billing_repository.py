@@ -205,6 +205,22 @@ class BillingRepository(MongoStore):
         )
         return self._views(rows)
 
+    def paid_page(
+        self, account_id: str, *, window: dict[str, str], skip: int, limit: int
+    ) -> tuple[list[dict], int]:
+        """One page of what an account bought, newest first, and how many (SCRUM-212)."""
+        query: dict = {"buyer_id": account_id, "status": OrderStatus.PAID.value}
+        if window:
+            query["created_at"] = window
+        rows = list(
+            self.col("order")
+            .find(query, NO_EVENTS)
+            .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
+            .skip(skip)
+            .limit(limit)
+        )
+        return self._views(rows), self.col("order").count_documents(query)
+
     def recent(self, limit: int = 200, status: str | None = None) -> list[dict]:
         """Every account's run packs, newest first: the administrator's order list (D099)."""
         return self.page(limit=limit, status=status)[0]

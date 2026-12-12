@@ -32,8 +32,10 @@ Marker khai ở `pyproject.toml`. Từ SCRUM-191 (08/12/2026) **mỗi test ghi �
 | 2. Tích hợp | `integration` | 1.038 | Pipeline thật, API qua `TestClient` | Job `Kiem thu tren MongoDB va Redis`, chỉ ở PR vào `production` (SCRUM-201); trên máy với MongoDB trong bộ nhớ |
 | 3. Hạ tầng thật | (cùng lượt với tầng 2) | – | Tầng 1 và 2 trên MongoDB 7 và Redis 7 thật, SeaweedFS (S3), kèm ngưỡng độ phủ | Job `Kiem thu tren MongoDB va Redis`, chỉ ở PR vào `production` (SCRUM-201) |
 | 4. E2E trình duyệt | `e2e` | 101 | Playwright Chromium trên máy chủ uvicorn thật, MongoDB 7 thật | Job `E2E tren trinh duyet (Playwright)`, mọi PR (SCRUM-201); trên máy cần `.[e2e]` |
+| 4b. Phi chức năng | `nonfunctional` | 3 | NFR-02: 20 người dùng đồng thời, mỗi người 10 lượt mỗi đường dẫn, P95 ≤ 300 ms và mọi request trả 200 (trang công khai và API của học viên đã đăng nhập). Ngày 12/12/2026 trên máy: P95 23 ms và 28 ms | Job E2E, cùng máy chủ uvicorn thật (SCRUM-210) |
 | 5. Đóng gói | – | – | Dựng ảnh Docker, compose hợp lệ, Silero nạp được khi không có mạng, Trivy quét lỗ hổng | Job `Dung anh va kiem docker compose` |
-| 6. Tĩnh và bảo mật | – | – | ruff, ESLint, gitleaks, CodeQL, chặn tệp cấm, link Markdown | Các job còn lại của CI |
+| 6. Tĩnh và bảo mật | – | – | ruff, ESLint, jscpd (trùng lặp ≤ 3 %), gitleaks, CodeQL, chặn tệp cấm, link Markdown | Các job còn lại của CI |
+| 6b. Giám sát | – | – | Log một container đi qua Alloy tới Loki với đúng ảnh và cấu hình của máy chủ | Job `Log tap trung (Loki, Alloy)` (SCRUM-210) |
 | 7. Khói (smoke) có mô hình thật | `slow` | – | Whisper, Silero, mô hình ghép trên audio thật | Chỉ chạy trên máy, không trong CI |
 
 ## 4. Môi trường
@@ -96,7 +98,9 @@ Mỗi tệp liệt kê rủi ro, test case có mã (ví dụ `TC-SR-I03`), tần
 | [TEST_PLAN_D098](TEST_PLAN_D098.md) | Vòng đời đơn gói lượt (mẫu State) |
 | [TEST_PLAN_D099](TEST_PLAN_D099.md) | Lưới an toàn khi bán lượt bằng tiền thật |
 | [TEST_PLAN_D101](TEST_PLAN_D101.md) | Lượt miễn phí cần email đã xác minh; sinh viên tự xoá tài khoản |
+| [TEST_PLAN_SCRUM212](TEST_PLAN_SCRUM212.md) | Phân trang và lọc theo thời gian ở danh sách học viên |
 | [TEST_PLAN_UI](TEST_PLAN_UI.md) | Làm lại giao diện (D024) |
+| [TEST_PLAN_SCRUM211](TEST_PLAN_SCRUM211.md) | Hướng dẫn lần đầu cho học viên |
 
 ## 8. Rủi ro của chính việc kiểm thử
 

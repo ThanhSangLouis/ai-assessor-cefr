@@ -2,21 +2,22 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
+Tổng: **204 thao tác**, trong đó **169** dưới `/api/` và 35 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
-| `student` | 52 |
+| `student` | 55 |
 | `teacher` | 43 |
-| `admin` | 32 |
+| `admin` | 34 |
 | `auth` | 23 |
+| `usability` | 8 |
 | `me` | 4 |
 | `billing` | 2 |
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 158 |
-| `web` | 32 |
+| `core` | 171 |
+| `web` | 33 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
 | --- | --- | --- | --- | --- |
@@ -49,6 +50,8 @@ Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML 
 | POST | `/api/v1/admin/models/{name}/activate` | admin | core | Activate Model |
 | GET | `/api/v1/admin/prices` | admin | core | Prices |
 | PUT | `/api/v1/admin/prices` | admin | core | Set Prices |
+| GET | `/api/v1/admin/usability` | admin | core | Usability Report |
+| GET | `/api/v1/admin/usability/export` | admin | core | Usability Export |
 | GET | `/api/v1/audit` | admin | core | Audit Entries |
 | POST | `/api/v1/auth/forgot/email` | auth | core | Forgot By Email |
 | POST | `/api/v1/auth/forgot/email/reset` | auth | core | Reset By Email |
@@ -104,9 +107,11 @@ Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML 
 | POST | `/api/v1/me/classes/{class_id}/decline` | student | core | Decline Invite |
 | POST | `/api/v1/me/classes/{class_id}/leave` | student | core | Leave Class |
 | PATCH | `/api/v1/me/contact` | auth | core | Change My Contact |
+| GET | `/api/v1/me/credit-orders` | student | core | My Credit Orders |
 | POST | `/api/v1/me/credit-orders` | student | core | My Credit Order |
 | GET | `/api/v1/me/credit-packs` | student | core | My Credit Packs |
 | GET | `/api/v1/me/credits` | student | core | My Credits |
+| GET | `/api/v1/me/credits/history` | student | core | My Credit History |
 | GET | `/api/v1/me/credits/lesson` | student | core | Lesson Quote |
 | GET | `/api/v1/me/credits/quote` | student | core | Quote |
 | POST | `/api/v1/me/delete-account` | student | core | Delete My Account |
@@ -132,6 +137,7 @@ Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML 
 | PUT | `/api/v1/me/push` | me | core | Subscribe |
 | GET | `/api/v1/me/replay-labels` | student | core | My Replay Labels |
 | GET | `/api/v1/me/responses` | student | core | My Responses |
+| GET | `/api/v1/me/responses/page` | student | core | My Responses Page |
 | GET | `/api/v1/me/sessions` | auth | core | My Sessions |
 | POST | `/api/v1/me/sessions/revoke-others` | auth | core | Revoke My Other Sessions |
 | DELETE | `/api/v1/me/sessions/{session_id}` | auth | core | End My Session |
@@ -179,6 +185,14 @@ Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML 
 | PATCH | `/api/v1/teach/units/{unit_id}` | teacher | core | Teach Patch Unit |
 | POST | `/api/v1/teach/units/{unit_id}/lessons` | teacher | core | Teach New Lesson |
 | POST | `/api/v1/teach/units/{unit_id}/move` | teacher | core | Teach Move Unit |
+| GET | `/api/v1/usability/me` | usability | core | My State |
+| POST | `/api/v1/usability/me/answer` | usability | core | Answer Task |
+| POST | `/api/v1/usability/me/hint` | usability | core | Show Hint |
+| POST | `/api/v1/usability/me/leave` | usability | core | Leave |
+| POST | `/api/v1/usability/me/note` | usability | core | Note Task |
+| POST | `/api/v1/usability/me/skip` | usability | core | Skip Task |
+| POST | `/api/v1/usability/me/sus` | usability | core | Submit Sus |
+| POST | `/api/v1/usability/start` | usability | core | Start |
 | GET | `/bands` | web | web | Page Bands |
 | GET | `/billing/orders/{order_id}/receipt` | web | core | Billing Receipt |
 | GET | `/billing/return/{gateway}` | web | core | Billing Return |
@@ -210,3 +224,4 @@ Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML 
 | GET | `/teach/review/{response_id}` | web | web | Page Review One |
 | GET | `/teach/stats` | web | web | Page Cohort Stats |
 | GET | `/teach/tasks` | web | web | Page Teach Tasks |
+| GET | `/usability` | web | web | Page Usability |

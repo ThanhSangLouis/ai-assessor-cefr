@@ -87,7 +87,17 @@ def list_models(
         try:
             m = load_model(stem)
         except Exception as e:  # noqa: BLE001 - a broken artifact must be listed, not hidden
-            out.append({"name": stem, "usable": False, "error": str(e)})
+            # The exception text can carry file paths and library internals; it goes to
+            # the server log, the page only names the kind of failure (CodeQL
+            # py/stack-trace-exposure).
+            logger.warning("model artifact %s does not load", stem, exc_info=True)
+            out.append(
+                {
+                    "name": stem,
+                    "usable": False,
+                    "error": f"Không nạp được tệp mô hình ({type(e).__name__})",
+                }
+            )
             continue
         # An artifact can load fine and still be unusable here: `ridge_v3` was
         # fitted on whole exam sittings and reports a higher correlation for a

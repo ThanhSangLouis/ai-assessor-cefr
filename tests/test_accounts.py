@@ -16,6 +16,7 @@ import pytest
 import soundfile as sf
 from dbutil import email_of, one_school
 from fastapi.testclient import TestClient
+from react_bundle import bundle_text
 
 from aicefr.auth import passwords
 from aicefr.storage.auth_repository import Role
@@ -361,10 +362,12 @@ def test_the_band_page_labels_what_the_machine_does_not_measure(m):
 
 
 def test_the_report_links_its_band_to_the_band_page(m):
-    from aicefr.api.web import STATIC_DIR
+    from pathlib import Path
 
-    js = (STATIC_DIR / "report.js").read_text(encoding="utf-8")
-    assert 'href="/bands"' in js
+    # The report is drawn by React (frontend/src/student/report); its source carries the link.
+    src = Path(__file__).resolve().parents[1] / "frontend" / "src" / "student" / "report"
+    text = "".join(p.read_text(encoding="utf-8") for p in src.glob("*.tsx"))
+    assert 'href="/bands"' in text
 
 
 # ================================================================= preparation (FR-55)
@@ -373,7 +376,8 @@ def test_the_report_links_its_band_to_the_band_page(m):
 def test_the_submit_page_offers_thirty_seconds_of_preparation(m):
     page = login_as(m, "SV-001").get("/").text
     assert 'data-prep-seconds="30"' in page
-    assert 'id="prep-start"' in page
+    # The button is drawn by the React submit screen (SCRUM-208), so it is in the bundle.
+    assert "prep-start" in bundle_text()
 
 
 # ================================================================= policy helpers

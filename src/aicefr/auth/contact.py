@@ -15,27 +15,29 @@ MAX_EMAIL = 254
 MAX_NAME = 80
 
 
-def is_email(value: str) -> bool:
-    """Deliberately plain: one @, something before it, a dotted domain after it,
-    no spaces. Whether the address really receives mail is Google's to prove
-    (`email_verified`); a check cannot.
+# Deliberately plain: one @, something before it, a dotted domain after it,
+# no spaces. Whether the address really receives mail is Google's to prove
+# (`email_verified`); a pattern cannot.
+def _plain_email(value: str) -> bool:
+    """One @, a non-empty part before it, a dot inside the part after it, no spaces.
 
-    Read by hand, not by a pattern: the old `[^@\\s]+\\.[^@\\s]+` domain backtracked
-    in quadratic time on a hostile address (CodeQL py/polynomial-redos).
+    Same answers as the pattern `^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$` it replaces, which
+    backtracked on a domain made of many dots (CodeQL py/polynomial-redos).
     """
-    local, at, domain = value.partition("@")
-    return (
-        bool(at and local)
-        and "@" not in domain
-        and "." in domain[1:-1]
-        and not any(c.isspace() for c in value)
-    )
+    if any(c.isspace() for c in value) or value.count("@") != 1:
+        return False
+    local, domain = value.split("@")
+    return bool(local) and "." in domain[1:-1]
+
+
+# Ten cong khai ma cac module khac goi; cung mot ham.
+is_email = _plain_email
 
 
 def normalize_email(raw: str) -> str:
     """The email as stored, or ValueError worded for the person."""
     value = (raw or "").strip().lower()
-    if len(value) > MAX_EMAIL or not is_email(value):
+    if len(value) > MAX_EMAIL or not _plain_email(value):
         raise ValueError("email không hợp lệ")
     return value
 

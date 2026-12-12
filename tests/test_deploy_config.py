@@ -149,7 +149,15 @@ def test_the_deploy_never_ships_an_env_file():
     assert "--exclude='.env'" in text
     assert "--exclude='.env.*'" in text
     assert "--delete-excluded" not in text  # would remove the server's own .env
-    assert "-f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans" in text
+    assert "files=(-f docker-compose.yml -f docker-compose.prod.yml)" in text
+    assert 'docker compose "${files[@]}" up -d --build --remove-orphans' in text
+
+
+def test_the_deploy_adds_monitoring_only_when_grafana_has_a_password():
+    """SCRUM-210: without GRAFANA_PASSWORD the observability file would stop compose."""
+    text = (ROOT / "deploy" / "vps" / "deploy.sh").read_text(encoding="utf-8")
+    assert "if grep -qE '^GRAFANA_PASSWORD=.+' .env; then" in text
+    assert "files+=(-f docker-compose.observability.yml)" in text
 
 
 METERED = (

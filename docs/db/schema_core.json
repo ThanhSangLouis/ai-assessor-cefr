@@ -389,6 +389,36 @@
       "unique": true
     }
   ],
+  "usability_session": [
+    {
+      "name": "i_account_id",
+      "keys": [
+        "account_id"
+      ],
+      "unique": false
+    },
+    {
+      "name": "i_round",
+      "keys": [
+        "round"
+      ],
+      "unique": false
+    },
+    {
+      "name": "u_session_id",
+      "keys": [
+        "session_id"
+      ],
+      "unique": true
+    },
+    {
+      "name": "u_token_hash",
+      "keys": [
+        "token_hash"
+      ],
+      "unique": true
+    }
+  ],
   "wallet": [
     {
       "name": "u_account_id",

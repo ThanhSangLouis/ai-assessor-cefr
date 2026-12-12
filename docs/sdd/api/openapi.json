@@ -1334,6 +1334,102 @@
    }
   },
   "/api/v1/me/credit-orders": {
+   "get": {
+    "tags": [
+     "student"
+    ],
+    "summary": "My Credit Orders",
+    "description": "SCRUM-212: what this account bought, a page at a time, over a range of days.",
+    "operationId": "my_credit_orders_api_v1_me_credit_orders_get",
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ngày đầu (YYYY-MM-DD)",
+       "title": "From"
+      },
+      "description": "Ngày đầu (YYYY-MM-DD)"
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ngày cuối, tính cả ngày đó",
+       "title": "To"
+      },
+      "description": "Ngày cuối, tính cả ngày đó"
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100000,
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 10,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response My Credit Orders Api V1 Me Credit Orders Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
    "post": {
     "tags": [
      "student"
@@ -1342,14 +1438,14 @@
     "description": "Order one run pack; the answer carries the address of the gateway's payment page.",
     "operationId": "my_credit_order_api_v1_me_credit_orders_post",
     "requestBody": {
+     "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/CreditOrderIn"
        }
       }
-     },
-     "required": true
+     }
     },
     "responses": {
      "200": {
@@ -1357,8 +1453,8 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
          "type": "object",
+         "additionalProperties": true,
          "title": "Response My Credit Order Api V1 Me Credit Orders Post"
         }
        }
@@ -1721,7 +1817,7 @@
      "web"
     ],
     "summary": "Sandbox Page",
-    "description": "The sandbox gateway's payment page: the order, and the outcome to simulate.",
+    "description": "The sandbox gateway's payment page: the order, and the outcome to simulate.\n\nThe token is the gate, not the session: a signed-in buyer sees the usual\nheader, a visitor with the link sees the guest header.",
     "operationId": "sandbox_page_billing_sandbox__order_id__get",
     "parameters": [
      {
@@ -2111,6 +2207,102 @@
           "$ref": "#/components/schemas/QueueItem"
          },
          "title": "Response My Responses Api V1 Me Responses Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/responses/page": {
+   "get": {
+    "tags": [
+     "student"
+    ],
+    "summary": "My Responses Page",
+    "description": "The caller's own responses, a page at a time, over a range of days (SCRUM-212).",
+    "operationId": "my_responses_page_api_v1_me_responses_page_get",
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ngày đầu (YYYY-MM-DD)",
+       "title": "From"
+      },
+      "description": "Ngày đầu (YYYY-MM-DD)"
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ngày cuối, tính cả ngày đó",
+       "title": "To"
+      },
+      "description": "Ngày cuối, tính cả ngày đó"
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100000,
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 10,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResponsePage"
         }
        }
       }
@@ -4556,6 +4748,452 @@
     }
    }
   },
+  "/api/v1/usability/start": {
+   "post": {
+    "tags": [
+     "usability"
+    ],
+    "summary": "Start",
+    "description": "Agree and begin; the browser keeps the session in a cookie.",
+    "operationId": "start_api_v1_usability_start_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UsabilityStartIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Start Api V1 Usability Start Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/usability/me": {
+   "get": {
+    "tags": [
+     "usability"
+    ],
+    "summary": "My State",
+    "description": "The task to show now; a task the data shows done is closed first.",
+    "operationId": "my_state_api_v1_usability_me_get",
+    "parameters": [
+     {
+      "name": "path",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 300
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Trang người thử đang mở.",
+       "title": "Path"
+      },
+      "description": "Trang người thử đang mở."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response My State Api V1 Usability Me Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/usability/me/hint": {
+   "post": {
+    "tags": [
+     "usability"
+    ],
+    "summary": "Show Hint",
+    "description": "Show the hint of the task on screen; the task then counts as done with help.",
+    "operationId": "show_hint_api_v1_usability_me_hint_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Show Hint Api V1 Usability Me Hint Post"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/usability/me/skip": {
+   "post": {
+    "tags": [
+     "usability"
+    ],
+    "summary": "Skip Task",
+    "description": "Give up the task on screen; it counts as not completed.",
+    "operationId": "skip_task_api_v1_usability_me_skip_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UsabilitySkipIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Skip Task Api V1 Usability Me Skip Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/usability/me/answer": {
+   "post": {
+    "tags": [
+     "usability"
+    ],
+    "summary": "Answer Task",
+    "description": "The answer to a task that ends with a question; a wrong one counts as an error.",
+    "operationId": "answer_task_api_v1_usability_me_answer_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UsabilityAnswerIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Answer Task Api V1 Usability Me Answer Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/usability/me/note": {
+   "post": {
+    "tags": [
+     "usability"
+    ],
+    "summary": "Note Task",
+    "description": "What was hard about a task, in the participant's words.",
+    "operationId": "note_task_api_v1_usability_me_note_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UsabilityNoteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Note Task Api V1 Usability Me Note Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/usability/me/sus": {
+   "post": {
+    "tags": [
+     "usability"
+    ],
+    "summary": "Submit Sus",
+    "description": "The ten SUS answers and the two open questions, once every task is behind.",
+    "operationId": "submit_sus_api_v1_usability_me_sus_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UsabilitySusIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Submit Sus Api V1 Usability Me Sus Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/usability/me/leave": {
+   "post": {
+    "tags": [
+     "usability"
+    ],
+    "summary": "Leave",
+    "description": "Stop: the panel goes away from this browser; what was recorded stays.",
+    "operationId": "leave_api_v1_usability_me_leave_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Leave Api V1 Usability Me Leave Post"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/usability": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Usability Report",
+    "description": "Every session, the figures of each round and the participants' recordings.",
+    "operationId": "usability_report_api_v1_admin_usability_get",
+    "parameters": [
+     {
+      "name": "round",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "maximum": 9,
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Một vòng; bỏ trống là mọi vòng.",
+       "title": "Round"
+      },
+      "description": "Một vòng; bỏ trống là mọi vòng."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Usability Report Api V1 Admin Usability Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/usability/export": {
+   "get": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Usability Export",
+    "description": "The rows of the report as CSV: one per task done, per SUS form, or per recording.",
+    "operationId": "usability_export_api_v1_admin_usability_export_get",
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "tasks",
+        "sus",
+        "recordings"
+       ],
+       "type": "string",
+       "default": "tasks",
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "round",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "maximum": 9,
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Round"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/learn": {
    "get": {
     "tags": [
@@ -6416,6 +7054,104 @@
     }
    }
   },
+  "/api/v1/me/credits/history": {
+   "get": {
+    "tags": [
+     "student"
+    ],
+    "summary": "My Credit History",
+    "description": "SCRUM-212: the runs spent, a page at a time, over a range of days.",
+    "operationId": "my_credit_history_api_v1_me_credits_history_get",
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ngày đầu (YYYY-MM-DD)",
+       "title": "From"
+      },
+      "description": "Ngày đầu (YYYY-MM-DD)"
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ngày cuối, tính cả ngày đó",
+       "title": "To"
+      },
+      "description": "Ngày cuối, tính cả ngày đó"
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100000,
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 10,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response My Credit History Api V1 Me Credits History Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/me/credits/quote": {
    "get": {
     "tags": [
@@ -6722,6 +7458,50 @@
        "text/html": {
         "schema": {
          "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/usability": {
+   "get": {
+    "tags": [
+     "web"
+    ],
+    "summary": "Page Usability",
+    "description": "Where a participant of the usability test agrees and begins (SCRUM-209, TC2.7).\n\nReached only from the link the team sends; no menu leads here. The tasks then\nshow in a panel on every page while the browser takes part (base.html).",
+    "operationId": "page_usability_usability_get",
+    "parameters": [
+     {
+      "name": "round",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 1,
+       "title": "Round"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -7234,7 +8014,7 @@
      "web"
     ],
     "summary": "Page Admin",
-    "description": "Administration screen, one page for its seven tabs. FR-08, FR-35, FR-36.",
+    "description": "Administration screen, one page for its tabs. FR-08, FR-35, FR-36; SCRUM-209.",
     "operationId": "page_admin_admin_get",
     "responses": {
      "200": {
@@ -9056,6 +9836,28 @@
     ],
     "title": "RemindersIn"
    },
+   "ResponsePage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/QueueItem"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total"
+    ],
+    "title": "ResponsePage",
+    "description": "SCRUM-212: one page of the caller's responses and how many match the range."
+   },
    "Review": {
     "properties": {
      "reviewer_id": {
@@ -9628,6 +10430,123 @@
     },
     "type": "object",
     "title": "UpgradeOrderIn"
+   },
+   "UsabilityAnswerIn": {
+    "properties": {
+     "answer": {
+      "type": "string",
+      "maxLength": 4,
+      "minLength": 2,
+      "title": "Answer"
+     }
+    },
+    "type": "object",
+    "required": [
+     "answer"
+    ],
+    "title": "UsabilityAnswerIn"
+   },
+   "UsabilityNoteIn": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "maxLength": 3,
+      "minLength": 2,
+      "title": "Key"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "note"
+    ],
+    "title": "UsabilityNoteIn"
+   },
+   "UsabilitySkipIn": {
+    "properties": {
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "title": "UsabilitySkipIn"
+   },
+   "UsabilityStartIn": {
+    "properties": {
+     "round": {
+      "type": "integer",
+      "maximum": 9.0,
+      "minimum": 1.0,
+      "title": "Round"
+     },
+     "agree": {
+      "type": "boolean",
+      "title": "Agree"
+     }
+    },
+    "type": "object",
+    "required": [
+     "round",
+     "agree"
+    ],
+    "title": "UsabilityStartIn"
+   },
+   "UsabilitySusIn": {
+    "properties": {
+     "answers": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "maxItems": 10,
+      "minItems": 10,
+      "title": "Answers"
+     },
+     "hardest": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hardest"
+     },
+     "fix_first": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fix First"
+     }
+    },
+    "type": "object",
+    "required": [
+     "answers"
+    ],
+    "title": "UsabilitySusIn"
    },
    "ValidationError": {
     "properties": {

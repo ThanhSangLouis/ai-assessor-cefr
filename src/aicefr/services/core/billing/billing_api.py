@@ -33,6 +33,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from aicefr.api import period
 from aicefr.api.deps import (
     ADMIN_ONLY,
     optional_account,
@@ -140,6 +141,23 @@ def my_credit_packs(account: Account = Depends(require_login)) -> dict:
         # D131: what this account bought. An order nobody paid is not shown, nor kept.
         "orders": [billing.order_view(o) for o in billing.store.paid_by(account.account_id)],
     }
+
+
+@router.get("/api/v1/me/credit-orders", tags=["student"])
+def my_credit_orders(
+    window: dict[str, str] = Depends(period.days),
+    offset: int = Depends(period.offset),
+    limit: int = Depends(period.limit),
+    account: Account = Depends(require_login),
+) -> dict:
+    """SCRUM-212: what this account bought, a page at a time, over a range of days."""
+    billing = _billing()
+    if not billing.sells_credits:
+        return {"items": [], "total": 0}
+    rows, total = billing.store.paid_page(
+        account.account_id, window=window, skip=offset, limit=limit
+    )
+    return {"items": [billing.order_view(o) for o in rows], "total": total}
 
 
 @router.post("/api/v1/me/credit-orders", tags=["student"])

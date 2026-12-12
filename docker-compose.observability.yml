@@ -1,6 +1,9 @@
 # D051: Prometheus scrapes core, web and speech; Grafana shows the dashboard
 # "AI Assessor CEFR — vận hành" (requests, latency, pipeline stages, queue wait,
 # time per scoring job, charged runs); Prometheus evaluates the alerts.
+# SCRUM-210: Alloy reads every container's log through the Docker socket and pushes it
+# to Loki, so the logs of all services are searched in one place (Grafana > Explore > Loki).
+# deploy/vps/deploy.sh adds this file when the server's .env sets GRAFANA_PASSWORD.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d
 #
@@ -23,6 +26,33 @@ services:
       - speech
     restart: unless-stopped
 
+  loki:
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./deploy/observability/loki.yml:/etc/loki/loki.yml:ro
+      - loki:/loki
+    mem_limit: 768m
+    restart: unless-stopped
+
+  # Read-only socket: Alloy lists the containers and tails their logs, nothing else.
+  # No port is published; its own UI stays inside the container.
+  alloy:
+    image: grafana/alloy:v1.22.1
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./deploy/observability/alloy.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy:/var/lib/alloy/data
+    mem_limit: 256m
+    depends_on:
+      - loki
+    restart: unless-stopped
+
   grafana:
     image: grafana/grafana:12.1.1
     ports:
@@ -37,8 +67,11 @@ services:
       - grafana:/var/lib/grafana
     depends_on:
       - prometheus
+      - loki
     restart: unless-stopped
 
 volumes:
   prometheus:
   grafana:
+  loki:
+  alloy:
