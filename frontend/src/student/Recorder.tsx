@@ -4,7 +4,7 @@
 // recorder for the whole app, not a second copy that drifts. React renders the
 // markup once and never re-renders its inside, so recorder.js owns those nodes.
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
-import type { RecorderControl } from "./legacy";
+import type { RecorderControl, Take } from "./legacy";
 
 const WAVE = [34, 58, 42, 76, 50, 88, 62, 40, 70, 96, 54, 80, 46, 66, 92, 58, 74, 44, 84, 60, 38, 72, 52, 90, 64, 48, 78, 56, 36, 68];
 
@@ -20,24 +20,33 @@ export const uploadHint = (maxSizeMib: string, sampleRateHz: string): string =>
 export function Recorder({
   submitLabel,
   hint,
+  floorSeconds = 0,
+  minSeconds = 0,
   maxSeconds,
   enabled,
   onSubmit,
+  onChange,
+  onTake,
   controlRef,
 }: {
   submitLabel: string;
   hint: string;
+  /** The server's QC floor: a take under it is refused outright (0: the task's own minimum). */
+  floorSeconds?: number;
+  minSeconds?: number;
   maxSeconds: number;
   enabled: boolean | undefined;
   onSubmit: (audio: Blob, name: string) => Promise<void>;
+  onChange?: (state: string) => void;
+  onTake?: (take: Take) => string;
   controlRef: RefObject<RecorderControl | null>;
 }) {
-  const latest = useRef({ maxSeconds, onSubmit });
+  const latest = useRef({ minSeconds, maxSeconds, onSubmit, onChange, onTake });
   const enabledRef = useRef(enabled);
   useEffect(() => {
-    latest.current = { maxSeconds, onSubmit };
+    latest.current = { minSeconds, maxSeconds, onSubmit, onChange, onTake };
     controlRef.current?.repaint();
-  }, [maxSeconds, onSubmit, controlRef]);
+  }, [minSeconds, maxSeconds, onSubmit, onChange, onTake, controlRef]);
 
   // Set up for this markup; forgotten when it leaves the page, so markup drawn again
   // (a screen that recovers from a failed load) gets a controller of its own.
@@ -45,9 +54,11 @@ export function Recorder({
   useEffect(() => {
     if (!window.setUpRecorder) return;
     controlRef.current = window.setUpRecorder({
-      minSeconds: () => 0,
+      minSeconds: () => latest.current.minSeconds,
       maxSeconds: () => latest.current.maxSeconds,
       onSubmit: (audio, name) => latest.current.onSubmit(audio, name),
+      onChange: (state) => latest.current.onChange?.(state),
+      onTake: (take) => latest.current.onTake?.(take) ?? "",
     });
     if (enabledRef.current !== undefined) controlRef.current.enable(enabledRef.current);
     return () => {
@@ -60,12 +71,12 @@ export function Recorder({
     if (enabled !== undefined) controlRef.current?.enable(enabled);
   }, [enabled, controlRef]);
 
-  return <RecorderMarkup submitLabel={submitLabel} hint={hint} />;
+  return <RecorderMarkup submitLabel={submitLabel} hint={hint} floorSeconds={floorSeconds} />;
 }
 
-function RecorderMarkup({ submitLabel, hint }: { submitLabel: string; hint: string }) {
+function RecorderMarkup({ submitLabel, hint, floorSeconds }: { submitLabel: string; hint: string; floorSeconds: number }) {
   return (
-    <div className="rec" id="rec" data-state="idle" data-prep="ready" data-floor-seconds="0">
+    <div className="rec" id="rec" data-state="idle" data-prep="ready" data-floor-seconds={floorSeconds}>
       <div className="rec-review" id="rec-review" hidden>
         <p className="rec-take" id="rec-take" />
         <audio id="rec-preview" controls preload="metadata" />

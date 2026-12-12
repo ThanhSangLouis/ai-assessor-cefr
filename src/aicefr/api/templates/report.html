@@ -1,39 +1,19 @@
 {% extends "base.html" %}
-{% from "_icons.html" import icon %}
 {#- SCRUM-195: no response id in the tab title; staff read it in the page head. -#}
 {% block title %}Báo cáo bài nói · SpeakUp{% endblock %}
 {% block content %}
-{#- D100: the owner asked for a report that is "đẹp và hữu dụng", without the
-    paragraphs: the head is the title and two tools. -#}
+{#- D100, D126: the report is drawn by static/app/student.js (frontend/src/student/report)
+    into the root below. The QC limits in force ride along as data attributes, so a
+    rejection reason quotes the threshold actually applied. `role` decides what is shown:
+    a learner's report is the result, the words and the recording; the teacher and the
+    administrator also read the measurements and the technical detail (D068, SCRUM-195). -#}
 <link rel="stylesheet" href="{{ asset('report_stage.css') }}">
-<div class="page-head page-head-row">
-  <div>
-    <h1><span class="head-icon">{{ icon("news") }}</span>Báo cáo bài nói</h1>
-    {#- SCRUM-195: the response id and the raw JSON are tools of the teacher and
-        the administrator; a learner has no use for either. -#}
-    {% if role in ("teacher", "admin") %}<p class="lede">Mã bài <code>{{ response_id }}</code></p>{% endif %}
-  </div>
-  <div class="button-row page-tools">
-    <button type="button" class="button secondary small" id="print-report">{{ icon("printer") }}<span>In / PDF</span></button>
-    {% if role in ("teacher", "admin") %}<a class="button secondary small" href="/api/v1/responses/{{ response_id }}" download="report-{{ response_id }}.json">{{ icon("download") }}<span>JSON</span></a>{% endif %}
-  </div>
-</div>
-
-{#- The report is several cards built by report.js: the result and the next
-    step first, then comments, evidence with the recording, and the technical
-    detail last. The QC limits in force ride along as data attributes so a
-    rejection reason quotes the threshold actually applied. -#}
-<div class="report" id="evidence" data-response-id="{{ response_id }}"
+<div id="student-root" data-screen="report" data-response-id="{{ response_id }}" data-role="{{ role }}"
      data-min-seconds="{{ min_duration_s | int }}" data-max-seconds="{{ max_duration_s | int }}"
      data-max-mib="{{ max_size_mib }}" aria-busy="true">
-  <div class="card">
-    <div class="skeleton skeleton-title"></div>
-    <div class="skeleton skeleton-block"></div>
-    <div class="skeleton skeleton-line"></div>
-    <div class="skeleton skeleton-line medium"></div>
-  </div>
+  <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>
 </div>
 {% endblock %}
+
 {% block scripts %}<script src="{{ asset('shadow.js') }}"></script>
-<script src="{{ asset('report.js') }}"></script>
-<script src="{{ asset('replay.js') }}"></script>{% endblock %}
+<script type="module" src="{{ asset('app/student.js') }}"></script>{% endblock %}

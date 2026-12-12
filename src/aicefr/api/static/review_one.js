@@ -229,7 +229,7 @@ function renderMachineScore(d, a) {
   }
 
   // What IS per-criterion is the data coverage, so that is what gets listed.
-  // Xem ghi chu ve `coverage` / `confidence` trong report.js.
+  // Xem ghi chu ve `coverage` / `confidence` trong frontend/src/student/report/Detail.tsx.
   const cov = (c) => c.coverage ?? c.confidence;
   const partial = (a.criteria || []).filter((c) => cov(c) != null && cov(c) < 1);
   if (partial.length) {

@@ -1,1 +1,0 @@
-var e=e=>window.ui?.statusName?.(e)??e,t=e=>window.ui?.reasonName?.(e)??e,n=e=>window.ui?.pronunciationList?.(e,{lessonLinks:!0})??``,r=()=>window.ui?.refreshBadges?.(),i=()=>window.ui?.push;export{e as a,r as i,i as n,t as r,n as t};

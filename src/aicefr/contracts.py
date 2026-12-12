@@ -144,7 +144,7 @@ class EvidenceKind(str, Enum):
     the reader what the four values are.
 
     Inherits `str` so the JSON the report screen already reads is unchanged --
-    `EVIDENCE_KIND_NAMES[e.kind]` in `report.js` keeps working.
+    `EVIDENCE_KIND_NAMES[e.kind]` in `frontend/src/student/report/model.ts` keeps working.
     """
 
     PAUSE = "pause"
@@ -198,7 +198,7 @@ class QcResult(BaseModel):
 
 
 # Nguong duoi day quyet dinh mot tu co duoc danh dau "may nghe khong ro" hay
-# khong. No tung duoc viet lai o BA noi -- evidence.py, report.js va
+# khong. No tung duoc viet lai o BA noi -- evidence.py, report/model.ts va
 # review_one.js -- nghia la ba cho co the lech nhau ma khong ai biet. Mot luat
 # ve mot tu thi thuoc ve lop Word.
 LOW_WORD_PROB = 0.50
@@ -399,7 +399,7 @@ class CriterionCoverage(BaseModel):
     criterion: Criterion
     # Renamed from `confidence`, which promised more than it carries: this is
     # the FRACTION OF FEATURES that could be computed, not the probability the
-    # score is right. `report.js` already carried a comment saying so, which is
+    # score is right. The report screen already carried a comment saying so, which is
     # the sign a name is doing a footnote's job. The old spelling is still
     # accepted so report JSON written before the rename still loads.
     coverage: float | None = Field(

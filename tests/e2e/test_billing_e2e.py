@@ -141,6 +141,25 @@ def test_a_learner_buys_a_pack_and_gets_a_receipt(context, live_server):
     expect(page.locator("#panel-orders")).to_contain_text("Đã thanh toán")
 
 
+def test_a_learner_buys_a_monthly_plan_and_sees_it_running(context, live_server):
+    # D114: the plan card React draws on /credits; paying it puts the plan on the wallet.
+    page = runs_page(context, live_server)
+    expect(page.locator("#plans-card")).to_be_visible()
+    expect(page.locator("#plans .cr-plan")).to_have_count(2)
+
+    page.locator("#plans [data-plan='plus']").click()
+
+    page.wait_for_url(re.compile(r"/billing/sandbox/"))
+    page.get_by_role("button", name="Thanh toán thành công").click()
+    page.wait_for_url(re.compile(r"/billing/return/sandbox\?"))
+    expect(page.get_by_role("heading", name="Thanh toán thành công")).to_be_visible()
+
+    page.goto(live_server.base_url + "/credits")
+    expect(page.locator("#plan-now .cr-now")).to_be_visible()
+    expect(page.locator("#plan-now h3")).to_contain_text("Plus")
+    expect(page.locator("#plans-note")).to_have_text("Đang dùng")
+
+
 def test_a_cancelled_payment_credits_nothing(context, live_server):
     page = runs_page(context, live_server)
     page.locator(".cr-pack", has_text="129.000").locator("[data-runs]").click()

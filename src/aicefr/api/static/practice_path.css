@@ -145,7 +145,7 @@ body:has(.roadmap-page) {
 }
 
 /* --- the page --------------------------------------------------------------- */
-body.has-sidebar main:has(> .roadmap-page) {
+body.has-sidebar main:has(> #student-root[data-screen="path"]) {
   max-width: none;
   margin: 0;
   padding: 18px 22px 0;
@@ -1120,12 +1120,12 @@ body:has(.roadmap-page)::before { display: none; }
   .rm-roadmap { grid-row: 2; padding: 0 4px; border-right: 0; }
 }
 @media (max-width: 900px) {
-  body.has-sidebar main:has(> .roadmap-page) { padding: calc(56px + 18px) 18px 0; }
+  body.has-sidebar main:has(> #student-root[data-screen="path"]) { padding: calc(56px + 18px) 18px 0; }
 }
 
 /* --- phones -------------------------------------------------------------------------------- */
 @media (max-width: 700px) {
-  body.has-sidebar main:has(> .roadmap-page) { padding: calc(56px + 14px) 14px 96px; }
+  body.has-sidebar main:has(> #student-root[data-screen="path"]) { padding: calc(56px + 14px) 14px 96px; }
   .rm-hero { min-height: 0; padding: 3px 104px 0 4px; }
   .rm-hero h1 { font-size: 17.5px; line-height: 1.32; }
   .rm-spark { width: 18px; height: 18px; vertical-align: -3px; }

@@ -7,7 +7,11 @@ type Tone = "ok" | "error" | "info" | "warn";
 declare global {
   interface Window {
     // Returns a function that dismisses the toast (a "working on it" note).
-    toast?: (message: string, kind?: Tone, options?: { sticky?: boolean }) => void | (() => void);
+    toast?: (
+      message: string,
+      kind?: Tone,
+      options?: { sticky?: boolean; link?: { href: string; label: string } },
+    ) => void | (() => void);
   }
 }
 
@@ -15,6 +19,11 @@ export function notify(message: string, tone: Tone = "info", sticky = false): ()
   const dismiss = window.toast?.(message, tone, { sticky });
   if (!window.toast && tone === "error") console.error(message);
   return typeof dismiss === "function" ? dismiss : () => {};
+}
+
+/** A sticky note with a link to follow, e.g. "Tải lại để xem" once a teacher has decided the page open on screen. */
+export function notifyLink(message: string, link: { href: string; label: string }): void {
+  window.toast?.(message, "ok", { sticky: true, link });
 }
 
 const SPRITE = "/static/icons.svg";
