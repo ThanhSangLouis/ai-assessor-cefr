@@ -667,7 +667,7 @@ sideEl.addEventListener("change", async (e) => {
   const r = await fetch("/api/v1/me/profile", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ daily_goal_s: Number(e.target.value) }),
+    body: JSON.stringify({ daily_goal_seconds: Number(e.target.value) }),
   });
   if (window.redirectToLoginIfExpired(r)) return;
   const d = await r.json().catch(() => ({}));
@@ -675,10 +675,10 @@ sideEl.addEventListener("change", async (e) => {
     window.toast("Không lưu được mục tiêu.", "error");
     return;
   }
-  data.today.goal_seconds = d.daily_goal_s;
-  data.today.goal_met = data.today.seconds >= d.daily_goal_s;
+  data.today.goal_seconds = d.daily_goal_seconds;
+  data.today.goal_met = data.today.seconds >= d.daily_goal_seconds;
   side();
-  window.toast(`Mục tiêu mới: ${Math.round(d.daily_goal_s / 60)} phút nói mỗi ngày.`, "ok");
+  window.toast(`Mục tiêu mới: ${Math.round(d.daily_goal_seconds / 60)} phút nói mỗi ngày.`, "ok");
 });
 
 // D070: the phrase book, loaded beside the path and painted when it arrives;

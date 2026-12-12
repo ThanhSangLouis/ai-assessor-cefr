@@ -28,9 +28,12 @@ def build(settings: Settings, peers: Peers, bus: MessageBus) -> Parts:
     """The four parts on one shared `peers`, filled in with their own facades."""
     # D045: the store is brought to the latest schema version before any part
     # reads it. Idempotent, and safe if two processes start at once.
-    ran = migrate(settings.store("core"))
-    if ran:
-        logger.info("schema migrations applied: %s", ran, extra={"event": "startup"})
+    # D129: every store the parts open, not the core's alone; the learning
+    # part's repository would otherwise read its store before it is migrated.
+    for store in dict.fromkeys(settings.store(s) for s in ("core", "learning", "metering")):
+        ran = migrate(store)
+        if ran:
+            logger.info("schema migrations applied: %s", ran, extra={"event": "startup"})
     built = {
         "identity": identity.build(settings, peers, bus),
         "billing": billing.build(settings, peers, bus),

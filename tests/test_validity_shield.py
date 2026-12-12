@@ -59,41 +59,49 @@ def request_obj() -> ProcessingRequest:
 # ------------------------------------------------------------------ cac phep do
 
 
+@pytest.mark.unit
 def test_spelling_and_inflection_variants_match() -> None:
     assert keyword_relevance("my favorite places", ("favourite", "place")) == 1.0
     assert keyword_relevance("i travelled a lot", ("travel",)) == 1.0
 
 
+@pytest.mark.unit
 def test_an_open_prompt_has_no_relevance_check() -> None:
     assert keyword_relevance(FOOTBALL, ()) is None
 
 
+@pytest.mark.unit
 def test_vietnamese_prompts_are_not_used_for_copy_detection() -> None:
     assert not is_english("Hãy mô tả một quy trình bạn quen thuộc, ví dụ cách bạn chuẩn bị.")
     assert is_english("Describe a process you know well.")
 
 
+@pytest.mark.unit
 def test_reading_the_prompt_aloud_scores_a_high_copy_ratio() -> None:
     prompt = "Describe a process you know well and explain each step in order."
     assert prompt_copy_ratio(prompt.lower(), prompt) == 1.0
     assert prompt_copy_ratio(EXAM, prompt) < 0.2
 
 
+@pytest.mark.unit
 def test_an_on_topic_answer_raises_no_flag() -> None:
     assert validity_flags(EXAM, P4) == []
 
 
+@pytest.mark.unit
 def test_a_long_off_topic_answer_is_flagged() -> None:
     assert len(FOOTBALL.split()) >= MIN_WORDS_FOR_OFF_TOPIC
     assert validity_flags(FOOTBALL, P4) == ["OFF_TOPIC_SUSPECTED"]
 
 
+@pytest.mark.unit
 def test_a_short_answer_is_never_called_off_topic() -> None:
     """Bai A2 ngan khong du can cu de ket luan lac de."""
     short = " ".join(FOOTBALL.split()[: MIN_WORDS_FOR_OFF_TOPIC - 1])
     assert validity_flags(short, P4) == []
 
 
+@pytest.mark.unit
 def test_reading_an_english_prompt_is_flagged() -> None:
     task = FakeTask(
         prompt_text="Describe a process you know well and explain each step in order please.",
@@ -111,6 +119,7 @@ def _run(engine, request_obj, tone, sr, task=P4):
     )
 
 
+@pytest.mark.integration
 def test_speech_detected_as_vietnamese_is_not_scored(request_obj, tone, sr) -> None:
     r = _run(FakeAsrEngine(language="vi", language_probability=0.92), request_obj, tone, sr)
     assert r.status is ResponseStatus.REVIEW_REQUIRED
@@ -118,28 +127,32 @@ def test_speech_detected_as_vietnamese_is_not_scored(request_obj, tone, sr) -> N
     assert r.assessment is None
 
 
+@pytest.mark.integration
 def test_an_unsure_language_guess_does_not_block(request_obj, tone, sr) -> None:
     """Giong Viet noi tieng Anh co the lam may phan van; phan van thi khong chan."""
     r = _run(FakeAsrEngine(language="vi", language_probability=0.3), request_obj, tone, sr)
     assert ReasonCode.LANGUAGE_NOT_ENGLISH not in r.reasons
 
 
+@pytest.mark.integration
 def test_no_language_information_means_no_language_flag(request_obj, tone, sr) -> None:
     r = _run(FakeAsrEngine(), request_obj, tone, sr)
     assert ReasonCode.LANGUAGE_NOT_ENGLISH not in r.reasons
 
 
+@pytest.mark.integration
 def test_off_topic_keeps_the_score_and_goes_to_a_teacher(request_obj, tone, sr) -> None:
     on = _run(FakeAsrEngine(transcript=EXAM), request_obj, tone, sr)
     off = _run(FakeAsrEngine(transcript=FOOTBALL), request_obj, tone, sr)
     assert ReasonCode.OFF_TOPIC_SUSPECTED not in on.reasons
     assert ReasonCode.OFF_TOPIC_SUSPECTED in off.reasons
     assert off.status is ResponseStatus.REVIEW_REQUIRED
-    if off.assessment is not None and off.assessment.overall_0_6 is not None:
+    if off.assessment is not None and off.assessment.overall_score is not None:
         # Khong tru diem: co chi la co.
-        assert off.assessment.overall_0_6 > 0
+        assert off.assessment.overall_score > 0
 
 
+@pytest.mark.integration
 def test_without_a_task_lookup_the_shield_is_skipped(request_obj, tone, sr) -> None:
     r = ResponseProcessor(FakeAsrEngine(transcript=FOOTBALL), vad=EnergyVad()).process(
         request_obj, tone, sr
@@ -147,6 +160,7 @@ def test_without_a_task_lookup_the_shield_is_skipped(request_obj, tone, sr) -> N
     assert ReasonCode.OFF_TOPIC_SUSPECTED not in r.reasons
 
 
+@pytest.mark.unit
 def test_a_failing_language_detector_does_not_break_recognition(monkeypatch) -> None:
     import numpy as np
 
@@ -162,6 +176,7 @@ def test_a_failing_language_detector_does_not_break_recognition(monkeypatch) -> 
 # ------------------------------------------------------------------ du lieu de bai
 
 
+@pytest.mark.integration
 def test_default_tasks_carry_topic_keywords(tmp_path) -> None:
     repo = TaskRepository(tmp_path / "t.db")
     assert repo.get("P3").topic_keywords and repo.get("P4").topic_keywords
@@ -169,9 +184,10 @@ def test_default_tasks_carry_topic_keywords(tmp_path) -> None:
     assert all(t.topic_keywords for t in repo.list_active())
 
 
+@pytest.mark.integration
 def test_keywords_an_admin_edited_are_kept(tmp_path) -> None:
     db = tmp_path / "t.db"
-    TaskRepository(db).col("task").update_one(
+    TaskRepository(db).col("speaking_task").update_one(
         {"task_id": "P4"}, {"$set": {"topic_keywords": "robot, factory"}}
     )
     assert TaskRepository(db).get("P4").topic_keywords == ("robot", "factory")

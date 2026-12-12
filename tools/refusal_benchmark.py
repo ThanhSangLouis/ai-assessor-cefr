@@ -115,7 +115,7 @@ def run(root: Path, processor, task_id: str = "P4") -> dict:
                 config_version="bench",
             )
             r = processor.process(req, pcm, sr)
-            scored = r.assessment is not None and r.assessment.overall_0_6 is not None
+            scored = r.assessment is not None and r.assessment.overall_score is not None
             rows.append(
                 {
                     "category": cat,

@@ -73,6 +73,7 @@ def _types_named(member: str) -> set[str]:
     return set(re.findall(r"[A-Z]\w*|str|int|float|bool|datetime", after)) - {"List", "Map"}
 
 
+@pytest.mark.unit
 def test_every_member_carries_a_uml_type(spec: str) -> None:
     enums = {name for name, is_enum in _boxes(spec).values() if is_enum}
     bad = [
@@ -85,6 +86,7 @@ def test_every_member_carries_a_uml_type(spec: str) -> None:
     assert not bad, f"thành viên sai cú pháp UML: {bad}"
 
 
+@pytest.mark.unit
 def test_no_type_is_left_undrawn(spec: str) -> None:
     """Thuoc tinh `ReasonCode` ma khong co hop `ReasonCode` la mot kieu mo coi."""
     drawn = {name for name, _e in _boxes(spec).values()}
@@ -111,6 +113,7 @@ def _compositions(spec: str) -> list[tuple[str, str]]:
     ]
 
 
+@pytest.mark.unit
 def test_every_composition_has_a_containing_attribute(spec: str) -> None:
     members = _members(spec)
     bad = [
@@ -121,6 +124,7 @@ def test_every_composition_has_a_containing_attribute(spec: str) -> None:
     assert not bad, f"hợp thành nhưng thể không có thuộc tính chứa bộ phận: {bad}"
 
 
+@pytest.mark.unit
 def test_every_composition_part_has_one_owner(spec: str) -> None:
     owners: dict[str, list[str]] = {}
     for whole, part in _compositions(spec):
@@ -129,6 +133,7 @@ def test_every_composition_part_has_one_owner(spec: str) -> None:
     assert not shared, f"bộ phận của hợp thành bị nhiều thể sở hữu: {shared}"
 
 
+@pytest.mark.unit
 def test_enum_values_are_unique_and_not_placeholders(spec: str) -> None:
     enums = {name for name, is_enum in _boxes(spec).values() if is_enum}
     for name in enums:
@@ -139,6 +144,7 @@ def test_enum_values_are_unique_and_not_placeholders(spec: str) -> None:
     assert "..." not in DIAGRAMS[spec].read_text(encoding="utf-8")
 
 
+@pytest.mark.integration
 def test_file_is_the_generator_output(spec: str, tmp_path: pathlib.Path) -> None:
     """Sua tay tren app.diagrams.net roi luu de len se lech dac ta ma khong ai biet."""
     out = tmp_path / f"{spec}.drawio"
@@ -153,12 +159,14 @@ def test_file_is_the_generator_output(spec: str, tmp_path: pathlib.Path) -> None
     )
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize("name", ["Response", "QcResult", "Feature", "Account", "Consent"])
 def test_superseded_names_are_gone(spec: str, name: str) -> None:
     """D1: tên lớp theo spec đã duyệt; tên cũ không được sót lại trên hình."""
     assert name not in {n for n, _e in _boxes(spec).values()}
 
 
+@pytest.mark.unit
 def test_the_overview_only_draws_what_the_full_design_has() -> None:
     """The overview is a view of the design, never a second design."""
     full = _members("v3")

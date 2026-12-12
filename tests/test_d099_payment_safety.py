@@ -36,7 +36,7 @@ def test_reconcile_credits_a_payment_nobody_reported(payos):  # noqa: F811
     assert app.billing.reconcile() == []  # settled: never asked again, never credited twice
 
     assert wallet(buyer) == before + 10
-    events = [e["kind"] for e in app.billing.store.events(order["order_id"])]
+    events = [e["event_type"] for e in app.billing.store.events(order["order_id"])]
     assert "reconcile" in events and "credited" in events
 
 
@@ -50,7 +50,7 @@ def test_reconcile_leaves_an_unpaid_link_waiting(payos):  # noqa: F811
 
     kept = app.billing.store.order(order["order_id"])
     assert kept["status"] == "pending"
-    assert [e["kind"] for e in app.billing.store.events(order["order_id"])] == ["created"]
+    assert [e["event_type"] for e in app.billing.store.events(order["order_id"])] == ["created"]
 
 
 def test_reconcile_skips_a_gateway_that_cannot_be_asked(m):  # noqa: F811
@@ -64,7 +64,7 @@ def test_reconcile_skips_a_gateway_that_cannot_be_asked(m):  # noqa: F811
 
 
 def test_too_many_waiting_orders_are_refused(payos):  # noqa: F811
-    """TC-PG-I04: the sixth order still waiting within ten minutes opens no link: 429."""
+    """TC-PG-I04: the sixth order nobody paid within ten minutes opens no link: 429."""
     app, fake = payos
     buyer = login_as(app, "SV-001")
     for _ in range(OPEN_ORDER_LIMIT):
@@ -73,7 +73,7 @@ def test_too_many_waiting_orders_are_refused(payos):  # noqa: F811
     r = buyer.post("/api/v1/me/credit-orders", json=BODY)
 
     assert r.status_code == 429
-    assert "đơn chờ thanh toán" in r.json()["detail"]
+    assert "mở nhiều đơn" in r.json()["detail"]
     assert len(fake.links) == OPEN_ORDER_LIMIT
     # Another buyer is not held back by this one.
     assert place(login_as(app, "SV-002"))["order"]["amount_vnd"] == PRICE
@@ -92,7 +92,7 @@ def test_a_paid_order_frees_its_place(payos):  # noqa: F811
 
 
 def test_the_administrator_sees_every_order_and_the_money_of_each_day(payos):  # noqa: F811
-    """TC-PG-I06: newest first with the buyer's name, counts by status, today's money, events."""
+    """TC-PG-I06: paid orders newest first with the buyer's name, the counts, today's money."""
     app, fake = payos
     buyer = login_as(app, "SV-001")
     paid = place(buyer)["order"]
@@ -102,17 +102,18 @@ def test_the_administrator_sees_every_order_and_the_money_of_each_day(payos):  #
 
     d = admin.get("/api/v1/admin/credit-orders").json()
 
-    assert [o["order_id"] for o in d["orders"]] == [waiting["order_id"], paid["order_id"]]
+    # D131: the list is of what was bought; who is paying right now is a count.
+    assert [o["order_id"] for o in d["orders"]] == [paid["order_id"]]
     assert {o["buyer"] for o in d["orders"]} == {email_of("SV-001")}
     assert d["counts"] == {"paid": 1, "pending": 1} and d["live"] is True
     assert len(d["days"]) == 14 and d["days"][-1] == {
         "date": app.billing.today().isoformat(), "paid": 1, "revenue_vnd": PRICE,
     }  # fmt: skip
-    only_paid = admin.get("/api/v1/admin/credit-orders?status=paid").json()["orders"]
-    assert [o["order_id"] for o in only_paid] == [paid["order_id"]]
     events = admin.get(f"/api/v1/admin/credit-orders/{paid['order_id']}/events").json()
-    assert [e["kind"] for e in events["events"]][:2] == ["created", "return"]
-    assert admin.get("/api/v1/admin/credit-orders?status=nope").status_code == 422
+    assert [e["event_type"] for e in events["events"]][:2] == ["created", "return"]
+    # An order still waiting is read by its code, for a buyer who asks about it.
+    asked = admin.get(f"/api/v1/admin/credit-orders/{waiting['order_id']}/events")
+    assert asked.status_code == 200 and asked.json()["order"]["status"] == "pending"
 
 
 def test_only_the_administrator_reads_the_orders(payos):  # noqa: F811
@@ -131,9 +132,16 @@ def test_the_administrator_finds_orders_and_reads_them_a_page_at_a_time(payos): 
     """TC-PG-I09: the list comes in pages with the total; a code, a buyer or a period narrows it."""
     app, fake = payos
     buyer = login_as(app, "SV-001")
-    first = place(buyer)["order"]
-    second = place(login_as(app, "SV-002"))["order"]
-    third = place(buyer)["order"]
+
+    def bought(client) -> dict:
+        # D131: the list is of orders somebody paid; one nobody paid is not kept.
+        order = place(client)["order"]
+        client.get(path_of(fake.pay(list(fake.links)[-1])))
+        return order
+
+    first = bought(buyer)
+    second = bought(login_as(app, "SV-002"))
+    third = bought(buyer)
     admin = login_as(app, "QT-01", "admin")
     url = "/api/v1/admin/credit-orders"
 

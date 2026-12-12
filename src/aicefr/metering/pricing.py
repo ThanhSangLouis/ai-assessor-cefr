@@ -36,25 +36,69 @@ UNITS_PER_RUN = 1000
 # Three runs a month for everyone before anything is charged.
 FREE_UNITS_PER_CYCLE = 3 * UNITS_PER_RUN
 
+
+@dataclass(frozen=True)
+class RunPack:
+    """A pack of runs on sale: so many runs for so much (D078)."""
+
+    runs: int
+    price_vnd: int
+
+    @classmethod
+    def of(cls, row: dict) -> RunPack:
+        return cls(runs=int(row["runs"]), price_vnd=int(row["price_vnd"]))
+
+    def as_dict(self) -> dict:
+        """The pack as the screens and the stores read it."""
+        return {"runs": self.runs, "price_vnd": self.price_vnd}
+
+
+@dataclass(frozen=True)
+class PlanOffer:
+    """A monthly plan on sale (D114): so many scored recordings for so many days."""
+
+    tier: str
+    name: str
+    runs: int
+    price_vnd: int
+    days: int
+
+    @classmethod
+    def of(cls, row: dict) -> PlanOffer:
+        return cls(
+            tier=str(row["tier"]),
+            name=str(row["name"]),
+            runs=int(row["runs"]),
+            price_vnd=int(row["price_vnd"]),
+            days=int(row["days"]),
+        )
+
+    def as_dict(self) -> dict:
+        """The plan as the screens and the stores read it."""
+        return {
+            "tier": self.tier,
+            "name": self.name,
+            "runs": self.runs,
+            "price_vnd": self.price_vnd,
+            "days": self.days,
+        }
+
+
 # D114: the monthly plans on sale until an administrator sets others -- a
 # number of scored recordings for 30 days, one plan a cycle; past it, run packs
-# as before. (tier, name, runs, price in VND, days).
+# as before.
 DEFAULT_PLANS = (
-    ("plus", "Plus", 60, 49_000, 30),
-    ("pro", "Pro", 150, 99_000, 30),
+    PlanOffer("plus", "Plus", 60, 49_000, 30),
+    PlanOffer("pro", "Pro", 150, 99_000, 30),
 )
 # D114: the last days of a cycle in which the next one may be bought; it starts
 # where this one ends, so two cycles never overlap.
 RENEW_DAYS = 3
 
 
-def plan_dicts(rows) -> list[dict]:
-    """Plans as the screens and the stores read them, cheapest first."""
-    plans = [
-        {"tier": str(t), "name": str(n), "runs": int(r), "price_vnd": int(p), "days": int(d)}
-        for t, n, r, p, d in rows
-    ]
-    return sorted(plans, key=lambda x: x["price_vnd"])
+def cheapest_first(plans) -> tuple[PlanOffer, ...]:
+    """The plans in the order the screens show them."""
+    return tuple(sorted(plans, key=lambda p: p.price_vnd))
 
 
 # The longest recording the price covers; QC refuses anything longer anyway.
@@ -103,6 +147,13 @@ class PriceList:
     lesson_free_per_day: int = 5
     lesson_daily_cap: int = 30
     version: str = PRICE_VERSION
+    # The free runs each verified account gets every month (D101): the
+    # administrator's, else the deployment's setting. The price book fills it in.
+    free_runs: float = 0.0
+    # What is on sale: the run packs (D078) and the monthly plans (D114),
+    # cheapest first.
+    packs: tuple[RunPack, ...] = ()
+    plans: tuple[PlanOffer, ...] = DEFAULT_PLANS
 
     def __post_init__(self) -> None:
         lowest = min(

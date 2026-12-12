@@ -21,9 +21,15 @@ from aicefr.asr.vad import EnergyVad
 from aicefr.contracts import ProcessingRequest, ReasonCode
 from aicefr.pipeline import ResponseProcessor
 from aicefr.ports import Scorer
+from aicefr.scoring.band_map import to_band
 from aicefr.scoring.factory import build_scorer
 from aicefr.scoring.fusion import DebertaScorer
-from aicefr.scoring.scorer import IncompatibleModelError, RidgeScorer, load_model
+from aicefr.scoring.scorer import (
+    IncompatibleModelError,
+    RidgeScorer,
+    load_model,
+    predict_overall,
+)
 from aicefr.scoring.text_model import DebertaTextModel, TextModelError
 
 FIXTURES = Path(__file__).parent / "fixtures" / "models"
@@ -110,12 +116,13 @@ def typical(models):
     )
 
 
+@pytest.mark.unit
 def test_fused_score_is_the_stacked_combination(typical):
     text = FakeText(4.2)
     a = DebertaScorer("fusion_resp_v4", text_model=text).score(typical, text="I like my city")
-    ridge = RidgeScorer("ridge_resp_v4").score(typical).overall_0_6
+    ridge = RidgeScorer("ridge_resp_v4").score(typical).overall_score
     expected = FUSION["intercept"] + FUSION["w_ridge"] * ridge + FUSION["w_text"] * 4.2
-    assert a.overall_0_6 == pytest.approx(expected, abs=0.011)
+    assert a.overall_score == pytest.approx(expected, abs=0.011)
     assert a.model_version == "fusion_resp_v4"
     assert text.calls == ["I like my city"]
     assert a.interval.method == "oof-residual-quantile"
@@ -124,30 +131,49 @@ def test_fused_score_is_the_stacked_combination(typical):
     assert a.indicators, "percentile indicators come from the artifact's reference"
 
 
+@pytest.mark.unit
+def test_the_fused_band_is_the_band_of_the_score_that_is_stored(typical):
+    """SCRUM-189: a fused score a hair under a boundary is stored as the boundary."""
+    scorer = DebertaScorer("fusion_resp_v4", text_model=FakeText())
+    th = scorer.band_thresholds
+    ridge, _ = predict_overall(typical, load_model("ridge_resp_v4"))
+    wanted = th["B1_B2"] - 0.003
+    scorer.text_model = FakeText(
+        (wanted - FUSION["intercept"] - FUSION["w_ridge"] * ridge) / FUSION["w_text"]
+    )
+    a = scorer.score(typical, text="I like my city")
+    assert a.overall_score == pytest.approx(th["B1_B2"])
+    assert a.overall_band is to_band(a.overall_score, th)
+    assert scorer.max_direct_seconds == RidgeScorer("ridge_resp_v4").max_direct_seconds
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize("text", [None, "", "   "])
 def test_no_transcript_means_ridge_alone_and_says_so(typical, text):
     a = DebertaScorer("fusion_resp_v4", text_model=FakeText()).score(typical, text=text)
-    assert a.overall_0_6 == RidgeScorer("ridge_resp_v4").score(typical).overall_0_6
+    assert a.overall_score == RidgeScorer("ridge_resp_v4").score(typical).overall_score
     # The stored version names an artifact that really produced this number.
     assert a.model_version == "ridge_resp_v4"
     assert a.calibration_version.endswith("-ridge")
     assert a.interval.high - a.interval.low == pytest.approx(2 * INTERVAL["q_ridge"], abs=0.011)
 
 
+@pytest.mark.unit
 def test_text_model_failure_falls_back_instead_of_losing_the_response(typical):
     a = DebertaScorer("fusion_resp_v4", text_model=FakeText(fail=True)).score(
         typical, text="hello there"
     )
-    assert a.overall_0_6 is not None
+    assert a.overall_score is not None
     assert a.model_version == "ridge_resp_v4"
 
 
+@pytest.mark.unit
 def test_out_of_distribution_input_is_not_scored_and_text_not_read(typical):
     values = {f.name: f.value for f in typical.items}
     values["total_dur"] = 10_000.0
     text = FakeText()
     a = DebertaScorer("fusion_resp_v4", text_model=text).score(feature_set(values), text="words")
-    assert a.overall_0_6 is None and a.overall_band is None
+    assert a.overall_score is None and a.overall_band is None
     assert ReasonCode.OUT_OF_DISTRIBUTION in a.reasons
     assert text.calls == []
 
@@ -158,6 +184,7 @@ def _replace(models: Path, monkeypatch, name: str, data: dict) -> None:
     monkeypatch.setenv("AICEFR_MODEL_PINS", ",".join([*pins, f"{name}={digest}"]))
 
 
+@pytest.mark.unit
 def test_wide_interval_is_reported_but_does_not_flag_the_response(models, typical, monkeypatch):
     """D119: an interval that spans several bands no longer sends the
     response to a teacher. It still travels with the result."""
@@ -170,6 +197,7 @@ def test_wide_interval_is_reported_but_does_not_flag_the_response(models, typica
     assert ReasonCode.SCORE_NEAR_BOUNDARY not in a.reasons
 
 
+@pytest.mark.unit
 def test_refuses_a_fusion_whose_ridge_half_differs_from_the_fallback(models, monkeypatch):
     ridge = json.loads((models / "ridge_resp_v4.json").read_text())
     _replace(models, monkeypatch, "ridge_resp_v4", {**ridge, "intercept": ridge["intercept"] + 0.5})
@@ -177,6 +205,7 @@ def test_refuses_a_fusion_whose_ridge_half_differs_from_the_fallback(models, mon
         DebertaScorer("fusion_resp_v4", text_model=FakeText())
 
 
+@pytest.mark.unit
 def test_contributions_are_points_in_the_fused_score(typical):
     fused = DebertaScorer("fusion_resp_v4", text_model=FakeText()).contributions(typical)
     ridge = RidgeScorer("ridge_resp_v4").contributions(typical)
@@ -185,6 +214,7 @@ def test_contributions_are_points_in_the_fused_score(typical):
         assert fused[name] == pytest.approx(FUSION["w_ridge"] * value)
 
 
+@pytest.mark.unit
 def test_factory_picks_the_adapter_the_artifact_needs(models):
     fusion = build_scorer("fusion_resp_v4")
     assert isinstance(fusion, DebertaScorer) and isinstance(fusion, Scorer)
@@ -195,6 +225,7 @@ def test_factory_picks_the_adapter_the_artifact_needs(models):
     assert fusion.missing_files(), "the synthetic folder has no text-model files"
 
 
+@pytest.mark.integration
 def test_pipeline_hands_the_transcript_to_the_scorer(tone, sr):
     """The synthetic tone is out of range for any model, so record the call instead of a score."""
 
@@ -213,9 +244,10 @@ def test_pipeline_hands_the_transcript_to_the_scorer(tone, sr):
         request, tone, sr
     )
     assert scorer.texts and all(t for t in scorer.texts)
-    assert scorer.texts[-1] == report.asr.text or report.assessment.windows
+    assert scorer.texts[-1] == report.speech_recognition.text or report.assessment.windows
 
 
+@pytest.mark.unit
 def test_text_model_refuses_missing_or_tampered_files(tmp_path):
     model = DebertaTextModel(TEXT_SPEC, tmp_path)
     assert len(model.missing_files()) == 2

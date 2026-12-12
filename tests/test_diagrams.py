@@ -23,6 +23,8 @@ import re
 
 import pytest
 
+pytestmark = pytest.mark.integration
+
 SRC = pathlib.Path("src/aicefr")
 # Hai dinh dang, mot ly do. So do lop nam o `.drawio` vi day la hinh ma nguoi
 # ta phai keo tha sap xep lai bang tay -- PlantUML tu dat vi tri, khong sua duoc.

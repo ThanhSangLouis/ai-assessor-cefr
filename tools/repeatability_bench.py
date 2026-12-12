@@ -71,7 +71,7 @@ def bench(paths: list[pathlib.Path], temperature, runs: int, task: str, model) -
             a = report.assessment
             results.setdefault(path.name, []).append(
                 Run(
-                    score=a.overall_0_6 if a else None,
+                    score=a.overall_score if a else None,
                     band=a.overall_band.value if a and a.overall_band else None,
                     hallucination=ReasonCode.ASR_HALLUCINATION in report.reasons,
                 )

@@ -107,8 +107,17 @@ step "Building and starting the stack"
 DOMAIN="$(ssh "$TARGET" bash -s -- "$REMOTE_DIR" <<'REMOTE'
 set -euo pipefail
 cd "$1"
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans >&2
-docker compose -f docker-compose.yml -f docker-compose.prod.yml ps >&2
+files=(-f docker-compose.yml -f docker-compose.prod.yml)
+# SCRUM-210: monitoring (Prometheus, Grafana, Loki, Alloy) runs once .env on the server sets
+# GRAFANA_PASSWORD; without it the stack starts as before, never half-configured.
+if grep -qE '^GRAFANA_PASSWORD=.+' .env; then
+  files+=(-f docker-compose.observability.yml)
+  echo "GRAFANA_PASSWORD is set: starting Prometheus, Grafana, Loki and Alloy too." >&2
+else
+  echo "GRAFANA_PASSWORD is not set in .env: no monitoring stack." >&2
+fi
+docker compose "${files[@]}" up -d --build --remove-orphans >&2
+docker compose "${files[@]}" ps >&2
 # The domain, as compose reads it: last assignment wins, quotes stripped.
 sed -n 's/^AICEFR_DOMAIN=//p' .env | tail -n 1 | tr -d "\"' \r"
 REMOTE

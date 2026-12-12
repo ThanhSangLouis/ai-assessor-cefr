@@ -11,8 +11,11 @@ from aicefr.scoring.scorer import (
     RidgeScorer,
     load_model,
     out_of_distribution,
+    out_of_distribution_detail,
     to_band,
 )
+
+pytestmark = pytest.mark.unit
 
 
 @pytest.fixture
@@ -39,8 +42,8 @@ def test_model_operates_at_single_response_level(model):
 
 def test_normal_input_is_scored(typical):
     a = RidgeScorer().score(typical)
-    assert a.overall_0_6 is not None
-    assert 1.0 <= a.overall_0_6 <= 6.0
+    assert a.overall_score is not None
+    assert 1.0 <= a.overall_score <= 6.0
     assert a.overall_band in set(Band)
     assert len(a.criteria) == 5
 
@@ -58,7 +61,7 @@ def test_band_mapping_by_threshold():
 def test_missing_features_prevent_scoring(typical):
     typical = feature_set({**{f.name: f.value for f in typical.items}, "n_words": None})
     a = RidgeScorer().score(typical)
-    assert a.overall_0_6 is None
+    assert a.overall_score is None
     assert ReasonCode.FEATURE_NOT_COMPUTABLE in a.criteria[0].reasons
 
 
@@ -70,7 +73,7 @@ def test_out_of_distribution_input_refuses_scoring(typical, model):
     )
     assert out_of_distribution(typical, model)
     a = RidgeScorer().score(typical)
-    assert a.overall_0_6 is None
+    assert a.overall_score is None
     assert ReasonCode.OUT_OF_DISTRIBUTION in a.criteria[0].reasons
 
 
@@ -111,7 +114,7 @@ def test_v2_cho_diem_y_het_v1_tren_moi_dau_vao_thuc_te() -> None:
         }
         values["filler_ratio"] = 0.0  # điều bộ nhận dạng hiện tại luôn sinh ra
         fs = feature_set(values)
-        assert v1.score(fs).overall_0_6 == v2.score(fs).overall_0_6
+        assert v1.score(fs).overall_score == v2.score(fs).overall_score
 
 
 def test_v2_khong_con_dac_trung_filler_ratio() -> None:
@@ -128,3 +131,45 @@ def test_v2_ghi_ro_no_duoc_dan_xuat_tu_dau() -> None:
     m = load_model("ridge_resp_v2")
     assert m["derived_from"] == "ridge_resp_v1"
     assert "hằng số" in m["derivation"]
+
+
+# ---------------------------------------------------------------- SCRUM-189
+
+
+def _scoring(model: dict, raw: float) -> FeatureSet:
+    """Features at the training mean, with one moved so the model predicts `raw`."""
+    order = model["feature_order"]
+    values = dict(zip(order, model["mean"], strict=True))
+    j = max(range(len(order)), key=lambda i: abs(model["coef"][i]))
+    values[order[j]] += (raw - model["intercept"]) * model["scale"][j] / model["coef"][j]
+    return feature_set(values)
+
+
+@pytest.mark.parametrize("boundary", ["A2_B1", "B1_B2"])
+def test_the_band_is_the_band_of_the_score_that_is_stored(model, boundary: str) -> None:
+    """A prediction a hair under a boundary is stored as the boundary itself.
+
+    The band used to be read from the unrounded prediction: 2.75 next to A2, a
+    pair that disagrees, shows no place inside the band and drops out of the
+    learner's level once a teacher confirms it.
+    """
+    scorer = RidgeScorer()
+    th = scorer.band_thresholds
+    a = scorer.score(_scoring(model, th[boundary] - 0.003))
+    assert a.overall_score == pytest.approx(round(th[boundary], 2))
+    assert a.overall_band is to_band(a.overall_score, th)
+
+
+def test_the_scorer_states_the_longest_recording_it_scores_whole(model, typical) -> None:
+    """The same limit the out-of-distribution guard applies to `total_dur`, unrounded."""
+    limit = RidgeScorer().max_direct_seconds
+    i = model["feature_order"].index("total_dur")
+    lo, hi = model["feature_lo"][i], model["feature_hi"][i]
+    assert limit == pytest.approx(hi + model.get("ood_tolerance", 0.5) * (hi - lo))
+    assert limit > 60.0
+
+    values = {f.name: f.value for f in typical.items}
+    at_limit = feature_set({**values, "total_dur": limit})
+    assert "total_dur" not in out_of_distribution(at_limit, model)
+    past = feature_set({**values, "total_dur": limit + 0.01})
+    assert [d.feature for d in out_of_distribution_detail(past, model)] == ["total_dur"]

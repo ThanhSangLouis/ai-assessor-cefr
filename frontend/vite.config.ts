@@ -16,7 +16,8 @@ const out = fileURLToPath(new URL("../src/aicefr/api/static/app", import.meta.ur
 export default defineConfig({
   // Where FastAPI serves the build: the preload hints an entry writes for its
   // chunks are absolute, and without this they ask for /<chunk>.js and get a 404.
-  base: "/static/app/",
+  // Chỉ khi build: vitest 5 hỏng module khi `base` khác "/".
+  base: process.env.VITEST ? "/" : "/static/app/",
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   build: {
     outDir: out,
@@ -29,6 +30,8 @@ export default defineConfig({
         admin: fileURLToPath(new URL("src/admin/main.tsx", import.meta.url)),
         // The seven student screens (SCRUM-156..161); their CSS stays in static/.
         student: fileURLToPath(new URL("src/student/main.tsx", import.meta.url)),
+        // The teacher forms (SCRUM-172): classes, the prompt bank, paths and lessons.
+        teacher: fileURLToPath(new URL("src/teacher/main.tsx", import.meta.url)),
       },
       output: {
         entryFileNames: "[name].js",

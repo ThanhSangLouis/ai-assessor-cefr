@@ -190,7 +190,7 @@ export function ResponseRow({ r, title, when, bandText }: { r: ResultRow; title:
   const pending = PENDING.includes(r.status);
   const failed = NO_SCORE.includes(r.status);
   const pill = failed ? "bad" : r.status === "COMPLETED" ? "good" : "wait";
-  const hasScore = !failed && r.overall_0_6 != null;
+  const hasScore = !failed && r.overall_score != null;
   // A teacher may grade with a band alone (no score): it still shows, with the
   // same verified/estimate label (FR-21).
   const hasResult = hasScore || (!failed && r.overall_band != null);
@@ -214,7 +214,7 @@ export function ResponseRow({ r, title, when, bandText }: { r: ResultRow; title:
     result = (
       <>
         <strong>
-          {score(r.overall_0_6)} <span>/ 6{bandText ? ` · ${bandText}` : ""}</span>
+          {score(r.overall_score)} <span>/ 6{bandText ? ` · ${bandText}` : ""}</span>
         </strong>
         {label}
       </>

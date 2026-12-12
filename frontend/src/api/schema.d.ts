@@ -736,12 +736,14 @@ export interface paths {
         };
         /**
          * Admin Credit Orders
-         * @description The orders, newest first, a page at a time; the counts by status and each day's money.
+         * @description The paid orders, newest first, a page at a time; the counts and each day's money.
          *
-         *     `status`, `q` (the order's code, the gateway's reference, or the buyer's name
-         *     or email) and `days` (placed in the last N days, today included; 0 = ever)
-         *     narrow the list; `total` is how many orders match. The counts and the daily
-         *     money are of every order, whatever the filter.
+         *     D131: the list is of what was bought. An order nobody paid is not kept, so
+         *     it is not listed; `counts.pending` says how many buyers are paying right now.
+         *     `q` (the order's code, the gateway's reference, or the buyer's name or email)
+         *     and `days` (placed in the last N days, today included; 0 = ever) narrow the
+         *     list; `total` is how many orders match. The counts and the daily money are
+         *     of every order, whatever the filter.
          */
         get: operations["admin_credit_orders_api_v1_admin_credit_orders_get"];
         put?: never;
@@ -786,7 +788,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        get: operations["billing_notify_api_v1_billing_notify__gateway__post"];
+        get: operations["billing_notify_api_v1_billing_notify__gateway__get"];
         put?: never;
         /**
          * Billing Notify
@@ -795,7 +797,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        post: operations["billing_notify_api_v1_billing_notify__gateway__post"];
+        post: operations["billing_notify_api_v1_billing_notify__gateway__get"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1027,29 +1029,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/profile.json": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Speaking Profile
-         * @description Export the learner's own verified results. FR-38.
-         *
-         *     Only teacher-verified rows. If none exist the array is empty and the note
-         *     says so: never guess a band to fill the file.
-         */
-        get: operations["speaking_profile_api_v1_me_profile_json_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/me/export.json": {
         parameters: {
             query?: never;
@@ -1065,6 +1044,30 @@ export interface paths {
          *     the export is still one file.
          */
         get: operations["export_my_data_api_v1_me_export_json_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Level
+         * @description The learner's current level on its own, for the screens that show one result. FR-106, D124.
+         *
+         *     A single response's band is an estimate of that recording. The report of a
+         *     response puts the level next to it, so the learner reads the band of several
+         *     responses as their result and the band of one as a step towards it.
+         */
+        get: operations["my_level_api_v1_me_level_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1228,6 +1231,30 @@ export interface paths {
          *     members of that one class.
          */
         get: operations["cohort_stats_api_v1_review_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/review/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review Activity
+         * @description Lượt nộp, đã chấm, đã duyệt theo ngày/tuần/tháng trong một khoảng ngày. FR-29.
+         *
+         *     Không đặt khoảng thì lấy 30 ngày gần nhất tính theo giờ Việt Nam. Chỉ đếm bài, không
+         *     xếp hạng ai, và trong phạm vi sinh viên của các lớp giảng viên (D071). SCRUM-182: có
+         *     `class_id` thì chỉ các thành viên của lớp đó.
+         */
+        get: operations["review_activity_api_v1_review_activity_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3703,6 +3730,16 @@ export interface components {
              * @default 0.8
              */
             pass_ratio: number;
+            /**
+             * Published Version
+             * @default 0
+             */
+            published_version: number;
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
         };
         /** LessonIn */
         LessonIn: {
@@ -3915,8 +3952,8 @@ export interface components {
             avatar_icon?: string | null;
             /** Avatar Color */
             avatar_color?: string | null;
-            /** Daily Goal S */
-            daily_goal_s?: number | null;
+            /** Daily Goal Seconds */
+            daily_goal_seconds?: number | null;
         };
         /** PromptIn */
         PromptIn: {
@@ -3967,8 +4004,8 @@ export interface components {
             task_id: string;
             /** Status */
             status: string;
-            /** Overall 0 6 */
-            overall_0_6: number | null;
+            /** Overall Score */
+            overall_score: number | null;
             /** Overall Band */
             overall_band: string | null;
             /** Teacher Verified */
@@ -4013,8 +4050,8 @@ export interface components {
             new_band?: components["schemas"]["Band"] | null;
             /** Reason */
             reason: string;
-            /** Created At */
-            created_at: string;
+            /** Decided At */
+            decided_at: string;
             /** Review Id */
             review_id?: number | null;
         };
@@ -4213,10 +4250,10 @@ export interface components {
             /** Title */
             title: string;
             /**
-             * Function
+             * Communicative Function
              * @default
              */
-            function: string;
+            communicative_function: string;
             band: components["schemas"]["Band"];
             criterion?: components["schemas"]["Criterion"] | null;
             topic?: components["schemas"]["Topic"] | null;
@@ -5426,7 +5463,6 @@ export interface operations {
     admin_credit_orders_api_v1_admin_credit_orders_get: {
         parameters: {
             query?: {
-                status?: string;
                 q?: string;
                 days?: number;
                 page?: number;
@@ -5493,7 +5529,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__post: {
+    billing_notify_api_v1_billing_notify__gateway__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5524,7 +5560,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__post: {
+    billing_notify_api_v1_billing_notify__gateway__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5897,7 +5933,7 @@ export interface operations {
             };
         };
     };
-    speaking_profile_api_v1_me_profile_json_get: {
+    export_my_data_api_v1_me_export_json_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5917,7 +5953,7 @@ export interface operations {
             };
         };
     };
-    export_my_data_api_v1_me_export_json_get: {
+    my_level_api_v1_me_level_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5932,7 +5968,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -6162,6 +6200,43 @@ export interface operations {
     cohort_stats_api_v1_review_stats_get: {
         parameters: {
             query?: {
+                /** @description Chỉ một lớp; bỏ trống là mọi lớp được xem. */
+                class_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_activity_api_v1_review_activity_get: {
+        parameters: {
+            query?: {
+                granularity?: "day" | "week" | "month";
+                from?: string | null;
+                to?: string | null;
                 /** @description Chỉ một lớp; bỏ trống là mọi lớp được xem. */
                 class_id?: string | null;
             };

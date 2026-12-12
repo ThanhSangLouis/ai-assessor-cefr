@@ -9,21 +9,31 @@ audit entry carry only the random account id.
 
 from __future__ import annotations
 
-import re
 import unicodedata
 
 MAX_EMAIL = 254
 MAX_NAME = 80
+
+
 # Deliberately plain: one @, something before it, a dotted domain after it,
 # no spaces. Whether the address really receives mail is Google's to prove
 # (`email_verified`); a pattern cannot.
-EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+def _plain_email(value: str) -> bool:
+    """One @, a non-empty part before it, a dot inside the part after it, no spaces.
+
+    Same answers as the pattern `^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$` it replaces, which
+    backtracked on a domain made of many dots (CodeQL py/polynomial-redos).
+    """
+    if any(c.isspace() for c in value) or value.count("@") != 1:
+        return False
+    local, domain = value.split("@")
+    return bool(local) and "." in domain[1:-1]
 
 
 def normalize_email(raw: str) -> str:
     """The email as stored, or ValueError worded for the person."""
     value = (raw or "").strip().lower()
-    if len(value) > MAX_EMAIL or not EMAIL.match(value):
+    if len(value) > MAX_EMAIL or not _plain_email(value):
         raise ValueError("email không hợp lệ")
     return value
 

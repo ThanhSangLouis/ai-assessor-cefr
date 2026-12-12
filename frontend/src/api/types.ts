@@ -152,7 +152,8 @@ export interface Orders {
   on_sale: boolean;
   live: boolean;
   days: OrderDay[];
-  counts: Partial<Record<OrderStatus, number>>;
+  /** D131: what was bought, and how many buyers are paying right now. */
+  counts: Partial<Record<"paid" | "pending", number>>;
   orders: Order[];
   /** How many orders match the filter, on every page together. */
   total: number;
@@ -161,7 +162,7 @@ export interface Orders {
 }
 
 export interface OrderEvent {
-  kind: string;
+  event_type: string;
   created_at: string;
   repeats?: number;
   detail?: {

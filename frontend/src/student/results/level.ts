@@ -25,3 +25,19 @@ export function levelView(level: Level): LevelView {
   ].filter(Boolean);
   return { value: "—", note: [`Cần thêm ${missing} đề có điểm trong ${level.days} ngày`, ...why].join(" · ") };
 }
+
+export interface LevelNext {
+  /** Tasks counted so far, never more than `needed`. */
+  done: number;
+  needed: number;
+  /** The task to answer next, or the task list when the server names none. */
+  href: string;
+}
+
+// D124: while there is no level, the screen shows how far the learner is and
+// leads to the task that adds a measurement. With a level there is nothing to ask for.
+export function levelNext(level: Level): LevelNext | null {
+  if (level.status === "ok") return null;
+  const href = level.next_task ? `/?task=${encodeURIComponent(level.next_task.task_id)}` : "/";
+  return { done: Math.min(level.count, level.needed), needed: level.needed, href };
+}

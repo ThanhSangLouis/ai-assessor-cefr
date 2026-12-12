@@ -77,7 +77,7 @@ class LearningFacade:
     def band_choices(self, account_ids: list[str]) -> dict[str, dict]:
         """The bands each learner studies, from their plan in force (D074).
 
-        `{account_id: {band_from, band_to, assigned_by, path_title}}`; a learner
+        `{account_id: {band_from, band_to, assigned_by}}`; a learner
         without a plan is left out.
         """
         if self.plans is None:
@@ -91,7 +91,6 @@ class LearningFacade:
                 "band_from": goal.get("band_from"),
                 "band_to": goal.get("band_to"),
                 "assigned_by": goal.get("assigned_by"),
-                "path_title": goal.get("path_title"),
             }
         return out
 

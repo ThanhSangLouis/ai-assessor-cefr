@@ -8,6 +8,8 @@ import pytest
 from aicefr.scoring import artifacts
 from aicefr.scoring.scorer import ModelNotFoundError, load_model
 
+pytestmark = pytest.mark.unit
+
 ROOT = Path(__file__).resolve().parents[1]
 
 

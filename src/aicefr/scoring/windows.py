@@ -25,6 +25,13 @@ target.
 **Windows never overlap and never drop audio.** The union of the windows is the
 whole recording, so a speaker cannot lose a sentence at a boundary or have one
 counted twice.
+
+When the cut is USED is not decided here (SCRUM-189). This module plans a cut
+for anything longer than one window; the pipeline first asks the scorer
+whether it takes the whole recording (`max_direct_seconds`, the length its own
+out-of-distribution guard accepts) and scores the windows only past that, or
+when the whole recording is refused on another measurement. The window length
+is where the recorder stops, so cutting there halved every full-length answer.
 """
 
 from __future__ import annotations

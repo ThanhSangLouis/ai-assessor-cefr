@@ -103,6 +103,16 @@ def test_a_forged_or_altered_result_is_refused(m):
     assert student.get("/api/v1/billing/notify/vnpay?x=1").status_code == 404  # D075: removed
 
 
+def test_the_sandbox_page_knows_who_is_signed_in(m):
+    student = login_as(m, "SV-001")
+    placed = student.post("/api/v1/me/credit-orders", json={"runs": 10}).json()
+    order_id = placed["order"]["order_id"]
+    token = m.billing.gateways["sandbox"].token(order_id, 49_000)
+    page = student.get(f"/billing/sandbox/{order_id}?t={token}")
+    assert page.status_code == 200
+    assert "role-student" in page.text and "has-sidebar" in page.text  # signed-in header, not guest
+
+
 def test_payments_are_audited(m):
     student = login_as(m, "SV-001")
     order_id = student.post("/api/v1/me/credit-orders", json={"runs": 10}).json()["order"][

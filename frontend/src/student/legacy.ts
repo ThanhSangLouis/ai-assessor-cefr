@@ -25,6 +25,7 @@ declare global {
   interface Window {
     ui?: {
       statusName?: (status: string) => string;
+      reasonName?: (code: string) => string;
       pronunciationList?: (d: unknown, opts?: { lessonLinks?: boolean }) => string;
       refreshBadges?: () => void;
       confirm?: (o: { title: string; message?: string; ok?: string; cancel?: string; danger?: boolean }) => Promise<boolean>;
@@ -44,6 +45,9 @@ declare global {
 
 /** The status's Vietnamese name, as every screen writes it (common.js STATUS_NAMES). */
 export const statusName = (status: string): string => window.ui?.statusName?.(status) ?? status;
+
+/** A flag reason's Vietnamese name, as the review screens write it (common.js REASON_NAMES). */
+export const reasonName = (code: string): string => window.ui?.reasonName?.(code) ?? code;
 
 /** The pronunciation list the progress page and the class page share, as HTML. */
 export const pronunciationHtml = (d: unknown): string =>

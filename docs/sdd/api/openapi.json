@@ -1471,19 +1471,9 @@
      "admin"
     ],
     "summary": "Admin Credit Orders",
-    "description": "The orders, newest first, a page at a time; the counts by status and each day's money.\n\n`status`, `q` (the order's code, the gateway's reference, or the buyer's name\nor email) and `days` (placed in the last N days, today included; 0 = ever)\nnarrow the list; `total` is how many orders match. The counts and the daily\nmoney are of every order, whatever the filter.",
+    "description": "The paid orders, newest first, a page at a time; the counts and each day's money.\n\nD131: the list is of what was bought. An order nobody paid is not kept, so\nit is not listed; `counts.pending` says how many buyers are paying right now.\n`q` (the order's code, the gateway's reference, or the buyer's name or email)\nand `days` (placed in the last N days, today included; 0 = ever) narrow the\nlist; `total` is how many orders match. The counts and the daily money are\nof every order, whatever the filter.",
     "operationId": "admin_credit_orders_api_v1_admin_credit_orders_get",
     "parameters": [
-     {
-      "name": "status",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "type": "string",
-       "default": "",
-       "title": "Status"
-      }
-     },
      {
       "name": "q",
       "in": "query",
@@ -1603,13 +1593,13 @@
    }
   },
   "/api/v1/billing/notify/{gateway}": {
-   "post": {
+   "get": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
+    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
     "parameters": [
      {
       "name": "gateway",
@@ -1642,13 +1632,13 @@
      }
     }
    },
-   "get": {
+   "post": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
+    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
     "parameters": [
      {
       "name": "gateway",
@@ -2165,26 +2155,6 @@
     }
    }
   },
-  "/api/v1/me/profile.json": {
-   "get": {
-    "tags": [
-     "student"
-    ],
-    "summary": "Speaking Profile",
-    "description": "Export the learner's own verified results. FR-38.\n\nOnly teacher-verified rows. If none exist the array is empty and the note\nsays so: never guess a band to fill the file.",
-    "operationId": "speaking_profile_api_v1_me_profile_json_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {}
-       }
-      }
-     }
-    }
-   }
-  },
   "/api/v1/me/export.json": {
    "get": {
     "tags": [
@@ -2199,6 +2169,30 @@
       "content": {
        "application/json": {
         "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/level": {
+   "get": {
+    "tags": [
+     "student"
+    ],
+    "summary": "My Level",
+    "description": "The learner's current level on its own, for the screens that show one result. FR-106, D124.\n\nA single response's band is an estimate of that recording. The report of a\nresponse puts the level next to it, so the learner reads the band of several\nresponses as their result and the band of one as a step towards it.",
+    "operationId": "my_level_api_v1_me_level_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response My Level Api V1 Me Level Get"
+        }
        }
       }
      }
@@ -2570,6 +2564,109 @@
          "type": "object",
          "additionalProperties": true,
          "title": "Response Cohort Stats Api V1 Review Stats Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/review/activity": {
+   "get": {
+    "tags": [
+     "teacher"
+    ],
+    "summary": "Review Activity",
+    "description": "Lượt nộp, đã chấm, đã duyệt theo ngày/tuần/tháng trong một khoảng ngày. FR-29.\n\nKhông đặt khoảng thì lấy 30 ngày gần nhất tính theo giờ Việt Nam. Chỉ đếm bài, không\nxếp hạng ai, và trong phạm vi sinh viên của các lớp giảng viên (D071). SCRUM-182: có\n`class_id` thì chỉ các thành viên của lớp đó.",
+    "operationId": "review_activity_api_v1_review_activity_get",
+    "parameters": [
+     {
+      "name": "granularity",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "day",
+        "week",
+        "month"
+       ],
+       "type": "string",
+       "default": "day",
+       "title": "Granularity"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
+      }
+     },
+     {
+      "name": "class_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem.",
+       "title": "Class Id"
+      },
+      "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Review Activity Api V1 Review Activity Get"
         }
        }
       }
@@ -8102,6 +8199,16 @@
       "minimum": 0.3,
       "title": "Pass Ratio",
       "default": 0.8
+     },
+     "published_version": {
+      "type": "integer",
+      "title": "Published Version",
+      "default": 0
+     },
+     "archived": {
+      "type": "boolean",
+      "title": "Archived",
+      "default": false
      }
     },
     "type": "object",
@@ -8667,7 +8774,7 @@
       ],
       "title": "Avatar Color"
      },
-     "daily_goal_s": {
+     "daily_goal_seconds": {
       "anyOf": [
        {
         "type": "integer"
@@ -8676,7 +8783,7 @@
         "type": "null"
        }
       ],
-      "title": "Daily Goal S"
+      "title": "Daily Goal Seconds"
      }
     },
     "type": "object",
@@ -8841,7 +8948,7 @@
       "type": "string",
       "title": "Status"
      },
-     "overall_0_6": {
+     "overall_score": {
       "anyOf": [
        {
         "type": "number"
@@ -8850,7 +8957,7 @@
         "type": "null"
        }
       ],
-      "title": "Overall 0 6"
+      "title": "Overall Score"
      },
      "overall_band": {
       "anyOf": [
@@ -8918,7 +9025,7 @@
      "account_id",
      "task_id",
      "status",
-     "overall_0_6",
+     "overall_score",
      "overall_band",
      "teacher_verified",
      "created_at"
@@ -9001,9 +9108,9 @@
       "type": "string",
       "title": "Reason"
      },
-     "created_at": {
+     "decided_at": {
       "type": "string",
-      "title": "Created At"
+      "title": "Decided At"
      },
      "review_id": {
       "anyOf": [
@@ -9021,7 +9128,7 @@
     "required": [
      "reviewer_id",
      "reason",
-     "created_at"
+     "decided_at"
     ],
     "title": "Review",
     "description": "Mot lan giang vien giu hoac sua ket qua. FR-30, FR-31.\n\nTruoc day `Repository.review_history` tra ve `list[dict]`, nghia la hinh\ndang cua mot quyet dinh duyet chi ton tai trong dau nguoi viet cau SQL.\nDay la thu ma ca he thong ton tai de phuc vu -- no xung dang co mot lop.\n\nLuu y `old_*` co the rong: mot bai ma may tu choi cham van duoc duyet, va\nkhi do khong co gi de \"sua tu\"."
@@ -9467,10 +9574,10 @@
       "minLength": 1,
       "title": "Title"
      },
-     "function": {
+     "communicative_function": {
       "type": "string",
       "maxLength": 300,
-      "title": "Function",
+      "title": "Communicative Function",
       "default": ""
      },
      "band": {

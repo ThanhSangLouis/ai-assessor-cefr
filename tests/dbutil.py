@@ -45,7 +45,7 @@ def teach(teacher: str, *students: str) -> None:
             },
             "$addToSet": {
                 "teacher_ids": ids[teacher],
-                "members": {"$each": [ids[s] for s in students]},
+                "member_ids": {"$each": [ids[s] for s in students]},
             },
         },
         upsert=True,
@@ -77,5 +77,24 @@ def one_school(name: str, role: str) -> None:
         if found:
             db["classroom"].update_many(
                 {"class_id": {"$regex": "^lop-test-"}},
-                {"$addToSet": {"members": found["account_id"]}},
+                {"$addToSet": {"member_ids": found["account_id"]}},
             )
+
+
+def keep_teacher_review(
+    repo, attempt_id: str, words: dict | None = None, note: str = "", passed: bool | None = None
+) -> None:
+    """Put a teacher's review in one attempt's result, the way a store holds one (D129).
+
+    SCRUM-182 removed the endpoint that wrote a review; those written before
+    stay in the results, so a test puts one there by hand. `repo` is the
+    lesson repository, `words` maps a word's position to the teacher's status.
+    """
+    attempts = repo.col("step_attempt")
+    result = attempts.find_one({"attempt_id": attempt_id})["result"]
+    result.update(teacher_reviewed=True, teacher_note=note)
+    if passed is not None:
+        result["passed"] = passed
+    for index, status in (words or {}).items():
+        next(w for w in result["words"] if w["index"] == int(index))["teacher"] = status
+    attempts.update_one({"attempt_id": attempt_id}, {"$set": {"result": result}})

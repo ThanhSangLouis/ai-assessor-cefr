@@ -13,20 +13,22 @@ from aicefr.contracts import Assessment, Band, Response, ResponseStatus, Transcr
 from aicefr.retention import apply_retention, backup, orphaned_recordings, restore_backup
 from aicefr.storage.repository import Repository
 
+pytestmark = pytest.mark.integration
+
 
 def _report(rid: str) -> Response:
     return Response(
         response_id=rid,
         status=ResponseStatus.COMPLETED,
         config_version="v1",
-        asr=Transcript(
+        speech_recognition=Transcript(
             text="i think online learning is flexible",
             words=[Word(text="i", start_s=0.0, end_s=0.2, prob=0.9)],
             engine="whisper-mlx",
             model_version="large-v3-turbo",
         ),
         assessment=Assessment(
-            overall_0_6=4.25, overall_band=Band.B2, model_version="ridge_resp_v1"
+            overall_score=4.25, overall_band=Band.B2, model_version="ridge_resp_v1"
         ),
     )
 
@@ -36,7 +38,7 @@ def repo_with_recording(tmp_path):
     repo = Repository(tmp_path / "t.db")
     audio = tmp_path / "old.wav"
     audio.write_bytes(b"RIFF" + b"x" * 2048)
-    repo.save(_report("old1"), "P3", account_id="acc", audio_path=str(audio))
+    repo.save(_report("old1"), "P3", account_id="acc", audio_key=str(audio))
     return repo, audio
 
 
@@ -52,7 +54,7 @@ def test_a_dry_run_changes_nothing(repo_with_recording) -> None:
     assert report.audio_deleted == 1
     assert report.dry_run is True
     assert audio.is_file(), "xem trước mà đã xoá tệp"
-    assert repo.get("old1").asr.text != ""
+    assert repo.get("old1").speech_recognition.text != ""
 
 
 def test_a_sweep_removes_the_recording_and_the_transcript(repo_with_recording) -> None:
@@ -61,8 +63,8 @@ def test_a_sweep_removes_the_recording_and_the_transcript(repo_with_recording) -
 
     assert not audio.is_file()
     stored = repo.get("old1")
-    assert stored.asr.text == ""
-    assert stored.asr.words == []
+    assert stored.speech_recognition.text == ""
+    assert stored.speech_recognition.words == []
 
 
 def test_a_sweep_keeps_the_academic_result(repo_with_recording) -> None:
@@ -75,10 +77,10 @@ def test_a_sweep_keeps_the_academic_result(repo_with_recording) -> None:
     apply_retention(repo, days=-1, dry_run=False)
 
     stored = repo.get("old1")
-    assert stored.assessment.overall_0_6 == 4.25
+    assert stored.assessment.overall_score == 4.25
     assert stored.assessment.overall_band is Band.B2
     # Provenance survives too: the report still says which engine ran.
-    assert stored.asr.engine == "whisper-mlx"
+    assert stored.speech_recognition.engine == "whisper-mlx"
 
 
 def test_a_sweep_clears_rows_written_before_the_field_was_renamed(tmp_path) -> None:
@@ -93,21 +95,21 @@ def test_a_sweep_clears_rows_written_before_the_field_was_renamed(tmp_path) -> N
     repo = Repository(tmp_path / "t.db")
     audio = tmp_path / "legacy.wav"
     audio.write_bytes(b"RIFF" + b"x" * 2048)
-    repo.save(_report("legacy1"), "P3", account_id="acc", audio_path=str(audio))
+    repo.save(_report("legacy1"), "P3", account_id="acc", audio_key=str(audio))
 
     # Rewrite the stored row the way the pre-rename code wrote it.
     responses = repo.col("response")
-    asr = responses.find_one({"response_id": "legacy1"})["asr"]
+    asr = responses.find_one({"response_id": "legacy1"})["speech_recognition"]
     asr["transcript"] = asr.pop("text")
-    responses.update_one({"response_id": "legacy1"}, {"$set": {"asr": asr}})
+    responses.update_one({"response_id": "legacy1"}, {"$set": {"speech_recognition": asr}})
 
     # The alias keeps the old row readable...
-    assert repo.get("legacy1").asr.text == "i think online learning is flexible"
+    assert repo.get("legacy1").speech_recognition.text == "i think online learning is flexible"
 
     # ...and the sweep still empties it.
     report = apply_retention(repo, days=-1, dry_run=False)
     assert report.transcripts_cleared == 1
-    assert repo.get("legacy1").asr.text == ""
+    assert repo.get("legacy1").speech_recognition.text == ""
     assert not audio.is_file()
 
 
@@ -136,7 +138,7 @@ def test_orphaned_recordings_are_found(tmp_path) -> None:
     known = uploads / "known.wav"
     known.write_bytes(b"RIFF")
     (uploads / "orphan.wav").write_bytes(b"RIFF")
-    repo.save(_report("r1"), "P3", audio_path=str(known))
+    repo.save(_report("r1"), "P3", audio_key=str(known))
 
     found = orphaned_recordings(repo, uploads)
     assert [p.name for p in found] == ["orphan.wav"]
@@ -160,4 +162,4 @@ def test_the_report_stays_readable_after_a_sweep(repo_with_recording) -> None:
     repo, _audio = repo_with_recording
     apply_retention(repo, days=-1, dry_run=False)
     report = repo.get("old1")  # D104: the stored fields still make a report
-    assert report is not None and report.asr.text == ""
+    assert report is not None and report.speech_recognition.text == ""

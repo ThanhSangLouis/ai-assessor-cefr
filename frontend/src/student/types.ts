@@ -16,7 +16,7 @@ export interface ResultRow {
   task_id: string;
   status: string;
   created_at: string;
-  overall_0_6?: number | null;
+  overall_score?: number | null;
   overall_band?: string | null;
   teacher_verified?: boolean;
   band_position?: { part: "low" | "mid" | "high" } | null;
@@ -44,10 +44,12 @@ export interface Level {
   waiting?: number;
   /** SCRUM-187: responses left out because their task has a newer one. */
   repeats?: number;
+  /** D124: while there is no level, the task that would add a measurement to it. */
+  next_task?: { task_id: string; title: string; band: string | null } | null;
 }
 
 export interface Progress {
-  results: (ResultRow & { overall_0_6: number })[];
+  results: (ResultRow & { overall_score: number })[];
   level?: Level;
   verified_count?: number;
   trend?: { direction?: string; note?: string };
@@ -149,7 +151,7 @@ export interface Retell {
   rounds: number[];
   prompt: string;
   done?: RetellAttempt[];
-  upgraded?: string | null;
+  rewritten_text?: string | null;
 }
 
 // ---------------------------------------------------------------- drill (D089)
@@ -207,7 +209,7 @@ export interface PassageState {
   pass_streak: number;
   daily_left: number;
   words: PassageWord[];
-  offer?: { available?: boolean; price?: { included?: boolean; left?: number; runs?: number } | null };
+  offer?: { available?: boolean; price?: { covered_by_run?: boolean; left?: number; runs?: number } | null };
   passage?: PassageText | null;
 }
 

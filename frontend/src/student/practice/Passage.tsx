@@ -64,7 +64,7 @@ function offerNote(s: PassageState): string {
   // D107: each scored recording's run brings one passage; past those, its price in runs.
   const price = !o.price
     ? "miễn phí"
-    : o.price.included
+    : o.price.covered_by_run
       ? `đã gồm trong lượt chấm bài của bạn (còn ${o.price.left} đoạn)`
       : `${runs(o.price.runs ?? 0)}, chỉ trừ khi viết xong`;
   return `AI viết một đoạn ngắn đúng band của bạn: ${price}. Đọc lại đoạn đó bao nhiêu lần cũng không mất thêm. Chỉ các từ và band được gửi đi, không gửi giọng nói.`;

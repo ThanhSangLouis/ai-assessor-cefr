@@ -27,6 +27,8 @@ from aicefr.lessons.model import StepResult, WordMark, WordStatus
 from aicefr.lessons.text import normalize_word, split_words
 from aicefr.services.core.learning import drill_api
 
+pytestmark = pytest.mark.integration
+
 URL = "/api/v1/learn/passage"
 USED = {"input_tokens": 340, "output_tokens": 190}
 OPEN = [  # (response, word, phrase): the words the learner said again, not yet clear

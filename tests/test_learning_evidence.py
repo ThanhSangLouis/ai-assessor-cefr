@@ -33,11 +33,19 @@ def _with_feedback(response_id: str, score: float = 3.4) -> None:
         "model_version": "test"
     }
     a.update(
-        overall_0_6=score,
+        overall_score=score,
         overall_band="B1",
         comments=[{"criterion": "fluency", "text": "Nói còn ngắt quãng."}],
         priorities=[{"feature_name": "pause_rate", "text": "Bớt ngắt nghỉ.", "impact": 0.4}],
-        weakest_criteria=["fluency"],
+        indicators=[
+            {
+                "criterion": "fluency",
+                "feature": "pause_rate",
+                "value": 0.4,
+                "percentile": 0.9,
+                "higher_is_better": False,
+            }
+        ],
         evidence=[{"criterion": "fluency", "kind": "pause", "note": "ngắt 2 giây"}],
     )
     responses.update_one({"response_id": response_id}, {"$set": {"assessment": a}})

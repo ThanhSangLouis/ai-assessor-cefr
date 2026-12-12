@@ -8,6 +8,10 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.unit
+
 
 def _load_tool(name: str):
     """Load tools/<name>.py by path; the `pytest` binary in CI does not put the repo root on

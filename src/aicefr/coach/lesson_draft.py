@@ -18,41 +18,17 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from aicefr.coach import prompt_files
 from aicefr.coach.upgrade import UpgradeError
 
-PROMPT_VERSION = "lesson-draft-v1"
-MAX_KEYWORDS = 8
+# Read from `prompts/lesson_draft.prompt.md`, not written here (SCRUM-190).
+PROMPT = prompt_files.load("lesson_draft")
+PROMPT_VERSION = PROMPT.version
+MAX_KEYWORDS = PROMPT.limit("max_keywords")
 # Words of the model text for each band: short and plain at A1, longer above.
-WORDS = {"A1": (40, 70), "A2": (60, 100), "B1": (90, 140), "B2": (120, 180),
-         "C1": (150, 220), "C2": (180, 260)}  # fmt: skip
-
-SYSTEM = """You write speaking lessons for Vietnamese learners of English.
-Given a CEFR band, a speaking criterion and a topic, write ONE short lesson:
-
-- "title": a short Vietnamese title for the lesson.
-- "summary": one Vietnamese sentence telling the learner what they will practise.
-- "model_text": a natural spoken English monologue AT the given band (vocabulary
-  and grammar of that band, not above), first person, about the topic. Write
-  numbers as words (twenty, not 20) and use American spelling.
-- "keywords": 4 to 8 useful English words or short phrases that appear in
-  model_text exactly as written there.
-- "free_prompt": one Vietnamese question or instruction asking the learner to
-  speak freely about their own experience of the topic.
-
-Answer with JSON only, with exactly these five keys."""
-
-SCHEMA = {
-    "type": "object",
-    "properties": {
-        "title": {"type": "string"},
-        "summary": {"type": "string"},
-        "model_text": {"type": "string"},
-        "keywords": {"type": "array", "items": {"type": "string"}},
-        "free_prompt": {"type": "string"},
-    },
-    "required": ["title", "summary", "model_text", "keywords", "free_prompt"],
-    "additionalProperties": False,
-}
+WORDS = {band: tuple(span) for band, span in PROMPT.limit("model_text_words").items()}
+SYSTEM = PROMPT.system
+SCHEMA = PROMPT.schema
 
 
 @dataclass(frozen=True)
@@ -75,7 +51,7 @@ class Draft:
 
 
 def user_message(band: str, criterion: str | None, topic: str) -> str:
-    lo, hi = WORDS.get(band, (80, 140))
+    lo, hi = WORDS.get(band, WORDS["default"])
     return json.dumps(
         {
             "band": band,

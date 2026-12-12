@@ -66,7 +66,7 @@ class DrillTake:
 @dataclass
 class WordDrill:
     drill_id: str
-    account_id: str
+    learner_id: str  # the learner's account; kept as `account_id`
     response_id: str
     word: str
     phrase: str
@@ -82,7 +82,12 @@ class WordDrill:
         row["takes"] = [DrillTake(**t) for t in row.get("takes") or []]
         row["streak"] = int(row.get("streak") or 0)
         row["passed"] = bool(row.get("passed"))
+        row["learner_id"] = row.pop("account_id")
         return cls(**row)
+
+    def to_doc(self) -> dict:
+        """The drill under the keys it is kept and sent with."""
+        return {("account_id" if k == "learner_id" else k): v for k, v in asdict(self).items()}
 
     def view(self) -> dict:
         return {
@@ -115,7 +120,7 @@ class DrillPassage:
     """
 
     passage_id: str
-    account_id: str
+    learner_id: str  # the learner's account; kept as `account_id`
     words: list[str]
     drill_ids: list[str]
     text: str
@@ -127,10 +132,15 @@ class DrillPassage:
     def from_doc(cls, doc: dict, words: list[str]) -> DrillPassage:
         row = fields(doc, PASSAGE_FIELDS) or {}
         row["takes"] = [PassageTake(**t) for t in row.get("takes") or []]
+        row["learner_id"] = row.pop("account_id")
         return cls(**row, words=words)
 
+    def as_dict(self) -> dict:
+        """The passage with its words, under the keys it is kept and sent with."""
+        return {("account_id" if k == "learner_id" else k): v for k, v in asdict(self).items()}
+
     def to_doc(self) -> dict:
-        return {k: v for k, v in asdict(self).items() if k != "words"}
+        return {k: v for k, v in self.as_dict().items() if k != "words"}
 
     def view(self) -> dict:
         return {
@@ -223,7 +233,7 @@ class DrillRepository(MongoStore):
     def all_of(self, account_id: str) -> list[dict]:
         """Every drill of one learner with its takes, oldest first."""
         rows = self.col("word_drill").find({"account_id": account_id}).sort("created_at", 1)
-        return [asdict(WordDrill.from_doc(r)) for r in rows]
+        return [WordDrill.from_doc(r).to_doc() for r in rows]
 
     def counts(self, account_id: str) -> dict:
         col = self.col("word_drill")
@@ -275,7 +285,7 @@ class DrillRepository(MongoStore):
     def passages_of(self, account_id: str) -> list[dict]:
         """Every passage of one learner with its takes, oldest first."""
         rows = self.col("drill_passage").find({"account_id": account_id}).sort("created_at", 1)
-        return [asdict(self._passage(r)) for r in rows]  # type: ignore[arg-type]
+        return [self._passage(r).as_dict() for r in rows]  # type: ignore[union-attr]
 
     def erase_account(self, account_id: str) -> int:
         """Forget the learner's drills and passages; how many documents went."""

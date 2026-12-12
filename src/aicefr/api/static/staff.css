@@ -713,6 +713,39 @@ body.staff .you-tag { font-size: var(--t-sm); font-weight: 650; color: var(--fg-
 body.staff .acc-search { max-width: 20rem; }
 body.staff .acc-search { flex: 1 1 13rem; min-width: 12rem; }
 
+/* ------------------------------------------------- paging and time charts
+   Shared by the admin page and the teacher screens (frontend/src/ui: Pager,
+   RangeFilter, ActivityChart). */
+body.staff .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+body.staff .pager > button { margin: 0; }
+body.staff .pager-at { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+body.staff .range-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin: 0 0 14px; }
+body.staff .range-bar fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+body.staff .range-bar legend { padding: 0; margin: 0 0 4px; color: var(--fg-muted); font-size: 0.75rem; font-weight: 600; }
+body.staff .range-seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+body.staff .range-seg button { margin: 0; min-height: 36px; padding: 6px 12px; }
+body.staff .range-seg button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+body.staff .range-dates { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+body.staff .range-dates label { margin: 0 0 4px; font-size: 0.75rem; color: var(--fg-muted); }
+body.staff .range-dates input { margin: 0; min-height: 36px; width: auto; }
+body.staff .range-bar .error { flex-basis: 100%; margin: 0; }
+
+body.staff .act-chart { display: block; width: 100%; height: auto; }
+body.staff .act-chart .grid { stroke: var(--border); stroke-width: 1; }
+body.staff .act-chart .axis { fill: var(--fg-muted); font-size: 11px; }
+body.staff .act-chart .k0 { fill: var(--brand); }
+body.staff .act-chart .k1 { fill: #2f9e6e; }
+body.staff .act-chart .k2 { fill: #8a6fd1; }
+body.staff .act-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0 0; color: var(--fg-muted); font-size: 0.8125rem; }
+body.staff .act-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
+body.staff .act-legend i.k0 { background: var(--brand); }
+body.staff .act-legend i.k1 { background: #2f9e6e; }
+body.staff .act-legend i.k2 { background: #8a6fd1; }
+@media (max-width: 760px) {
+  body.staff .range-seg button, body.staff .pager > button { width: auto; }
+}
+
 /* ------------------------------------------------------------------ review queue: which days are on screen */
 body.staff .queue-bar { align-items: center; }
 body.staff .queue-bar .spacer { flex: 1 1 auto; }

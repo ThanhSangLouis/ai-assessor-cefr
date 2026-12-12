@@ -162,7 +162,7 @@ def test_no_achievement_reads_a_score_a_band_or_anyone_else():
     for word in ("score", "band", "overall", "rank", "pass_rate", "others"):
         assert not any(word in name for name in names)
     source = (ROOT / "src" / "aicefr" / "practice" / "achievements.py").read_text("utf-8")
-    assert "overall_0_6" not in source and "Band" not in source
+    assert "overall_score" not in source and "Band" not in source
     # Every measure reads Facts and nothing else: a measure on empty facts is 0.
     assert all(a.measure(Facts()) == 0 for a in CATALOG)
 

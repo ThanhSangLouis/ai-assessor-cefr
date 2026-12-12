@@ -7,13 +7,12 @@ import type { Account } from "../api/types";
 
 /** What the order list is narrowed to; `days` 0 is every day, `page` counts from 1. */
 export interface OrderFilter {
-  status: string;
   q: string;
   days: number;
   page: number;
 }
 /** The first page of every order: what the Orders page opens on and the overview reads. */
-export const ALL_ORDERS: OrderFilter = { status: "", q: "", days: 0, page: 1 };
+export const ALL_ORDERS: OrderFilter = { q: "", days: 0, page: 1 };
 export const ORDER_PAGE_SIZE = 20;
 
 export const keys = {
@@ -23,7 +22,7 @@ export const keys = {
   models: ["admin", "models"] as const,
   config: ["admin", "config"] as const,
   prices: ["admin", "prices"] as const,
-  orders: (f: OrderFilter) => ["admin", "orders", f.status, f.q, f.days, f.page] as const,
+  orders: (f: OrderFilter) => ["admin", "orders", f.q, f.days, f.page] as const,
   orderEvents: (id: string) => ["admin", "order-events", id] as const,
   coach: ["admin", "coach"] as const,
   stats: ["stats"] as const,
@@ -46,7 +45,7 @@ export const useOrders = (f: OrderFilter) =>
     queryKey: keys.orders(f),
     queryFn: () =>
       api.get("/api/v1/admin/credit-orders", {
-        query: { status: f.status, q: f.q, days: f.days ? String(f.days) : "", page: String(f.page), page_size: String(ORDER_PAGE_SIZE) },
+        query: { q: f.q, days: f.days ? String(f.days) : "", page: String(f.page), page_size: String(ORDER_PAGE_SIZE) },
       }),
     // The page on screen stays while the next one loads.
     placeholderData: (prev) => prev,

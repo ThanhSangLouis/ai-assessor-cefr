@@ -16,6 +16,7 @@ stateDiagram-v2
     expired --> paid : tiền đến muộn vẫn nhận
     expired --> failed : cổng báo thất bại
     expired --> cancelled : cổng báo huỷ
-    paid --> [*]
-    failed --> [*]
-    cancelled --> [*]
+    paid --> [*] : lưu
+    failed --> [*] : xoá
+    cancelled --> [*] : xoá
+    expired --> [*] : xoá sau 1 giờ

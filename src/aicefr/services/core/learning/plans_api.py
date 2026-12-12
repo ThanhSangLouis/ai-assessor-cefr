@@ -188,11 +188,17 @@ def _with_progress(plan: dict, account: Account) -> dict:
 
 
 def _view(stored: dict, account: Account) -> dict:
+    goal = stored["goal"]
+    # D129: the title of the path a teacher assigned is read from the path.
+    title = svc().lessons.path_titles([goal["path_id"]]) if goal.get("path_id") else {}
     return {
         "plan_id": stored["plan_id"],
         "created_at": stored["created_at"],
         # D105: the goal is kept once, beside the plan, and shown with it.
-        **_with_progress({**stored["plan"], "goal": stored["goal"]}, account),
+        **_with_progress(
+            {**stored["plan"], "goal": {**goal, "path_title": title.get(goal.get("path_id"))}},
+            account,
+        ),
     }
 
 
@@ -345,7 +351,6 @@ def assign_path(path_id: str, body: AssignIn, account: Account = STAFF_ONLY) -> 
         "band_to": max(bands, key=lambda b: BAND_RANK[Band(b)]),
         "assigned_by": account.display_name,
         "path_id": path_id,
-        "path_title": path["title"],
     }
     data = {"goal": goal, "units": units, "warnings": []}
     for learner in dict.fromkeys(body.account_ids):

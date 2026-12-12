@@ -162,7 +162,7 @@ export function Retell({ responseId, hint }: { responseId: string; hint: string 
             </ol>
           </section>
 
-          {q.data?.upgraded && (
+          {q.data?.rewritten_text && (
             <details className="rs-card pr-upgrade" id="retell-upgrade" open>
               <summary>
                 <span className="rs-title">
@@ -172,7 +172,7 @@ export function Retell({ responseId, hint }: { responseId: string; hint: string 
                 </span>
               </summary>
               <p className="rs-muted">Nghe và nhại theo một lần. Khi ghi âm, nói bằng lời của bạn, không đọc.</p>
-              <Shadowing text={q.data.upgraded} />
+              <Shadowing text={q.data.rewritten_text} />
             </details>
           )}
 

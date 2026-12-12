@@ -11,7 +11,7 @@ rồi biến việc luyện tập thành một lộ trình bài học ngắn. Gi
 
 [![Dùng thử](https://img.shields.io/badge/D%C3%B9ng_th%E1%BB%AD-speakup.fit-e64a19?style=for-the-badge)](https://speakup.fit)
 
-[![CI](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/ci.yml/badge.svg?branch=production)](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/ci.yml)
+[![CI](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/ci.yml)
 [![Deploy EC2](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/deploy.yml/badge.svg?branch=production)](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/deploy.yml)
 [![CodeQL](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/codeql.yml/badge.svg?branch=production)](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/codeql.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
@@ -214,9 +214,9 @@ Bản chạy thật ở **[speakup.fit](https://speakup.fit)** trên AWS EC2.
 
 ```mermaid
 flowchart LR
-    PR["PR tính năng"] --> CI["CI: lint, test,<br/>MongoDB + Redis, Docker, CodeQL"]
+    PR["PR tính năng"] --> CI["CI: lint, typecheck,<br/>unit test, e2e, Docker, CodeQL"]
     CI -->|xanh| DEV["merge vào dev"]
-    DEV --> REL["PR dev → production<br/>CI chạy lại"]
+    DEV --> REL["PR dev → production<br/>CI + test tích hợp<br/>MongoDB + Redis"]
     REL -->|xanh| PROD["merge vào production"]
     PROD --> DEP["Deploy EC2<br/>SSH, dựng lại ảnh, kiểm sức khoẻ"]
     DEP --> LIVE(["speakup.fit"])

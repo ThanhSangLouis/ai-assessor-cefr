@@ -1,0 +1,48 @@
+// Measured in the r06 art area, excluding the shared sidebar or top bar.
+// Bounds are [left, top, width, height] in CSS pixels at the reference size.
+const resultLayouts = {
+  "desktop-light": {
+    paid: { title: [510, 64, 300, 135], card: [376, 206, 759, 329], gain: [821, 77, 295, 117], support: [82, 546, 1028, 175] },
+    pending: { title: [575, 286, 460, 158], card: [490, 455, 635, 230] },
+    cancelled: { title: [591, 169, 412, 194], card: [502, 362, 591, 335] },
+    failed: { title: [553, 223, 514, 147], card: [489, 382, 637, 315] },
+    expired: { title: [570, 233, 458, 163], card: [489, 405, 636, 301] },
+    left: { title: [529, 297, 575, 67], card: [486, 392, 642, 310] },
+    unconfirmed: { title: [559, 264, 517, 173], card: [489, 457, 637, 229] },
+    invalid: { title: [545, 233, 550, 114], card: [487, 383, 638, 317] },
+    amount: { title: [545, 233, 550, 114], card: [487, 383, 638, 317] },
+  },
+  "desktop-dark": {
+    paid: { title: [510, 64, 300, 135], card: [376, 206, 759, 329], gain: [821, 77, 295, 117], support: [82, 546, 1028, 175] },
+    pending: { title: [575, 286, 460, 158], card: [490, 455, 635, 230] },
+    cancelled: { title: [611, 165, 400, 195], card: [502, 362, 591, 335] },
+    failed: { title: [553, 223, 514, 147], card: [489, 382, 637, 315] },
+    expired: { title: [570, 233, 458, 163], card: [489, 405, 636, 301] },
+    left: { title: [528, 295, 577, 78], card: [486, 392, 642, 310] },
+    unconfirmed: { title: [559, 264, 517, 173], card: [489, 457, 637, 229] },
+    invalid: { title: [545, 233, 550, 114], card: [487, 383, 638, 317] },
+    amount: { title: [545, 233, 550, 114], card: [487, 383, 638, 317] },
+  },
+  "mobile-light": {
+    paid: { title: [22, 113, 194, 84], card: [8, 270, 374, 276], gain: [14, 195, 190, 64], support: [8, 557, 374, 133] },
+    pending: { title: [17, 184, 207, 86], card: [8, 318, 374, 242] },
+    cancelled: { title: [16, 152, 167, 98], card: [10, 394, 370, 301] },
+    failed: { title: [17, 128, 170, 116], card: [9, 301, 372, 311] },
+    expired: { title: [13, 179, 173, 92], card: [9, 418, 372, 254] },
+    left: { title: [17, 187, 160, 104], card: [9, 298, 372, 273] },
+    unconfirmed: { title: [15, 206, 208, 86], card: [10, 438, 370, 194] },
+    invalid: { title: [16, 135, 168, 112], card: [9, 298, 372, 340] },
+    amount: { title: [16, 135, 168, 112], card: [9, 298, 372, 340] },
+  },
+  "mobile-dark": {
+    paid: { title: [22, 113, 194, 84], card: [8, 270, 374, 276], gain: [14, 195, 190, 64], support: [8, 557, 374, 133] },
+    pending: { title: [14, 183, 210, 87], card: [8, 318, 374, 242] },
+    cancelled: { title: [20, 175, 175, 94], card: [8, 354, 374, 261] },
+    failed: { title: [19, 145, 169, 113], card: [9, 298, 372, 340] },
+    expired: { title: [15, 189, 172, 88], card: [9, 358, 372, 236] },
+    left: { title: [17, 193, 161, 102], card: [9, 299, 372, 271] },
+    unconfirmed: { title: [14, 217, 209, 87], card: [9, 375, 372, 195] },
+    invalid: { title: [16, 135, 168, 112], card: [9, 298, 372, 340] },
+    amount: { title: [16, 135, 168, 112], card: [9, 298, 372, 340] },
+  },
+};

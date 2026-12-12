@@ -43,7 +43,7 @@ def my_nudges(account: Account = Depends(require_login)) -> dict:
     who = account.account_id
     found = nudges(
         datetime.now(UTC),
-        daily=peers.learning.daily(account_id=who, goal_seconds=account.daily_goal_s),
+        daily=peers.learning.daily(account_id=who, goal_seconds=account.daily_goal_seconds),
         reviews_due=peers.learning.reviews_due(account_id=who),
         runs_left=peers.metering.runs_left(account_id=who),
         class_invites=peers.assessment.class_invites(account_id=who),

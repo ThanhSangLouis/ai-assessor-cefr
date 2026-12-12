@@ -2,12 +2,12 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **189 thao tác**, trong đó **155** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
+Tổng: **190 thao tác**, trong đó **156** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
 | `student` | 52 |
-| `teacher` | 42 |
+| `teacher` | 43 |
 | `admin` | 32 |
 | `auth` | 23 |
 | `me` | 4 |
@@ -15,7 +15,7 @@ Tổng: **189 thao tác**, trong đó **155** dưới `/api/` và 34 trang HTML 
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 157 |
+| `core` | 158 |
 | `web` | 32 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
@@ -117,6 +117,7 @@ Tổng: **189 thao tác**, trong đó **155** dưới `/api/` và 34 trang HTML 
 | GET | `/api/v1/me/events` | me | core | Events |
 | GET | `/api/v1/me/export.json` | student | core | Export My Data |
 | POST | `/api/v1/me/google/unlink` | auth | core | Unlink My Google |
+| GET | `/api/v1/me/level` | student | core | My Level |
 | GET | `/api/v1/me/nudges` | student | web | My Nudges |
 | POST | `/api/v1/me/password` | auth | core | Change My Password |
 | GET | `/api/v1/me/phrases` | student | core | My Phrases |
@@ -124,7 +125,6 @@ Tổng: **189 thao tác**, trong đó **155** dưới `/api/` và 34 trang HTML 
 | POST | `/api/v1/me/plan-orders` | student | core | My Plan Order |
 | POST | `/api/v1/me/plan-upgrades` | student | core | My Plan Upgrade |
 | PATCH | `/api/v1/me/profile` | auth | core | Change My Profile |
-| GET | `/api/v1/me/profile.json` | student | core | Speaking Profile |
 | GET | `/api/v1/me/progress` | student | core | My Progress |
 | GET | `/api/v1/me/pronunciation` | student | core | My Pronunciation |
 | DELETE | `/api/v1/me/push` | me | core | Unsubscribe |
@@ -145,6 +145,7 @@ Tổng: **189 thao tác**, trong đó **155** dưới `/api/` và 34 trang HTML 
 | POST | `/api/v1/responses/{response_id}/replay/{moment_id}` | student | core | Answer |
 | GET | `/api/v1/responses/{response_id}/status` | student | core | Response Status |
 | POST | `/api/v1/responses/{response_id}/upgrade` | student | core | Upgrade |
+| GET | `/api/v1/review/activity` | teacher | core | Review Activity |
 | GET | `/api/v1/review/queue` | teacher | core | Review Queue |
 | GET | `/api/v1/review/stats` | teacher | core | Cohort Stats |
 | POST | `/api/v1/review/{response_id}` | teacher | core | Submit Review |

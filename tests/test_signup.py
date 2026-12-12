@@ -17,6 +17,8 @@ from fastapi.testclient import TestClient
 
 from aicefr.storage.auth_repository import Role
 
+pytestmark = pytest.mark.integration
+
 # Written as words so a secret scanner does not take it for a key.
 PASSWORD = "-".join(["mot", "cau", "de", "nho", "123"])
 

@@ -1,5 +1,6 @@
 """Tests for evidence building and the hand-off-to-teacher rules."""
 
+import pytest
 from conftest import feature_set
 
 from aicefr.contracts import (
@@ -17,6 +18,8 @@ from aicefr.contracts import (
 )
 from aicefr.report.evidence import EvidenceBuilder
 from aicefr.review.router import ReviewRouter
+
+pytestmark = pytest.mark.unit
 
 
 def _asr(verbatim: bool = False) -> Transcript:
@@ -74,7 +77,7 @@ def test_fillers_reported_when_model_is_verbatim():
 
 def _assessment(score: float | None, reasons=None) -> Assessment:
     return Assessment(
-        overall_0_6=score,
+        overall_score=score,
         overall_band=Band.B1 if score else None,
         criteria=[
             CriterionCoverage(criterion=c, score_0_6=score, band=None, reasons=list(reasons or []))

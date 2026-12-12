@@ -60,6 +60,7 @@ def submit(c, speaker="SV-001", task="P3", name="bai.wav", data=None):
 # ---------------------------------------------------------------- tasks
 
 
+@pytest.mark.integration
 def test_task_table_seeds_the_built_in_prompts(tmp_path) -> None:
     ids = [t.task_id for t in TaskRepository(tmp_path / "t.db").list_active()]
     # D076: the band bank, the first two prompts among them; the long talk retired.
@@ -67,12 +68,14 @@ def test_task_table_seeds_the_built_in_prompts(tmp_path) -> None:
     assert len(ids) == 36
 
 
+@pytest.mark.integration
 def test_seeding_twice_does_not_duplicate(tmp_path) -> None:
     """Re-seeding on every start would overwrite an administrator's edits."""
     TaskRepository(tmp_path / "t.db")
     assert len(TaskRepository(tmp_path / "t.db").list_active()) == 36
 
 
+@pytest.mark.integration
 def test_de_bai_them_sau_van_den_duoc_co_so_du_lieu_da_co_san(tmp_path) -> None:
     """Skipping the seed whenever the table is non-empty hides new prompts.
 
@@ -82,16 +85,17 @@ def test_de_bai_them_sau_van_den_duoc_co_so_du_lieu_da_co_san(tmp_path) -> None:
     """
     db = tmp_path / "t.db"
     TaskRepository(db)
-    TaskRepository(db).col("task").delete_one({"task_id": "C1-P3-2"})
+    TaskRepository(db).col("speaking_task").delete_one({"task_id": "C1-P3-2"})
 
     assert "C1-P3-2" in [t.task_id for t in TaskRepository(db).list_active()]
 
 
+@pytest.mark.integration
 def test_seed_khong_ghi_de_len_de_bai_giang_vien_da_sua(tmp_path) -> None:
     """Filling gaps must not become rewriting what an administrator edited."""
     db = tmp_path / "t.db"
     TaskRepository(db)
-    TaskRepository(db).col("task").update_one(
+    TaskRepository(db).col("speaking_task").update_one(
         {"task_id": "P3"}, {"$set": {"prompt_text": "Đề đã sửa tay"}}
     )
 
@@ -99,12 +103,14 @@ def test_seed_khong_ghi_de_len_de_bai_giang_vien_da_sua(tmp_path) -> None:
     assert again["P3"].prompt_text == "Đề đã sửa tay"
 
 
+@pytest.mark.integration
 def test_tasks_endpoint_lists_prompts(app) -> None:
     rows = login_as(app, "SV-001", "student").get("/api/v1/tasks").json()
     assert len(rows) == 36 and {"P3", "P4"} <= {r["task_id"] for r in rows}
     assert all(r["prompt_text"] and r["band"] for r in rows)
 
 
+@pytest.mark.integration
 def test_moi_de_nam_trong_do_dai_mo_hinh_cham_duoc(app) -> None:
     """D076 retired the long talk P5; D078 dropped the exam part and the
     "windowed" flag with it: every prompt is 40-60 seconds, known by its band."""
@@ -113,10 +119,12 @@ def test_moi_de_nam_trong_do_dai_mo_hinh_cham_duoc(app) -> None:
     assert all(r["max_seconds"] <= 60 and "windowed" not in r for r in rows.values())
 
 
+@pytest.mark.integration
 def test_unknown_task_is_refused(app) -> None:
     assert submit(login_as(app, "SV-001", "student"), task="P9").status_code == 422
 
 
+@pytest.mark.integration
 def test_report_records_the_prompt_version_in_force(app) -> None:
     """Reword a prompt later and earlier reports must still name the old version."""
     c = login_as(app, "SV-001", "student")
@@ -128,98 +136,22 @@ def test_report_records_the_prompt_version_in_force(app) -> None:
 
 # ---------------------------------------------------------------- profile export
 
+# The stand-in recording of these tests is one the machine does not score, so a
+# teacher's decision on it has to carry a score (SCRUM-189).
+TEACHER_SCORE = {"reason": "nghe lai thay dat yeu cau", "new_score": 3.0}
 
-def test_profile_is_empty_until_a_teacher_verifies(app) -> None:
-    """FR-38: never guess a band to fill the file."""
+
+@pytest.mark.integration
+def test_the_speaking_profile_export_is_gone(app) -> None:
+    """SCRUM-199: a learner could not use the file, so the address answers nothing."""
     c = login_as(app, "SV-001", "student")
-    submit(c)
-    body = c.get("/api/v1/me/profile.json").json()
-    assert body["results"] == []
-    assert "Chưa có kết quả" in body["note"]
-
-
-def test_profile_contains_verified_results_only(app) -> None:
-    student = login_as(app, "SV-001", "student")
-    rid = submit(student).json()["response_id"]
-    teacher = login_as(app, "GV-01", "teacher")
-    teacher.post(f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"})
-
-    body = student.get("/api/v1/me/profile.json").json()
-    assert len(body["results"]) == 1
-    assert body["results"][0]["response_id"] == rid
-
-
-def test_profile_names_what_to_practise_next(app) -> None:
-    """D022: moi ket qua da xac nhan mang tieu chi nen luyen truoc va mot goi y co dinh.
-
-    Truong luon co mat; khi bai khong co chi bao (vi du khong cham duoc) thi de
-    rong, khong doan.
-    """
-    from aicefr.report.comments import NEXT_TASK_HINTS
-
-    student = login_as(app, "SV-001", "student")
-    rid = submit(student).json()["response_id"]
-    login_as(app, "GV-01", "teacher").post(
-        f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"}
-    )
-    row = student.get("/api/v1/me/profile.json").json()["results"][0]
-    assert "weakest_criteria" in row and "next_task_hint" in row
-    if row["weakest_criteria"]:
-        hints = {c.value: h for c, h in NEXT_TASK_HINTS.items()}
-        assert row["next_task_hint"] == hints[row["weakest_criteria"][0]]
-    else:
-        assert row["next_task_hint"] is None
-
-
-@pytest.mark.parametrize(
-    ("assessment", "weak", "has_hint"),
-    [
-        ({"weakest_criteria": ["fluency"]}, ["fluency"], True),
-        ({}, [], False),  # bai luu truoc D022: khong co chi bao thi khong doan
-        (None, [], False),  # bai khong cham duoc
-    ],
-)
-def test_profile_row_reads_the_weakest_criterion_from_the_stored_report(
-    assessment, weak, has_hint
-) -> None:
-    from aicefr.contracts import Criterion
-    from aicefr.report.comments import NEXT_TASK_HINTS
-    from aicefr.storage.repository import _profile_row
-
-    row = _profile_row({"response_id": "r1", "assessment": assessment})
-    assert "assessment" not in row
-    assert row["weakest_criteria"] == weak
-    expected = NEXT_TASK_HINTS[Criterion.FLUENCY] if has_hint else None
-    assert row["next_task_hint"] == expected
-
-
-def test_every_criterion_has_a_practice_hint() -> None:
-    from aicefr.contracts import Criterion
-    from aicefr.report.comments import NEXT_TASK_HINTS
-
-    assert set(NEXT_TASK_HINTS) == set(Criterion)
-
-
-def test_profile_carries_the_mandatory_disclaimer(app) -> None:
-    student = login_as(app, "SV-001", "student")
-    rid = submit(student).json()["response_id"]
-    login_as(app, "GV-01", "teacher").post(
-        f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"}
-    )
-    note = student.get("/api/v1/me/profile.json").json()["note"]
-    assert "không phải chứng chỉ CEFR" in note
-    assert "Giảng viên là người quyết định cuối cùng" in note
-
-
-def test_profile_downloads_as_a_file(app) -> None:
-    c = login_as(app, "SV-001", "student")
-    r = c.get("/api/v1/me/profile.json")
-    assert "attachment" in r.headers["content-disposition"]
+    assert c.get("/api/v1/me/profile.json").status_code == 404
 
 
 # ---------------------------------------------------------------- erasure
 
 
+@pytest.mark.integration
 def test_erasure_preview_changes_nothing(app) -> None:
     student = login_as(app, "SV-001", "student")
     submit(student)
@@ -230,6 +162,7 @@ def test_erasure_preview_changes_nothing(app) -> None:
     assert len(student.get("/api/v1/me/responses").json()) == 1, "xem truoc khong duoc xoa gi"
 
 
+@pytest.mark.integration
 def test_erasure_requires_the_id_twice_and_they_must_match(app) -> None:
     """The second field is the only thing between a typo and somebody else's data."""
     admin = login_as(app, "QT-01", "admin")
@@ -240,6 +173,7 @@ def test_erasure_requires_the_id_twice_and_they_must_match(app) -> None:
     assert r.status_code == 422
 
 
+@pytest.mark.integration
 def test_erasure_removes_rows_and_the_audio_file(app) -> None:
     from pathlib import Path
 
@@ -247,7 +181,7 @@ def test_erasure_removes_rows_and_the_audio_file(app) -> None:
     rid = submit(student).json()["response_id"]
     from aicefr.api import main as m
 
-    audio = m.repo.audio_path_of(rid)
+    audio = m.repo.audio_key_of(rid)
     assert audio and Path(audio).is_file()
 
     admin = login_as(app, "QT-01", "admin")
@@ -259,6 +193,7 @@ def test_erasure_removes_rows_and_the_audio_file(app) -> None:
     assert m.repo.get(rid) is None
 
 
+@pytest.mark.integration
 def test_erasure_states_the_model_cutoff(app) -> None:
     """AC-35.4: never promise to remove data from an already published model."""
     login_as(app, "SV-001", "student")
@@ -270,6 +205,7 @@ def test_erasure_states_the_model_cutoff(app) -> None:
     assert "KHÔNG bị gỡ khỏi mô hình" in body["cutoff_note"]
 
 
+@pytest.mark.integration
 def test_erasure_is_written_to_the_audit_log(app) -> None:
     student = login_as(app, "SV-001", "student")
     submit(student)
@@ -282,6 +218,7 @@ def test_erasure_is_written_to_the_audit_log(app) -> None:
     assert "ERASE_PARTICIPANT" in actions
 
 
+@pytest.mark.integration
 def test_only_an_admin_may_erase(app) -> None:
     teacher = login_as(app, "GV-01", "teacher")
     r = teacher.post(
@@ -294,11 +231,13 @@ def test_only_an_admin_may_erase(app) -> None:
 # ---------------------------------------------------------------- admin reads
 
 
+@pytest.mark.integration
 def test_model_list_reports_the_active_artifact(app) -> None:
     rows = login_as(app, "QT-01", "admin").get("/api/v1/admin/models").json()
     assert any(r["active"] and r["usable"] for r in rows)
 
 
+@pytest.mark.integration
 def test_model_list_states_the_calibration_honestly(app) -> None:
     """The model has not been probability-calibrated; the screen must not imply it has."""
     rows = login_as(app, "QT-01", "admin").get("/api/v1/admin/models").json()
@@ -306,6 +245,7 @@ def test_model_list_states_the_calibration_honestly(app) -> None:
     assert active["calibration_version"] == "chua-hieu-chuan"
 
 
+@pytest.mark.integration
 def test_config_mac_dinh_dung_nguong_cua_srs(app) -> None:
     """A fresh install behaves exactly as the specification describes.
 
@@ -319,6 +259,7 @@ def test_config_mac_dinh_dung_nguong_cua_srs(app) -> None:
     assert cfg["changed_by"] is None
 
 
+@pytest.mark.integration
 def test_teacher_cannot_read_admin_config(app) -> None:
     assert login_as(app, "GV-01", "teacher").get("/api/v1/admin/config").status_code == 403
 
@@ -326,34 +267,40 @@ def test_teacher_cannot_read_admin_config(app) -> None:
 # ---------------------------------------------------------------- decoding (FR-39)
 
 
+@pytest.mark.unit
 def test_decoder_satisfies_the_port() -> None:
     assert isinstance(FirstMatchDecoder(), AudioDecoder)
 
 
+@pytest.mark.integration
 def test_wav_is_read_without_an_external_process() -> None:
     pcm, sr = FirstMatchDecoder().decode(wav(3), "a.wav")
     assert sr == 16_000
     assert pcm.ndim == 1
 
 
+@pytest.mark.unit
 def test_unsupported_extension_is_refused_with_a_usable_message() -> None:
     with pytest.raises(DecodeError) as e:
         FirstMatchDecoder().decode(b"not audio", "a.xyz")
     assert "wav" in str(e.value)
 
 
+@pytest.mark.unit
 def test_recording_is_disabled_when_ffmpeg_is_missing(monkeypatch) -> None:
     """FR-39: hide the button up front, never fail after the student has spoken."""
     monkeypatch.setattr("aicefr.audio.decoder.ffmpeg_available", lambda: False)
     assert FfmpegDecoder().can_decode("ghi-am.webm") is False
 
 
+@pytest.mark.integration
 def test_health_reports_whether_recording_is_possible(app) -> None:
     body = login_as(app, "SV-001", "student").get("/api/v1/health").json()
     assert "recording_enabled" in body
     assert body["recording_enabled"] == ffmpeg_available()
 
 
+@pytest.mark.integration
 @pytest.mark.skipif(not ffmpeg_available(), reason="máy chạy test không có ffmpeg")
 def test_browser_recording_formats_are_transcoded(tmp_path) -> None:
     """WebM/Opus from Chrome and MP4/AAC from Safari both have to come back as PCM."""
@@ -375,6 +322,7 @@ def test_browser_recording_formats_are_transcoded(tmp_path) -> None:
         assert 2.5 < len(pcm) / sr < 3.5
 
 
+@pytest.mark.integration
 @pytest.mark.skipif(not ffmpeg_available(), reason="máy chạy test không có ffmpeg")
 def test_a_recording_submitted_through_the_api_is_scored(app, tmp_path) -> None:
     """End to end: the recording path must reach the pipeline, not just decode."""
@@ -407,6 +355,7 @@ def test_a_recording_submitted_through_the_api_is_scored(app, tmp_path) -> None:
     assert status["is_pending"] is False
 
 
+@pytest.mark.integration
 def test_approving_a_review_does_not_orphan_the_report(app) -> None:
     """Regression: approving used to erase who the report belonged to.
 
@@ -417,9 +366,7 @@ def test_approving_a_review_does_not_orphan_the_report(app) -> None:
     """
     student = login_as(app, "SV-001", "student")
     rid = submit(student, speaker="SV-001", task="P4").json()["response_id"]
-    login_as(app, "GV-01", "teacher").post(
-        f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"}
-    )
+    login_as(app, "GV-01", "teacher").post(f"/api/v1/review/{rid}", json=TEACHER_SCORE)
 
     from aicefr.api import main as m
 
@@ -435,6 +382,7 @@ def test_approving_a_review_does_not_orphan_the_report(app) -> None:
 # ---------------------------------------------------------------- model guard
 
 
+@pytest.mark.unit
 def test_scorer_refuses_a_model_with_no_declared_unit_of_inference() -> None:
     """The guard against repeating the worst bug this project has had.
 
@@ -449,12 +397,14 @@ def test_scorer_refuses_a_model_with_no_declared_unit_of_inference() -> None:
         RidgeScorer("ridge_v3")
 
 
+@pytest.mark.unit
 def test_the_model_in_use_loads_fine() -> None:
     from aicefr.scoring.scorer import RidgeScorer
 
     assert RidgeScorer("ridge_resp_v1").model_version == "ridge_resp_v1"
 
 
+@pytest.mark.integration
 def test_admin_model_list_marks_the_incompatible_artifact(app) -> None:
     """It reports a HIGHER correlation than the model in use.
 
@@ -473,6 +423,7 @@ def test_admin_model_list_marks_the_incompatible_artifact(app) -> None:
     assert by_name["ridge_v3"]["cv_pcc"] > by_name["ridge_resp_v1"]["cv_pcc"]
 
 
+@pytest.mark.integration
 def test_the_admin_model_list_leaves_out_retired_versions_but_not_the_active_one(app) -> None:
     """Old uncalibrated versions and the whole-exam model stay on disk, off the list."""
     from aicefr.services.core.assessment.admin_api import RETIRED_MODELS
@@ -485,6 +436,7 @@ def test_the_admin_model_list_leaves_out_retired_versions_but_not_the_active_one
     assert active in names
 
 
+@pytest.mark.integration
 def test_moi_de_bai_deu_cham_duoc_bang_mot_trong_hai_cach(tmp_path) -> None:
     """The card must not ask for something the system cannot score either way.
 

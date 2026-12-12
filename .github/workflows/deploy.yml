@@ -5,18 +5,27 @@
 # runner: this repository is public, and a self-hosted runner would let any
 # fork's pull request run code on the server.
 #
-# Runs only after CI succeeded on a push to `production`, or by hand on
-# `production`; `dev` is the integration branch and never deploys. Never on
-# pull_request, so no fork ever reaches the secrets of the `production`
-# environment. Until those secrets exist the job ends early and stays green.
+# Runs on every push to `production`, or by hand on `production`; `dev` is the
+# integration branch and never deploys. SCRUM-201: no test runs between the
+# merge and the deploy. Branch protection lets only a pull request with green
+# CI into `production`, so what arrives here was tested as that pull request;
+# this workflow builds and deploys it. Never on pull_request, so no fork ever
+# reaches the secrets of the `production` environment. Until those secrets
+# exist the job ends early and stays green.
 name: Deploy EC2
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [production]
+  # SCRUM-210: Run workflow on `production` deploys its newest commit; with a version it
+  # deploys that earlier release instead (rollback). Every deploy that ends green is
+  # tagged release-YYYYMMDD-HHMM-<sha>, and those tags are the versions to go back to.
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Quay lai ban cu: ten tag release-... (de trong = commit moi nhat cua production)"
+        required: false
+        default: ""
 
 # One deploy at a time; a second one waits instead of cutting the first
 # mid-build.
@@ -30,22 +39,21 @@ permissions:
 jobs:
   deploy:
     name: Trien khai len EC2
-    if: >-
-      (github.event_name == 'workflow_run'
-        && github.event.workflow_run.conclusion == 'success'
-        && github.event.workflow_run.event == 'push')
-      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/production')
+    if: github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
     # First build on the server takes 5-15 minutes, plus up to 5 for /healthz.
     timeout-minutes: 40
     environment:
       name: production
+    permissions:
+      contents: write   # the release-* tag, nothing else
     env:
       EC2_HOST: ${{ secrets.EC2_HOST }}
       EC2_USER: ${{ secrets.EC2_USER }}
       EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
       EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
-      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      PUSHED_SHA: ${{ github.sha }}
+      VERSION: ${{ inputs.version }}
     steps:
       - name: Kiem tra cau hinh
         id: config
@@ -61,14 +69,40 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # CI runs can finish out of order; deploying an older commit after a
-      # newer one would roll the server back.
+      # Which commit to deploy: the one pushed, or the release named for a rollback.
+      # Only release-* tags are accepted, so a rollback can only go to a commit that
+      # was deployed and found healthy before.
+      - name: Ban se trien khai
+        id: target
+        if: steps.config.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -n "$VERSION" ]]; then
+            [[ "$VERSION" =~ ^release-[0-9]{8}-[0-9]{4}-[0-9a-f]{7}$ ]] || {
+              echo "::error::'$VERSION' khong phai tag release-YYYYMMDD-HHMM-<sha>"; exit 1; }
+            sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${VERSION}" --jq .sha)"
+            echo "::notice::Quay lai ${VERSION} (${sha})"
+            echo "rollback=true" >> "$GITHUB_OUTPUT"
+          else
+            sha="$PUSHED_SHA"
+            echo "rollback=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "DEPLOY_SHA=${sha}" >> "$GITHUB_ENV"
+      # Two merges close together can start out of order; deploying an older
+      # commit after a newer one would roll the server back. A rollback asks for
+      # exactly that, so it skips this check.
       - name: Chi trien khai commit moi nhat cua production
         id: latest
         if: steps.config.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          ROLLBACK: ${{ steps.target.outputs.rollback }}
         run: |
+          if [[ "$ROLLBACK" == "true" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           head="$(gh api "repos/${GITHUB_REPOSITORY}/commits/production" --jq .sha)"
           if [[ "$head" != "$DEPLOY_SHA" ]]; then
             echo "::notice::Bo qua ${DEPLOY_SHA}: production da sang ${head}, lan chay cua commit do se trien khai."
@@ -123,6 +157,15 @@ jobs:
       - name: Trien khai
         if: steps.latest.outputs.current == 'true'
         run: deploy/vps/deploy.sh aicefr-ec2 /srv/aicefr
+      # deploy.sh ends only once /healthz answers, so the tag marks a version that ran.
+      - name: Gan phien ban
+        if: steps.latest.outputs.current == 'true' && steps.target.outputs.rollback == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="release-$(date -u +%Y%m%d-%H%M)-${DEPLOY_SHA:0:7}"
+          gh api "repos/${GITHUB_REPOSITORY}/git/refs" -f "ref=refs/tags/${tag}" -f "sha=${DEPLOY_SHA}" >/dev/null
+          echo "Phien ban: \`${tag}\` (${DEPLOY_SHA})" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Xoa khoa SSH
         if: always()

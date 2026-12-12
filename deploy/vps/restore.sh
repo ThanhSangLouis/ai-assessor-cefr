@@ -81,6 +81,14 @@ step "Restoring the databases"
 # Backups from before D051 have db.archive.gz only.
 restore() {
   [[ -s "$BACKUP/$2" ]] || return 0
+  gzip -t "$BACKUP/$2"
+  # Emptied first (D129): --drop only replaces the collections the archive
+  # holds. A backup made before a collection was renamed would otherwise be
+  # mixed, at the next start, with what the collection holds under its new name.
+  compose exec -T -e DB="$1" mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROOT_USERNAME" \
+    -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval "
+      const d = db.getSiblingDB(process.env.DB);
+      d.getCollectionNames().forEach((c) => d.getCollection(c).drop());"'
   compose exec -T -e DB="$1" mongo sh -c 'mongorestore --quiet -u "$MONGO_INITDB_ROOT_USERNAME" \
     -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --drop \
     --nsInclude "$DB.*" --archive --gzip' <"$BACKUP/$2"

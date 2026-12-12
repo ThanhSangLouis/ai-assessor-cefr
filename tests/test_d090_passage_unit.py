@@ -26,8 +26,6 @@ from aicefr.services.core.metering.price_book import PriceBook
 from aicefr.storage.drill_repository import DrillPassage, DrillRepository, PassageTake
 from aicefr.storage.metering_repository import MeteringRepository
 
-pytestmark = pytest.mark.unit
-
 WORDS = ["worked", "three", "months"]
 TEXT = (
     "Last year I worked in a small shop for three months. "
@@ -35,6 +33,7 @@ TEXT = (
 )
 
 
+@pytest.mark.unit
 def test_the_request_names_the_band_the_words_and_the_length():
     asked = json.loads(passage.user_message("A2", WORDS))
     assert asked == {"band": "A2", "words": WORDS, "length_words": "50-70"}
@@ -42,6 +41,7 @@ def test_the_request_names_the_band_the_words_and_the_length():
     assert json.loads(passage.user_message("X9", WORDS))["length_words"] == "60-90"
 
 
+@pytest.mark.unit
 def test_a_passage_is_kept_only_with_every_word_as_asked():
     made = passage.parse(json.dumps({"text": "  " + TEXT + "  "}), WORDS, "B1")
     assert made.text == TEXT and made.words == WORDS
@@ -56,6 +56,7 @@ def test_a_passage_is_kept_only_with_every_word_as_asked():
             passage.parse(bad, WORDS, "B1")
 
 
+@pytest.mark.unit
 def test_the_places_of_each_word_follow_the_written_words():
     places = passage.places(TEXT, WORDS)
     shown = TEXT.split()
@@ -64,6 +65,7 @@ def test_the_places_of_each_word_follow_the_written_words():
     assert len(places["three"]) == 2
 
 
+@pytest.mark.unit
 def test_the_learners_own_phrases_make_a_passage_without_the_model():
     made = passage.from_phrases(["I worked very hard", "in three cities,", "for six months"], WORDS)
     assert made.text == "I worked very hard. In three cities. For six months."
@@ -84,6 +86,7 @@ def _result(text: str, statuses: dict[int, tuple[WordStatus, str | None, str | N
     return StepResult(step_id="p", kind=StepKind.READ_ALOUD, passed=True, words=marks)
 
 
+@pytest.mark.unit
 def test_a_word_passes_only_where_every_place_was_heard_clearly():
     places = passage.places(TEXT, WORDS)
     second_worked = places["worked"][1]
@@ -101,6 +104,7 @@ def test_a_word_passes_only_where_every_place_was_heard_clearly():
     assert not any(v.measured or v.passed for v in judge_passage(silent, places).values())
 
 
+@pytest.mark.unit
 def test_the_passage_is_read_aloud_with_its_words_highlighted():
     step = passage_step(TEXT, WORDS)
     assert (step.kind, step.text, step.hint_words, step.max_seconds) == (
@@ -111,6 +115,7 @@ def test_the_passage_is_read_aloud_with_its_words_highlighted():
     )
 
 
+@pytest.mark.integration
 def test_a_passage_has_its_own_price_kept_in_the_versions():
     # D107: one run by default; D106: whole runs otherwise.
     prices = PriceList()
@@ -155,6 +160,7 @@ class _Answer:
         return self.body
 
 
+@pytest.mark.unit
 def test_the_provider_is_asked_to_write_little(monkeypatch):
     sent: list[dict] = []
     answer = {"choices": [{"message": {"content": "{}"}}], "usage": {}}
@@ -172,6 +178,7 @@ def test_the_provider_is_asked_to_write_little(monkeypatch):
     assert "max_tokens" not in sent[2]  # the upgrade and the lesson draft: unchanged
 
 
+@pytest.mark.integration
 def test_passages_are_found_again_for_the_same_words_and_erased():
     repo = DrillRepository(store())
     a = repo.save_passage(DrillPassage("p-1", "acc-1", WORDS, ["d1", "d2", "d3"], TEXT, "model"))

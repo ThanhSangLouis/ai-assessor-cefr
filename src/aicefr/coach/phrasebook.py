@@ -68,7 +68,7 @@ def cards(upgrades: list[dict], states: dict[str, dict], today: date) -> list[di
                 "key": k,
                 "phrase": phrase,
                 "meaning_vi": p.get("meaning_vi") or "",
-                "example": example_of(phrase, u.get("upgraded") or ""),
+                "example": example_of(phrase, u.get("rewritten_text") or ""),
                 "response_id": u["response_id"],
                 "box": int(state.get("box") or 0),
                 "due": state.get("due") or _day(u.get("created_at"), today),

@@ -184,8 +184,10 @@ def test_a_return_address_alone_proves_nothing(payos):
     # Leaving payOS's page settles nothing; the order waits, then expires.
     left = buyer.get("/billing/return/payos?left=1&cancel=true&status=CANCELLED")
     assert left.status_code == 200 and len(fake.calls) == asked
-    [mine] = buyer.get("/api/v1/me/credit-packs").json()["orders"]
+    [mine] = m.billing_store.page(limit=5)[0]
     assert mine["status"] == "pending"
+    # D131: an order nobody paid is not among what the buyer bought.
+    assert buyer.get("/api/v1/me/credit-packs").json()["orders"] == []
 
 
 def test_payos_is_offered_only_when_real_money_is_switched_on(tmp_path, monkeypatch):

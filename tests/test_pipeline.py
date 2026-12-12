@@ -9,6 +9,8 @@ from aicefr.asr.vad import EnergyVad
 from aicefr.contracts import ProcessingRequest, ReasonCode, ResponseStatus
 from aicefr.pipeline import ResponseProcessor
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def request_obj() -> ProcessingRequest:
@@ -38,7 +40,9 @@ class EmptyAsr:
 def test_full_pipeline_returns_a_report(request_obj, tone, sr):
     r = ResponseProcessor(FakeAsrEngine(), vad=EnergyVad()).process(request_obj, tone, sr)
     assert r.response_id == "r1"
-    assert r.qc is not None and r.asr is not None and r.features is not None
+    assert (
+        r.audio_quality is not None and r.speech_recognition is not None and r.features is not None
+    )
     assert r.status in set(ResponseStatus)
 
 
@@ -53,7 +57,7 @@ def test_broken_audio_rejected_without_calling_asr(request_obj, sr):
         request_obj, np.zeros(sr * 400, dtype=np.float32), sr
     )
     assert r.status is ResponseStatus.REJECTED
-    assert r.asr is None
+    assert r.speech_recognition is None
 
 
 def test_asr_error_reports_failure(request_obj, tone, sr):
@@ -126,14 +130,14 @@ def test_moc_thoi_gian_tu_nam_tren_dong_ho_cua_ban_ghi_goc(sr) -> None:
         sr,
     )
 
-    assert report.asr is not None and report.asr.words
-    dau_tien = report.asr.words[0]
+    assert report.speech_recognition is not None and report.speech_recognition.words
+    dau_tien = report.speech_recognition.words[0]
     # Tiếng bắt đầu ở giây thứ 3; cho phép lệch vì phần đệm 0,5 giây khi cắt.
     assert 2.0 <= dau_tien.start_s <= 4.0, (
         f"từ đầu tiên ở {dau_tien.start_s}s trong khi tiếng bắt đầu ở 3.0s —"
         " mốc thời gian đang nằm trên đồng hồ của bản đã cắt"
     )
-    assert report.asr.words[-1].end_s <= pcm.size / sr + 0.1
+    assert report.speech_recognition.words[-1].end_s <= pcm.size / sr + 0.1
 
 
 def test_do_tre_truoc_khi_noi_khong_bi_phan_cat_lam_phang(sr) -> None:

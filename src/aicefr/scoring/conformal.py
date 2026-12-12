@@ -153,22 +153,6 @@ def reference_indicators(
     return out
 
 
-def weakest(indicators: list[CriterionIndicator]) -> list[Criterion]:
-    """Tieu chi co trung binh `standing` thap nhat; hoa thi tra ca hai.
-
-    So voi PHAN BO BAI NOI THAM CHIEU, khong so voi band cua chinh nguoi hoc --
-    "yeu nhat" o day nghia la "xa nhat ve phia duoi so voi bai noi trung binh".
-    """
-    by_crit: dict[Criterion, list[float]] = {}
-    for ind in indicators:
-        by_crit.setdefault(ind.criterion, []).append(ind.standing)
-    if not by_crit:
-        return []
-    means = {c: sum(v) / len(v) for c, v in by_crit.items()}
-    low = min(means.values())
-    return [c for c in Criterion if c in means and abs(means[c] - low) < 1e-9]
-
-
 def _percentile(value: float, deciles: list[float]) -> float:
     if value <= deciles[0]:
         return 0.0

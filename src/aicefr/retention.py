@@ -98,23 +98,27 @@ def apply_retention(
     rows = list(
         responses.find(
             {"created_at": {"$lt": cutoff}},
-            {"response_id": 1, "audio_path": 1, "asr": 1, "assessment": 1},
+            {"response_id": 1, "audio_key": 1, "speech_recognition": 1, "assessment": 1},
         )
     )
 
     audio_deleted = transcripts_cleared = bytes_freed = 0
 
     for row in rows:
-        size = _recording_size(blobs, row.get("audio_path"))
+        size = _recording_size(blobs, row.get("audio_key"))
         if size is not None:
             bytes_freed += size
             audio_deleted += 1
             if not dry_run:
-                _drop_recording(blobs, row.get("audio_path"))
+                _drop_recording(blobs, row.get("audio_key"))
 
-        report = {"asr": row.get("asr"), "assessment": row.get("assessment")}  # D104: stored as is
+        # D104: stored as is.
+        report = {
+            "speech_recognition": row.get("speech_recognition"),
+            "assessment": row.get("assessment"),
+        }
         changed = False
-        asr = report.get("asr")
+        asr = report.get("speech_recognition")
         if asr and (any(asr.get(k) for k in TEXT_KEYS) or asr.get("words")):
             transcripts_cleared += 1
             changed = True
@@ -124,7 +128,7 @@ def apply_retention(
                 if k in asr:
                     asr[k] = ""
             asr["words"] = []
-            report["asr"] = asr
+            report["speech_recognition"] = asr
         # Bang chung cung chua loi noi: `snippet` la toi 9 tu quanh moi moc, va
         # ghi chu cua tu ngap ngung / tu nghe khong ro trich nguyen tu do. Xoa
         # transcript ma giu nhung trich doan nay la xoa nua voi.
@@ -137,14 +141,14 @@ def apply_retention(
                 changed = True
         # Con tro audio phai bo moi khi file da bi xoa (hoac da mat), ke ca bai QC
         # tu choi khong co transcript -- truoc day chi bo trong nhanh co transcript.
-        if not dry_run and (changed or row.get("audio_path")):
+        if not dry_run and (changed or row.get("audio_key")):
             responses.update_one(
                 {"response_id": row["response_id"]},
                 {
                     "$set": {
-                        "asr": report["asr"],
+                        "speech_recognition": report["speech_recognition"],
                         "assessment": report["assessment"],
-                        "audio_path": None,
+                        "audio_key": None,
                     }
                 },
             )
@@ -221,8 +225,7 @@ def orphaned_recordings(
     # Keys on both sides: a response keeps its recording's key, one saved
     # before D051 a path (absolute or relative) whose last part is that key.
     known = {
-        key_of(p)
-        for p in repo.col("response").distinct("audio_path", {"audio_path": {"$ne": None}})
+        key_of(p) for p in repo.col("response").distinct("audio_key", {"audio_key": {"$ne": None}})
     }
     # The lesson path keeps its recordings and the teachers' model audio and
     # pictures in the same store, under flat keys. Leaving them out listed

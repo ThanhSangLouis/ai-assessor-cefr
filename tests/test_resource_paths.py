@@ -13,6 +13,8 @@ import importlib
 import pytest
 from fastapi.testclient import TestClient
 
+pytestmark = pytest.mark.integration
+
 MOVED = [
     ("/report/r1", "/responses/r1"),
     ("/progress/r1", "/responses/r1/progress"),

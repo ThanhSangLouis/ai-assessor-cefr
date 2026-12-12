@@ -5,15 +5,16 @@ from __future__ import annotations
 import pytest
 from conftest import feature_set
 
-from aicefr.contracts import Band, Criterion, CriterionIndicator, ReasonCode
+from aicefr.contracts import Band, Criterion, CriterionIndicator, ReasonCode, weakest
 from aicefr.scoring import artifacts
 from aicefr.scoring.conformal import (
     CalibrationMismatchError,
     ConformalCalibrator,
     bands_between,
-    weakest,
 )
 from aicefr.scoring.scorer import CRITERION_FEATURES, RidgeScorer, load_model
+
+pytestmark = pytest.mark.unit
 
 TH = {"A2_B1": 2.75, "B1_B2": 3.75}
 
@@ -58,7 +59,7 @@ def test_interval_is_ordered_and_contains_the_point_estimate() -> None:
     a = RidgeScorer().score(fs)
     iv = a.interval
     assert iv is not None and iv.method == "cv+"
-    assert iv.low <= a.overall_0_6 <= iv.high
+    assert iv.low <= a.overall_score <= iv.high
     assert iv.coverage == pytest.approx(0.90)
     assert iv.band_set == bands_between(iv.low, iv.high, TH)
 
@@ -122,7 +123,7 @@ def test_without_a_calibration_there_is_no_interval_and_no_boundary_flag() -> No
     scorer.calibrator = None
     for values in (_typical(), _strong(0.75)):
         a = scorer.score(feature_set(values))
-        assert a.overall_0_6 is not None
+        assert a.overall_score is not None
         assert a.interval is None and a.indicators == []
         assert ReasonCode.SCORE_NEAR_BOUNDARY not in a.reasons
 
@@ -131,7 +132,7 @@ def test_no_score_means_no_interval_and_no_indicators() -> None:
     values = _typical()
     values["n_words"] = None
     a = RidgeScorer().score(feature_set(values))
-    assert a.overall_0_6 is None
+    assert a.overall_score is None
     assert a.interval is None and a.indicators == [] and a.weakest_criteria == []
 
 

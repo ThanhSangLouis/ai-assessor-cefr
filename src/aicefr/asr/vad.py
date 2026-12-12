@@ -12,6 +12,8 @@ and as a fallback when Silero is not installed.
 
 from __future__ import annotations
 
+import threading
+
 import numpy as np
 
 
@@ -61,19 +63,28 @@ class SileroVad:
         from silero_vad import load_silero_vad
 
         self._model = load_silero_vad()
+        # The network is recurrent: `get_speech_timestamps` resets its state and
+        # then feeds it one chunk at a time. One detector is shared by every job
+        # of the speech service, which scores several at once, and two threads
+        # inside that loop overwrite each other's state: a RuntimeError at best,
+        # a dead process at worst (SCRUM-189). One recording at a time; the
+        # detector takes a fraction of the recogniser's time, so nothing queues
+        # for long.
+        self._lock = threading.Lock()
 
     def segments(self, pcm: np.ndarray, sr: int) -> list[tuple[float, float]]:
         import torch
         from silero_vad import get_speech_timestamps
 
-        ts = get_speech_timestamps(
-            torch.from_numpy(np.ascontiguousarray(pcm)),
-            self._model,
-            sampling_rate=sr,
-            return_seconds=True,
-            threshold=self.threshold,
-            min_silence_duration_ms=self.min_silence_ms,
-        )
+        with self._lock:
+            ts = get_speech_timestamps(
+                torch.from_numpy(np.ascontiguousarray(pcm)),
+                self._model,
+                sampling_rate=sr,
+                return_seconds=True,
+                threshold=self.threshold,
+                min_silence_duration_ms=self.min_silence_ms,
+            )
         return [(float(t["start"]), float(t["end"])) for t in ts]
 
 

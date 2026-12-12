@@ -380,7 +380,7 @@ xanh lại.
 ### Bước 6 — `Assessment`, `CriterionCoverage`: chấm
 
 ```
-Assessment(overall06=4.13, overallBand=B2,
+Assessment(overallScore=4.13, overallBand=B2,
            modelVersion="ridge_resp_v2",
            calibrationVersion="chua-hieu-chuan",
            windowSpread=None,
@@ -454,7 +454,7 @@ out_of_distribution() = có
 Kết quả:
 
 ```
-Assessment(overall06=None, overallBand=None,
+Assessment(overallScore=None, overallBand=None,
            reasons=[OUT_OF_DISTRIBUTION])
 
 CriterionCoverage × 5: coverage=None, reasons=[OUT_OF_DISTRIBUTION]
@@ -464,7 +464,7 @@ CriterionCoverage × 5: coverage=None, reasons=[OUT_OF_DISTRIBUTION]
 thấy khi huấn luyện, nên nó trả về *"không chấm"* kèm lý do, thay vì một con số
 trông hợp lệ.
 
-Liên hệ với sơ đồ: `overall06` và `overallBand` là những thứ **có thể vắng**, và
+Liên hệ với sơ đồ: `overallScore` và `overallBand` là những thứ **có thể vắng**, và
 `Assessment.reasons: List<ReasonCode>` là chỗ ghi vì sao chúng vắng. Nếu sơ đồ
 không có trường `reasons`, hệ thống chỉ có thể trả về `None` mà không nói được
 tại sao — và người dùng sẽ đoán.
@@ -731,18 +731,18 @@ fs = FeatureExtractor().extract(words, segs, 54.5)
 a = RidgeScorer().score(fs)
 
 print("ttr =", round(fs.value_of("ttr"), 4))
-print("overall_0_6 =", a.overall_0_6, "| band =", a.overall_band)
+print("overall_score =", a.overall_score, "| band =", a.overall_band)
 print("reasons =", [r.value for r in a.reasons])
 for c in a.criteria:
     print(c.criterion.value, c.coverage)
 ```
 
-Cho ra đúng: `ttr = 0.4688`, `overall_0_6 = 4.13`, `band = B2`,
+Cho ra đúng: `ttr = 0.4688`, `overall_score = 4.13`, `band = B2`,
 `reasons = ['SCORE_NEAR_BOUNDARY']`, cả năm tiêu chí `coverage = 1.0`.
 
 Để có **ví dụ bị từ chối chấm** ở mục 7, đổi `kho` thành một kho từ hẹp hơn
 (khoảng 18 từ khác nhau, lặp lại) — `ttr` tụt xuống 0,17 và kết quả thành
-`overall_0_6 = None`, `reasons = ['OUT_OF_DISTRIBUTION']`.
+`overall_score = None`, `reasons = ['OUT_OF_DISTRIBUTION']`.
 
 ---
 

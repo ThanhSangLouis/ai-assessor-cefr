@@ -49,6 +49,7 @@
 | TC-TL-I03 | `test_the_plan_routes_are_gone` | AC-91.3 | API gói, báo giá, đặt gói, mã giấy phép: 404/405 |
 | TC-TL-I04 | `test_a_forged_or_altered_result_is_refused` | FR-91 | Chữ ký giả, số tiền sai, đơn lạ, mã mở trang sai, cổng đã gỡ |
 | TC-TL-I05 | `test_payments_are_audited` | FR-91 | Đặt gói lượt vào nhật ký kiểm toán |
+| TC-TL-I06 | `test_the_sandbox_page_knows_who_is_signed_in` | FR-91 | Trang cổng thử: người đã đăng nhập thấy header đúng, khách có link thấy header khách |
 
 ### Bản nháp bài học bằng AI (`tests/test_d075_lesson_draft.py`)
 

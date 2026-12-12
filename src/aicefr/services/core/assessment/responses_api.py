@@ -31,7 +31,7 @@ from aicefr.infra.blobs import audio_response
 from aicefr.observability import count
 from aicefr.practice.achievements import BY_CODE
 from aicefr.qc import audio_qc
-from aicefr.report.level import current_level, window_start
+from aicefr.report.level import current_level, next_task, window_start
 from aicefr.scoring.band_map import position, thresholds_of
 from aicefr.services.core.assessment import replay_api, scoring
 from aicefr.services.core.assessment.context import (
@@ -168,7 +168,7 @@ async def submit_response(
             ),
             task_id,
             account_id=account.account_id,
-            audio_path=audio_ref,
+            audio_key=audio_ref,
         )
         count("submissions_total")
         try:
@@ -213,8 +213,8 @@ def get_report(response_id: str, account: Account = Depends(require_login)) -> J
         raise HTTPException(404, "không tìm thấy bài này")
     out = report.model_dump(mode="json")
     a = out.get("assessment")
-    if a and a.get("overall_0_6") is not None:
-        a["band_position"] = position(a["overall_0_6"], a.get("overall_band"), _band_thresholds())
+    if a and a.get("overall_score") is not None:
+        a["band_position"] = position(a["overall_score"], a.get("overall_band"), _band_thresholds())
     return JSONResponse(out)
 
 
@@ -239,7 +239,7 @@ def get_audio(response_id: str, account: Account = Depends(require_login)) -> Fi
     repo.write_audit(account.account_id, "AUDIO_ACCESS", response_id, None)
     # The returned filename uses the response id, not the original name:
     # AC-02.4 forbids keeping a name that usually holds a real name.
-    return audio_response(svc().blobs, repo.audio_path_of(response_id), f"{response_id}.wav")
+    return audio_response(svc().blobs, repo.audio_key_of(response_id), f"{response_id}.wav")
 
 
 @router.get("/api/v1/responses/{response_id}/status", tags=["student"])
@@ -282,30 +282,6 @@ def list_tasks(account: Account = Depends(require_login)) -> list[dict]:
 # ================================================================= own data
 
 
-@router.get("/api/v1/me/profile.json", tags=["student"])
-def speaking_profile(account: Account = Depends(require_login)) -> JSONResponse:
-    """Export the learner's own verified results. FR-38.
-
-    Only teacher-verified rows. If none exist the array is empty and the note
-    says so: never guess a band to fill the file.
-    """
-    rows = svc().repo.speaking_profile(account.account_id)
-    return JSONResponse(
-        {
-            "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
-            "results": rows,
-            "note": (
-                "Kết quả này là ước lượng do hệ thống hỗ trợ tạo ra nhằm phục vụ đánh giá "
-                "quá trình. Đây không phải chứng chỉ CEFR và không được dùng làm căn cứ duy "
-                "nhất cho bất kỳ quyết định học vụ nào. Giảng viên là người quyết định cuối cùng."
-                if rows
-                else "Chưa có kết quả nào được giảng viên xác nhận."
-            ),
-        },
-        headers={"Content-Disposition": 'attachment; filename="speaking_profile.json"'},
-    )
-
-
 # FR-34. Two things make this different from "dump the tables": a `fields`
 # block saying what each piece of data is FOR, and it is the student's own
 # export, reachable without asking an administrator.
@@ -315,7 +291,7 @@ FIELD_PURPOSES: dict[str, str] = {
     "task_id": "Đề bài đã nói, để so sánh các bài cùng đề.",
     "status": "Trạng thái xử lý của bài.",
     "created_at": "Thời điểm nộp, dùng để áp chính sách lưu trữ 12 tháng.",
-    "overall_0_6": "Điểm ước lượng của hệ thống trên thang 0-6.",
+    "overall_score": "Điểm ước lượng của hệ thống trên thang 0-6.",
     "overall_band": "Band ước lượng A1–C2. Không phải chứng chỉ.",
     "teacher_verified": "Giảng viên đã xác nhận kết quả này hay chưa.",
     "model_version": "Phiên bản mô hình đã chấm bài, để truy lại khi kết quả bị nghi ngờ.",
@@ -412,6 +388,38 @@ def export_my_data(account: Account = Depends(require_login)) -> JSONResponse:
 MIN_RESULTS_FOR_TREND = 5
 
 
+def _level_of(account: Account, limits: dict[str, float]) -> dict:
+    """The learner's level and, while it cannot be stated yet, the task to answer next (D124)."""
+    now = datetime.now(UTC)
+    rows = svc().repo.level_rows([account.account_id], window_start(now))[account.account_id]
+    level = current_level(rows, limits, now)
+    suggestion = None
+    if level["status"] != "ok":
+        tasks = svc().tasks.list_active()
+        task_id = next_task(
+            rows, [(t.task_id, t.band.value if t.band else None) for t in tasks], now
+        )
+        found = next((t for t in tasks if t.task_id == task_id), None)
+        if found:
+            suggestion = {
+                "task_id": found.task_id,
+                "title": found.title,
+                "band": found.band.value if found.band else None,
+            }
+    return {**level, "next_task": suggestion}
+
+
+@router.get("/api/v1/me/level", tags=["student"])
+def my_level(account: Account = Depends(require_login)) -> dict:
+    """The learner's current level on its own, for the screens that show one result. FR-106, D124.
+
+    A single response's band is an estimate of that recording. The report of a
+    response puts the level next to it, so the learner reads the band of several
+    responses as their result and the band of one as a step towards it.
+    """
+    return _level_of(account, _band_thresholds())
+
+
 @router.get("/api/v1/me/progress", tags=["student"])
 def my_progress(account: Account = Depends(require_login)) -> dict:
     """The learner's own results in time order, with the trend named plainly. FR-27.
@@ -431,7 +439,7 @@ def my_progress(account: Account = Depends(require_login)) -> dict:
     rmse = float(load_model(active_model_name()).get("cv_rmse") or 0.53)
 
     rows = svc().repo.progress_series(account.account_id)
-    scores = [r["overall_0_6"] for r in rows if r["overall_0_6"] is not None]
+    scores = [r["overall_score"] for r in rows if r["overall_score"] is not None]
 
     trend: dict = {"direction": "chua_du_du_lieu", "delta": None, "note": ""}
     if len(scores) >= MIN_RESULTS_FOR_TREND:
@@ -464,16 +472,14 @@ def my_progress(account: Account = Depends(require_login)) -> dict:
     limits = _band_thresholds()
     for r in rows:
         r["band_position"] = (
-            position(r["overall_0_6"], r.get("overall_band"), limits)
-            if r["overall_0_6"] is not None
+            position(r["overall_score"], r.get("overall_band"), limits)
+            if r["overall_score"] is not None
             else None
         )
-    now = datetime.now(UTC)
-    recent = svc().repo.level_rows([account.account_id], window_start(now))
     return {
         "band_thresholds": limits,
         # D119: one band for the learner, read from several recent responses.
-        "level": current_level(recent[account.account_id], limits, now),
+        "level": _level_of(account, limits),
         "results": rows,
         "verified_count": sum(1 for r in rows if r["teacher_verified"]),
         "trend": trend,

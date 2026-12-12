@@ -54,11 +54,13 @@ def test_a_gateway_that_will_not_open_fails_the_order_with_a_reason(payos):
     detail = refused.json()["detail"]
     assert detail.startswith("payOS không mở được") and "đã tồn tại" in detail
     assert "payOS: payOS" not in detail  # the gateway is named once
-    [failed] = buyer.get("/api/v1/me/credit-packs").json()["orders"]
-    assert failed["status"] == "failed"
-    # D103: the gateway's code is kept with what it said, not as a field.
-    said = m.billing_store.events(failed["order_id"])
-    assert any((e.get("detail") or {}).get("code") == "231" for e in said)
+    # D131: nothing was opened, so nothing was paid and no order is kept. What
+    # the gateway said, its code included, is in the audit log.
+    assert buyer.get("/api/v1/me/credit-packs").json()["orders"] == []
+    assert m.billing_store.page(limit=5) == ([], 0)
+    said = [a for a in login_as(m, "QT-01", "admin").get("/api/v1/audit").json()
+            if a["action"] == "billing.failed"]  # fmt: skip
+    assert len(said) == 1 and "code=231" in said[0]["detail"]
 
     def down(*a):
         raise Unreachable("timeout")
@@ -66,8 +68,7 @@ def test_a_gateway_that_will_not_open_fails_the_order_with_a_reason(payos):
     m.billing.gateways["payos"]._send = down
     gone = buyer.post("/api/v1/me/credit-orders", json=BODY)
     assert gone.status_code == 502 and "Không kết nối được payOS" in gone.json()["detail"]
-    orders = buyer.get("/api/v1/me/credit-packs").json()["orders"]
-    assert not [o for o in orders if o["status"] == "pending"]
+    assert m.billing_store.page(limit=5) == ([], 0)
 
 
 def test_a_return_the_gateway_cannot_confirm_says_so(payos):
@@ -104,7 +105,7 @@ def test_one_gateway_cannot_settle_another_gateways_order(payos, tmp_path, monke
     assert buyer.get("/api/v1/billing/notify/sandbox?x=1").status_code == 404
     assert m.billing.settle(forged, "notify", "sandbox") == "not_found"
     assert m.billing_store.order(order["order_id"])["status"] == "pending"
-    assert [e["kind"] for e in m.billing_store.events(order["order_id"])][:2] == [
+    assert [e["event_type"] for e in m.billing_store.events(order["order_id"])][:2] == [
         "created",
         "rejected",
     ]

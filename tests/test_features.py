@@ -1,5 +1,7 @@
 """Feature extraction tests. Cross-reference FR-14 to FR-17."""
 
+import pytest
+
 from aicefr.contracts import ReasonCode, Word
 from aicefr.features.extract import (
     ALL_FEATURES,
@@ -8,6 +10,8 @@ from aicefr.features.extract import (
     text_features,
     vad_features,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_returns_the_full_feature_set(words, segments):

@@ -383,7 +383,9 @@ def test_students_see_the_published_version_until_the_teacher_publishes_again(
 def test_a_stored_teacher_review_still_shows_on_the_lesson(student, live_server):
     """FR-49 after SCRUM-182: staff have no screen and no endpoint for a learner's
     attempts any more. A review stored before that is kept, so one is put in the
-    database the way the old endpoint stored it, and the lesson shows it as before."""
+    result the way a store holds it (D129), and the lesson shows it as before."""
+    from dbutil import keep_teacher_review
+
     from aicefr.storage.lesson_repository import LessonRepository
 
     student.goto(f"/practice/lessons/{LESSON}")
@@ -392,10 +394,11 @@ def test_a_stored_teacher_review_still_shows_on_the_lesson(student, live_server)
     attempt = next(iter(own.values()))
     first = attempt["result"]["words"][0]
     assert first["status"] == "heard" and attempt["result"]["teacher_reviewed"] is False
-    LessonRepository(live_server.db_path, seed=False).set_override(
+    keep_teacher_review(
+        LessonRepository(live_server.db_path, seed=False),
         attempt["attempt_id"],
-        {"words": {first["index"]: "unsure"}, "note": "Cô nghe rõ cả đoạn, chỉ từ đầu hơi nhỏ."},
-        by="a-teacher-of-old",
+        words={first["index"]: "unsure"},
+        note="Cô nghe rõ cả đoạn, chỉ từ đầu hơi nhỏ.",
     )
 
     student.reload()

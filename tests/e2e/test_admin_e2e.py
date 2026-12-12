@@ -458,11 +458,17 @@ def choose(page: Page, trigger, option: str) -> None:
 def test_the_list_filters_sorts_and_downloads(page, admin_server):
     """TC-AD-E06: role, state and search narrow the list; a header sorts; the CSV is UTF-8."""
     teacher = admin_server.account("teacher")
+    # The list was read when the page opened, before this teacher existed. It used to
+    # pass only because an earlier test in the module had made teachers (SCRUM-210:
+    # with the tests split over runners, that test may run elsewhere).
+    page.reload()
     page.get_by_role("group", name="Lọc theo vai trò").get_by_role(
         "button", name="Giảng viên"
     ).click()
-    roles = page.locator("#accounts-body tbody .role-tag").all_inner_texts()
-    assert roles and set(roles) == {"Giảng viên"}
+    # Waits for the filtered list: reading it at once raced the refetch on a slow runner.
+    tags = page.locator("#accounts-body tbody .role-tag")
+    expect(tags.filter(has_not_text="Giảng viên")).to_have_count(0)
+    expect(tags).not_to_have_count(0)
     find(page, teacher)
     expect(page.locator("#accounts-body tbody tr")).to_have_count(1)
     choose(page, page.get_by_label("Lọc theo trạng thái"), "Đã tắt")
@@ -589,6 +595,12 @@ def test_the_account_sheet_holds_the_delete_step_and_staff_have_no_erase_step(pa
     expect(drawer.get_by_role("button", name="Xoá vĩnh viễn")).to_be_disabled()
 
 
+def picked(page, label: str):
+    """The tags of the React tag box (PeoplePicker) whose combobox is named `label`."""
+    box = page.get_by_role("combobox", name=label, exact=True)
+    return page.locator(".people-field").filter(has=box).locator(".people-tag")
+
+
 def test_classes_pick_teachers_and_students_as_tags(page, admin_server):
     """TC-AD-E18: on /teach/classes an administrator picks people instead of typing
     emails: the search lists only accounts of the wanted role, a pick becomes a tag,
@@ -597,13 +609,15 @@ def test_classes_pick_teachers_and_students_as_tags(page, admin_server):
     learner = admin_server.account("student")
     page.goto("/teach/classes")
     page.get_by_label("Tên lớp").fill(f"Lớp E2E {next(_counter)}")
-    pick = page.get_by_role("combobox", name="Giảng viên")
+    pick = page.get_by_role("combobox", name="Giảng viên", exact=True)
     # A student is not a teacher: the search does not offer them.
     pick.fill(learner)
-    expect(page.locator("#new-teachers-list")).to_contain_text("Không có giảng viên nào khớp")
+    expect(page.get_by_role("listbox", name="Giảng viên", exact=True)).to_contain_text(
+        "Không có giảng viên nào khớp"
+    )
     pick.fill(teacher.split("@")[0])
     page.get_by_role("option", name=teacher).click()
-    expect(page.locator("#new-teachers-tags .people-tag")).to_have_text([teacher])
+    expect(picked(page, "Giảng viên")).to_have_text([teacher])
     page.get_by_role("button", name="Tạo lớp", exact=True).click()
     page.wait_for_url(re.compile(r"/teach/classes/[^/]+$"))
     teachers = page.locator('section[aria-labelledby="teachers-h"]')
@@ -625,12 +639,10 @@ def test_classes_pick_teachers_and_students_as_tags(page, admin_server):
     members.fill(learner.split("@")[0])
     members.press("Enter")
     members.type("khong-co@truong.edu.vn,")
-    expect(page.locator("#add-members-tags .people-tag")).to_have_text(
-        [learner, "khong-co@truong.edu.vn"]
-    )
+    expect(picked(page, "Thêm sinh viên")).to_have_text([learner, "khong-co@truong.edu.vn"])
     # Backspace on the empty box takes the last tag back.
     members.press("Backspace")
-    expect(page.locator("#add-members-tags .people-tag")).to_have_count(1)
+    expect(picked(page, "Thêm sinh viên")).to_have_count(1)
     page.get_by_role("button", name="Thêm", exact=True).click()
     toast(page, "Đã thêm 1")
     expect(page.locator('section[aria-labelledby="members-h"] tbody tr')).to_have_text(
@@ -684,13 +696,13 @@ def test_a_teacher_invites_students_by_email_tags(browser, admin_server):  # noq
     page.get_by_label("Tên lớp").fill(f"Lớp GV {next(_counter)}")
     page.get_by_role("button", name="Tạo lớp", exact=True).click()
     page.wait_for_url(re.compile(r"/teach/classes/[^/]+$"))
-    box = page.get_by_role("combobox", name="Mời sinh viên theo email")
+    box = page.get_by_role("combobox", name="Mời sinh viên theo email", exact=True)
     box.fill("nguyen van a")
     page.get_by_role("button", name="Gửi lời mời", exact=True).click()
     toast(page, "Hãy nhập đủ email của từng sinh viên.")
     box.fill(learner)
     box.press("Enter")
-    expect(page.locator("#add-members-tags .people-tag")).to_have_text([learner])
+    expect(picked(page, "Mời sinh viên theo email")).to_have_text([learner])
     page.get_by_role("button", name="Gửi lời mời", exact=True).click()
     toast(page, "Đã gửi 1 lời mời")
     # The accounts list is the administrator's: a teacher's page never asks for it.
@@ -729,14 +741,14 @@ def test_class_statistics_are_read_one_class_at_a_time(browser, admin_server):  
     page.reload()
     expect(head).to_contain_text("Tất cả lớp của tôi")
     expect(head).to_contain_text("2 lớp")
-    picker = page.locator("#class-filter .c-dropdown-trigger")
-    picker.click()
-    page.locator("#class-filter .c-dropdown-item", has_text=second).click()
+    # The React screen (SCRUM-198) picks the class with the browser's own select.
+    picker = page.locator("#class-filter").get_by_label("Lớp", exact=True)
+    picker.select_option(label=second)
     expect(head).to_contain_text(second)
     assert parse_qs(urlparse(page.url).query)["class"] == [made.json()["class_id"]]
     page.reload()
     expect(head).to_contain_text(second)
-    expect(picker).to_contain_text(second)
+    expect(picker).to_have_value(made.json()["class_id"])
 
     # A phone: the picker and the print button fold, the page does not scroll sideways.
     page.set_viewport_size({"width": 375, "height": 800})
@@ -786,29 +798,30 @@ def test_the_review_queue_is_read_one_class_at_a_time(page, admin_server):
     )
 
     page.goto("/teach/review")
-    picker = page.locator("#class-filter .c-dropdown-trigger")
-    picker.click()
-    page.locator("#class-filter .c-dropdown-item", has_text=busy["name"]).click()
+    # The React screen (SCRUM-198) picks the class with the browser's own select.
+    picker = page.locator("#class-filter").get_by_label("Lớp", exact=True)
+    picker.select_option(label=busy["name"])
+    queue = page.locator('section[aria-labelledby="queue-h"]')
+    count = queue.locator("#queue-h .count")
     own = f"?class={busy['class_id']}"
-    expect(page.locator("#queue-count")).to_have_text("2")
+    expect(count).to_have_text("2")
     assert urlparse(page.url).query == own.lstrip("?")
     expect(page.locator("#next-review")).to_have_attribute(
         "href", f"/teach/review/{waiting[0]}{own}"
     )
     page.get_by_role("button", name="Bảng", exact=True).click()
     page.get_by_role("radio", name="Tháng", exact=True).click()
-    expect(page.locator("#ds tbody tr")).to_have_count(2)
+    expect(queue.locator(".queue-table tbody tr")).to_have_count(2)
     # The reason each row carries fills the filter: no request per response.
     expect(page.locator("#reason-filter")).to_be_visible()
     expect(page.locator("#filter-reason option")).to_have_count(2)
-    expect(page.locator(f'#ds a[href="/teach/review/{waiting[1]}{own}"]').first).to_be_visible()
+    expect(queue.locator(f'a[href="/teach/review/{waiting[1]}{own}"]').first).to_be_visible()
     page.reload()
-    expect(picker).to_contain_text(busy["name"])
-    expect(page.locator("#queue-count")).to_have_text("2")
+    expect(picker).to_have_value(busy["class_id"])
+    expect(count).to_have_text("2")
 
-    picker.click()
-    page.locator("#class-filter .c-dropdown-item", has_text=quiet["name"]).click()
-    expect(page.locator("#ds .empty-state")).to_contain_text(
+    picker.select_option(label=quiet["name"])
+    expect(queue.locator(".empty-state")).to_contain_text(
         f"Lớp {quiet['name']} không có bài nào chờ duyệt."
     )
     expect(picker).to_be_visible()
@@ -820,7 +833,7 @@ def test_the_review_queue_is_read_one_class_at_a_time(page, admin_server):
     expect(ways.nth(1)).to_have_attribute("href", f"/teach/review{own}")
     ways.nth(1).click()
     page.wait_for_url(lambda url: urlparse(url).path == "/teach/review")
-    expect(page.locator("#queue-count")).to_have_text("2")
+    expect(count).to_have_text("2")
     Repository(admin_server.db_path).col("response").delete_many({"response_id": {"$in": waiting}})
 
 
@@ -905,8 +918,8 @@ def test_config_fields_say_what_is_wrong_and_keep_what_was_typed(page):
 
 
 def place_orders(browser, server: AdminServer, count: int) -> tuple[str, list[str]]:  # noqa: F811
-    """Learners order run packs through the real API, as the buy page does. An account may
-    hold five waiting orders, so several learners share the count. Returns the text that
+    """Learners buy run packs through the real API, as the buy page does, and pay each on
+    the sandbox gateway's page: the list is of paid orders (D131). Returns the text that
     finds exactly these buyers, and the order codes, oldest first."""
     tag = f"ORD{next(_counter)}"
     codes: list[str] = []
@@ -922,22 +935,29 @@ def place_orders(browser, server: AdminServer, count: int) -> tuple[str, list[st
             for _ in range(min(5, count - len(codes))):
                 placed = ctx.request.post("/api/v1/me/credit-orders", data={"runs": runs})
                 assert placed.ok, placed.text()
-                codes.append(placed.json()["order"]["order_id"])
+                made = placed.json()
+                # The sandbox's own page: the address carries its token, the form the choice.
+                token = parse_qs(urlparse(made["checkout_url"]).query)["t"][0]
+                paid = ctx.request.post(
+                    f"/billing/sandbox/{made['order']['order_id']}/pay",
+                    form={"t": token, "outcome": "paid"},
+                )
+                assert paid.ok, paid.text()
+                codes.append(made["order"]["order_id"])
         finally:
             ctx.close()
     return f"AD{tag}-", codes
 
 
 def test_orders_filter_search_and_page(page, browser, admin_server):  # noqa: F811
-    """TC-AD-E12: the revenue tiles show; the order list filters by status and by period,
-    finds an order by its code or its buyer, and reads a page at a time."""
+    """TC-AD-E12: the revenue tiles show; the list of paid orders filters by period, finds
+    an order by its code or its buyer, and reads a page at a time."""
     buyers, codes = place_orders(browser, admin_server, 23)
     open_tab(page, "Đơn hàng", "orders")
     expect(page.locator("#panel-orders .adm-stat")).to_have_count(4)
-    rows = page.locator("#orders-body .order-table > tbody > tr:has(td:nth-child(6))")
+    rows = page.locator("#orders-body .order-table > tbody > tr:has(td:nth-child(5))")
     pager = page.get_by_role("navigation", name="Trang danh sách đơn")
     search = page.get_by_label("Tìm theo mã đơn hoặc người mua")
-    status = page.locator("#panel-orders").get_by_label("Lọc theo trạng thái")
 
     # The 23 orders of these buyers: 20 on the first page, 3 on the second.
     search.fill(buyers)
@@ -954,15 +974,13 @@ def test_orders_filter_search_and_page(page, browser, admin_server):  # noqa: F8
     expect(rows).to_have_count(1)
     expect(rows.first).to_contain_text(codes[0])
 
-    # Status: these orders still wait for payment, so "paid" has none and offers a way back.
-    search.fill(buyers)
-    expect(pager).to_contain_text("1–20 trong 23")
-    choose(page, status, "Đã thanh toán")
+    # A text no order holds finds nothing and offers a way back; there is no status to pick.
+    search.fill("không-có-đơn-này")
     expect(page.locator("#orders-body")).to_contain_text("Không có đơn nào khớp.")
     page.get_by_role("button", name="Bỏ lọc").click()
     expect(search).to_have_value("")
+    expect(page.locator("#panel-orders").get_by_label("Lọc theo trạng thái")).to_have_count(0)
     search.fill(buyers)
-    choose(page, status, "Chờ thanh toán")
     expect(pager).to_contain_text("1–20 trong 23")
 
     # Period: all of them were placed today.

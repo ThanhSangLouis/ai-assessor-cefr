@@ -8,10 +8,12 @@ from aicefr.qc.audio_qc import (
     MAX_BYTES,
     AudioQualityChecker,
     clipping_ratio,
+    estimate_snr_db,
     silence_ratio,
 )
 
 
+@pytest.mark.unit
 def test_valid_audio_passes(tone, sr):
     r = AudioQualityChecker().check(tone, sr)
     assert r.qc_status is QcStatus.PASS
@@ -21,6 +23,7 @@ def test_valid_audio_passes(tone, sr):
     assert 39_000 <= r.duration_ms <= 41_000
 
 
+@pytest.mark.unit
 def test_response_under_20_seconds_rejected(tone, sr):
     """AC-07.1: 14 seconds of audio must be REJECTed and ASR must not be called at all."""
     r = AudioQualityChecker().check(tone[: sr * 14], sr)
@@ -29,6 +32,7 @@ def test_response_under_20_seconds_rejected(tone, sr):
     assert ReasonCode.AUDIO_TOO_SHORT in r.reasons
 
 
+@pytest.mark.unit
 def test_20_to_29_second_response_goes_to_teacher(tone, sr):
     """The SRS middle zone: scorable, but the result must not be treated as certain."""
     r = AudioQualityChecker().check(tone[: sr * 25], sr)
@@ -37,11 +41,13 @@ def test_20_to_29_second_response_goes_to_teacher(tone, sr):
     assert ReasonCode.AUDIO_TOO_SHORT in r.reasons
 
 
+@pytest.mark.unit
 def test_30_second_response_passes(tone, sr):
     r = AudioQualityChecker().check(tone[: sr * 30], sr)
     assert r.qc_status is QcStatus.PASS
 
 
+@pytest.mark.unit
 def test_too_long_response_blocked(sr):
     long_pcm = np.zeros(sr * 400, dtype=np.float32)
     r = AudioQualityChecker().check(long_pcm, sr)
@@ -49,46 +55,116 @@ def test_too_long_response_blocked(sr):
     assert r.qc_status is QcStatus.REJECT
 
 
+@pytest.mark.unit
 def test_wrong_sample_rate_blocked(tone):
     r = AudioQualityChecker().check(tone, 8_000)
     assert ReasonCode.WRONG_SAMPLE_RATE in r.reasons
     assert r.qc_status is QcStatus.REJECT
 
 
+@pytest.mark.unit
 def test_oversized_file_blocked(tone, sr):
     r = AudioQualityChecker().check(tone, sr, size_bytes=MAX_BYTES + 1)
     assert ReasonCode.AUDIO_TOO_LARGE in r.reasons
     assert r.qc_status is QcStatus.REJECT
 
 
+@pytest.mark.unit
 def test_detects_clipping(tone, sr):
     r = AudioQualityChecker().check(np.clip(tone * 10, -1, 1).astype(np.float32), sr)
     assert ReasonCode.CLIPPING_DETECTED in r.reasons
 
 
+@pytest.mark.unit
 def test_complete_silence_rejected(sr):
     r = AudioQualityChecker().check(np.zeros(sr * 40, dtype=np.float32), sr)
     assert ReasonCode.HIGH_SILENCE_RATIO in r.reasons
     assert r.qc_status is QcStatus.REJECT
 
 
+@pytest.mark.unit
 def test_qc_records_threshold_version(tone, sr):
     """The report must be traceable back to the threshold set that was used, per FR-27."""
     assert AudioQualityChecker().check(tone, sr).qc_config_version == "qc-v1"
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize("n", [0, 1, 100])
 def test_does_not_break_on_very_short_input(n, sr):
     r = AudioQualityChecker().check(np.zeros(n, dtype=np.float32), sr)
     assert 0.0 <= r.silence_ratio <= 1.0
 
 
+@pytest.mark.unit
 def test_clipping_ratio_of_empty_array_is_zero():
     assert clipping_ratio(np.array([], dtype=np.float32)) == 0.0
 
 
+@pytest.mark.unit
 def test_silence_ratio_within_unit_interval(tone, sr):
     assert 0.0 <= silence_ratio(tone, sr) <= 1.0
+
+
+# ------------------------------------------- SCRUM-189: nhieu nen to
+
+
+def _phrases(sr: int, level: float, noise_dbfs: float | None, seconds: int = 40) -> np.ndarray:
+    """A voice-shaped signal: three seconds of tone, one of pause, over background noise."""
+    t = np.arange(sr * seconds) / sr
+    pcm = (level * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+    for start in range(3, seconds, 4):
+        pcm[start * sr : (start + 1) * sr] = 0.0
+    if noise_dbfs is not None:
+        rng = np.random.default_rng(189)
+        pcm = pcm + rng.normal(0, 10 ** (noise_dbfs / 20), pcm.size).astype(np.float32)
+    return pcm
+
+
+@pytest.mark.unit
+def test_a_loud_background_is_measured_and_goes_to_a_teacher(sr):
+    """Noise at -30 dBFS leaves no frame under the -40 dBFS silence threshold.
+
+    The check used to answer None there and attach nothing: the louder the
+    room, the less it saw.
+    """
+    r = AudioQualityChecker().check(_phrases(sr, 0.1, -30.0), sr)
+    assert r.silence_ratio == 0.0
+    assert r.snr_db is not None and 5.0 <= r.snr_db <= 12.0
+    assert r.qc_status is QcStatus.REVIEW
+    assert ReasonCode.LOW_SNR in r.reasons
+
+
+@pytest.mark.unit
+def test_a_background_as_loud_as_the_voice_is_rejected(sr):
+    r = AudioQualityChecker().check(_phrases(sr, 0.1, -20.0), sr)
+    assert r.snr_db is not None and r.snr_db < 5.0
+    assert r.qc_status is QcStatus.REJECT
+    assert ReasonCode.LOW_SNR in r.reasons
+
+
+@pytest.mark.unit
+def test_a_quiet_room_reads_as_before(sr):
+    """Frames under the threshold exist: the estimate is the one it always was."""
+    r = AudioQualityChecker().check(_phrases(sr, 0.1, -55.0), sr)
+    assert r.snr_db is not None and r.snr_db > 25.0
+    assert r.qc_status is QcStatus.PASS
+
+
+@pytest.mark.unit
+def test_a_moderate_background_does_not_hold_a_clear_voice(sr):
+    """Noise just over the threshold under a voice 20 dB louder: measured, and fine."""
+    r = AudioQualityChecker().check(_phrases(sr, 0.2, -38.0), sr)
+    assert r.snr_db is not None and r.snr_db > 12.0
+    assert ReasonCode.LOW_SNR not in r.reasons
+
+
+@pytest.mark.unit
+def test_one_steady_level_has_no_floor_to_measure(tone, sr):
+    """A tone, or noise with no voice over it: nothing to separate, so no figure."""
+    assert estimate_snr_db(tone, sr) is None
+    rng = np.random.default_rng(189)
+    hiss = rng.normal(0, 0.1, sr * 40).astype(np.float32)
+    assert estimate_snr_db(hiss, sr) is None
 
 
 # ------------------------------------------- SEC-02: ngan sach PCM sau giai ma
@@ -108,6 +184,7 @@ def _wav(seconds: float, rate: int, channels: int = 1, fmt: str = "WAV") -> byte
     return buf.getvalue()
 
 
+@pytest.mark.unit
 def test_default_decoded_budget_is_330s_of_96khz_mono_float32(monkeypatch):
     """Mac dinh = MAX_DECODE_SECONDS x 96 kHz x 4 byte mono (~121 MiB)."""
     from aicefr import config
@@ -122,6 +199,7 @@ def test_default_decoded_budget_is_330s_of_96khz_mono_float32(monkeypatch):
     config.get_settings.cache_clear()
 
 
+@pytest.mark.integration
 @pytest.mark.parametrize("fmt", ["WAV", "FLAC"])
 def test_over_budget_header_is_rejected_before_reading_pcm(fmt, monkeypatch):
     """Header khai 2 s x 48 kHz = 384 KB float32 mono; ngan sach 300 KB -> tu choi.
@@ -149,6 +227,7 @@ def test_over_budget_header_is_rejected_before_reading_pcm(fmt, monkeypatch):
     assert e.needed_bytes == 2 * 48_000 * 4
 
 
+@pytest.mark.unit
 def test_budget_counts_the_mono_array_kept_not_the_channels(monkeypatch):
     """Bo giai ma tron mono theo khoi, nen kenh khong nhan ngan sach (SEC-02).
 
@@ -167,6 +246,7 @@ def test_budget_counts_the_mono_array_kept_not_the_channels(monkeypatch):
         check_budget(8, 192_000, int(MAX_DECODE_SECONDS * 192_000), budget)
 
 
+@pytest.mark.integration
 def test_budget_comes_from_settings_when_not_given(monkeypatch):
     from aicefr import config
     from aicefr.audio.decoder import DecodeBudgetExceeded, SoundFileDecoder
@@ -180,6 +260,7 @@ def test_budget_comes_from_settings_when_not_given(monkeypatch):
         config.get_settings.cache_clear()
 
 
+@pytest.mark.integration
 def test_audio_within_budget_still_decodes_to_16k_mono():
     from aicefr.audio.decoder import SoundFileDecoder
 
@@ -191,6 +272,7 @@ def test_audio_within_budget_still_decodes_to_16k_mono():
     assert pcm.size == pytest.approx(32_000, abs=2)
 
 
+@pytest.mark.integration
 def test_first_match_does_not_fall_through_on_budget():
     """Vuot ngan sach la ket luan, khong phai loi dinh dang: khong thu ffmpeg nua."""
     from aicefr.audio.decoder import DecodeBudgetExceeded, FirstMatchDecoder, SoundFileDecoder
@@ -232,6 +314,7 @@ def _worker(monkeypatch, data: bytes, budget: int, reports: list):
     return SpeechWorker(settings, blobs=_Blobs(data), report=reports.append)
 
 
+@pytest.mark.integration
 def test_worker_reports_too_large_without_crashing(monkeypatch, caplog):
     import logging
 
@@ -247,6 +330,7 @@ def test_worker_reports_too_large_without_crashing(monkeypatch, caplog):
     assert "channels=2" in msg and "rate=48000" in msg and "threshold=1000" in msg
 
 
+@pytest.mark.integration
 def test_worker_step_decodes_under_the_semaphore(monkeypatch):
     """Nhanh bai luyen tung giai ma TRUOC semaphore: N request = N mang PCM cung luc."""
     from aicefr.audio.decoder import DecodeError
@@ -276,6 +360,7 @@ def test_worker_step_decodes_under_the_semaphore(monkeypatch):
     assert held == [True]
 
 
+@pytest.mark.integration
 def test_worker_step_and_probe_refuse_over_budget(monkeypatch):
     reports: list = []
     w = _worker(monkeypatch, _wav(2.0, 48_000, channels=2), 1000, reports)

@@ -29,6 +29,7 @@ def assessment_service(tmp_path, monkeypatch, request):
     return build_assessment_service(tmp_path, monkeypatch, request)
 
 
+@pytest.mark.integration
 def test_assessment_api_registers_the_migrated_response_review_admin_and_class_routes(
     assessment_service,
 ):
@@ -44,6 +45,7 @@ def test_assessment_api_registers_the_migrated_response_review_admin_and_class_r
     assert "/api/v1/me/classes/join" in paths
 
 
+@pytest.mark.unit
 def test_band_descriptors_distinguish_unmeasured_and_out_of_scope_aspects():
     aspects = {aspect.key: aspect for aspect in ASPECTS}
 
@@ -51,6 +53,7 @@ def test_band_descriptors_distinguish_unmeasured_and_out_of_scope_aspects():
     assert "interaction" not in aspects  # D062: a monologue cannot show it
 
 
+@pytest.mark.integration
 def test_a_teacher_adds_a_student_to_a_class_by_code_name(assessment_service):
     parts, settings = assessment_service
     app = asgi(parts, settings)
@@ -67,6 +70,7 @@ def test_a_teacher_adds_a_student_to_a_class_by_code_name(assessment_service):
         assert listed.status_code == 200 and listed.json()[0]["members"] == 0
 
 
+@pytest.mark.integration
 def test_teacher_review_queue_and_admin_stats_are_wired(assessment_service):
     parts, settings = assessment_service
     app = asgi(parts, settings)
@@ -83,6 +87,7 @@ def test_teacher_review_queue_and_admin_stats_are_wired(assessment_service):
         assert stats.json()["total"] == 0
 
 
+@pytest.mark.integration
 def test_submission_persists_a_queued_response_in_mongodb(assessment_service):
     parts, settings = assessment_service
     student = Account("student-1", "SV-001", Role.STUDENT)
@@ -101,6 +106,7 @@ def test_submission_persists_a_queued_response_in_mongodb(assessment_service):
         assert context.svc().repo.owner_of(rid) == student.account_id
 
 
+@pytest.mark.integration
 def test_report_endpoint_returns_traceable_comments_and_evidence(assessment_service):
     parts, settings = assessment_service
     features = feature_set(
@@ -129,7 +135,7 @@ def test_report_endpoint_returns_traceable_comments_and_evidence(assessment_serv
     comments = CommentBuilder().comments(features, evidence, 0.88, [])
     priorities = CommentBuilder().priorities({"ttr": -0.4}, 0.88)
     assessment = Assessment(
-        overall_0_6=3.4,
+        overall_score=3.4,
         overall_band=Band.B1,
         criteria=[CriterionCoverage(criterion=c, coverage=1.0) for c in Criterion],
         evidence=evidence,
@@ -140,7 +146,7 @@ def test_report_endpoint_returns_traceable_comments_and_evidence(assessment_serv
     report = Response(
         response_id="report-1",
         status=ResponseStatus.COMPLETED,
-        qc=QcResult(
+        audio_quality=QcResult(
             duration_ms=30_000,
             sample_rate_hz=16_000,
             channels=1,
@@ -148,7 +154,7 @@ def test_report_endpoint_returns_traceable_comments_and_evidence(assessment_serv
             clipping_ratio=0.0,
             qc_status=QcStatus.PASS,
         ),
-        asr=transcript,
+        speech_recognition=transcript,
         features=features,
         assessment=assessment,
         config_version="v1",
@@ -166,13 +172,14 @@ def test_report_endpoint_returns_traceable_comments_and_evidence(assessment_serv
     assert assessment_json["priorities"][0]["feature_name"] == "ttr"
 
 
+@pytest.mark.integration
 def test_review_queue_includes_pending_response_and_its_reviewer_can_lock_it(assessment_service):
     parts, settings = assessment_service
     report = Response(
         response_id="needs-review",
         status=ResponseStatus.REVIEW_REQUIRED,
         assessment=Assessment(
-            overall_0_6=3.4,
+            overall_score=3.4,
             overall_band=Band.B1,
             criteria=[CriterionCoverage(criterion=c, coverage=1.0) for c in Criterion],
             model_version="v1",
@@ -193,6 +200,7 @@ def test_review_queue_includes_pending_response_and_its_reviewer_can_lock_it(ass
         assert locked.status_code == 200, locked.text
 
 
+@pytest.mark.integration
 def test_admin_can_read_runtime_config(assessment_service):
     parts, settings = assessment_service
     admin = Account("admin-1", "QT-01", Role.ADMIN)

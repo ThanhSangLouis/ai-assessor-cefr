@@ -49,6 +49,7 @@ def words(spec: str, gap: float = 0.1) -> list[Word]:
 # ================================================================= pick
 
 
+@pytest.mark.unit
 def test_unsure_plain_words_are_offered_least_clear_first_in_speaking_order():
     got = pick(words("I:.9 worked:.3 very:.9 hard,:.1 um:.1 at:.95 15:.1 three:.4 worked:.2"))
     # um and 15 left out; "worked" once, where it was least clear (0.2, not 0.3)
@@ -56,6 +57,7 @@ def test_unsure_plain_words_are_offered_least_clear_first_in_speaking_order():
     assert got[-1].prob == 0.2
 
 
+@pytest.mark.unit
 def test_at_most_max_words_and_the_least_clear_win():
     spec = " ".join(f"word{chr(97 + i)}:{0.05 * (i + 1):.2f}" for i in range(MAX_WORDS + 3))
     got = pick(words(spec))
@@ -63,10 +65,12 @@ def test_at_most_max_words_and_the_least_clear_win():
     assert {d.word for d in got} == {f"word{chr(97 + i)}" for i in range(MAX_WORDS)}
 
 
+@pytest.mark.unit
 def test_a_sure_or_unscored_word_is_never_offered():
     assert pick(words("hello:.9 there:.5 friend:")) == []
 
 
+@pytest.mark.unit
 def test_the_phrase_is_one_before_two_after_and_the_word_is_located_in_it():
     d = pick(words("so:.9 I:.9 worked:.2 very,:.9 hard:.9 today:.9"))[0]
     assert d.phrase == "I worked very hard" and d.target == 1
@@ -79,6 +83,7 @@ def test_the_phrase_is_one_before_two_after_and_the_word_is_located_in_it():
     assert d.phrase == "in three cities last" and d.target == 1
 
 
+@pytest.mark.unit
 def test_the_phrase_stops_at_a_long_pause():
     w = words("first:.9 worked:.2 then:.9 more:.9")
     w[2] = Word(text="then", start_s=w[1].end_s + 2.0, end_s=w[1].end_s + 2.4, prob=0.9)
@@ -86,6 +91,7 @@ def test_the_phrase_stops_at_a_long_pause():
     assert d.phrase == "first worked" and d.target == 1
 
 
+@pytest.mark.unit
 def test_the_first_word_has_no_word_before_it():
     d = pick(words("three:.1 people:.9 came:.9 late:.9"))[0]
     assert d.phrase == "three people came" and d.target == 0
@@ -94,6 +100,7 @@ def test_the_first_word_has_no_word_before_it():
 # ================================================================= tips and the step
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize(
     ("word", "pattern"),
     [
@@ -114,6 +121,7 @@ def test_the_tip_is_the_most_specific_pattern_the_spelling_allows(word, pattern)
     )
 
 
+@pytest.mark.unit
 def test_the_take_is_measured_as_a_read_aloud_step_with_the_word_highlighted():
     step = step_for(pick(words("I:.9 worked:.2 hard:.9"))[0])
     assert step.kind is StepKind.READ_ALOUD
@@ -136,6 +144,7 @@ def result(marks: list[tuple[str, WordStatus, str | None]], measured: bool = Tru
     )
 
 
+@pytest.mark.unit
 def test_heard_clearly_passes_unsure_or_missed_does_not():
     heard = result([("I", WordStatus.HEARD, None), ("worked", WordStatus.HEARD, None)])
     assert judge(heard, 1).passed is True
@@ -146,11 +155,13 @@ def test_heard_clearly_passes_unsure_or_missed_does_not():
     assert judge(missed, 1).passed is False
 
 
+@pytest.mark.unit
 def test_a_take_with_nothing_measured_does_not_count():
     j = judge(result([], measured=False), 0)
     assert (j.measured, j.passed) == (False, False)
 
 
+@pytest.mark.unit
 def test_two_clear_takes_in_a_row_and_a_miss_starts_again():
     s = 0
     for passed in (True, False, True):
@@ -158,11 +169,13 @@ def test_two_clear_takes_in_a_row_and_a_miss_starts_again():
     assert s == 1 and next_streak(s, True) == PASS_STREAK
 
 
+@pytest.mark.unit
 def test_the_unsure_share_counts_plain_words_with_a_probability():
     assert unsure_share(words("I:.9 worked:.2 um:.1 hard:.9 15:.1")) == pytest.approx(1 / 3)
     assert unsure_share(words("I: worked:")) is None
 
 
+@pytest.mark.unit
 def test_the_clarity_line_reads_lower_as_better():
     rows = [{"created_at": f"2026-11-0{i}", "response_id": f"r{i}", "value": v} for i, v in
             enumerate([20.0, 18.0, 12.0], 1)]  # fmt: skip
@@ -174,6 +187,7 @@ def test_the_clarity_line_reads_lower_as_better():
 # ================================================================= storage
 
 
+@pytest.mark.integration
 def test_takes_are_kept_on_the_drill_and_a_closed_word_stays_closed():
     repo = DrillRepository(store())
     args = ("acc-1", "resp-1", "worked", "I worked hard")
@@ -192,6 +206,7 @@ def test_takes_are_kept_on_the_drill_and_a_closed_word_stays_closed():
     assert repo.erase_account("acc-1") == 1 and repo.of_response("acc-1", "resp-1") == {}
 
 
+@pytest.mark.integration
 def test_a_word_sent_to_review_points_back_to_its_drill():
     lessons = LessonRepository(store(), seed=False)
     lessons.schedule("acc-2", "word", "", "", "worked", date(2026, 11, 3), drill_id="d1")

@@ -146,7 +146,7 @@ def my_account(
             "avatar_icon": account.avatar_icon,
             "avatar_color": account.avatar_color,
             "avatar_image": account.avatar_image,
-            "daily_goal_s": account.daily_goal_s,
+            "daily_goal_seconds": account.daily_goal_seconds,
         },
         "choices": {
             "avatar_icons": list(AVATAR_ICONS),
@@ -167,7 +167,7 @@ class ProfileChange(BaseModel):
 
     avatar_icon: str | None = Field(None, max_length=32)
     avatar_color: str | None = Field(None, max_length=32)
-    daily_goal_s: int | None = None
+    daily_goal_seconds: int | None = None
 
 
 @router.patch("/api/v1/me/profile", tags=["auth"])
@@ -182,7 +182,7 @@ def change_my_profile(
             account.account_id,
             avatar_icon=body.avatar_icon,
             avatar_color=body.avatar_color,
-            daily_goal_s=body.daily_goal_s,
+            daily_goal_seconds=body.daily_goal_seconds,
         )
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
@@ -193,7 +193,7 @@ def change_my_profile(
     return {
         "avatar_icon": row["avatar_icon"],
         "avatar_color": row["avatar_color"],
-        "daily_goal_s": row["daily_goal_s"],
+        "daily_goal_seconds": row["daily_goal_seconds"],
     }
 
 

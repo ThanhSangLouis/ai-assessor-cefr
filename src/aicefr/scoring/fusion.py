@@ -32,7 +32,7 @@ from datetime import UTC, datetime
 from aicefr.contracts import Assessment, FeatureSet, ScoreInterval
 from aicefr.scoring import artifacts
 from aicefr.scoring.band_map import BAND_MAP_VERSION, bands_between, thresholds_of, to_band
-from aicefr.scoring.conformal import reference_indicators, weakest
+from aicefr.scoring.conformal import reference_indicators
 from aicefr.scoring.scorer import (
     CRITERION_FEATURES,
     SCORE_MAX,
@@ -40,9 +40,11 @@ from aicefr.scoring.scorer import (
     IncompatibleModelError,
     RidgeScorer,
     criteria_coverage,
+    direct_duration_limit,
     load_model,
     out_of_distribution_detail,
     predict_overall,
+    stored_score,
 )
 from aicefr.scoring.text_model import DebertaTextModel
 
@@ -90,6 +92,7 @@ class DebertaScorer:
         self.calibration_version = model.get("calibration_version")
         self.band_thresholds: dict = thresholds_of(model["band_thresholds"])
         self.trained_with: dict = model.get("trained_with", {})
+        self.max_direct_seconds: float | None = direct_duration_limit(model)
         self.calibrator = None  # the interval comes from `interval`, not a CV+ artifact
         self.text_model = text_model or DebertaTextModel(model["text_model"], artifacts.model_dir())
 
@@ -147,6 +150,8 @@ class DebertaScorer:
         indicators = []
         band = None
         if overall is not None:
+            # Two decimals first, then the interval and the band from that number.
+            overall = stored_score(overall)
             low = round(max(overall - q, SCORE_MIN), 2)
             high = round(min(overall + q, SCORE_MAX), 2)
             interval = ScoreInterval(
@@ -163,7 +168,7 @@ class DebertaScorer:
             band = to_band(overall, th)
 
         return Assessment(
-            overall_0_6=round(overall, 2) if overall is not None else None,
+            overall_score=overall,
             overall_band=band,
             criteria=criteria_coverage(features, overall, reasons),
             model_version=version,
@@ -176,5 +181,4 @@ class DebertaScorer:
             teacher_verified=False,
             interval=interval,
             indicators=indicators,
-            weakest_criteria=weakest(indicators),
         )

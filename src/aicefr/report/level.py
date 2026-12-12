@@ -44,13 +44,24 @@ def _counts(row: dict, thresholds: dict[str, float]) -> bool:
     band and gave no number said the machine's number is wrong without putting
     another in its place, so the response has a band and no measurement.
     """
-    score = row.get("overall_0_6")
+    score = row.get("overall_score")
     if score is None:
         return False
     if row.get("teacher_verified"):
         band = row.get("overall_band")
-        return band is None or band == to_band(score, thresholds).value
+        return band is None or band in _bands_of_stored(score, thresholds)
     return not _waits(row)
+
+
+def _bands_of_stored(score: float, thresholds: dict[str, float]) -> set[str]:
+    """The bands a stored two-decimal score may carry without a teacher having moved it.
+
+    Results written before SCRUM-189 took their band from the unrounded score,
+    so a score stored as a boundary may sit next to the band on either side of
+    it. Such a pair is the machine's own rounding, not a teacher's correction,
+    and the response keeps counting.
+    """
+    return {to_band(score + step, thresholds).value for step in (-0.005, 0.0, 0.005)}
 
 
 def _waits(row: dict) -> bool:
@@ -66,7 +77,7 @@ def window_start(now: datetime) -> str:
 def current_level(rows: list[dict], thresholds: dict[str, float], now: datetime) -> dict:
     """The level `rows` add up to at `now`. Rows are one learner's, in any order.
 
-    Each row carries `response_id`, `task_id`, `overall_0_6`, `overall_band`,
+    Each row carries `response_id`, `task_id`, `overall_score`, `overall_band`,
     `created_at` (ISO 8601), `reasons`, `qc_review` and `teacher_verified`. The same task
     answered twice is one measurement taken again, not two, so only its latest
     response counts.
@@ -93,18 +104,20 @@ def current_level(rows: list[dict], thresholds: dict[str, float], now: datetime)
         "waiting": sum(
             1
             for r in in_window
-            if r.get("overall_0_6") is not None and not r.get("teacher_verified") and _waits(r)
+            if r.get("overall_score") is not None and not r.get("teacher_verified") and _waits(r)
         ),
         "repeats": len(recent) - len(latest),
     }
     if len(used) < LEVEL_MIN_RESULTS:
         return {**base, "status": "chua_du", "score": None, "band": None, "near_boundary": False}
 
-    mean = sum(r["overall_0_6"] for r in used) / len(used)
+    # Two decimals first: the band and the distance to a boundary are read from
+    # the number shown, so the two can never disagree (SCRUM-189).
+    mean = round(sum(r["overall_score"] for r in used) / len(used), 2)
     return {
         **base,
         "status": "ok",
-        "score": round(mean, 2),
+        "score": mean,
         "band": to_band(mean, thresholds).value,
         "near_boundary": near_boundary(mean, thresholds, LEVEL_MARGIN),
         "response_ids": [r["response_id"] for r in used],
@@ -114,10 +127,38 @@ def current_level(rows: list[dict], thresholds: dict[str, float], now: datetime)
                 "response_id": r["response_id"],
                 "task_id": r["task_id"],
                 "created_at": r["created_at"],
-                "overall_0_6": r["overall_0_6"],
-                "band": r.get("overall_band") or to_band(r["overall_0_6"], thresholds).value,
+                "overall_score": r["overall_score"],
+                "band": r.get("overall_band") or to_band(r["overall_score"], thresholds).value,
                 "teacher_verified": bool(r.get("teacher_verified")),
             }
             for r in used
         ],
     }
+
+
+def next_task(rows: list[dict], tasks: list[tuple[str, str | None]], now: datetime) -> str | None:
+    """The task that would add a measurement to the level, or None if there is none.
+
+    `rows` are the learner's, as `current_level` reads them; `tasks` is the
+    active catalogue in its own order, `(task_id, band)`. A task that already
+    has a scored response in the window adds nothing when answered again (the
+    newer response replaces the older one), so it is never the suggestion. Among
+    the others, a task of the band the learner answered last comes first: that
+    is the difficulty they chose, and a level read from mixed difficulties says
+    less. A learner with no response in the window gets no suggestion; the task
+    list is theirs to choose from.
+    """
+    since = window_start(now)
+    in_window = sorted(
+        (r for r in rows if r["created_at"] >= since and r.get("overall_score") is not None),
+        key=lambda r: r["created_at"],
+        reverse=True,
+    )
+    if not in_window:
+        return None
+    answered = {r["task_id"] for r in in_window}
+    band_of = dict(tasks)
+    last_band = band_of.get(in_window[0]["task_id"])
+    open_tasks = [task_id for task_id, _ in tasks if task_id not in answered]
+    same_band = [task_id for task_id in open_tasks if last_band and band_of[task_id] == last_band]
+    return next(iter(same_band or open_tasks), None)

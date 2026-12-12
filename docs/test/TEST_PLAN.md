@@ -24,16 +24,18 @@ Tài liệu này là khung chung. Test case chi tiết của từng tính năng 
 
 ## 3. Các tầng kiểm thử
 
-Marker khai ở `pyproject.toml`. Số test đếm bằng `pytest --co` ngày 28/11/2026, tổng **1.901**.
+Marker khai ở `pyproject.toml`. Từ SCRUM-191 (08/12/2026) **mỗi test ghi đúng một tầng**: `tests/conftest.py` dừng cả lượt chạy khi một test không có marker tầng hoặc có hai marker. Số test đếm bằng `pytest --collect-only -m <tầng>` ngày 08/12/2026, tổng **2.070** (sau khi gộp SCRUM-189 và SCRUM-190).
 
 | Tầng | Marker | Số test | Chạy gì | Ở đâu |
 | --- | --- | --- | --- | --- |
-| 1. Unit | `unit` | 428 | Logic thuần, không DB, không HTTP, không audio | Job `Dinh dang, lint, kiem thu` |
-| 2. Tích hợp | `integration` và test không gắn marker | 407 có marker + ~1.000 test API qua `TestClient` | Pipeline thật, MongoDB trong bộ nhớ, API qua `TestClient` | Job `Dinh dang, lint, kiem thu` |
-| 3. Hạ tầng thật | (chạy lại tầng 2) | – | Bộ test trên MongoDB 7 và Redis 7 thật, SeaweedFS (S3) | Job `Kiem thu tren MongoDB va Redis` |
-| 4. E2E trình duyệt | `e2e` | 61 | Playwright Chromium trên máy chủ uvicorn thật | Chạy trên máy (cần `.[e2e]`); CI bỏ qua khi thiếu trình duyệt |
+| 1. Unit | `unit` | 931 | Logic thuần, không DB, không HTTP, không audio | Job `Dinh dang, lint, kiem thu`, bước `Tang 1 - unit` |
+| 2. Tích hợp | `integration` | 1.038 | Pipeline thật, API qua `TestClient` | Job `Kiem thu tren MongoDB va Redis`, chỉ ở PR vào `production` (SCRUM-201); trên máy với MongoDB trong bộ nhớ |
+| 3. Hạ tầng thật | (cùng lượt với tầng 2) | – | Tầng 1 và 2 trên MongoDB 7 và Redis 7 thật, SeaweedFS (S3), kèm ngưỡng độ phủ | Job `Kiem thu tren MongoDB va Redis`, chỉ ở PR vào `production` (SCRUM-201) |
+| 4. E2E trình duyệt | `e2e` | 101 | Playwright Chromium trên máy chủ uvicorn thật, MongoDB 7 thật | Job `E2E tren trinh duyet (Playwright)`, mọi PR (SCRUM-201); trên máy cần `.[e2e]` |
+| 4b. Phi chức năng | `nonfunctional` | 3 | NFR-02: 20 người dùng đồng thời, mỗi người 10 lượt mỗi đường dẫn, P95 ≤ 300 ms và mọi request trả 200 (trang công khai và API của học viên đã đăng nhập). Ngày 12/12/2026 trên máy: P95 23 ms và 28 ms | Job E2E, cùng máy chủ uvicorn thật (SCRUM-210) |
 | 5. Đóng gói | – | – | Dựng ảnh Docker, compose hợp lệ, Silero nạp được khi không có mạng, Trivy quét lỗ hổng | Job `Dung anh va kiem docker compose` |
-| 6. Tĩnh và bảo mật | – | – | ruff, ESLint, gitleaks, CodeQL, chặn tệp cấm, link Markdown | Các job còn lại của CI |
+| 6. Tĩnh và bảo mật | – | – | ruff, ESLint, jscpd (trùng lặp ≤ 3 %), gitleaks, CodeQL, chặn tệp cấm, link Markdown | Các job còn lại của CI |
+| 6b. Giám sát | – | – | Log một container đi qua Alloy tới Loki với đúng ảnh và cấu hình của máy chủ | Job `Log tap trung (Loki, Alloy)` (SCRUM-210) |
 | 7. Khói (smoke) có mô hình thật | `slow` | – | Whisper, Silero, mô hình ghép trên audio thật | Chỉ chạy trên máy, không trong CI |
 
 ## 4. Môi trường
@@ -51,8 +53,9 @@ Dữ liệu kiểm thử là fixture do nhóm tạo, giọng tổng hợp (TTS),
 **Vào (bắt đầu kiểm một PR):** PR có mô tả, nhánh tạo từ `main` mới, có test cho thay đổi. Với sửa lỗi: có test tái hiện lỗi chạy đỏ trước khi sửa.
 
 **Ra (được merge):**
-- Mọi job CI xanh: lint, định dạng, ESLint, toàn bộ test, MongoDB/Redis, Docker, gitleaks, CodeQL.
-- Độ phủ ≥ 70 % (CI chặn). Hiện tại **91,07 %**.
+- Mọi job CI xanh: lint, định dạng, ESLint, typecheck, test unit, test e2e, Docker, gitleaks, CodeQL. PR vào `production` thêm tầng tích hợp trên MongoDB và Redis thật.
+- PR vào `dev` có đổi logic nghiệp vụ: người mở PR chạy tầng tích hợp trên máy (SCRUM-201: CI chỉ chạy tầng này ở PR vào `production`).
+- Độ phủ ≥ 70 % (CI chặn ở PR vào `production`, đo trên tầng unit và tầng tích hợp). Hiện tại **91,07 %**.
 - Không còn defect mức Cao đang mở trong phạm vi PR.
 
 ## 6. Kết quả gần nhất
@@ -101,7 +104,8 @@ Mỗi tệp liệt kê rủi ro, test case có mã (ví dụ `TC-SR-I03`), tần
 
 | Rủi ro | Cách giảm |
 | --- | --- |
-| E2E bị bỏ qua trên CI vì runner không cài trình duyệt | Chạy E2E trên máy trước khi merge thay đổi giao diện; số skip luôn ghi trong kết quả |
-| Test dùng MongoDB trong bộ nhớ khác MongoDB thật | Job riêng chạy lại trên MongoDB 7 và Redis 7 thật |
+| E2E chưa là check bắt buộc của branch protection (job mới từ SCRUM-201) | Chủ repo thêm `E2E tren trinh duyet (Playwright)` vào danh sách check bắt buộc của `dev` và `production`; tới lúc đó người duyệt xem job này xanh trước khi Approve |
+| Lỗi ở tầng tích hợp chỉ lộ lúc phát hành (SCRUM-201) | Chạy tầng tích hợp trên máy trước khi mở PR có đổi logic; PR phát hành đỏ thì sửa trên `dev` rồi chạy lại |
+| Test dùng MongoDB trong bộ nhớ khác MongoDB thật | Tầng e2e chạy trên MongoDB 7 thật ở mọi PR; tầng tích hợp chạy trên MongoDB 7 và Redis 7 thật ở PR vào `production` |
 | Test xanh nhưng mô hình chấm sai | Mô hình kiểm ở tầng smoke và thực nghiệm; test chỉ khẳng định nạp đúng artifact (kiểm SHA-256) và dự phòng đúng |
 | Fixture không giống người học thật | Ghi rõ fixture là dữ liệu tạo; độ chính xác chỉ báo từ thực nghiệm |

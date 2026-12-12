@@ -35,6 +35,7 @@ def test_every_band_has_prompts_with_topic_words():
     assert (MIN_SECONDS, MAX_SECONDS) == (40, 60)  # the model's training range
 
 
+@pytest.mark.integration
 def test_learners_see_the_bank_by_band_and_no_long_talk(tmp_path, monkeypatch):
     m = boot(tmp_path, monkeypatch)
     tasks = login_as(m, "SV-001").get("/api/v1/tasks").json()
@@ -47,6 +48,7 @@ def test_learners_see_the_bank_by_band_and_no_long_talk(tmp_path, monkeypatch):
     assert "P5" not in by_id
 
 
+@pytest.mark.integration
 def test_a_teacher_adds_rewords_and_retires_a_prompt(tmp_path, monkeypatch):
     m = boot(tmp_path, monkeypatch)
     teacher = login_as(m, "GV-01", "teacher")
@@ -74,6 +76,7 @@ def test_a_teacher_adds_rewords_and_retires_a_prompt(tmp_path, monkeypatch):
     assert teacher.patch(f"{TEACH}/khong-co", json={"active": False}).status_code == 404
 
 
+@pytest.mark.integration
 def test_a_prompt_needs_a_band_and_only_staff_keep_them(tmp_path, monkeypatch):
     m = boot(tmp_path, monkeypatch)
     teacher = login_as(m, "GV-01", "teacher")

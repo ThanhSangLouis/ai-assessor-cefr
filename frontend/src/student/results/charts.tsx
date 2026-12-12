@@ -35,7 +35,7 @@ type Row = Progress["results"][number];
 
 /** "3.62 · B1 cuối" */
 const bandLabel = (r: Row): string =>
-  `${r.overall_0_6 == null ? "" : `${r.overall_0_6.toFixed(2)} · `}${r.overall_band || "—"}${placeOf(r)}`;
+  `${r.overall_score == null ? "" : `${r.overall_score.toFixed(2)} · `}${r.overall_band || "—"}${placeOf(r)}`;
 
 export function TrendChart({ rows, limits }: { rows: Row[]; limits: Record<string, number> }) {
   // A phone draws a narrower picture, so the scale does not squash it flat (SCRUM-156).
@@ -50,7 +50,7 @@ export function TrendChart({ rows, limits }: { rows: Row[]; limits: Record<strin
   const x = (i: number) => PAD_L + (rows.length === 1 ? innerW / 2 : (i / (rows.length - 1)) * innerW);
   const y = (v: number) => PAD_T + innerH - ((v - Y_MIN) / (Y_MAX - Y_MIN)) * innerH;
   const edges = [Y_MIN, ...EDGES.map((k, i) => Number(limits[k] ?? i + 1.75)), Y_MAX];
-  const path = rows.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(r.overall_0_6).toFixed(1)}`).join(" ");
+  const path = rows.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(r.overall_score).toFixed(1)}`).join(" ");
   const first = rows[0];
   const last = rows[rows.length - 1];
   if (!first || !last) return null;
@@ -91,7 +91,7 @@ export function TrendChart({ rows, limits }: { rows: Row[]; limits: Record<strin
           key={r.response_id}
           className={`dot${r.teacher_verified ? " verified" : ""}`}
           cx={x(i).toFixed(1)}
-          cy={y(r.overall_0_6).toFixed(1)}
+          cy={y(r.overall_score).toFixed(1)}
           r="4.5"
         >
           <title>{`${shortDate(r.created_at)} · ${bandLabel(r)}`}</title>

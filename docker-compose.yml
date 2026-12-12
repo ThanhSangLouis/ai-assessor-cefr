@@ -163,6 +163,9 @@ services:
       # shows a warning that the scores are meaningless.
       AICEFR_ASR: ${AICEFR_ASR:-fake}
       AICEFR_FAKE_TRANSCRIPT: ${AICEFR_FAKE_TRANSCRIPT:-}
+      # D127: off | observe | on. "observe" counts the words of an answer by
+      # band and changes no result; "on" also applies the vocabulary ceiling.
+      AICEFR_VOCAB_CEILING: ${AICEFR_VOCAB_CEILING:-observe}
       AICEFR_MODEL_DIR: /models
       # Extra pins: only for the synthetic artifacts of tests/fixtures/models (.env.example).
       AICEFR_MODEL_PINS: ${AICEFR_MODEL_PINS:-}

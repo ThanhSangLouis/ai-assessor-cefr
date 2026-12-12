@@ -60,7 +60,7 @@ function leaveIfExpired(r: Response): boolean {
   return true;
 }
 
-async function call<T>(method: Method, url: string, body?: unknown): Promise<T> {
+async function callRaw<T>(method: Method, url: string, body?: unknown): Promise<{ data: T; headers: Headers }> {
   let r: Response;
   // A FormData body (a recording) goes as multipart: the browser writes its boundary.
   const form = body instanceof FormData;
@@ -82,7 +82,11 @@ async function call<T>(method: Method, url: string, body?: unknown): Promise<T> 
     if (r.status === 429) throw new ApiError(429, "Thử quá nhiều lần. Hãy đợi một phút rồi thử lại.");
     throw new ApiError(r.status, `Thao tác không thành công (HTTP ${r.status}).`);
   }
-  return data as T;
+  return { data: data as T, headers: r.headers };
+}
+
+async function call<T>(method: Method, url: string, body?: unknown): Promise<T> {
+  return (await callRaw<T>(method, url, body)).data;
 }
 
 /** What a path answers for a method (types.ts Responses), `unknown` when not listed. */
@@ -111,6 +115,11 @@ export const api = {
   },
   delete<P extends PathFor<"delete">>(path: P, opts?: Opts<P>): Promise<ResponseOf<P, "delete">> {
     return call("delete", buildUrl(path, opts?.slots as Record<string, string> | undefined));
+  },
+  /** A list and the `X-Total-Count` header that says how many there are in all (the queue is cut at its limit). */
+  async getCounted<P extends PathFor<"get">>(path: P, opts?: Opts<P>): Promise<{ data: ResponseOf<P, "get">; total: number }> {
+    const r = await callRaw<ResponseOf<P, "get">>("get", buildUrl(path, opts?.slots as Record<string, string> | undefined, opts?.query));
+    return { data: r.data, total: Number(r.headers.get("X-Total-Count")) || 0 };
   },
   /** A multipart upload (a recording): the OpenAPI document types the path, the caller the form. */
   postForm<P extends PathFor<"post">>(path: P, form: FormData, opts?: Opts<P>): Promise<ResponseOf<P, "post">> {

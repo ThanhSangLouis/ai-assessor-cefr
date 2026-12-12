@@ -66,6 +66,10 @@
 | TC-AD-A01 | Admin gọi mọi API `STAFF_ONLY` | Không 401, không câu từ chối vai trò |
 | TC-AD-A02 | `/admin/<tab>` qua cùng cổng admin; tên tab lạ | 7 trang chỉ admin vào; tên lạ 404; `/admin/study` vẫn 301 |
 | TC-AD-A03 | `/admin/ops` cũ (SCRUM-165) | 301 về `/admin`, mở tab Tổng quan |
+| TC-TF-E02 | Bấm "Tạo lớp" khi tên trống | Trình duyệt chặn (`required`), không có yêu cầu nào tới máy chủ |
+| TC-TF-E07 | Mở `/teach?compose=1&band_from=A2&band_to=B1` (từ nhóm band của lớp) | Hộp Ghép lộ trình mở sẵn, hai ô band đã chọn |
+| TC-TF-E08 | Sinh viên gọi API soạn lộ trình | 403 |
+| TC-TF-E09 | `/teach`, `/teach/tasks`, `/teach/classes` ở 390 px và 1440 px | Không cuộn ngang; không lỗi trình duyệt, không API lỗi |
 | TC-AD-C01 | Bỏ giới hạn mỗi người (SCRUM-172): một học viên nâng cấp 6 bài trong ngày | Cả 6 bài được viết; người khác mở bài không phải của mình vẫn 404 (`test_d069_coach.py`) |
 | TC-AD-C02 | Tràn sang trả phí: gói miễn phí, hạn mức 1, mức tràn bằng nửa giá một bản | Bản 1 miễn phí, bản 2 bằng khoá trả phí, bản 3 bị từ chối "thử lại vào ngày mai"; gói vẫn Miễn phí (`test_scrum172_coach_overflow.py`) |
 | TC-AD-C03 | Không tràn khi mức tràn bằng 0 hoặc thiếu khoá trả phí | Bị từ chối; đặt mức tràn khi thiếu khoá trả lời 409 |

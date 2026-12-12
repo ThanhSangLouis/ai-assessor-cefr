@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
-from dbutil import email_of, one_school
+from dbutil import email_of, keep_teacher_review, one_school
 from fastapi.testclient import TestClient
 
 from aicefr.asr.fake import FakeAsrEngine
@@ -37,6 +37,7 @@ from aicefr.contracts import (
     Assessment,
     Band,
     Criterion,
+    CriterionIndicator,
     QcStatus,
     ReasonCode,
     Response,
@@ -183,7 +184,16 @@ def scored(response_id: str, band: Band, weakest: list[Criterion]) -> Response:
         status=ResponseStatus.COMPLETED,
         config_version="v1",
         assessment=Assessment(
-            overall_0_6=3.2, overall_band=band, model_version="test", weakest_criteria=weakest
+            overall_score=3.2,
+            overall_band=band,
+            model_version="test",
+            # D129: the weakest criteria are read from the indicators.
+            indicators=[
+                CriterionIndicator(
+                    criterion=c, feature="x", value=0.0, percentile=0.1, higher_is_better=True
+                )
+                for c in weakest
+            ],
         ),
     )
 
@@ -488,7 +498,7 @@ def test_last_free_round_result_carries_the_comparison_with_round_one(m):
         "Quãng ngừng dài nhất giảm từ 3,0 giây còn 1,2 giây, tốt hơn lượt đầu"
         in last["result"]["changes"]
     )
-    assert [(i["kind"], i["step_id"]) for i in m.lessons.open_reviews(acc)] == [("talk", FREE)]
+    assert [(i["item_type"], i["step_id"]) for i in m.lessons.open_reviews(acc)] == [("talk", FREE)]
 
 
 # ================================================================= authoring (FR-47)
@@ -714,11 +724,11 @@ def _old_sample_path(db: Path) -> LessonRepository:
     repo = LessonRepository(db, seed=False)
     # The documents of the time (in the D060 layout): no topic, no record of the layout.
     units = [
-        {"unit_id": uid, "title": f"Chặng cũ {band}", "function": "", "band": band,
+        {"unit_id": uid, "title": f"Chặng cũ {band}", "communicative_function": "", "band": band,
          "criterion": None, "position": pos, "created_at": "2026-10-01"}
         for pos, (uid, band) in enumerate(OLD_SAMPLE_UNITS.items(), 1)
     ]  # fmt: skip
-    repo.col("path").insert_one(
+    repo.col("lesson_path").insert_one(
         {"path_id": SAMPLE_PATH_ID, "title": "Lộ trình mẫu cũ", "description": "Mô tả cũ",
          "band_from": "A2", "band_to": "B2", "status": "published", "sample": 1,
          "created_by": "system", "created_at": "2026-10-01T00:00:00+00:00",
@@ -780,7 +790,7 @@ def test_missed_words_are_scheduled_for_tomorrow(m, monkeypatch):
 
     assert body["result"]["missing"] == ["walk", "bus stop"]
     items = m.lessons.open_reviews(account_id(m, "SV-001"))
-    assert sorted((i["word"], i["kind"], i["box"], i["due_date"]) for i in items) == [
+    assert sorted((i["word"], i["item_type"], i["leitner_box"], i["due_date"]) for i in items) == [
         ("bus stop", "word", 1, "2026-10-07"),
         ("walk", "word", 1, "2026-10-07"),
     ]
@@ -811,7 +821,7 @@ def test_review_session_moves_words_through_the_leitner_boxes(m, monkeypatch):
     outcome = {i["word"]: (i["passed"], i["due"]) for i in r.json()["items"]}
     assert outcome == {"walk": (True, "2026-10-10"), "bus stop": (False, "2026-10-08")}
     boxes = {
-        i["word"]: (i["box"], i["due_date"])
+        i["word"]: (i["leitner_box"], i["due_date"])
         for i in m.lessons.open_reviews(account_id(m, "SV-001"))
     }
     assert boxes == {"walk": (2, "2026-10-10"), "bus stop": (1, "2026-10-08")}
@@ -836,14 +846,6 @@ def test_review_items_of_an_archived_lesson_are_closed(m, monkeypatch):
 # ================================================================= teacher reviews (FR-49)
 
 
-def teacher_review(m, attempt_id: str, override: dict, by: str = "GV-01") -> None:
-    """Store a teacher's review of one attempt exactly as `POST .../override` stored it.
-
-    SCRUM-182 removed that endpoint; reviews stored before then stay in the
-    database, so the tests put one there through the repository."""
-    m.lessons.set_override(attempt_id, override, by=account_id(m, by))
-
-
 def test_a_stored_teacher_review_still_reaches_the_learner_and_no_endpoint_writes_one(m):
     say(m, "I like my neighborhood because the people friendly")
     student = login_as(m, "SV-001")
@@ -865,17 +867,17 @@ def test_a_stored_teacher_review_still_reaches_the_learner_and_no_endpoint_write
     assert logged == []
 
     # A review stored before the endpoint went is still shown, next to the machine's.
-    teacher_review(
-        m, attempt["attempt_id"], {"words": {are["index"]: "heard"}, "note": change["note"]}
+    keep_teacher_review(
+        m.lessons, attempt["attempt_id"], words={are["index"]: "heard"}, note=change["note"]
     )
 
     seen = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()["latest"][REPEAT]["result"]
     mark = next(w for w in seen["words"] if w["index"] == are["index"])
     assert mark["teacher"] == "heard" and mark["status"] == "missed"  # both views are kept
     assert seen["teacher_reviewed"] is True and seen["teacher_note"] == "Em đọc rõ từ này."
-    row = m.lessons.attempt(attempt["attempt_id"])
-    assert row["overridden_by"] == account_id(m, "GV-01")
-    assert row["override"]["words"] == {str(are["index"]): "heard"}
+    # D129: the review is part of the result; no second record sits beside it.
+    row = m.lessons.col("step_attempt").find_one({"attempt_id": attempt["attempt_id"]})
+    assert "override" not in row and "overridden_by" not in row
 
 
 def test_passed_steps_respect_stored_teacher_reviews(m):
@@ -892,18 +894,20 @@ def test_passed_steps_respect_stored_teacher_reviews(m):
     assert view["latest"][KEYWORDS]["passed"] is False  # the latest attempt...
     assert view["passed_steps"] == [KEYWORDS]  # ...does not undo an earlier pass
 
-    teacher_review(m, repeat["attempt_id"], {"words": {}, "note": "Đọc đủ ý.", "passed": True})
+    keep_teacher_review(m.lessons, repeat["attempt_id"], note="Đọc đủ ý.", passed=True)
     corrected = m.lessons.attempt(repeat["attempt_id"])
-    assert corrected["passed"] is True and corrected["machine_passed"] is False
-    assert corrected["override"] == {"words": {}, "note": "Đọc đủ ý.", "passed": True}
+    assert corrected["passed"] is True and corrected["result"].teacher_note == "Đọc đủ ý."
     untouched = m.lessons.attempt(first["attempt_id"])
-    assert untouched.get("override") is None and untouched["machine_passed"] is True
+    assert untouched["passed"] is True and untouched["result"].teacher_reviewed is False
+    # D129: a result nobody reviewed is kept without the teacher's two fields.
+    kept = m.lessons.col("step_attempt").find_one({"attempt_id": first["attempt_id"]})["result"]
+    assert "teacher_reviewed" not in kept and "teacher_note" not in kept
 
     view = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()
     assert view["passed_steps"] == sorted([KEYWORDS, REPEAT])
     assert view["progress"]["passed"] == 2
     # A review the other way takes a pass away.
-    teacher_review(m, first["attempt_id"], {"words": {}, "note": "", "passed": False})
+    keep_teacher_review(m.lessons, first["attempt_id"], passed=False)
     view = student.get(f"/api/v1/learn/lessons/{SAMPLE}").json()
     assert view["passed_steps"] == [REPEAT] and view["progress"]["passed"] == 1
     preview = teacher.get(f"/api/v1/teach/lessons/{SAMPLE}/preview").json()
@@ -919,8 +923,8 @@ def test_teacher_word_correction_keeps_its_status_type(tmp_path):
         words=[WordMark(index=0, text="are", status=WordStatus.MISSED)],
     )
     attempt_id = repo.add_attempt("acc-1", "lesson-x", 1, machine)
-    # Stored exactly as POST .../override stored it (the endpoint went with SCRUM-182).
-    repo.set_override(attempt_id, {"words": {0: WordStatus.HEARD.value}, "note": ""}, by="GV-01")
+    # In the result, as a store holds a review written before SCRUM-182.
+    keep_teacher_review(repo, attempt_id, words={0: WordStatus.HEARD.value})
 
     result = repo.attempt(attempt_id)["result"]
 

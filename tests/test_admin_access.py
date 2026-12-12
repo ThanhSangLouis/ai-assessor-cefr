@@ -20,6 +20,8 @@ from fastapi.testclient import TestClient
 
 from aicefr.storage.auth_repository import Role
 
+pytestmark = pytest.mark.integration
+
 PASSWORD = "matkhau-kiem-thu"
 ROLE_REFUSAL = "tài khoản không có quyền thực hiện việc này"
 

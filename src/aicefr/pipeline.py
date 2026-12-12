@@ -37,7 +37,9 @@ from aicefr.report.comments import CommentBuilder
 from aicefr.report.evidence import EvidenceBuilder
 from aicefr.review.router import ReviewRouter
 from aicefr.scoring.band_map import thresholds_of, to_band
-from aicefr.scoring.scorer import ModelNotFoundError, RidgeScorer
+from aicefr.scoring.scorer import ModelNotFoundError, RidgeScorer, stored_score
+from aicefr.scoring.vocabulary import VocabularyMode, apply_ceiling
+from aicefr.scoring.vocabulary import profile as vocabulary_profile
 from aicefr.scoring.windows import clip_segments, plan_windows
 
 
@@ -106,6 +108,7 @@ class ResponseProcessor:
         router: ReviewRouter | None = None,
         task_lookup: Callable[[str], TaskLike | None] | None = None,
         lid_min_prob: float = LID_MIN_PROB,
+        vocabulary_mode: VocabularyMode = VocabularyMode.OFF,
     ) -> None:
         self.asr_engine = asr_engine
         self.vad = vad or default_vad()
@@ -119,6 +122,9 @@ class ResponseProcessor:
         # qua la chan, khong doan de.
         self.task_lookup = task_lookup
         self.lid_min_prob = lid_min_prob
+        # D127: off unless the deployment says otherwise (`AICEFR_VOCAB_CEILING`,
+        # passed in by the speech worker), so the pipeline alone is the model alone.
+        self.vocabulary_mode = vocabulary_mode
 
     def _version_mismatches(self, asr) -> list[ReasonCode]:
         """Flag when the recogniser or detector differs from the trained-with pair."""
@@ -133,6 +139,19 @@ class ResponseProcessor:
         if expected_vad and expected_vad != getattr(self.vad, "name", None):
             found.append(ReasonCode.VAD_VERSION_MISMATCH)
         return found
+
+    def _scores_whole(self, total_dur_s: float) -> bool:
+        """Whether the scorer takes a recording of this length in one piece.
+
+        The limit is the scorer's own (`max_direct_seconds`, from its artifact):
+        the length its out-of-distribution guard accepts. The windows used to
+        start at a fixed 60 seconds, which is where the recorder stops, so a
+        full-length answer came out a fraction of a second over, was halved,
+        given the median of the halves and sent to a teacher (SCRUM-189). A
+        scorer that states no limit keeps the window length as its limit.
+        """
+        limit = getattr(self.scorer, "max_direct_seconds", None)
+        return limit is not None and total_dur_s <= limit
 
     def _score_windows(
         self,
@@ -182,7 +201,7 @@ class ResponseProcessor:
                         index=w.index,
                         start_s=round(w.start_s, 2),
                         end_s=round(w.end_s, 2),
-                        overall_0_6=None,
+                        overall_score=None,
                         band=None,
                         reasons=[ReasonCode.FEATURE_NOT_COMPUTABLE],
                     )
@@ -194,13 +213,13 @@ class ResponseProcessor:
                     index=w.index,
                     start_s=round(w.start_s, 2),
                     end_s=round(w.end_s, 2),
-                    overall_0_6=part.overall_0_6,
+                    overall_score=part.overall_score,
                     band=part.overall_band,
                     reasons=part.reasons,
                 )
             )
-            if part.overall_0_6 is not None:
-                values.append(part.overall_0_6)
+            if part.overall_score is not None:
+                values.append(part.overall_score)
 
         # Provenance comes from a real scoring run, so the report cannot end up
         # claiming a model version that never touched this audio.
@@ -211,14 +230,13 @@ class ResponseProcessor:
             return base
 
         median = statistics.median(values)
-        spread = max(values) - min(values)
         thresholds = thresholds_of(getattr(self.scorer, "band_thresholds", None))
 
         merged = self.scorer.score(whole, text=asr.text)
-        merged.overall_0_6 = round(median, 2)
-        merged.overall_band = to_band(median, thresholds)
+        # The band is read from the stored two-decimal score, as in the scorers.
+        merged.overall_score = stored_score(median)
+        merged.overall_band = to_band(merged.overall_score, thresholds)
         merged.windows = scored
-        merged.window_spread = round(spread, 2)
         # Khoang CV+ duoc hieu chinh cho diem cua MOT bai noi qua mo hinh, khong
         # phai cho trung vi cua nhieu cua so. Gan no cho diem gop la hua mot muc
         # phu chua ai do; SCORE_AGGREGATED da dua bai nay toi giang vien.
@@ -269,7 +287,9 @@ class ResponseProcessor:
         with timed("pipeline_stage_seconds", stage="qc"):
             qc = self.quality_checker.check(pcm, sr, channels=channels, size_bytes=size_bytes)
         if not qc.passed:
-            return Response(**base, status=ResponseStatus.REJECTED, qc=qc, reasons=qc.reasons)
+            return Response(
+                **base, status=ResponseStatus.REJECTED, audio_quality=qc, reasons=qc.reasons
+            )
 
         # Voice activity detection runs BEFORE recognition, not after.
         #
@@ -305,14 +325,17 @@ class ResponseProcessor:
             # log has to say why, or a missing package looks like a bad model.
             logger.warning("recogniser failed: %s", e)
             return Response(
-                **base, status=ResponseStatus.FAILED, qc=qc, reasons=[ReasonCode.ASR_FAILED]
+                **base,
+                status=ResponseStatus.FAILED,
+                audio_quality=qc,
+                reasons=[ReasonCode.ASR_FAILED],
             )
         if not asr.text.strip():
             return Response(
                 **base,
                 status=ResponseStatus.REVIEW_REQUIRED,
-                qc=qc,
-                asr=asr,
+                audio_quality=qc,
+                speech_recognition=asr,
                 reasons=[ReasonCode.ASR_EMPTY_TRANSCRIPT],
             )
 
@@ -323,8 +346,8 @@ class ResponseProcessor:
             return Response(
                 **base,
                 status=ResponseStatus.REVIEW_REQUIRED,
-                qc=qc,
-                asr=asr,
+                audio_quality=qc,
+                speech_recognition=asr,
                 reasons=[ReasonCode.LANGUAGE_NOT_ENGLISH],
             )
 
@@ -353,18 +376,24 @@ class ResponseProcessor:
         windows = plan_windows(total_dur_s, segments)
 
         try:
-            if len(windows) > 1:
-                with timed("pipeline_stage_seconds", stage="scoring"):
-                    assessment = self._score_windows(asr, segments, windows, features)
-            else:
-                with timed("pipeline_stage_seconds", stage="scoring"):
+            with timed("pipeline_stage_seconds", stage="scoring"):
+                assessment = None
+                if len(windows) == 1 or self._scores_whole(total_dur_s):
                     assessment = self.scorer.score(features, text=asr.text)
+                    # Past the window length the whole recording is tried first
+                    # (SCRUM-189). Another measurement may still be out of range
+                    # at this length -- more words than any trained response,
+                    # say -- and then the parts are what the model knows.
+                    if len(windows) > 1 and ReasonCode.OUT_OF_DISTRIBUTION in assessment.reasons:
+                        assessment = None
+                if assessment is None:
+                    assessment = self._score_windows(asr, segments, windows, features)
         except ModelNotFoundError:
             return Response(
                 **base,
                 status=ResponseStatus.REVIEW_REQUIRED,
-                qc=qc,
-                asr=asr,
+                audio_quality=qc,
+                speech_recognition=asr,
                 features=features,
                 reasons=[ReasonCode.MODEL_VERSION_MISSING],
             )
@@ -384,6 +413,17 @@ class ResponseProcessor:
         # La chan lac de / doc lai de (D022): giu diem, chi gan co.
         if task is not None:
             assessment.reasons += [ReasonCode(f) for f in validity_flags(asr.text, task)]
+
+        # D127: a band needs words of that band. After the validity flags, which
+        # read the same transcript, and before the comments and the router, which
+        # must see the result the learner will see.
+        if self.vocabulary_mode is not VocabularyMode.OFF:
+            apply_ceiling(
+                assessment,
+                vocabulary_profile(asr.text, task.prompt_text if task is not None else ""),
+                thresholds_of(getattr(self.scorer, "band_thresholds", None)),
+                self.vocabulary_mode,
+            )
 
         assessment.evidence = self.evidence_builder.build(asr, features, segments)
 
@@ -410,8 +450,8 @@ class ResponseProcessor:
         return Response(
             **base,
             status=decision.status,
-            qc=qc,
-            asr=asr,
+            audio_quality=qc,
+            speech_recognition=asr,
             features=features,
             assessment=assessment,
             reasons=decision.reasons,

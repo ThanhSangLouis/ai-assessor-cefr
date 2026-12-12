@@ -12,6 +12,10 @@ from __future__ import annotations
 from datetime import date, timedelta
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.unit
+
 STATIC_DIR = Path(__file__).resolve().parent.parent / "src" / "aicefr" / "api" / "static"
 
 

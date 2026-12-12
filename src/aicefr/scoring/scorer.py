@@ -26,11 +26,12 @@ from aicefr.contracts import (
     Criterion,
     CriterionCoverage,
     FeatureSet,
+    OutOfRange,
     ReasonCode,
 )
 from aicefr.scoring import artifacts
 from aicefr.scoring.band_map import BAND_MAP_VERSION, thresholds_of, to_band
-from aicefr.scoring.conformal import ConformalCalibrator, weakest
+from aicefr.scoring.conformal import ConformalCalibrator
 
 # ridge_resp_v2 is ridge_resp_v1 with one term removed: `filler_ratio`, whose
 # coefficient was fitted on a column that is constant zero in the training data
@@ -106,10 +107,10 @@ def out_of_distribution(features: FeatureSet, model: dict) -> list[str]:
     whole-exam level was given a one-minute response and
     returned the floor score of 1.0 for a response that was really a 4.0.
     """
-    return [item["feature"] for item in out_of_distribution_detail(features, model)]
+    return [item.feature for item in out_of_distribution_detail(features, model)]
 
 
-def out_of_distribution_detail(features: FeatureSet, model: dict) -> list[dict]:
+def out_of_distribution_detail(features: FeatureSet, model: dict) -> list[OutOfRange]:
     """The same check, but keeping the numbers so a person can be told why.
 
     Returning only feature names meant the student saw "not enough reliable
@@ -118,7 +119,7 @@ def out_of_distribution_detail(features: FeatureSet, model: dict) -> list[dict]:
     dead end and "your recording is 95 seconds; keep it under 75".
     """
     tol = model.get("ood_tolerance", 0.5)
-    out: list[dict] = []
+    out: list[OutOfRange] = []
     for name, lo, hi in zip(
         model["feature_order"], model["feature_lo"], model["feature_hi"], strict=True
     ):
@@ -131,17 +132,39 @@ def out_of_distribution_detail(features: FeatureSet, model: dict) -> list[dict]:
         low_limit, high_limit = lo - tol * span, hi + tol * span
         if value < low_limit or value > high_limit:
             out.append(
-                {
-                    "feature": name,
-                    "value": round(float(value), 3),
-                    "trained_low": round(float(lo), 3),
-                    "trained_high": round(float(hi), 3),
-                    "accepted_low": round(float(low_limit), 3),
-                    "accepted_high": round(float(high_limit), 3),
-                    "too": "low" if value < low_limit else "high",
-                }
+                OutOfRange(
+                    feature=name,
+                    value=round(float(value), 3),
+                    trained_low=round(float(lo), 3),
+                    trained_high=round(float(hi), 3),
+                    accepted_low=round(float(low_limit), 3),
+                    accepted_high=round(float(high_limit), 3),
+                    too="low" if value < low_limit else "high",
+                )
             )
     return out
+
+
+def direct_duration_limit(model: dict) -> float | None:
+    """The longest recording, in seconds, this artifact scores in one piece.
+
+    The upper limit the out-of-distribution guard above puts on `total_dur`,
+    from the same two numbers and the same tolerance, unrounded. The pipeline
+    cuts a recording into windows only past it (SCRUM-189): the cut used to sit
+    at a fixed 60 seconds, the very length the recorder stops at, so a file a
+    fraction of a second longer was halved, scored as the median of the halves
+    and sent to a teacher, while the model scores that length itself.
+    None when the artifact does not measure duration.
+    """
+    try:
+        i = model["feature_order"].index("total_dur")
+    except (KeyError, ValueError):
+        return None
+    lo, hi = model["feature_lo"][i], model["feature_hi"][i]
+    span = hi - lo
+    if span <= 0:
+        return None
+    return float(hi + model.get("ood_tolerance", 0.5) * span)
 
 
 def predict_overall(features: FeatureSet, model: dict) -> tuple[float | None, list[ReasonCode]]:
@@ -161,6 +184,18 @@ def predict_overall(features: FeatureSet, model: dict) -> tuple[float | None, li
     ]
     raw = sum(a * b for a, b in zip(z, model["coef"], strict=True)) + model["intercept"]
     return float(min(max(raw, SCORE_MIN), SCORE_MAX)), []
+
+
+def stored_score(score: float) -> float:
+    """A score as it is stored and shown: two decimals.
+
+    The band is read from THIS number, never from the unrounded one
+    (SCRUM-189). Read from the unrounded score, a response a hair under a
+    boundary was stored as the boundary itself next to the band below it: a
+    score and a band that disagree, and a response that fell out of the
+    learner's level the moment a teacher confirmed it.
+    """
+    return round(score, 2)
 
 
 def criteria_coverage(
@@ -229,6 +264,8 @@ class RidgeScorer:
         # Which recogniser and detector produced the features this model was
         # fitted on. The pipeline compares them with what is actually running.
         self.trained_with: dict = self._model.get("trained_with", {})
+        # The longest recording scored in one piece; the pipeline cuts past it.
+        self.max_direct_seconds: float | None = direct_duration_limit(self._model)
         # Trust Layer (D022). None khi mo hinh chua co artifact hieu chinh: khi
         # do luat bien +-boundary_margin cu van chay va `interval` de trong.
         self.calibrator = ConformalCalibrator.for_model(model_name, alpha)
@@ -286,6 +323,8 @@ class RidgeScorer:
         """
         model = self._model
         overall, reasons = predict_overall(features, model)
+        if overall is not None:
+            overall = stored_score(overall)
         th = self.band_thresholds
         criteria = criteria_coverage(features, overall, reasons)
 
@@ -304,7 +343,7 @@ class RidgeScorer:
         # the learner's level, the mean of several responses (`report/level.py`).
 
         return Assessment(
-            overall_0_6=round(overall, 2) if overall is not None else None,
+            overall_score=overall,
             overall_band=band,
             criteria=criteria,
             model_version=self.model_version,
@@ -326,5 +365,4 @@ class RidgeScorer:
             teacher_verified=False,
             interval=interval,
             indicators=indicators,
-            weakest_criteria=weakest(indicators),
         )

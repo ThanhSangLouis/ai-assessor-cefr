@@ -282,6 +282,7 @@ def page_payment_terms(request: Request, account: Account | None = Depends(optio
         "credits",
         support_email=get_settings().support_email,
         pending_minutes=PENDING_MINUTES,
+        passage_runs=f"{get_settings().price_passage_runs:g}",
     )
 
 

@@ -426,7 +426,7 @@ def learn_home(path_id: str | None = None, account: Account = Depends(require_lo
             {
                 "unit_id": u["unit_id"],
                 "title": u["title"],
-                "function": u["function"],
+                "communicative_function": u["communicative_function"],
                 "band": u["band"],
                 "criterion": u["criterion"],
                 "topic": u["topic"],
@@ -453,7 +453,7 @@ def learn_home(path_id: str | None = None, account: Account = Depends(require_lo
     planned = _next_in_plan(account)
     all_rows = lessons_repo.attempts(account_id=account.account_id)
     # The learner's own daily goal (D029), chosen on the account page.
-    today = today_summary(_infos(all_rows), _now(), goal_seconds=account.daily_goal_s)
+    today = today_summary(_infos(all_rows), _now(), goal_seconds=account.daily_goal_seconds)
     facts, have, _new = _award(account, all_rows)
     return {
         "paths": [{"path_id": p["path_id"], "title": p["title"]} for p in paths],
@@ -870,8 +870,8 @@ def _review_steps(account_id: str) -> list[dict]:
     """Due review items turned into speaking steps: words in threes, one free talk."""
     lessons_repo = svc().lessons
     due = lessons_repo.due_reviews(account_id, _today())
-    words = [i for i in due if i["kind"] == "word"][:SESSION_WORDS]
-    talks = [i for i in due if i["kind"] == "talk"][:SESSION_TALKS]
+    words = [i for i in due if i["item_type"] == "word"][:SESSION_WORDS]
+    talks = [i for i in due if i["item_type"] == "talk"][:SESSION_TALKS]
     steps = []
     for k in range(0, len(words), 3):
         batch = words[k : k + 3]
@@ -900,7 +900,7 @@ def _review_steps(account_id: str) -> list[dict]:
         if free is None:
             # The lesson was archived or its free step removed: there is nothing
             # left to review, so the item is closed instead of counted forever.
-            lessons_repo.reschedule(item["item_id"], item["box"], None)
+            lessons_repo.reschedule(item["item_id"], item["leitner_box"], None)
             continue
         lesson = found[0]
         limits = free.round_limits()
@@ -986,11 +986,11 @@ async def learn_review_attempt(
         for item in items:
             if not result.measured:
                 continue
-            if item["kind"] == "word":
+            if item["item_type"] == "word":
                 ok = any(same_word(item["word"].lower(), w.lower()) for w in found_words)
             else:
                 ok = result.passed
-            nxt = after_review(item["box"], ok, today)
+            nxt = after_review(item["leitner_box"], ok, today)
             lessons_repo.reschedule(item["item_id"], nxt.box, nxt.due)
             outcome.append(
                 {
@@ -1057,7 +1057,7 @@ def _facts(account: Account, rows: list[dict] | None = None) -> Facts:
     scored = svc().peers.assessment.progress_series(account_id=account.account_id)
     return count_facts(
         _takes(rows),
-        goal_seconds=account.daily_goal_s,
+        goal_seconds=account.daily_goal_seconds,
         lessons_completed=lessons_done,
         units_completed=units_done,
         assessments=len(scored),
@@ -1194,7 +1194,7 @@ class PathPatch(BaseModel):
 
 class UnitIn(BaseModel):
     title: str = Field(min_length=1, max_length=160)
-    function: str = Field(default="", max_length=300)
+    communicative_function: str = Field(default="", max_length=300)
     band: Band
     criterion: Criterion | None = None
     topic: Topic | None = None
@@ -1244,7 +1244,7 @@ def teach_paths(account: Account = STAFF_ONLY) -> list[dict]:
                 {
                     "unit_id": u["unit_id"],
                     "title": u["title"],
-                    "function": u["function"],
+                    "communicative_function": u["communicative_function"],
                     "band": u["band"],
                     "criterion": u["criterion"],
                     "topic": u["topic"],
@@ -1302,7 +1302,12 @@ def teach_new_unit(path_id: str, body: UnitIn, account: Account = STAFF_ONLY) ->
     try:
         _check_unit_band(svc().lessons.path(path_id), body.band)
         uid = svc().lessons.add_unit(
-            path_id, body.title, body.function, body.band, body.criterion, topic=body.topic
+            path_id,
+            body.title,
+            body.communicative_function,
+            body.band,
+            body.criterion,
+            topic=body.topic,
         )
     except NotFound:
         raise HTTPException(404, "không tìm thấy lộ trình") from None
@@ -1611,8 +1616,8 @@ async def teach_preview_attempt(
 # patterns) went with their screens: both added up every class a teacher has and
 # no page read them. `GET /api/v1/teach/attempts/{attempt_id}` and
 # `POST .../override` (FR-49, a teacher's second look at one attempt) went the
-# same day: no page called them either. A review stored before that day stays on
-# its attempt and the learner still reads it (`apply_override`); nothing writes a
+# same day: no page called them either. A review stored before that day stays in
+# its attempt's result and the learner still reads it (D129); nothing writes a
 # new one.
 
 

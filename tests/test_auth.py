@@ -66,16 +66,19 @@ def submit(c, speaker="SV-001"):
 # ---------- password hashing ----------
 
 
+@pytest.mark.unit
 def test_hash_uses_bcrypt_cost_12_prefix() -> None:
     """NFR-07: bcrypt cost >= 12, the testable criterion is the $2b$12$ prefix."""
     assert passwords.hash_password("matkhau").startswith("$2b$12$")
 
 
+@pytest.mark.unit
 def test_same_password_hashes_differently_each_time() -> None:
     """Every hash carries its own salt. Two identical hashes would mean no salt."""
     assert passwords.hash_password(PASSWORD) != passwords.hash_password(PASSWORD)
 
 
+@pytest.mark.unit
 def test_corrupt_hash_does_not_crash_app() -> None:
     assert passwords.verify_password(PASSWORD, "khong-phai-hash") is False
 
@@ -87,21 +90,25 @@ TEACHER_ENDPOINTS = ["/api/v1/review/queue"]
 ADMIN_ENDPOINTS = ["/api/v1/responses", "/api/v1/stats", "/api/v1/audit"]
 
 
+@pytest.mark.integration
 @pytest.mark.parametrize("url", TEACHER_ENDPOINTS + ADMIN_ENDPOINTS)
 def test_anonymous_is_blocked(app, url: str) -> None:
     assert TestClient(app).get(url).status_code == 401
 
 
+@pytest.mark.integration
 @pytest.mark.parametrize("url", TEACHER_ENDPOINTS + ADMIN_ENDPOINTS)
 def test_student_cannot_reach_teacher_endpoints(app, url: str) -> None:
     assert login_as(app, "SV-001", "student").get(url).status_code == 403
 
 
+@pytest.mark.integration
 @pytest.mark.parametrize("url", ADMIN_ENDPOINTS)
 def test_teacher_cannot_reach_admin_endpoints(app, url: str) -> None:
     assert login_as(app, "GV-01", "teacher").get(url).status_code == 403
 
 
+@pytest.mark.integration
 def test_student_cannot_review_a_response(app) -> None:
     """The crux: without this layer, teacher_verified means nothing."""
     student = login_as(app, "SV-001", "student")
@@ -110,6 +117,7 @@ def test_student_cannot_review_a_response(app) -> None:
     assert r.status_code == 403
 
 
+@pytest.mark.integration
 def test_anonymous_cannot_submit(app) -> None:
     assert submit(TestClient(app)).status_code == 401
 
@@ -117,6 +125,7 @@ def test_anonymous_cannot_submit(app) -> None:
 # ---------- who may read a response ----------
 
 
+@pytest.mark.integration
 def test_another_users_response_returns_404_not_403(app) -> None:
     """FR-04: a 403 would confirm that the response exists, which still leaks information."""
     a = login_as(app, "SV-001", "student")
@@ -125,12 +134,14 @@ def test_another_users_response_returns_404_not_403(app) -> None:
     assert b.get(f"/api/v1/responses/{rid}").status_code == 404
 
 
+@pytest.mark.integration
 def test_owner_can_view_own_response(app) -> None:
     a = login_as(app, "SV-001", "student")
     rid = submit(a).json()["response_id"]
     assert a.get(f"/api/v1/responses/{rid}").status_code == 200
 
 
+@pytest.mark.integration
 def test_a_teacher_views_the_responses_of_their_class(app) -> None:
     rid = submit(login_as(app, "SV-001", "student")).json()["response_id"]
     teacher = login_as(app, "GV-01", "teacher")
@@ -139,6 +150,7 @@ def test_a_teacher_views_the_responses_of_their_class(app) -> None:
     assert teacher.get(f"/api/v1/responses/{rid}").status_code == 200
 
 
+@pytest.mark.integration
 def test_my_responses_lists_only_own_responses(app) -> None:
     a = login_as(app, "SV-001", "student")
     submit(a)
@@ -150,6 +162,7 @@ def test_my_responses_lists_only_own_responses(app) -> None:
 # ---------- sessions ----------
 
 
+@pytest.mark.integration
 def test_session_cookie_has_httponly_and_samesite(app) -> None:
     """NFR-07: HttpOnly stops JavaScript from reading the cookie, SameSite blocks basic CSRF."""
     make_account(app, "SV-001", "student")
@@ -160,6 +173,7 @@ def test_session_cookie_has_httponly_and_samesite(app) -> None:
     assert "samesite=lax" in set_cookie
 
 
+@pytest.mark.integration
 def test_logout_invalidates_old_cookie_immediately(app) -> None:
     """AC-32.4. This is exactly why server-side sessions were chosen over JWT."""
     c = login_as(app, "SV-001", "student")
@@ -172,12 +186,14 @@ def test_logout_invalidates_old_cookie_immediately(app) -> None:
     assert fresh_client.get("/api/v1/me").status_code == 401
 
 
+@pytest.mark.integration
 def test_forged_session_token_rejected(app) -> None:
     c = TestClient(app)
     c.cookies.set(COOKIE_NAME, "ma-tu-bia-ra")
     assert c.get("/api/v1/me").status_code == 401
 
 
+@pytest.mark.integration
 def test_database_never_stores_raw_session_token(app) -> None:
     """Only the hash of the session token is stored. A leaked database copy therefore
     lets nobody impersonate any session."""
@@ -199,6 +215,7 @@ def _with(token: str, i: int, value: dict) -> str:
     return ".".join(parts)
 
 
+@pytest.mark.integration
 def test_the_session_cookie_is_a_jwt_naming_the_account_and_ending_within_8_hours(app) -> None:
     """D091: the cookie is an HS256 JWT; `sub` is the account, `exp` at most 8 hours away."""
     c = login_as(app, "SV-001", "student")
@@ -211,6 +228,7 @@ def test_the_session_cookie_is_a_jwt_naming_the_account_and_ending_within_8_hour
     assert 0 < left <= sessions.LIFETIME_HOURS * 3600
 
 
+@pytest.mark.integration
 def test_a_token_with_a_changed_claim_or_another_algorithm_is_refused(app) -> None:
     """Rewriting `sub`, or claiming "alg": "none", breaks the signature: 401."""
     other = login_as(app, "SV-002", "student").get("/api/v1/me").json()["account_id"]
@@ -226,6 +244,7 @@ def test_a_token_with_a_changed_claim_or_another_algorithm_is_refused(app) -> No
         assert fresh.get("/api/v1/me").status_code == 401
 
 
+@pytest.mark.integration
 def test_an_expired_token_is_refused_even_while_its_session_row_exists(app) -> None:
     """`exp` is checked on its own: a token signed with the right key but past its end is 401."""
     c = login_as(app, "SV-001", "student")
@@ -237,6 +256,7 @@ def test_an_expired_token_is_refused_even_while_its_session_row_exists(app) -> N
     assert fresh.get("/api/v1/me").status_code == 401
 
 
+@pytest.mark.integration
 def test_a_valid_jwt_stops_working_once_its_session_is_revoked(app) -> None:
     """BR-09 still holds with JWT: ending every session makes a still-unexpired token 401."""
     c = login_as(app, "SV-001", "student")
@@ -248,6 +268,7 @@ def test_a_valid_jwt_stops_working_once_its_session_is_revoked(app) -> None:
 # ---------- account lockout ----------
 
 
+@pytest.mark.integration
 def test_repeated_wrong_password_locks_and_returns_429(app) -> None:
     """NFR-07: lock for 15 minutes after 5 failures, the 6th attempt returns HTTP 429."""
     make_account(app, "SV-001", "student")
@@ -263,6 +284,7 @@ def test_repeated_wrong_password_locks_and_returns_429(app) -> None:
     assert r.status_code == 429
 
 
+@pytest.mark.integration
 def test_locked_account_rejects_even_correct_password(app) -> None:
     make_account(app, "SV-001", "student")
     c = TestClient(app)
@@ -272,6 +294,7 @@ def test_locked_account_rejects_even_correct_password(app) -> None:
     assert r.status_code == 429
 
 
+@pytest.mark.integration
 def test_successful_login_clears_failure_count(app) -> None:
     make_account(app, "SV-001", "student")
     c = TestClient(app)
@@ -286,6 +309,7 @@ def test_successful_login_clears_failure_count(app) -> None:
     assert app.state.auth_repo.get_by_email(email_of("SV-001"))["failed_attempts"] == 0
 
 
+@pytest.mark.integration
 def test_error_does_not_distinguish_unknown_user_from_wrong_password(app) -> None:
     """Telling the two cases apart would leak which accounts actually exist."""
     make_account(app, "SV-001", "student")
@@ -312,6 +336,7 @@ def _move(c: TestClient, password: str):
     )
 
 
+@pytest.mark.integration
 def test_wrong_passwords_on_the_email_change_lock_the_account(app) -> None:
     c = _with_email(app)
     for _ in range(MAX_FAILED_ATTEMPTS):
@@ -327,6 +352,7 @@ def test_wrong_passwords_on_the_email_change_lock_the_account(app) -> None:
     assert r.status_code == 429
 
 
+@pytest.mark.integration
 def test_the_email_change_opens_again_when_the_lock_expires(app) -> None:
     c = _with_email(app)
     for _ in range(MAX_FAILED_ATTEMPTS):
@@ -343,6 +369,7 @@ def test_the_email_change_opens_again_when_the_lock_expires(app) -> None:
     assert (row["failed_attempts"], row["locked_until"]) == (0, None)
 
 
+@pytest.mark.integration
 def test_other_profile_changes_need_no_password_even_while_locked(app) -> None:
     c = _with_email(app)
     for _ in range(MAX_FAILED_ATTEMPTS):
@@ -351,6 +378,7 @@ def test_other_profile_changes_need_no_password_even_while_locked(app) -> None:
     assert c.patch("/api/v1/me/profile", json={"avatar_icon": "star"}).status_code == 200
 
 
+@pytest.mark.integration
 def test_reauthentication_counts_every_concurrent_guess(app) -> None:
     from concurrent.futures import ThreadPoolExecutor
 
@@ -379,13 +407,18 @@ def test_reauthentication_counts_every_concurrent_guess(app) -> None:
 # ---------- audit log ----------
 
 
+@pytest.mark.integration
 def test_audit_records_real_reviewer_account(app) -> None:
     """Before iteration 2 the reviewer identity was self-declared by the client, so the
     audit log could not prove who had changed a score."""
     rid = submit(login_as(app, "SV-001", "student")).json()["response_id"]
     teacher = login_as(app, "GV-01", "teacher")
     teach("GV-01", "SV-001")
-    teacher.post(f"/api/v1/review/{rid}", json={"reason": "nghe lai thay phat am ro hon"})
+    # The stand-in recording gets no machine score: the decision carries one (SCRUM-189).
+    decided = teacher.post(
+        f"/api/v1/review/{rid}", json={"reason": "nghe lai thay phat am ro hon", "new_score": 3.0}
+    )
+    assert decided.status_code == 200
 
     admin = login_as(app, "QT-01", "admin")
     entries = admin.get("/api/v1/audit").json()
@@ -397,6 +430,7 @@ def test_audit_records_real_reviewer_account(app) -> None:
 # ---------- background processing ----------
 
 
+@pytest.mark.integration
 def test_response_finishes_after_202(app) -> None:
     """Once the background task has finished, the status must have left QUEUED."""
     student = login_as(app, "SV-001", "student")
@@ -407,6 +441,7 @@ def test_response_finishes_after_202(app) -> None:
     assert state["is_pending"] is False
 
 
+@pytest.mark.integration
 def test_another_users_status_returns_404(app) -> None:
     a = login_as(app, "SV-001", "student")
     rid = submit(a).json()["response_id"]
@@ -414,6 +449,7 @@ def test_another_users_status_returns_404(app) -> None:
     assert b.get(f"/api/v1/responses/{rid}/status").status_code == 404
 
 
+@pytest.mark.integration
 def test_stuck_running_response_marked_failed(app, monkeypatch) -> None:
     """NFR-11: if the process dies halfway, a response must not sit in RUNNING forever."""
     from aicefr.api import main as m
@@ -433,6 +469,7 @@ def test_stuck_running_response_marked_failed(app, monkeypatch) -> None:
 # ---------- replaying a recording ----------
 
 
+@pytest.mark.integration
 def test_owner_can_replay_audio(app) -> None:
     student = login_as(app, "SV-001", "student")
     rid = submit(student).json()["response_id"]
@@ -441,6 +478,7 @@ def test_owner_can_replay_audio(app) -> None:
     assert r.headers["content-type"].startswith("audio/")
 
 
+@pytest.mark.integration
 def test_audio_supports_range_for_seeking(app) -> None:
     """FR-24 requires that clicking a piece of evidence jumps the player to the right
     timestamp."""
@@ -451,6 +489,7 @@ def test_audio_supports_range_for_seeking(app) -> None:
     assert len(r.content) == 1024
 
 
+@pytest.mark.integration
 def test_another_users_audio_returns_404(app) -> None:
     """Audio must not become a detour to data that the report itself already blocks.
 
@@ -463,6 +502,7 @@ def test_another_users_audio_returns_404(app) -> None:
     assert b.get(f"/api/v1/responses/{rid}/audio").status_code == 404
 
 
+@pytest.mark.integration
 def test_a_teacher_replays_the_responses_of_their_class(app) -> None:
     rid = submit(login_as(app, "SV-001", "student")).json()["response_id"]
     teacher = login_as(app, "GV-01", "teacher")
@@ -471,6 +511,7 @@ def test_a_teacher_replays_the_responses_of_their_class(app) -> None:
     assert teacher.get(f"/api/v1/responses/{rid}/audio").status_code == 200
 
 
+@pytest.mark.integration
 def test_does_not_leak_filesystem_path(app) -> None:
     """The returned filename follows the response id, not the original name, and does
     not reveal the directory."""
@@ -484,6 +525,7 @@ def test_does_not_leak_filesystem_path(app) -> None:
 # ---------- review lock (FR-29) ----------
 
 
+@pytest.mark.integration
 def test_second_teacher_cannot_lock_a_held_response(app) -> None:
     """Without a lock, two teachers overwrite each other's decision and nobody notices."""
     rid = submit(login_as(app, "SV-001", "student")).json()["response_id"]
@@ -497,6 +539,7 @@ def test_second_teacher_cannot_lock_a_held_response(app) -> None:
     assert email_of("GV-01") in r.json()["detail"]
 
 
+@pytest.mark.integration
 def test_non_holder_cannot_save(app) -> None:
     rid = submit(login_as(app, "SV-001", "student")).json()["response_id"]
     a = login_as(app, "GV-01", "teacher")
@@ -508,6 +551,7 @@ def test_non_holder_cannot_save(app) -> None:
     assert r.status_code == 409
 
 
+@pytest.mark.integration
 def test_saving_releases_lock_for_others(app) -> None:
     rid = submit(login_as(app, "SV-001", "student")).json()["response_id"]
     a = login_as(app, "GV-01", "teacher")
@@ -515,10 +559,15 @@ def test_saving_releases_lock_for_others(app) -> None:
     teach("GV-01", "SV-001")
     teach("GV-02", "SV-001")
     a.post(f"/api/v1/review/{rid}/lock")
-    a.post(f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau"})
+    # The stand-in recording gets no machine score: the decision carries one (SCRUM-189).
+    saved = a.post(
+        f"/api/v1/review/{rid}", json={"reason": "nghe lai thay dat yeu cau", "new_score": 3.0}
+    )
+    assert saved.status_code == 200
     assert b.post(f"/api/v1/review/{rid}/lock").status_code == 200
 
 
+@pytest.mark.integration
 def test_expired_lock_can_be_reclaimed(app) -> None:
     """A teacher closing the review screen halfway must not leave a response stuck forever."""
     from aicefr.api import main as m
@@ -532,6 +581,7 @@ def test_expired_lock_can_be_reclaimed(app) -> None:
     assert b.post(f"/api/v1/review/{rid}/lock").status_code == 200
 
 
+@pytest.mark.integration
 def test_queue_shows_who_is_reviewing(app) -> None:
     rid = submit(login_as(app, "SV-001", "student")).json()["response_id"]
     a = login_as(app, "GV-01", "teacher")
@@ -543,6 +593,7 @@ def test_queue_shows_who_is_reviewing(app) -> None:
         assert item["locked_by"] == "GV-01"
 
 
+@pytest.mark.integration
 def test_history_records_before_and_after_values(app) -> None:
     """FR-31: the history must hold the old value, the new value, the reason and the actor."""
     rid = submit(login_as(app, "SV-001", "student")).json()["response_id"]
@@ -559,6 +610,7 @@ def test_history_records_before_and_after_values(app) -> None:
     assert "phat am" in history[0]["reason"]
 
 
+@pytest.mark.integration
 def test_student_cannot_read_review_history(app) -> None:
     student = login_as(app, "SV-001", "student")
     rid = submit(student).json()["response_id"]

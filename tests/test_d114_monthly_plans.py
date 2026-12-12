@@ -18,7 +18,7 @@ import pytest
 from test_billing import boot
 from test_lessons_integration import login_as
 
-from aicefr.metering.pricing import DEFAULT_PLANS, RENEW_DAYS, plan_dicts
+from aicefr.metering.pricing import DEFAULT_PLANS, RENEW_DAYS, cheapest_first
 from aicefr.storage.metering_repository import (
     InsufficientCredits,
     MeteredAction,
@@ -101,19 +101,19 @@ def test_a_second_plan_waits_for_its_own_cycle(ledger):
 def test_an_upgrade_adds_recordings_and_keeps_the_end(ledger):
     plan = ledger.start_plan("a1", "GT1", "plus", "Plus", 60 * RUN, 30)
     raised = ledger.upgrade_plan("a1", "NG1", "pro", "Pro", 90 * RUN)
-    assert (raised["tier"], raised["units"], raised["ends_at"]) == (
+    assert (raised["tier"], raised["milli_runs"], raised["ends_at"]) == (
         "pro",
         150 * RUN,
         plan["ends_at"],
     )
-    assert ledger.upgrade_plan("a1", "NG1", "pro", "Pro", 90 * RUN)["units"] == 150 * RUN
+    assert ledger.upgrade_plan("a1", "NG1", "pro", "Pro", 90 * RUN)["milli_runs"] == 150 * RUN
     at(ledger, START + timedelta(days=40))
     assert ledger.upgrade_plan("a1", "NG2", "pro", "Pro", 90 * RUN) is None
 
 
 def test_the_plans_on_sale_are_the_defaults_until_an_administrator_sets_others():
-    plans = plan_dicts(DEFAULT_PLANS)
-    assert [(p["tier"], p["runs"], p["price_vnd"], p["days"]) for p in plans] == [
+    plans = cheapest_first(DEFAULT_PLANS)
+    assert [(p.tier, p.runs, p.price_vnd, p.days) for p in plans] == [
         ("plus", 60, 49_000, 30),
         ("pro", 150, 99_000, 30),
     ]
