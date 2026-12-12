@@ -390,6 +390,7 @@ def billing_return(
         "gateway": gw.title,
         "order": None,
         "message": "",
+        "support_email": get_settings().support_email,
     }
     if query.get("left") == "1":
         context["state"] = "left"

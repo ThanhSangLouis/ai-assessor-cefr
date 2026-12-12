@@ -2,84 +2,132 @@
 {% from "_icons.html" import icon %}
 {% block title %}Kết quả thanh toán · SpeakUp{% endblock %}
 {% block content %}
-{#- D033, D035. Where the gateway sends the browser back. The route has applied
-    the result the gateway vouched for already; this page says what the
-    order's state now is. D075: every order is a pack of runs.
-    Drawn on the student stage (D093): one card, a mark, a number, two
-    buttons -- the owner asked for pictures and numbers over sentences. -#}
-<link rel="stylesheet" href="{{ asset('student_stage.css') }}">
-<link rel="stylesheet" href="{{ asset('pay_stage.css') }}">
-<div class="st-page pay-page pay-stage pay-{{ state }}">
-  <section class="pay-card" aria-labelledby="result-h">
-    {% if test %}<p class="pay-test">{{ icon("info") }}Môi trường thử{% if gateway %} · {{ gateway }}{% endif %} · không có tiền thật</p>{% endif %}
+<link rel="stylesheet" href="{{ asset('billing_result.css') }}">
+{#- SCRUM-174, D033, D035. Where the gateway sends the browser back. The route has
+    already applied the result the gateway vouched for; this page shows the order's
+    state as the approved design draws it (PR01–PR15). Art is WebP in
+    billing/payment-result, placed by billing_result.js; text, cards and buttons are
+    HTML. Every order is a pack of runs (D075). -#}
+{%- set titles = {
+  "paid": ("Thanh toán", "thành công"),
+  "pending": ("Đang chờ", "cổng xác nhận"),
+  "cancelled": ("Đã huỷ", "giao dịch"),
+  "failed": ("Thanh toán", "không thành công"),
+  "expired": ("Đơn đã", "hết hạn chờ"),
+  "left": ("Bạn đã rời trang thanh toán", ""),
+  "unconfirmed": ("Chưa xác nhận", "được với " ~ gateway),
+  "invalid": ("Không xác nhận được kết quả thanh toán", ""),
+  "amount": ("Không xác nhận được kết quả thanh toán", ""),
+} -%}
+{%- set key = state if state in titles else "invalid" -%}
+{%- set paid = key == "paid" -%}
+{%- set simple = key in ("left", "invalid", "amount") -%}
+{%- set first, second = titles[key] -%}
+{%- set summaries = {
+  "cancelled": "Ví lượt không thay đổi.",
+  "failed": "Ví lượt không thay đổi.",
+  "expired": "Ví lượt không thay đổi.",
+  "invalid": "Địa chỉ trả về không hợp lệ. Không có gì thay đổi.",
+  "amount": "Số tiền cổng báo về không khớp với đơn. Không có gì thay đổi.",
+} -%}
+{%- set glyphs = {"pending": "list", "unconfirmed": "list", "left": "info", "invalid": "alert", "amount": "alert", "cancelled": "wallet", "failed": "wallet", "expired": "wallet"} -%}
+{%- set retry = key in ("cancelled", "failed", "expired", "left") -%}
+{%- set with_facts = key in ("cancelled", "failed", "expired") -%}
+{%- set unit = "lượt" if (not order or order.order_type in (None, "pack")) else "bài" -%}
+{%- set credited = order and order.credited -%}
+{%- set note = ("Đã vào gói tháng" if credited else "Đang được cộng") if unit == "bài" else ("Đã vào ví" if credited else "Đang vào ví") -%}
+<div class="pr-page{% if not account %} pr-guest{% endif %}" data-state="{{ key }}">
+  <div class="pr-background" aria-hidden="true">
+    <span class="pr-wave pr-wave--swell"></span>
+    <span class="pr-wave pr-wave--crown"></span>
+    <span class="pr-wave pr-wave--glint"></span>
+    <span class="pr-wave pr-wave--side"></span>
+    <span class="pr-wave pr-wave--foot"></span>
+    <span class="pr-wave pr-wave--hem"></span>
+    <span class="pr-wave pr-wave--accent"></span>
+  </div>
+  <div class="pr-stage" id="stage">
+    <figure class="pr-illustrations" aria-hidden="true">
+      <img class="pr-illustration" id="character-art" alt="" loading="lazy">
+      <img class="pr-illustration" id="badge-art" alt="" loading="lazy">
+      <svg class="pr-illustration pr-sparks" id="badge-sparks" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+        <path d="M3 35l-9-8M0 47l-11-4M92 29l8-10M97 40l10-5"/>
+        <path class="pr-spark-star" d="M99 8q3-1 4-6q1 5 4 6q-3 1-4 6q-1-5-4-6Z"/>
+      </svg>
+    </figure>
 
-    {% if state == "paid" %}
-      <div class="pay-hero">
-        <img class="pay-mascot" src="/static/art/speakup_mascot.png" alt="" width="132" height="118">
-        <span class="pay-mark ok" aria-hidden="true">{{ icon("check") }}</span>
+    <a class="pr-back" href="/credits" id="wallet-back">{{ icon("chevron-left") }}<span>Lượt của tôi</span></a>
+
+    {%- if test %}
+    <p class="pr-notice" id="notice">Môi trường thử{% if gateway %} · {{ gateway }}{% endif %} · Không có tiền thật</p>
+    {%- elif paid and not account %}
+    <p class="pr-notice" id="notice">Phiên đã hết · Đăng nhập để xem biên nhận</p>
+    {%- endif %}
+
+    <h1 class="pr-title{% if simple %} pr-title-simple{% endif %}" id="result-title" tabindex="-1" aria-label="{{ first }}{% if second %} {{ second }}{% endif %}">{{ first }}{% if second %} <span>{{ second }}</span>{% endif %}</h1>
+
+    {%- if paid %}
+    <div class="pr-gain pr-panel" id="gain">
+      <strong id="credit-value">+{{ "{:,}".format(order.runs).replace(",", ".") }} {{ unit }}</strong>
+      <span id="credit-note">{% if credited %}{{ icon("wallet") }}{% endif %}<span>{{ note }}</span></span>
+      <img id="coins" alt="">
+    </div>
+    {%- endif %}
+
+    <section class="pr-card pr-panel" id="result-card" aria-labelledby="{{ 'details-title' if paid else 'result-title' }}">
+      {%- if paid %}
+      <h2 id="details-title"><span class="pr-tile">{{ icon("list") }}</span>Chi tiết giao dịch</h2>
+      {%- else %}
+      <p id="state-summary"><span class="pr-tile">{{ icon(glyphs.get(key, "info")) }}</span><span>
+        {%- if key == "pending" -%}
+          Đơn <strong>{{ order.order_id }}</strong> sẽ tự cập nhật khi cổng báo về.
+        {%- elif key == "left" -%}
+          Chưa trả gì qua {{ gateway }}. Bạn đặt lại được ngay.
+        {%- elif key == "unconfirmed" -%}
+          Nếu bạn đã trả, đơn sẽ được ghi nhận khi {{ gateway }} báo về.
+        {%- else -%}
+          {{ summaries.get(key, "") }}
+        {%- endif -%}
+      </span></p>
+      {%- endif %}
+
+      {%- if paid or with_facts %}
+      <dl class="pr-facts" id="facts">
+        <div class="pr-fact"><dt><span class="pr-tile">{{ icon("coins") }}</span><span class="pr-fact-label">Số tiền</span></dt><dd>{{ order.amount_vnd | vnd }}</dd></div>
+        {%- if paid %}
+        <div class="pr-fact"><dt><span class="pr-tile">{{ icon("wallet") }}</span><span class="pr-fact-label">Cổng thanh toán</span></dt><dd>{{ order.gateway_title }}</dd></div>
+        <div class="pr-fact"><dt><span class="pr-tile">{{ icon("barcode") }}</span><span class="pr-fact-label">Mã đơn</span></dt><dd>{{ order.order_id }}</dd></div>
+        <div class="pr-fact"><dt><span class="pr-tile">{{ icon("calendar") }}</span><span class="pr-fact-label">Thời gian thanh toán</span></dt><dd>{{ order.settled_at | vn_time }}</dd></div>
+        {%- else %}
+        <div class="pr-fact"><dt><span class="pr-tile">{{ icon("list") }}</span><span class="pr-fact-label">Mã đơn</span></dt><dd>{{ order.order_id }}</dd></div>
+        {%- endif %}
+      </dl>
+      {%- endif %}
+
+      <div class="pr-actions" id="actions">
+        {%- if paid %}
+        <a class="pr-button pr-primary" href="/practice">{{ icon("mic") }}<span>Luyện nói ngay</span>{{ icon("arrow-right") }}</a>
+        <a class="pr-button pr-receipt" href="/billing/orders/{{ order.order_id | urlencode }}/receipt">{{ icon("printer") }}<span>Xem biên nhận</span></a>
+        {%- else %}
+        <a class="pr-button {{ 'pr-plain' if simple else 'pr-primary' }}" href="/credits"{% if key == "failed" %} data-dark-plain{% endif %}><span>{{ "Đặt lại gói" if retry else "Lượt của tôi" }}</span>{% if key == "pending" %}{{ icon("arrow-right") }}{% endif %}</a>
+        {%- endif %}
       </div>
-      <h1 id="result-h">Thanh toán thành công</h1>
-      <p class="pay-lede">
-        {%- set unit = "lượt" if order.kind in (None, "pack") else "bài" -%}
-        {%- set where = "đã vào ví" if order.kind in (None, "pack") else "đã vào gói tháng" -%}
-        {%- set coming = "đang vào ví" if order.kind in (None, "pack") else "đang được cộng" -%}
-        <span class="visually-hidden">{{ order.runs }} {{ unit }} {% if order.credited %}{{ where }}{% else %}{{ coming }}{% endif %}</span>
-        <span class="pay-gain" aria-hidden="true"><b>+{{ order.runs }}</b> {{ unit }}</span>
-        <span class="pay-gain-note" aria-hidden="true">{% if order.credited %}{{ where }}{% else %}{{ coming }}{% endif %}</span>
+    </section>
+
+    {%- if paid %}
+    <section class="pr-support pr-panel" id="support" aria-labelledby="support-title">
+      <h2 id="support-title"><span class="pr-tile">{{ icon("headphones") }}</span>Hỗ trợ thanh toán</h2>
+      <p>Lượt đã mua không hoàn tiền. Sự cố thanh toán được xử lý bằng cách bù lượt.</p>
+      <p class="pr-support-links">
+        {%- if support_email %}
+        <a href="mailto:{{ support_email }}?subject={{ ('Hỗ trợ đơn ' ~ order.order_id) | urlencode }}">Gửi email hỗ trợ{{ icon("chevron-right") }}</a>
+        {%- endif %}
+        <a href="/payment-terms">Xem điều khoản và cách liên hệ{{ icon("chevron-right") }}</a>
       </p>
-      <div class="pay-ticket">
-        <dl class="pay-facts">
-          <div><dt>Số tiền</dt><dd class="pay-money">{{ order.amount_vnd | vnd }}</dd></div>
-          <div><dt>Cổng</dt><dd>{{ order.gateway_title }}</dd></div>
-          <div><dt>Mã đơn</dt><dd><code>{{ order.order_id }}</code></dd></div>
-          <div><dt>Lúc</dt><dd>{{ order.settled_at | vn_time }}</dd></div>
-        </dl>
-      </div>
-      <div class="pay-actions">
-        <a class="pay-cta" href="/practice">{{ icon("mic") }}<span>Luyện nói ngay</span></a>
-        <a class="pay-ghost" href="/billing/orders/{{ order.order_id }}/receipt">{{ icon("printer") }}<span>Xem biên nhận</span></a>
-      </div>
-      <a class="pay-back" href="/credits">Lượt của tôi</a>
-
-    {% elif state in ("failed", "cancelled", "expired") %}
-      <div class="pay-hero"><span class="pay-mark bad" aria-hidden="true">{{ icon("alert") }}</span></div>
-      <h1 id="result-h">{% if state == "cancelled" %}Đã huỷ giao dịch{% elif state == "expired" %}Đơn đã hết hạn chờ{% else %}Thanh toán không thành công{% endif %}</h1>
-      <p class="pay-lede">Ví lượt không thay đổi.</p>
-      <div class="pay-ticket">
-        <dl class="pay-facts">
-          <div><dt>Số tiền</dt><dd class="pay-money">{{ order.amount_vnd | vnd }}</dd></div>
-          <div><dt>Mã đơn</dt><dd><code>{{ order.order_id }}</code></dd></div>
-        </dl>
-      </div>
-      <div class="pay-actions"><a class="pay-cta" href="/credits">{{ icon("refresh") }}<span>Đặt lại gói</span></a></div>
-
-    {% elif state == "pending" %}
-      <div class="pay-hero"><span class="pay-mark wait" aria-hidden="true">{{ icon("hourglass") }}</span></div>
-      <h1 id="result-h">Đang chờ cổng xác nhận</h1>
-      <p class="pay-lede">Đơn <code>{{ order.order_id }}</code> sẽ tự cập nhật khi cổng báo về.</p>
-      <div class="pay-actions"><a class="pay-cta" href="/credits">{{ icon("star") }}<span>Lượt của tôi</span></a></div>
-
-    {% elif state == "left" %}
-      <div class="pay-hero"><span class="pay-mark wait" aria-hidden="true">{{ icon("info") }}</span></div>
-      <h1 id="result-h">Bạn đã rời trang thanh toán</h1>
-      <p class="pay-lede">Chưa trả gì qua {{ gateway }}. Đơn tự hết hạn sau ít phút.</p>
-      <div class="pay-actions"><a class="pay-cta" href="/credits">{{ icon("refresh") }}<span>Đặt lại gói</span></a></div>
-
-    {% elif state == "unconfirmed" %}
-      <div class="pay-hero"><span class="pay-mark wait" aria-hidden="true">{{ icon("hourglass") }}</span></div>
-      <h1 id="result-h">Chưa xác nhận được với {{ gateway }}</h1>
-      <p class="pay-lede">Nếu bạn đã trả, đơn sẽ được ghi nhận khi {{ gateway }} báo về.</p>
-      <div class="pay-actions"><a class="pay-cta" href="/credits">{{ icon("star") }}<span>Lượt của tôi</span></a></div>
-
-    {% else %}
-      <div class="pay-hero"><span class="pay-mark bad" aria-hidden="true">{{ icon("alert") }}</span></div>
-      <h1 id="result-h">Không xác nhận được kết quả thanh toán</h1>
-      <p class="pay-lede">
-        {% if state == "amount" %}Số tiền cổng báo về không khớp với đơn.{% else %}Địa chỉ trả về không hợp lệ.{% endif %}
-        Không có gì thay đổi.
-      </p>
-      <div class="pay-actions"><a class="pay-cta" href="/credits">{{ icon("star") }}<span>Lượt của tôi</span></a></div>
-    {% endif %}
-  </section>
+      <img id="support-art" alt="">
+    </section>
+    {%- endif %}
+  </div>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{{ asset('billing_layout.js') }}"></script><script src="{{ asset('billing_result.js') }}"></script>{% endblock %}
