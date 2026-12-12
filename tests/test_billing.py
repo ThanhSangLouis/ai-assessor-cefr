@@ -110,7 +110,7 @@ def test_the_sandbox_page_knows_who_is_signed_in(m):
     token = m.billing.gateways["sandbox"].token(order_id, 49_000)
     page = student.get(f"/billing/sandbox/{order_id}?t={token}")
     assert page.status_code == 200
-    assert "role-student" in page.text and "has-sidebar" in page.text  # signed-in header, not the guest one
+    assert "role-student" in page.text and "has-sidebar" in page.text  # signed-in header, not guest
 
 
 def test_payments_are_audited(m):

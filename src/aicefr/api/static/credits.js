@@ -6,13 +6,13 @@
 // the wallet when the payment is settled, not when this page says so.
 (() => {
   const $ = (id) => document.getElementById(id);
-  const esc = window.escapeHtml;
+  const escapeHtml = window.escapeHtml;
   const icon = (name, cls) => window.ui.icon(name, cls);
   const own = (name) => icon(name);
   const num = (n) => Number(n).toLocaleString("vi-VN", { maximumFractionDigits: 3 });
   const vnd = (n) => `${Number(n).toLocaleString("vi-VN")} đ`;
   // A plan named "Gói …" by the administrator must not read "Gói Gói …".
-  const planLabel = (name) => (/^gói\s/i.test(name) ? esc(name) : `Gói ${esc(name)}`);
+  const planLabel = (name) => (/^gói\s/i.test(name) ? escapeHtml(name) : `Gói ${escapeHtml(name)}`);
   const VN = { timeZone: "Asia/Ho_Chi_Minh" };
   const dayKey = (iso) => new Date(iso).toLocaleDateString("en-CA", VN);
   const dayMonth = (iso) => {
@@ -157,7 +157,7 @@
 
   // ----------------------------------------------------------------- plans (D114)
   function cta(label, attrs, primary, ariaLabel) {
-    return `<button type="button" class="cr-btn${primary ? " primary" : ""} cta" ${attrs} aria-label="${esc(ariaLabel || label)}">${label}</button>`;
+    return `<button type="button" class="cr-btn${primary ? " primary" : ""} cta" ${attrs} aria-label="${escapeHtml(ariaLabel || label)}">${label}</button>`;
   }
 
   function renderPlans(o, gateways) {
@@ -171,10 +171,10 @@
       const pro = now.tier === "pro";
       const plan = o.plans.find((p) => p.tier === now.tier);
       const renewBtn = o.renews && o.can_buy && canPay && plan
-        ? cta(`Gia hạn ${esc(now.name)} · ${vnd(plan.price_vnd)}`, `data-plan="${esc(now.tier)}"`, true, `Gia hạn gói ${now.name}, 30 ngày`).replace("cr-btn", "cr-btn compact")
+        ? cta(`Gia hạn ${escapeHtml(now.name)} · ${vnd(plan.price_vnd)}`, `data-plan="${escapeHtml(now.tier)}"`, true, `Gia hạn gói ${now.name}, 30 ngày`).replace("cr-btn", "cr-btn compact")
         : "";
       const upgrade = o.upgrade && canPay && o.can_buy
-        ? `<div class="cr-upgrade"><span class="up" aria-hidden="true">${icon("arrow-up")}</span><div><b>Nâng lên ${esc(o.upgrade.name)}</b><span>+${num(o.upgrade.add_runs)} lượt, dùng tới ${dayMonth(now.ends_at)}</span></div>${cta(vnd(o.upgrade.price_vnd), 'data-upgrade="1"', true, `Nâng lên ${o.upgrade.name}, thêm ${o.upgrade.add_runs} lượt, ${vnd(o.upgrade.price_vnd)}`).replace("cr-btn", "cr-btn compact")}</div>`
+        ? `<div class="cr-upgrade"><span class="up" aria-hidden="true">${icon("arrow-up")}</span><div><b>Nâng lên ${escapeHtml(o.upgrade.name)}</b><span>+${num(o.upgrade.add_runs)} lượt, dùng tới ${dayMonth(now.ends_at)}</span></div>${cta(vnd(o.upgrade.price_vnd), 'data-upgrade="1"', true, `Nâng lên ${o.upgrade.name}, thêm ${o.upgrade.add_runs} lượt, ${vnd(o.upgrade.price_vnd)}`).replace("cr-btn", "cr-btn compact")}</div>`
         : "";
       head = `<div class="cr-now${pro ? " pro" : ""}">
         <div><h3>${planLabel(now.name)}</h3>
@@ -192,12 +192,12 @@
       const mine = now && now.tier === p.tier;
       let button = "";
       if (canPay && o.can_buy && !(o.renews && mine)) {
-        const label = o.renews ? `Gia hạn bằng ${esc(p.name)}` : `Chọn ${esc(p.name)}`;
-        button = cta(label, `data-plan="${esc(p.tier)}"`, pro, `${o.renews ? "Gia hạn bằng" : "Chọn"} gói ${p.name}: ${p.runs} lượt, ${vnd(p.price_vnd)} cho ${p.days} ngày`);
+        const label = o.renews ? `Gia hạn bằng ${escapeHtml(p.name)}` : `Chọn ${escapeHtml(p.name)}`;
+        button = cta(label, `data-plan="${escapeHtml(p.tier)}"`, pro, `${o.renews ? "Gia hạn bằng" : "Chọn"} gói ${p.name}: ${p.runs} lượt, ${vnd(p.price_vnd)} cho ${p.days} ngày`);
       }
-      return `<article class="cr-plan${pro ? " pro" : ""}${mine ? " mine" : ""}" aria-label="Gói ${esc(p.name)}">
+      return `<article class="cr-plan${pro ? " pro" : ""}${mine ? " mine" : ""}" aria-label="Gói ${escapeHtml(p.name)}">
         ${p.runs === most && o.plans.length > 1 ? '<span class="cr-flag">Nhiều lượt nhất</span>' : ""}
-        <div>${mine ? '<span class="cr-mine">Đang dùng</span>' : ""}<h3 class="name">${esc(p.name)}</h3>
+        <div>${mine ? '<span class="cr-mine">Đang dùng</span>' : ""}<h3 class="name">${escapeHtml(p.name)}</h3>
           <div class="quota">${num(p.runs)} lượt</div>
           <div class="price">${vnd(p.price_vnd)} <small>/ ${Number(p.days)} ngày</small></div>
           <span class="cr-per">${vnd(Math.round(p.price_vnd / p.runs))} / lượt</span></div>
@@ -205,7 +205,7 @@
         ${button}
       </article>`;
     }).join("");
-    $("plan-rule").innerHTML = `${own("help")}<span>${esc(!canPay ? "Thanh toán hiện chưa khả dụng." : o.why_not || (o.renews ? "Gói mới chạy tiếp ngay khi gói này hết hạn." : "Mỗi chu kỳ một gói. Hết lượt thì mua thêm lượt lẻ."))}</span>`;
+    $("plan-rule").innerHTML = `${own("help")}<span>${escapeHtml(!canPay ? "Thanh toán hiện chưa khả dụng." : o.why_not || (o.renews ? "Gói mới chạy tiếp ngay khi gói này hết hạn." : "Mỗi chu kỳ một gói. Hết lượt thì mua thêm lượt lẻ."))}</span>`;
     $("plans-card").querySelectorAll("[data-plan],[data-upgrade]").forEach((b) => b.addEventListener("click", () => {
       if (b.hasAttribute("data-upgrade")) order("plans", "/api/v1/me/plan-upgrades", {}, b);
       else order("plans", "/api/v1/me/plan-orders", { tier: b.dataset.plan }, b);
@@ -220,7 +220,7 @@
     note.textContent = test ? "Môi trường thử" : "Không hết hạn";
     note.className = `cr-pill${test ? " test" : ""}`;
     const select = $("gateway");
-    select.innerHTML = d.gateways.map((g) => `<option value="${esc(g.name)}">${esc(g.title)}</option>`).join("");
+    select.innerHTML = d.gateways.map((g) => `<option value="${escapeHtml(g.name)}">${escapeHtml(g.title)}</option>`).join("");
     $("gateway-field").hidden = d.gateways.length < 2;
     const el = $("packs");
     if (!d.gateways.length) {
@@ -249,11 +249,11 @@
   function ledgerRow(e) {
     const free = e.state === "charged" && (e.covered_by_run || e.used_free_lesson || Number(e.charged_runs) === 0);
     const amount = free ? "0" : num(e.state === "charged" ? e.charged_runs : e.held_runs);
-    const state = e.covered_by_run && e.state !== "released" ? "Đã gồm trong lượt chấm" : free ? "Miễn phí" : STATE[e.state] || esc(e.state);
+    const state = e.covered_by_run && e.state !== "released" ? "Đã gồm trong lượt chấm" : free ? "Miễn phí" : STATE[e.state] || escapeHtml(e.state);
     const kind = e.state === "released" ? "back" : free ? "zero" : e.state === "held" ? "held" : "charged";
     const sign = e.state === "released" ? "+" : free ? "" : "−";
     return `<li class="cr-row"><span class="mark">${icon(ACTION_ICON[e.action] || "star")}</span><span class="when">${when(e.created_at)}</span>
-      <span class="what"><b>${ACTION[e.action] || esc(e.action)}</b><small>${state}</small></span><span class="cr-amt ${kind}">${sign}${amount} lượt</span></li>`;
+      <span class="what"><b>${ACTION[e.action] || escapeHtml(e.action)}</b><small>${state}</small></span><span class="cr-amt ${kind}">${sign}${amount} lượt</span></li>`;
   }
 
   function orderRow(o) {
@@ -264,8 +264,8 @@
       ? `<a class="cr-btn compact" href="/billing/orders/${encodeURIComponent(o.order_id)}/receipt">${icon("file-check")} Biên nhận</a>`
       : "";
     return `<li class="cr-order"><span class="mark">${icon(mark)}</span>
-      <span class="what"><b>${esc(o.plan_name)} · ${vnd(o.amount_vnd)}</b>
-        <small><span class="cr-badge ${pill}">${esc(o.status_name)}</span>${credited}<span>${when(o.created_at)}</span></small></span>
+      <span class="what"><b>${escapeHtml(o.plan_name)} · ${vnd(o.amount_vnd)}</b>
+        <small><span class="cr-badge ${pill}">${escapeHtml(o.status_name)}</span>${credited}<span>${when(o.created_at)}</span></small></span>
       <span class="side">${receipt}</span></li>`;
   }
 

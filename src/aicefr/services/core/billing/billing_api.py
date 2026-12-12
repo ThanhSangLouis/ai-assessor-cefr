@@ -459,7 +459,10 @@ def _sandbox_order(order_id: str, token: str) -> tuple[SandboxGateway, dict]:
 
 @router.get("/billing/sandbox/{order_id}", response_class=HTMLResponse, tags=["web"])
 def sandbox_page(
-    order_id: str, request: Request, t: str = "", account: Account | None = Depends(optional_account)
+    order_id: str,
+    request: Request,
+    t: str = "",
+    account: Account | None = Depends(optional_account),
 ):
     """The sandbox gateway's payment page: the order, and the outcome to simulate.
 
