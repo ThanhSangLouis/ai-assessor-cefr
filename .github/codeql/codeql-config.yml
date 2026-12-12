@@ -1,0 +1,15 @@
+# What CodeQL reads (D087). The design mockups under docs/ are static pages
+# opened from disk while a screen is being drawn; the web server never serves
+# them, so a DOM XSS there reaches no user. Scanning them filled the Security
+# tab with findings no fix in the product could close.
+#
+# tests/ is left out for the same reason: no test runs in production, and a
+# test's made-up input (a forged cookie in test_login_register_tc.py) was
+# reported as user data reaching the product's code. The product's code that
+# the tests call is in src/ and is still scanned, with every real caller.
+# Everything the product runs -- src/, the workflows, scripts/, tools/ -- is
+# still scanned.
+name: aicefr
+paths-ignore:
+  - docs/**
+  - tests/**

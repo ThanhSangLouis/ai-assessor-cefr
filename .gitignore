@@ -112,3 +112,6 @@ build/
 
 # JavaScript lint tooling (ESLint); package-lock.json is committed
 node_modules/
+
+# jscpd duplication report (CI artifact)
+jscpd-report/

@@ -2,6 +2,7 @@
 
 import os
 import uuid
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -39,8 +40,31 @@ def layers_of(item) -> list[str]:
     return [layer for layer in LAYERS if item.get_closest_marker(layer) is not None]
 
 
+# CI splits the slow layers over several runners at once: AICEFR_TEST_SHARD="2/4"
+# keeps the second quarter of the collected tests. The share is a hash of each
+# test's id, so a test always lands in the same shard and every test lands in
+# exactly one; each test already has a database of its own, so shards never meet.
+SHARD_ENV = "AICEFR_TEST_SHARD"
+
+
+def shard_of(nodeid: str, total: int) -> int:
+    """The shard, counted from 1, that runs this test."""
+    return zlib.crc32(nodeid.encode("utf-8")) % total + 1
+
+
+def parse_shard(value: str) -> tuple[int, int]:
+    """("2/4") -> (2, 4); a UsageError for anything else."""
+    try:
+        index, total = (int(part) for part in value.split("/"))
+    except ValueError:
+        raise pytest.UsageError(f"{SHARD_ENV} phải có dạng k/n, nhận {value!r}") from None
+    if not 1 <= index <= total:
+        raise pytest.UsageError(f"{SHARD_ENV}={value!r}: k phải từ 1 đến n")
+    return index, total
+
+
 def pytest_collection_modifyitems(items) -> None:
-    """Stop the run when a test states no layer, or more than one."""
+    """Stop the run when a test states no layer, or more than one; then keep this shard."""
     wrong = [f"{item.nodeid} ({', '.join(layers_of(item)) or 'none'})" for item in items
              if len(layers_of(item)) != 1]  # fmt: skip
     if wrong:
@@ -48,6 +72,16 @@ def pytest_collection_modifyitems(items) -> None:
         raise pytest.UsageError(
             f"{len(wrong)} test không ghi đúng một tầng (unit, integration, e2e):\n  {shown}"
         )
+    # The run's config comes from the items: pluggy never passes a hook argument that has a
+    # default, and test_scrum191_test_layers.py calls this hook by hand with bare items.
+    config = getattr(items[0], "config", None) if items else None
+    if config is None or not os.getenv(SHARD_ENV):
+        return
+    index, total = parse_shard(os.environ[SHARD_ENV])
+    other = [item for item in items if shard_of(item.nodeid, total) != index]
+    if other:
+        config.hook.pytest_deselected(items=other)
+        items[:] = [item for item in items if shard_of(item.nodeid, total) == index]
 
 
 @pytest.fixture(autouse=True)

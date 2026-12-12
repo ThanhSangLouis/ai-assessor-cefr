@@ -131,9 +131,15 @@ jobs:
         run: pytest --no-cov -m unit
 
   e2e:
-    name: E2E tren trinh duyet (Playwright)
+    name: E2E tren trinh duyet (Playwright), phan ${{ matrix.shard }}/2
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Two runners share the browser tests (tests/conftest.py, AICEFR_TEST_SHARD):
+    # the layer took 7 of the 8 minutes of this job.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     # Tang e2e: Playwright Chromium tren may chu uvicorn that, moi module mot
     # database rieng tren MongoDB that (tests/e2e).
     # No health check on the mongo service: quoting a mongosh command inside
@@ -145,6 +151,7 @@ jobs:
         ports: ["27017:27017"]
     env:
       AICEFR_TEST_MONGO: mongodb://localhost:27017
+      AICEFR_TEST_SHARD: ${{ matrix.shard }}/2
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -178,15 +185,23 @@ jobs:
       - name: Tang e2e - trinh duyet that tren may chu that
         run: pytest --no-cov -m e2e
 
-  mongo-redis:
-    name: Kiem thu tren MongoDB va Redis (D048, D050)
+  # Four runners share layers 1 and 2 (tests/conftest.py, AICEFR_TEST_SHARD): one
+  # runner took 21 minutes and held every release back that long. Each shard keeps
+  # its coverage data; the job `mongo-redis` below adds them up, applies the 70 %
+  # floor to the whole suite and keeps the check name branch protection asks for.
+  mongo-redis-shard:
+    name: Kiem thu tren MongoDB va Redis, phan ${{ matrix.shard }}/4
     # SCRUM-201: chi chay khi PR vao production (phat hanh tu dev, hoac hotfix),
     # hoac khi chay tay (workflow_dispatch).
     # O PR khac job nay bi bo qua, va mot check bat buoc bi bo qua duoc tinh la
     # qua, nen branch protection cua `dev` khong can sua.
     if: github.base_ref == 'production' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     # Ca tang unit va tang integration, moi test mot database rieng tren
     # MongoDB that, bus that tren Redis/BullMQ (test_bus_redis.py,
     # test_services_split.py) va object storage S3 that. Bat cho kho trong bo
@@ -207,6 +222,8 @@ jobs:
     env:
       AICEFR_TEST_MONGO: mongodb://localhost:27017
       AICEFR_TEST_REDIS: redis://localhost:6379/0
+      AICEFR_TEST_SHARD: ${{ matrix.shard }}/4
+      COVERAGE_FILE: .coverage.shard-${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -240,11 +257,48 @@ jobs:
           echo "AICEFR_TEST_S3=http://ci:ci@localhost:8333" >> "$GITHUB_ENV"
       # Nguong 70% la muc 5 cua rubric TC2.5: tinh tren ca tang unit va tang
       # integration, nen hai tang chay chung mot lenh o day.
-      - name: Tang 1 va 2 tren MongoDB, Redis va S3 that, va do phu ca bo
-        run: pytest -m "not e2e" --cov-report=xml --cov-report=term --cov-fail-under=70
+      - name: Tang 1 va 2 tren MongoDB, Redis va S3 that (mot phan tu)
+        run: pytest -m "not e2e" --cov-report=
 
-      - name: Luu bao cao do phu
+      - name: Luu du lieu do phu cua phan nay
         if: always()          # bao cao van huu ich khi test do, nhat la luc do
+        uses: actions/upload-artifact@v7
+        with:
+          name: do-phu-phan-${{ matrix.shard }}
+          path: .coverage.shard-${{ matrix.shard }}
+          include-hidden-files: true
+          if-no-files-found: warn
+
+  mongo-redis:
+    name: Kiem thu tren MongoDB va Redis (D048, D050)
+    needs: mongo-redis-shard
+    # Runs whenever the shards ran, red or green, so a red shard turns this
+    # required check red instead of leaving it skipped.
+    if: always() && (github.base_ref == 'production' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Ca bon phan deu xanh
+        env:
+          SHARDS: ${{ needs.mongo-redis-shard.result }}
+        run: |
+          [ "$SHARDS" = "success" ] || { echo "Mot phan kiem thu MongoDB va Redis khong xanh: $SHARDS"; exit 1; }
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: do-phu-phan-*
+          merge-multiple: true
+      - name: Do phu ca bo, nguong 70 %
+        run: |
+          python -m pip install "coverage>=7"
+          python -m coverage combine .coverage.shard-*
+          python -m coverage xml
+          python -m coverage report --fail-under=70
+      - name: Luu bao cao do phu
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: bao-cao-do-phu
@@ -264,6 +318,10 @@ jobs:
             echo "$k=ci-$(openssl rand -hex 8)" >> .env
           done
           docker compose config -q
+          # SCRUM-210: the files deploy.sh starts on the server, monitoring included.
+          echo "GRAFANA_PASSWORD=ci-$(openssl rand -hex 8)" >> .env
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+            -f docker-compose.observability.yml config -q
       - name: Anh dich vu
         run: docker build --target service -t aicefr-service:ci .
       - name: Anh speech
@@ -343,6 +401,40 @@ jobs:
       - name: ESLint
         run: npx eslint src/aicefr/api/static
 
+  trung-lap:
+    name: Trung lap ma (jscpd, nguong 3 %)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # TC2.4: the share of duplicated code in what the product runs (src/ and
+    # frontend/src, Python and JS/TS; tests and mockups left out), measured by
+    # jscpd with the settings in .jscpd.json. Above 3 % the job is red; the
+    # report lists every duplicated block and is kept as an artifact.
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Do trung lap
+        run: npx --yes jscpd@4.3.0 --config .jscpd.json
+      - name: Luu bao cao trung lap
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bao-cao-trung-lap
+          path: jscpd-report
+          if-no-files-found: warn
+
+  giam-sat:
+    name: Log tap trung (Loki, Alloy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # SCRUM-210: the log pipeline the server runs (docker-compose.observability.yml), with
+    # its own images and config files: a container's line must come out of Loki.
+    steps:
+      - uses: actions/checkout@v7
+      - name: Log cua container den duoc Loki
+        run: tools/observability_smoke.sh
+
   frontend:
     name: Frontend React (tsc, ESLint, Vitest, build)
     runs-on: ubuntu-latest
@@ -391,7 +483,9 @@ jobs:
         with:
           fetch-depth: 0      # gitleaks can toan bo lich su de quet
 
-      - uses: gitleaks/gitleaks-action@v3
+      # Pinned to the commit of tag v3.0.0 (CodeQL actions/unpinned-tag): a tag can be
+      # moved to other code, a commit cannot.
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # GITLEAKS_LICENSE chi bat buoc voi repository thuoc to chuc.
