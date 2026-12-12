@@ -40,6 +40,17 @@ PUBLIC_API = {
     # Payment gateways call back without a session; each checks its signature.
     ("GET", "/api/v1/billing/notify/{gateway}"),
     ("POST", "/api/v1/billing/notify/{gateway}"),
+    # SCRUM-209: a usability participant begins before having an account (task S1
+    # is making one); the session is held by its own HttpOnly cookie, and the start
+    # is rate limited per address like sign-up.
+    ("POST", "/api/v1/usability/start"),
+    ("GET", "/api/v1/usability/me"),
+    ("POST", "/api/v1/usability/me/hint"),
+    ("POST", "/api/v1/usability/me/skip"),
+    ("POST", "/api/v1/usability/me/answer"),
+    ("POST", "/api/v1/usability/me/note"),
+    ("POST", "/api/v1/usability/me/sus"),
+    ("POST", "/api/v1/usability/me/leave"),
 }
 
 

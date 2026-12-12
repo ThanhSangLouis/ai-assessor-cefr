@@ -150,6 +150,7 @@ NOT_DRAWN = {
     "session": "login sessions, a mechanism like a cookie",
     "system_setting": "configuration, counters, migrations",
     "push_subscription": "a browser's push endpoint; D088 keeps it on the ERD only",
+    "usability_session": "the usability test of TC2.7 (SCRUM-209): research evidence",
     "avatar": "the bytes of the photo an account uploads (D117); Account keeps its version",
     "audit_log": "who did what, a log; D110 keeps it on the ERD only",
     "run_ledger": "how a run is held, charged or released once; D110: the wallet is the business",

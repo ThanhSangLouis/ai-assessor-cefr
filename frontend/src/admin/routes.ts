@@ -6,7 +6,7 @@
 import type { TabKey } from "./nav";
 
 /** In the order the tab bar shows them. */
-export const TAB_KEYS: readonly TabKey[] = ["overview", "accounts", "orders", "ai", "models", "config"];
+export const TAB_KEYS: readonly TabKey[] = ["overview", "accounts", "orders", "ai", "models", "config", "usability"];
 
 // Old tab paths that now live inside another tab.
 const MOVED_PATH: Record<string, TabKey> = { erasure: "accounts" };
