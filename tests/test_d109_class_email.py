@@ -17,8 +17,6 @@ from aicefr.notify import classes
 from aicefr.notify.email import has_mailbox, outbox
 from aicefr.notify.messages import class_invite_email, class_joined_email
 
-pytestmark = pytest.mark.integration
-
 SITE = "https://speakup.example.vn"
 
 
@@ -32,6 +30,7 @@ def mail_to(address: str) -> list:
     return [e for e in outbox().sent if e.to == address]
 
 
+@pytest.mark.integration
 def test_an_invited_student_gets_one_email_with_the_way_to_answer(m):
     teacher = login_as(m, "GV-01", "teacher")
     login_as(m, "SV-001")
@@ -48,6 +47,7 @@ def test_an_invited_student_gets_one_email_with_the_way_to_answer(m):
     assert mail_to(email_of("GV-01")) == []
 
 
+@pytest.mark.integration
 def test_the_teachers_hear_when_a_student_accepts_or_joins_by_code(m):
     teacher = login_as(m, "GV-01", "teacher")
     first = login_as(m, "SV-001")
@@ -69,6 +69,7 @@ def test_the_teachers_hear_when_a_student_accepts_or_joins_by_code(m):
     assert "2 sinh viên" in by_code[0].text
 
 
+@pytest.mark.integration
 def test_an_administrator_adding_or_a_decline_sends_no_email(m):
     teacher = login_as(m, "GV-01", "teacher")
     admin = login_as(m, "QT-01", "admin")
@@ -82,6 +83,7 @@ def test_an_administrator_adding_or_a_decline_sends_no_email(m):
     assert [e.to for e in outbox().sent] == [email_of("SV-001")]  # the invitation only
 
 
+@pytest.mark.integration
 def test_a_second_delivery_of_an_event_sends_no_second_email(m):
     teacher = login_as(m, "GV-01", "teacher")
     student = login_as(m, "SV-001")

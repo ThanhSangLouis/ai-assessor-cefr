@@ -7,6 +7,8 @@ import pytest
 from aicefr import accounts_cli
 from aicefr.storage.auth_repository import AuthRepository, Role
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def db(tmp_path) -> str:

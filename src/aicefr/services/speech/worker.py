@@ -146,6 +146,7 @@ class SpeechWorker:
         key = (qc["version"], model)
         if key not in self._processors:
             from aicefr.scoring.factory import build_scorer
+            from aicefr.scoring.vocabulary import VocabularyMode
 
             self._processors[key] = ResponseProcessor(
                 self.engine(),
@@ -154,6 +155,7 @@ class SpeechWorker:
                 ),
                 scorer=build_scorer(model),
                 task_lookup=self._tasks.get,
+                vocabulary_mode=VocabularyMode.read(self.settings.vocab_ceiling),
             )
         return self._processors[key]
 

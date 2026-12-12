@@ -5,16 +5,17 @@
 # runner: this repository is public, and a self-hosted runner would let any
 # fork's pull request run code on the server.
 #
-# Runs only after CI succeeded on a push to `production`, or by hand on
-# `production`; `dev` is the integration branch and never deploys. Never on
-# pull_request, so no fork ever reaches the secrets of the `production`
-# environment. Until those secrets exist the job ends early and stays green.
+# Runs on every push to `production`, or by hand on `production`; `dev` is the
+# integration branch and never deploys. SCRUM-201: no test runs between the
+# merge and the deploy. Branch protection lets only a pull request with green
+# CI into `production`, so what arrives here was tested as that pull request;
+# this workflow builds and deploys it. Never on pull_request, so no fork ever
+# reaches the secrets of the `production` environment. Until those secrets
+# exist the job ends early and stays green.
 name: Deploy EC2
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [production]
   workflow_dispatch:
 
@@ -30,11 +31,7 @@ permissions:
 jobs:
   deploy:
     name: Trien khai len EC2
-    if: >-
-      (github.event_name == 'workflow_run'
-        && github.event.workflow_run.conclusion == 'success'
-        && github.event.workflow_run.event == 'push')
-      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/production')
+    if: github.ref == 'refs/heads/production'
     runs-on: ubuntu-latest
     # First build on the server takes 5-15 minutes, plus up to 5 for /healthz.
     timeout-minutes: 40
@@ -45,7 +42,7 @@ jobs:
       EC2_USER: ${{ secrets.EC2_USER }}
       EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
       EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
-      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      DEPLOY_SHA: ${{ github.sha }}
     steps:
       - name: Kiem tra cau hinh
         id: config
@@ -61,8 +58,8 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # CI runs can finish out of order; deploying an older commit after a
-      # newer one would roll the server back.
+      # Two merges close together can start out of order; deploying an older
+      # commit after a newer one would roll the server back.
       - name: Chi trien khai commit moi nhat cua production
         id: latest
         if: steps.config.outputs.ready == 'true'

@@ -20,9 +20,9 @@
       </div>
       <h1 id="result-h">Thanh toán thành công</h1>
       <p class="pay-lede">
-        {%- set unit = "lượt" if order.kind in (None, "pack") else "bài" -%}
-        {%- set where = "đã vào ví" if order.kind in (None, "pack") else "đã vào gói tháng" -%}
-        {%- set coming = "đang vào ví" if order.kind in (None, "pack") else "đang được cộng" -%}
+        {%- set unit = "lượt" if order.order_type in (None, "pack") else "bài" -%}
+        {%- set where = "đã vào ví" if order.order_type in (None, "pack") else "đã vào gói tháng" -%}
+        {%- set coming = "đang vào ví" if order.order_type in (None, "pack") else "đang được cộng" -%}
         <span class="visually-hidden">{{ order.runs }} {{ unit }} {% if order.credited %}{{ where }}{% else %}{{ coming }}{% endif %}</span>
         <span class="pay-gain" aria-hidden="true"><b>+{{ order.runs }}</b> {{ unit }}</span>
         <span class="pay-gain-note" aria-hidden="true">{% if order.credited %}{{ where }}{% else %}{{ coming }}{% endif %}</span>
@@ -62,7 +62,7 @@
     {% elif state == "left" %}
       <div class="pay-hero"><span class="pay-mark wait" aria-hidden="true">{{ icon("info") }}</span></div>
       <h1 id="result-h">Bạn đã rời trang thanh toán</h1>
-      <p class="pay-lede">Chưa trả gì qua {{ gateway }}. Đơn tự hết hạn sau ít phút.</p>
+      <p class="pay-lede">Chưa trả gì qua {{ gateway }}. Bạn đặt lại được ngay.</p>
       <div class="pay-actions"><a class="pay-cta" href="/credits">{{ icon("refresh") }}<span>Đặt lại gói</span></a></div>
 
     {% elif state == "unconfirmed" %}

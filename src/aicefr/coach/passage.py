@@ -21,42 +21,26 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 
+from aicefr.coach import prompt_files
 from aicefr.coach.upgrade import UpgradeError
 from aicefr.lessons.text import normalize_word, split_words
 
-PROMPT_VERSION = "passage-v1"
+# Read from `prompts/passage.prompt.md`, not written here (SCRUM-190).
+PROMPT = prompt_files.load("passage")
+PROMPT_VERSION = PROMPT.version
 # Words per passage: fewer than three is better said in the phrases of D089,
 # more than five makes a passage that is about the words, not a text.
 MIN_WORDS, MAX_WORDS = 3, 5
 # The passage's length for each band: short at A1, never long.
-LENGTH = {"A1": (40, 60), "A2": (50, 70), "B1": (60, 90), "B2": (70, 100),
-          "C1": (80, 110), "C2": (80, 110)}  # fmt: skip
+LENGTH = {band: tuple(span) for band, span in PROMPT.limit("length_words").items()}
 DEFAULT_BAND = "B1"
 # What the model may write: the passage and its JSON, and room for a little
 # deliberation. A ceiling against a runaway answer, not a target.
-MAX_OUTPUT_TOKENS = 1200
+MAX_OUTPUT_TOKENS = PROMPT.limit("max_output_tokens")
 MAX_CHARS = 1500
 
-SYSTEM = """You write short reading passages for Vietnamese learners of English
-who practise saying a few words clearly. Given a CEFR band and a list of
-English words, write ONE passage to be read aloud:
-
-- natural, everyday English AT the given band (vocabulary and grammar of that
-  band, not above), in the length of words asked for;
-- every listed word appears at least once, spelled EXACTLY as given (same
-  ending, same form), used in a sentence where it makes sense;
-- plain sentences that are easy to read aloud: no lists, no headings, no
-  quotation marks, no names that are hard to say; write numbers as words;
-- nothing unsafe, sad or about real people.
-
-Answer with JSON only: {"text": "<the passage>"}."""
-
-SCHEMA = {
-    "type": "object",
-    "properties": {"text": {"type": "string"}},
-    "required": ["text"],
-    "additionalProperties": False,
-}
+SYSTEM = PROMPT.system
+SCHEMA = PROMPT.schema
 
 
 @dataclass(frozen=True)

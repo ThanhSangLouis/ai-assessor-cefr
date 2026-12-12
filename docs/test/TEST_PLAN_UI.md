@@ -43,6 +43,10 @@ và `tests/test_web.py`; đợt này sửa hai ca ở đó cho khớp cách làm
 | TC-UI-E12 | `test_the_progress_page_prints_as_a_report_not_as_the_screen` | UX-06 | Thuận | Trang Tiến độ: hai nút mỗi nút một dòng; khi in chỉ còn báo cáo một trang (Kết quả, Cần luyện tiếp, Thành tựu, lưu ý không phải chứng chỉ), không còn thẻ, đầu trang hay nút của màn hình, và báo cáo không bị in mờ |
 | TC-UI-E14 | `test_a_header_tab_marks_its_section_and_leaves_its_heading_in_view` | UX-02 | Thuận | Trang chủ của khách: bấm tab "Phương pháp", "Giảng viên" thì đúng tab đó mang `aria-current` (một tab), mục cuộn tới dừng dưới thanh header, tiêu đề mục không bị che |
 | TC-UI-E13 | `test_the_band_blocks_fit_a_narrow_phone` | UX-02 | Biên | Ở 340 px, sáu khối band 3D của trang Band (cùng quy tắc với khối trên báo cáo) nằm gọn trong màn hình, trang không cuộn ngang |
+| TC-UI-E15 | `test_the_word_bands_lead_to_the_ai_rewrite_and_its_new_words` | UX-06 | Thuận, Biên | D125, D126. Báo cáo có điểm: thẻ "Vốn từ trong bài" có dòng A1–A2 chỉ số đếm khi kết quả không giữ từ cơ bản, từ hiện dưới dạng chữ; kết quả giữ từ A1, A2 thì mỗi band một dòng, từ xếp A đến Z, 12 từ, phần còn lại mở bằng "và N từ khác" và đóng bằng "Thu gọn", từ không được giữ chỉ đếm; không viết lại được thì dưới các dòng không có gì; viết lại được thì có nút "AI viết lại bài này ở mức B2", cạnh nút chỉ có giá khi có giá; đã có bản viết lại thì có "Từ mới ở band cao hơn" (đếm đủ, tối đa 12 từ mỗi band và "và N từ khác") và nút "Luyện nói lại 3 lượt" ghi không chấm điểm; bản viết lại không thêm từ thì không có phần từ mới. Trả lời của mô hình ngôn ngữ đặt sẵn trong trình duyệt |
+| TC-UI-E16 | `test_back_from_a_report_returns_to_the_submit_page_for_another_take` | UX-06 | Hồi quy | D126. Nộp file, tới báo cáo, bấm Back: về trang Nộp bài (không bị đẩy lại báo cáo cũ), bộ ghi âm ở trạng thái ban đầu, nộp lần nữa ra báo cáo của một bài khác |
+| TC-UI-E17 | `test_saying_the_task_again_from_a_report_sends_a_new_answer_to_be_scored` | UX-06 | Hồi quy | D126. Trên báo cáo, "Nói lại đề này" dẫn tới `/?task=<mã đề>`: đúng đề đó, đã ở bước ghi âm; nộp xong có báo cáo mới và danh sách bài có hai bài của đề này |
+| TC-UI-E18 | `test_a_learner_report_is_the_result_the_words_and_the_recording` | UX-06 | Thuận | D126. Người học: đúng ba thẻ; có điểm; dòng "ước lượng" ẩn trên màn hình và hiện khi in, bản in có đủ điểm và thẻ vốn từ (trước đây in ra trang trắng); khối "Cần luyện trước" chỉ có nhận xét của khía cạnh yếu nhất kèm tên và một ưu tiên, ba nút với một nút chính; không có ô số đo, nhận xét, danh sách khoảnh khắc, mục tiêu bằng số, chi tiết kỹ thuật. Giảng viên mở cùng báo cáo: các phần đó vẫn còn (đủ hai nhận xét), không có khối "Cần luyện trước", không có nút nói lại. Điểm và nhận xét đặt sẵn trong trình duyệt |
 
 ## 3. Ma trận phủ tiêu chí
 
@@ -53,7 +57,7 @@ và `tests/test_web.py`; đợt này sửa hai ca ở đó cho khớp cách làm
 | UX-03 | TC-UI-E03 |
 | UX-04 | TC-UI-E04 |
 | UX-05 | TC-UI-E05 |
-| UX-06 | TC-UI-E04, TC-UI-E12 |
+| UX-06 | TC-UI-E04, TC-UI-E12, TC-UI-E15, TC-UI-E16, TC-UI-E17, TC-UI-E18 |
 | UX-07 | TC-UI-E06 |
 | UX-08 | TC-UI-E08 |
 | UX-09 | TC-UI-E08 |

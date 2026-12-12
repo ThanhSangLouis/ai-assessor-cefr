@@ -39,9 +39,9 @@ def report(response_id: str = "r-1", flagged: tuple[float, ...] = (5.0, 30.0)) -
     return Response(
         response_id=response_id,
         status=ResponseStatus.REVIEW_REQUIRED,
-        asr=Transcript(text="…", words=words, engine="fake", model_version="fake"),
+        speech_recognition=Transcript(text="…", words=words, engine="fake", model_version="fake"),
         assessment=Assessment(
-            overall_0_6=3.0, overall_band=Band.B1, model_version="m", evidence=evidence
+            overall_score=3.0, overall_band=Band.B1, model_version="m", evidence=evidence
         ),
         config_version="c",
     )
@@ -111,7 +111,10 @@ def _with_moments(m, rid: str) -> None:
     repo = context.svc().repo
     stored = repo.get(rid)
     rich = report(rid)
-    stored.asr, stored.assessment.evidence = rich.asr, rich.assessment.evidence
+    stored.speech_recognition, stored.assessment.evidence = (
+        rich.speech_recognition,
+        rich.assessment.evidence,
+    )
     repo.col("response").update_one(
         {"response_id": rid},
         {"$set": stored.model_dump(mode="json", exclude={"reviews", "upgrade"})},

@@ -82,12 +82,14 @@ def submit(client, speaker="SV-001", seconds=20.0):
     )
 
 
+@pytest.mark.integration
 def test_home_page_renders(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "Nộp bài nói" in r.text
 
 
+@pytest.mark.integration
 def test_health_reports_model_version(client):
     d = client.get("/api/v1/health").json()
     assert d["status"] == "ok"
@@ -95,6 +97,7 @@ def test_health_reports_model_version(client):
     assert "mot bai noi" in d["unit_of_inference"]
 
 
+@pytest.mark.integration
 def test_submit_returns_202_and_queued_status(client):
     """AC-05.1: accepting a response returns 202 with status QUEUED, it does not wait
     until scoring is finished.
@@ -110,17 +113,20 @@ def test_submit_returns_202_and_queued_status(client):
     assert "đang xử lý" in d["message"]
 
 
+@pytest.mark.integration
 def test_read_back_just_submitted_report(client):
     rid = submit(client).json()["response_id"]
     d = client.get(f"/api/v1/responses/{rid}").json()
     assert d["response_id"] == rid
-    assert d["qc"] is not None
+    assert d["audio_quality"] is not None
 
 
+@pytest.mark.integration
 def test_missing_response_returns_404(client):
     assert client.get("/api/v1/responses/khongcothat").status_code == 404
 
 
+@pytest.mark.integration
 @pytest.mark.parametrize("bad", ["khong-co-a-cong", "a b@c.vn", "<svg>@x", "x@y"])
 def test_an_account_is_made_only_with_a_real_email(app, bad):
     """D103: the email is the account, so one that is not an address makes none."""
@@ -130,6 +136,7 @@ def test_an_account_is_made_only_with_a_real_email(app, bad):
         app.state.auth_repo.create_account(bad, PASSWORD, Role.STUDENT)
 
 
+@pytest.mark.integration
 def test_submission_takes_the_owner_from_the_session(app):
     """A student cannot submit under another student's name."""
     client = _login_as(app, "SV-001", "student")
@@ -140,6 +147,7 @@ def test_submission_takes_the_owner_from_the_session(app):
     assert rows[0]["account_id"] == me and "speaker_id" not in rows[0]
 
 
+@pytest.mark.integration
 def test_non_audio_file_rejected(client):
     r = client.post(
         "/api/v1/responses",
@@ -149,6 +157,7 @@ def test_non_audio_file_rejected(client):
     assert r.status_code == 415
 
 
+@pytest.mark.integration
 def test_queue_holds_only_responses_needing_review(app):
     client = _login_as(app, "SV-001", "student")
     submit(client)
@@ -157,6 +166,7 @@ def test_queue_holds_only_responses_needing_review(app):
         assert item["status"] == "REVIEW_REQUIRED"
 
 
+@pytest.mark.integration
 def test_teacher_must_give_a_reason(app):
     rid = submit(_login_as(app, "SV-001", "student")).json()["response_id"]
     teacher = _login_as(app, "GV-01", "teacher")
@@ -164,6 +174,7 @@ def test_teacher_must_give_a_reason(app):
     assert r.status_code == 422  # reason shorter than 5 characters
 
 
+@pytest.mark.integration
 def test_invalid_band_rejected(app):
     rid = submit(_login_as(app, "SV-001", "student")).json()["response_id"]
     teacher = _login_as(app, "GV-01", "teacher")
@@ -174,6 +185,7 @@ def test_invalid_band_rejected(app):
     assert r.status_code == 422
 
 
+@pytest.mark.integration
 def test_stats_and_audit_endpoints_work(app):
     submit(_login_as(app, "SV-001", "student"))
     admin = _login_as(app, "QT-01", "admin")
@@ -182,12 +194,14 @@ def test_stats_and_audit_endpoints_work(app):
     assert admin.get("/api/v1/audit").status_code == 200
 
 
+@pytest.mark.integration
 def test_queue_and_report_pages_render(client_teacher):
     client = client_teacher
-    assert "Bài chờ duyệt" in client.get("/teach/review").text
+    assert 'data-screen="queue"' in client.get("/teach/review").text
     assert "abc123" in client.get("/responses/abc123").text
 
 
+@pytest.mark.integration
 def test_the_database_and_upload_paths_come_from_the_environment(tmp_path, monkeypatch) -> None:
     """AICEFR_DB va AICEFR_UPLOADS phai thuc su duoc dung.
 
@@ -219,6 +233,7 @@ def test_the_database_and_upload_paths_come_from_the_environment(tmp_path, monke
         config.get_settings.cache_clear()
 
 
+@pytest.mark.unit
 def test_the_fake_engine_can_be_steered_from_the_environment(monkeypatch) -> None:
     import numpy as np
 
@@ -236,6 +251,7 @@ def test_the_fake_engine_can_be_steered_from_the_environment(monkeypatch) -> Non
     assert t.language is None and len(t.text.split()) == 24
 
 
+@pytest.mark.unit
 def test_a_malformed_fake_language_is_ignored_not_fatal(monkeypatch) -> None:
     import numpy as np
 

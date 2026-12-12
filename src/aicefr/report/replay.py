@@ -69,9 +69,13 @@ Span = tuple[float, float]
 
 def moments(report: Response) -> list[Moment]:
     """The moments of one response, shuffled; empty when the machine flagged nothing."""
-    if report.asr is None or report.assessment is None or not report.asr.words:
+    if (
+        report.speech_recognition is None
+        or report.assessment is None
+        or not report.speech_recognition.words
+    ):
         return []
-    window = _windower(report.asr.words)
+    window = _windower(report.speech_recognition.words)
     machine = _machine_spans(report, window)
     if not machine:
         return []
@@ -120,7 +124,7 @@ def _control_spans(
     report: Response, window: Callable[[float], Span], machine: list[Span], rng: random.Random
 ) -> list[Span]:
     """One or two random spans with speech, clear of every flag and of the machine's spans."""
-    words = report.asr.words
+    words = report.speech_recognition.words
     flagged = [e.start_s for e in report.assessment.evidence if e.start_s is not None]
     candidates = []
     for word in words:

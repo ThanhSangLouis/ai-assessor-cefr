@@ -42,30 +42,6 @@ LOW_CONFIDENCE = 0.50
 
 MAX_PRIORITIES = 2
 
-# Goi y bai luyen tiep theo cho tieu chi yeu nhat (D022). Luat minh bach, mot
-# cau co dinh cho moi tieu chi -- khong sinh tu do, de giang vien doc truoc duoc
-# moi dieu he thong co the noi voi sinh vien.
-NEXT_TASK_HINTS: dict[Criterion, str] = {
-    Criterion.RANGE: (
-        "Kể lại một trải nghiệm gần đây trong 60 giây, cố gắng dùng ít nhất ba từ "
-        "bạn chưa dùng trong bài trước."
-    ),
-    Criterion.ACCURACY: (
-        "Đọc to chậm một đoạn văn ngắn rồi kể lại bằng lời của mình, chú ý phát âm rõ từng từ."
-    ),
-    Criterion.FLUENCY: (
-        "Nói liên tục 60 giây về một chủ đề quen thuộc; khi bí, dùng cụm nối "
-        "(well, I mean) thay vì dừng hẳn."
-    ),
-    Criterion.COHERENCE: (
-        "Trả lời theo khung: ý chính, hai lý do, một ví dụ, kết luận — dùng từ nối "
-        "(first, because, for example, so)."
-    ),
-    Criterion.PHONOLOGY: (
-        "Shadowing: nghe một câu mẫu, nhắc lại ngay với cùng nhịp và trọng âm, lặp lại ba lần."
-    ),
-}
-
 # A measurement has to cost at least this many points before it is worth telling
 # somebody to work on it. Without a floor, every report ends with two priorities
 # even when the speaker is doing fine -- and advice that appears whatever you do
@@ -189,8 +165,10 @@ class CommentBuilder:
                 Comment(
                     criterion=Criterion.RANGE,
                     text=(
-                        f"Tỷ lệ từ khác nhau trên tổng số từ là {ttr:.2f}."
-                        " Con số càng thấp nghĩa là bài càng lặp lại một nhóm từ nhỏ."
+                        # SCRUM-195: the same measurement, said the way a
+                        # learner counts it. A ratio of 0.52 means nothing to them.
+                        f"Cứ 100 từ bạn nói thì có khoảng {ttr * 100:.0f} từ khác nhau."
+                        " Dùng thêm từ mới thay cho từ đã nói để bài bớt lặp."
                     ),
                     evidence_refs=lex_refs,
                 )
@@ -209,8 +187,8 @@ class CommentBuilder:
                         # Speed is fluency. Length is not coherence (D061).
                         criterion=Criterion.FLUENCY,
                         text=(
-                            f"Bài dài {dur:.0f} giây với {words:.0f} từ,"
-                            f" tốc độ khoảng {wps:.1f} từ mỗi giây."
+                            f"Bạn nói {words:.0f} từ trong {dur:.0f} giây,"
+                            f" khoảng {wps * 60:.0f} từ mỗi phút."
                         ),
                         evidence_refs=any_ref[:1],
                     )
@@ -239,8 +217,8 @@ class CommentBuilder:
                 Comment(
                     criterion=None,
                     text=(
-                        "Độ tin cậy của kết quả thấp, nên bài này cần giảng viên xác nhận"
-                        " trước khi dùng điểm. Không kết luận trình độ từ con số hiện tại."
+                        "Máy nghe chưa rõ nhiều chỗ trong bài, nên bài cần giảng viên xác nhận"
+                        " trước khi bạn dùng điểm này."
                     ),
                     evidence_refs=conf_refs or _refs(evidence)[:1],
                 )
@@ -250,9 +228,10 @@ class CommentBuilder:
                 Comment(
                     criterion=None,
                     text=(
-                        "Bộ nhận dạng tiếng nói đang chạy khác bộ đã dùng lúc huấn luyện"
-                        " mô hình, nên điểm chỉ mang tính tham khảo và được chuyển giảng"
-                        " viên duyệt."
+                        # SCRUM-195: the cause stays on the reason code, which
+                        # the teacher and the administrator read. A learner
+                        # needs to know what happens to the score, not why.
+                        "Điểm bài này chỉ để tham khảo và đã được chuyển giảng viên duyệt."
                     ),
                     evidence_refs=_refs(evidence)[:1],
                 )

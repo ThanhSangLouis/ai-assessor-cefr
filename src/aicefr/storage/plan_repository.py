@@ -9,11 +9,12 @@ one stays, inactive, until the learner's data is erased.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from pymongo import ASCENDING, DESCENDING
 
+from aicefr.contracts import Band, Criterion
 from aicefr.lessons.model import new_id
 from aicefr.storage.auth_repository import Role
 from aicefr.storage.db import MongoStore, ensure_indexes, fields
@@ -33,40 +34,197 @@ PLAN_FIELDS = (
 )
 
 
+def _band(value) -> Band | None:
+    return Band(value) if value else None
+
+
+def _criterion(value) -> Criterion | None:
+    return Criterion(value) if value else None
+
+
+@dataclass(frozen=True)
+class PlanGoal:
+    """What a plan is for.
+
+    A plan comes from one of three places, and each fills its own part: the
+    path model composing from a wish (bands, criteria, topics, patterns, wish,
+    length), a learner choosing bands (the two bands), a teacher assigning a
+    published path (the two bands, who assigned it, which path: D074).
+    """
+
+    band_from: Band | None = None
+    band_to: Band | None = None
+    criteria: tuple[Criterion, ...] = ()
+    topics: tuple[str, ...] = ()
+    patterns: tuple[str, ...] = ()
+    wish: str = ""
+    length: int | None = None
+    assigned_by: str | None = None  # the teacher's name, as the learner reads it
+    path_id: str | None = None  # its title is read from the path (D129)
+
+    @classmethod
+    def from_doc(cls, doc: dict | None) -> PlanGoal:
+        doc = doc or {}
+        return cls(
+            band_from=_band(doc.get("band_from")),
+            band_to=_band(doc.get("band_to")),
+            criteria=tuple(Criterion(c) for c in doc.get("criteria") or ()),
+            topics=tuple(doc.get("topics") or ()),
+            patterns=tuple(doc.get("patterns") or ()),
+            wish=doc.get("wish") or "",
+            length=doc.get("length"),
+            assigned_by=doc.get("assigned_by"),
+            path_id=doc.get("path_id"),
+        )
+
+    def as_dict(self) -> dict:
+        return {
+            "band_from": self.band_from.value if self.band_from else None,
+            "band_to": self.band_to.value if self.band_to else None,
+            "criteria": [c.value for c in self.criteria],
+            "topics": list(self.topics),
+            "patterns": list(self.patterns),
+            "wish": self.wish,
+            "length": self.length,
+            "assigned_by": self.assigned_by,
+            "path_id": self.path_id,
+        }
+
+
+@dataclass(frozen=True)
+class PlannedLesson:
+    """One lesson of a plan, as it was when the plan was made, and why it was picked.
+
+    What the path model measured (`relevance`, `signals`, `from_path`,
+    `free_steps`) is there only on a plan it composed.
+    """
+
+    lesson_id: str
+    title: str
+    summary: str = ""
+    band: Band | None = None
+    criterion: Criterion | None = None
+    topic: str | None = None
+    from_path: str | None = None
+    steps: int = 0
+    free_steps: int | None = None
+    relevance: float | None = None
+    signals: dict[str, float] | None = None  # each signal's name and its share
+    reasons: tuple[str, ...] = ()
+
+    @classmethod
+    def from_doc(cls, doc: dict) -> PlannedLesson:
+        return cls(
+            lesson_id=doc["lesson_id"],
+            title=doc.get("title") or "",
+            summary=doc.get("summary") or "",
+            band=_band(doc.get("band")),
+            criterion=_criterion(doc.get("criterion")),
+            topic=doc.get("topic"),
+            from_path=doc.get("from_path"),
+            steps=int(doc.get("steps") or 0),
+            free_steps=doc.get("free_steps"),
+            relevance=doc.get("relevance"),
+            signals=doc.get("signals"),
+            reasons=tuple(doc.get("reasons") or ()),
+        )
+
+    def as_dict(self) -> dict:
+        return {
+            "lesson_id": self.lesson_id,
+            "title": self.title,
+            "summary": self.summary,
+            "band": self.band.value if self.band else None,
+            "criterion": self.criterion.value if self.criterion else None,
+            "topic": self.topic,
+            "from_path": self.from_path,
+            "steps": self.steps,
+            "free_steps": self.free_steps,
+            "relevance": self.relevance,
+            "signals": self.signals,
+            "reasons": list(self.reasons),
+        }
+
+
+@dataclass(frozen=True)
+class PlannedUnit:
+    """A group of a plan's lessons at one band."""
+
+    title: str
+    band: Band | None = None
+    topic: str | None = None
+    criterion: Criterion | None = None
+    lessons: tuple[PlannedLesson, ...] = ()
+
+    @classmethod
+    def from_doc(cls, doc: dict) -> PlannedUnit:
+        return cls(
+            title=doc.get("title") or "",
+            band=_band(doc.get("band")),
+            topic=doc.get("topic"),
+            criterion=_criterion(doc.get("criterion")),
+            lessons=tuple(PlannedLesson.from_doc(i) for i in doc.get("lessons") or ()),
+        )
+
+    def as_dict(self) -> dict:
+        return {
+            "title": self.title,
+            "band": self.band.value if self.band else None,
+            "topic": self.topic,
+            "criterion": self.criterion.value if self.criterion else None,
+            "lessons": [i.as_dict() for i in self.lessons],
+        }
+
+
+# What is kept of a plan: its units with their lessons, and its warnings.
+PLAN_KEYS = ("units", "warnings")
+
+
 @dataclass
 class LearningPlan:
-    """A path the path model composed for a learner, or proposed to a teacher (D046)."""
+    """A path the path model composed for a learner, or proposed to a teacher (D046).
+
+    Kept as one document: `goal` beside `plan`, and under `plan` the units with
+    their lessons and the warnings. How many lessons the model looked at and
+    its order model are told when a plan is composed, never kept (D129).
+    """
 
     plan_id: str
-    account_id: str
+    owner_id: str  # the account the plan is for; kept as `account_id`
     audience: Role  # a learner's own plan, or a teacher's proposal
-    goal: dict
-    plan: dict  # units, each with its lessons and the reasons they were picked
+    goal: PlanGoal
+    units: list[PlannedUnit]
     active: bool
     created_at: str
+    warnings: list[str] = field(default_factory=list)
 
     @classmethod
     def from_doc(cls, row: dict) -> LearningPlan:
         out = fields(row, PLAN_FIELDS)
+        plan = out["plan"] or {}  # type: ignore[index]
         return cls(
             plan_id=out["plan_id"],  # type: ignore[index]
-            account_id=out["account_id"],  # type: ignore[index]
+            owner_id=out["account_id"],  # type: ignore[index]
             audience=Role(out["audience"]),  # type: ignore[index]
-            goal=out["goal"],  # type: ignore[index]
-            plan=out["plan"],  # type: ignore[index]
+            goal=PlanGoal.from_doc(out["goal"]),  # type: ignore[index]
+            units=[PlannedUnit.from_doc(u) for u in plan.get("units") or ()],
             active=bool(out["active"]),  # type: ignore[index]
             created_at=out["created_at"],  # type: ignore[index]
+            warnings=list(plan.get("warnings") or ()),
         )
 
     def view(self) -> dict:
         return {
             "plan_id": self.plan_id,
-            "account_id": self.account_id,
+            "account_id": self.owner_id,
             "audience": self.audience.value,
             "active": self.active,
             "created_at": self.created_at,
-            "goal": self.goal,
-            "plan": self.plan,
+            "goal": self.goal.as_dict(),
+            "plan": {
+                "warnings": list(self.warnings),
+                "units": [u.as_dict() for u in self.units],
+            },
         }
 
 
@@ -92,9 +250,9 @@ class PlanRepository(MongoStore):
                 "plan_id": plan_id,
                 "account_id": account_id,
                 "audience": audience,
-                "goal": goal,
+                "goal": {k: v for k, v in goal.items() if k != "path_title"},
                 # The goal is its own field (D105): not repeated inside the plan.
-                "plan": {k: v for k, v in plan.items() if k != "goal"},
+                "plan": {k: plan.get(k) or [] for k in PLAN_KEYS},
                 "active": 1,
                 "created_at": _now(),
             }

@@ -25,6 +25,7 @@ from aicefr.report.level import (
     LEVEL_WINDOW_DAYS,
     UNTRUSTED,
     current_level,
+    next_task,
 )
 from aicefr.review.router import REVIEW_TRIGGERS
 from aicefr.services.core.assessment.context import svc
@@ -37,7 +38,7 @@ def _row(score: float | None, task: str, days_ago: float = 1.0, **more) -> dict:
     return {
         "response_id": f"r-{task}-{days_ago}",
         "task_id": task,
-        "overall_0_6": score,
+        "overall_score": score,
         "created_at": (NOW - timedelta(days=days_ago)).isoformat(timespec="seconds"),
         "reasons": [],
         "qc_review": False,
@@ -49,6 +50,7 @@ def _row(score: float | None, task: str, days_ago: float = 1.0, **more) -> dict:
 # ---------------------------------------------------------------- the rule itself
 
 
+@pytest.mark.unit
 def test_fewer_than_three_responses_state_no_level() -> None:
     lv = current_level([_row(3.1, "T1"), _row(3.9, "T2")], TH, NOW)
     assert lv["status"] == "chua_du" and lv["band"] is None and lv["score"] is None
@@ -56,6 +58,7 @@ def test_fewer_than_three_responses_state_no_level() -> None:
     assert lv["near_boundary"] is False
 
 
+@pytest.mark.unit
 def test_the_level_is_the_mean_of_the_recent_responses_as_one_band() -> None:
     """One response jumped into B2; the four together are a B1."""
     rows = [_row(3.1, "T1", 4), _row(3.9, "T2", 3), _row(3.3, "T3", 2), _row(3.5, "T4", 1)]
@@ -67,6 +70,41 @@ def test_the_level_is_the_mean_of_the_recent_responses_as_one_band() -> None:
     assert lv["response_ids"] == [r["response_id"] for r in reversed(rows)]
 
 
+CATALOGUE = [("A2-1", "A2"), ("B1-1", "B1"), ("B1-2", "B1"), ("B1-3", "B1"), ("B2-1", "B2")]
+
+
+@pytest.mark.unit
+def test_the_next_task_is_one_of_the_band_last_answered_that_adds_a_measurement() -> None:
+    """D124: answering B1-1 again would replace its score, not add one; B1-2 adds one."""
+    rows = [_row(3.2, "A2-1", 3), _row(3.4, "B1-1", 1)]
+    assert next_task(rows, CATALOGUE, NOW) == "B1-2"
+
+
+@pytest.mark.unit
+def test_the_next_task_leaves_the_band_when_that_band_is_used_up() -> None:
+    rows = [_row(3.2, "B1-1", 3), _row(3.4, "B1-2", 2), _row(3.3, "B1-3", 1)]
+    assert next_task(rows, CATALOGUE, NOW) == "A2-1"
+
+
+@pytest.mark.unit
+def test_a_task_answered_before_the_window_may_be_suggested_again() -> None:
+    rows = [_row(3.2, "B1-2", LEVEL_WINDOW_DAYS + 2), _row(3.4, "B1-1", 1)]
+    assert next_task(rows, CATALOGUE, NOW) == "B1-2"
+
+
+@pytest.mark.unit
+def test_a_response_on_a_task_no_longer_in_the_catalogue_still_gets_a_suggestion() -> None:
+    assert next_task([_row(3.4, "gone", 1)], CATALOGUE, NOW) == "A2-1"
+
+
+@pytest.mark.unit
+def test_no_response_in_the_window_and_no_task_left_give_no_suggestion() -> None:
+    assert next_task([], CATALOGUE, NOW) is None
+    assert next_task([_row(None, "B1-1", 1)], CATALOGUE, NOW) is None
+    assert next_task([_row(3.0, t, 1) for t, _ in CATALOGUE], CATALOGUE, NOW) is None
+
+
+@pytest.mark.unit
 def test_a_level_close_to_a_boundary_is_marked_for_a_teacher() -> None:
     lv = current_level([_row(3.7, "T1"), _row(3.7, "T2"), _row(3.7, "T3")], TH, NOW)
     assert lv["band"] == "B1" and lv["near_boundary"] is True
@@ -76,6 +114,7 @@ def test_a_level_close_to_a_boundary_is_marked_for_a_teacher() -> None:
     assert clear["near_boundary"] is False
 
 
+@pytest.mark.unit
 def test_only_the_newest_four_count() -> None:
     rows = [_row(5.0, f"T{i}", days_ago=i) for i in (9, 8)]
     rows += [_row(3.0, f"T{i}", days_ago=i) for i in (4, 3, 2, 1)]
@@ -83,6 +122,7 @@ def test_only_the_newest_four_count() -> None:
     assert lv["count"] == LEVEL_MAX_RESULTS and lv["score"] == 3.0
 
 
+@pytest.mark.unit
 def test_the_same_task_answered_again_is_one_measurement() -> None:
     """Three takes of one task are the same question three times, not a level."""
     rows = [_row(3.0, "T1", 3), _row(3.2, "T1", 2), _row(3.4, "T1", 1)]
@@ -94,6 +134,7 @@ def test_the_same_task_answered_again_is_one_measurement() -> None:
     assert lv["count"] == 3 and lv["score"] == pytest.approx((3.4 + 3.0 + 3.2) / 3, abs=0.005)
 
 
+@pytest.mark.unit
 def test_a_response_older_than_the_window_is_who_the_learner_was() -> None:
     old = LEVEL_WINDOW_DAYS + 1
     rows = [_row(3.0, "T1", old), _row(3.0, "T2", 2), _row(3.0, "T3", 1)]
@@ -102,6 +143,7 @@ def test_a_response_older_than_the_window_is_who_the_learner_was() -> None:
     assert current_level(rows, TH, NOW)["status"] == "ok"
 
 
+@pytest.mark.unit
 @pytest.mark.parametrize("reason", sorted(r.value for r in REVIEW_TRIGGERS))
 def test_a_score_the_machine_flagged_stays_out_until_a_teacher_settles_it(reason: str) -> None:
     good = [_row(3.0, "T1"), _row(3.0, "T2")]
@@ -113,11 +155,13 @@ def test_a_score_the_machine_flagged_stays_out_until_a_teacher_settles_it(reason
     assert lv["status"] == "ok" and lv["count"] == 3
 
 
+@pytest.mark.unit
 def test_a_quality_check_that_asked_for_a_human_stays_out() -> None:
     rows = [_row(3.0, "T1"), _row(3.0, "T2"), _row(3.0, "T3", qc_review=True)]
     assert current_level(rows, TH, NOW)["status"] == "chua_du"
 
 
+@pytest.mark.unit
 def test_the_old_per_response_boundary_flag_does_not_keep_a_score_out() -> None:
     """Responses stored before D119 all carry it; it says nothing about the audio."""
     legacy = [ReasonCode.SCORE_NEAR_BOUNDARY.value]
@@ -125,6 +169,7 @@ def test_the_old_per_response_boundary_flag_does_not_keep_a_score_out() -> None:
     assert current_level(rows, TH, NOW)["status"] == "ok"
 
 
+@pytest.mark.unit
 def test_a_response_without_a_score_is_not_a_measurement() -> None:
     rows = [_row(3.0, "T1"), _row(3.0, "T2"), _row(None, "T3")]
     assert current_level(rows, TH, NOW)["status"] == "chua_du"
@@ -133,9 +178,37 @@ def test_a_response_without_a_score_is_not_a_measurement() -> None:
 # ---------------------------------------------------------------- through the application
 
 
+# SCRUM-189: the band is read from the number that is shown
+
+
+@pytest.mark.unit
+def test_the_level_band_is_the_band_of_the_mean_that_is_shown() -> None:
+    """A mean of 2.7475 is shown as 2.75, which is B1: it used to say 2.75 and A2."""
+    rows = [_row(2.74, "T1"), _row(2.75, "T2"), _row(2.75, "T3"), _row(2.75, "T4")]
+    lv = current_level(rows, TH, NOW)
+    assert (lv["score"], lv["band"]) == (2.75, "B1")
+
+
+@pytest.mark.unit
+def test_a_confirmed_result_stored_before_the_rounding_fix_still_counts() -> None:
+    """2.75 beside A2 is how the machine itself wrote a score just under the boundary.
+
+    A teacher who agreed with it moved nothing, so the response stays in the
+    level; a band further away is still a band the teacher moved.
+    """
+    rows = [_row(3.0, "T1"), _row(3.0, "T2")]
+    old = _row(2.75, "T3", teacher_verified=True, overall_band="A2")
+    assert current_level([*rows, old], TH, NOW)["count"] == 3
+    above = _row(2.74, "T3", teacher_verified=True, overall_band="B1")
+    assert current_level([*rows, above], TH, NOW)["count"] == 2
+    moved = _row(2.75, "T3", teacher_verified=True, overall_band="B2")
+    assert current_level([*rows, moved], TH, NOW)["count"] == 2
+
+
 # SCRUM-187: what the level says about itself, and the one decision that leaves no score
 
 
+@pytest.mark.unit
 def test_a_band_a_teacher_moved_without_a_score_is_no_measurement() -> None:
     """The machine said 3.0 (B1); the teacher said B2 and gave no number. The
     machine's number is the one thing known to be wrong, so it does not go
@@ -152,6 +225,7 @@ def test_a_band_a_teacher_moved_without_a_score_is_no_measurement() -> None:
     assert current_level([*rows, bare], TH, NOW)["count"] == 3
 
 
+@pytest.mark.unit
 def test_the_level_says_what_waits_for_a_teacher_and_what_was_answered_again() -> None:
     flag = sorted(UNTRUSTED)[0]
     rows = [
@@ -171,6 +245,7 @@ def test_the_level_says_what_waits_for_a_teacher_and_what_was_answered_again() -
     assert lv["repeats"] == 2
 
 
+@pytest.mark.unit
 def test_the_level_names_the_responses_it_was_read_from_newest_first() -> None:
     rows = [
         _row(3.0, "T1", 3),
@@ -184,7 +259,7 @@ def test_the_level_names_the_responses_it_was_read_from_newest_first() -> None:
         "response_id": "r-T2-1",
         "task_id": "T2",
         "created_at": rows[1]["created_at"],
-        "overall_0_6": 4.0,
+        "overall_score": 4.0,
         "band": "B2",
         "teacher_verified": True,
     }
@@ -213,15 +288,15 @@ def _settle(response_id: str, score: float, task: str, **fields) -> None:
     assessment = doc.get("assessment") or {}
     assessment.update(
         {
-            "overall_0_6": score,
+            "overall_score": score,
             "overall_band": fields.pop("band", "B1"),
             "teacher_verified": fields.pop("verified", False),
         }
     )
-    qc = {**(doc.get("qc") or {}), "qc_status": fields.pop("qc_status", "PASS")}
+    qc = {**(doc.get("audio_quality") or {}), "qc_status": fields.pop("qc_status", "PASS")}
     sets = {
         "assessment": assessment,
-        "qc": qc,
+        "audio_quality": qc,
         "task_id": task,
         "reasons": fields.pop("reasons", []),
         "status": fields.pop("status", "COMPLETED"),
@@ -338,7 +413,7 @@ def test_level_rows_ask_once_for_a_whole_class(m) -> None:
     _answers(b, [2.0])
     unscored = submit_assessment(a)
     store()["response"].update_one(
-        {"response_id": unscored}, {"$set": {"assessment.overall_0_6": None}}
+        {"response_id": unscored}, {"$set": {"assessment.overall_score": None}}
     )
 
     ids = [account_id(m, "SV-001"), account_id(m, "SV-002"), "khong-co-ai"]
@@ -346,13 +421,13 @@ def test_level_rows_ask_once_for_a_whole_class(m) -> None:
     repo = svc().repo
     rows = repo.level_rows(ids, since)
     assert [r["response_id"] for r in rows[ids[0]]] == [second, first]
-    assert [r["overall_0_6"] for r in rows[ids[1]]] == [2.0]
+    assert [r["overall_score"] for r in rows[ids[1]]] == [2.0]
     assert rows["khong-co-ai"] == []
     assert set(rows[ids[0]][0]) == {
         "response_id",
         "task_id",
         "created_at",
-        "overall_0_6",
+        "overall_score",
         "overall_band",
         "teacher_verified",
         "reasons",
@@ -394,7 +469,7 @@ def test_the_roster_names_the_responses_a_level_was_read_from(m) -> None:
     assert [r["response_id"] for r in rows] == [real, *reversed(ids)]
     assert rows[0]["task_title"] == svc().tasks.get("P3").title
     assert rows[1]["task_title"] is None  # a task the bank no longer holds
-    assert {(r["overall_0_6"], r["band"], r["teacher_verified"]) for r in rows} == {
+    assert {(r["overall_score"], r["band"], r["teacher_verified"]) for r in rows} == {
         (3.7, "B1", False)
     }
 
@@ -412,7 +487,7 @@ def test_a_teacher_confirms_or_corrects_a_completed_response(m) -> None:
     doc = store()["response"].find_one({"response_id": first})
     assert doc["status"] == "COMPLETED"
     assert doc["assessment"]["teacher_verified"] is True
-    assert doc["assessment"]["overall_0_6"] == 3.7
+    assert doc["assessment"]["overall_score"] == 3.7
     assert doc["account_id"] == account_id(m, "SV-001")  # the owner is kept
 
     # Correcting: the band follows the score, and the level reads the new score.
@@ -435,7 +510,9 @@ def test_a_teacher_confirms_or_corrects_a_completed_response(m) -> None:
         f"/api/v1/review/{second}", json={"new_score": 2.0, "reason": "đổi ý lần nữa"}
     )
     assert again.status_code == 409, again.text
-    assert store()["response"].find_one({"response_id": second})["assessment"]["overall_0_6"] == 4.3
+    assert (
+        store()["response"].find_one({"response_id": second})["assessment"]["overall_score"] == 4.3
+    )
     assert len(teacher.get(f"/api/v1/responses/{second}/history").json()) == 1
 
 
@@ -472,7 +549,7 @@ def test_a_band_moved_without_a_score_takes_the_response_out_of_the_level(m) -> 
     )
     assert r.status_code == 200, r.text
     stored = store()["response"].find_one({"response_id": first})["assessment"]
-    assert (stored["overall_0_6"], stored["overall_band"]) == (3.0, "B2")
+    assert (stored["overall_score"], stored["overall_band"]) == (3.0, "B2")
     # Two measurements left: no level, rather than one built on a number the teacher overruled.
     assert _level_of(teacher, cid, "SV-001") is None
     lv = student.get("/api/v1/me/progress").json()["level"]
@@ -490,3 +567,34 @@ def test_the_progress_page_says_what_waits_and_what_was_answered_again(m) -> Non
     lv = c.get("/api/v1/me/progress").json()["level"]
     assert (lv["status"], lv["count"], lv["needed"]) == ("chua_du", 1, 3)
     assert (lv["waiting"], lv["repeats"]) == (1, 2)
+
+
+@pytest.mark.integration
+def test_the_level_endpoint_names_the_next_task_until_there_is_a_level(m) -> None:
+    """D124: the report of one response shows the level, and what to answer next for one."""
+    c = login_as(m, "SV-001")
+    lv = c.get("/api/v1/me/level").json()
+    assert lv["status"] == "chua_du" and lv["next_task"] is None
+
+    _answers(c, [3.1, 3.9])
+    lv = c.get("/api/v1/me/level").json()
+    active = {t["task_id"]: t for t in c.get("/api/v1/tasks").json()}
+    assert (lv["status"], lv["count"], lv["needed"]) == ("chua_du", 2, 3)
+    assert lv["next_task"]["task_id"] in active
+    assert lv["next_task"]["band"] == active[lv["next_task"]["task_id"]]["band"]
+    assert lv["next_task"] == c.get("/api/v1/me/progress").json()["level"]["next_task"]
+
+    _settle(submit_assessment(c), 3.3, "T9")
+    lv = c.get("/api/v1/me/level").json()
+    assert lv["status"] == "ok" and lv["band"] == "B1" and lv["next_task"] is None
+
+
+@pytest.mark.integration
+def test_the_level_endpoint_is_the_callers_own_and_needs_a_login(m) -> None:
+    a, b = login_as(m, "SV-001"), login_as(m, "SV-002")
+    _answers(a, [3.1, 3.9, 3.3])
+    assert a.get("/api/v1/me/level").json()["status"] == "ok"
+    assert b.get("/api/v1/me/level").json()["count"] == 0
+    from fastapi.testclient import TestClient
+
+    assert TestClient(m.app).get("/api/v1/me/level").status_code == 401
