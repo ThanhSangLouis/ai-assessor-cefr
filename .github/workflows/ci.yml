@@ -187,12 +187,12 @@ jobs:
       - name: Tang e2e va phi chuc nang - may chu that
         run: pytest --no-cov -m "e2e or nonfunctional"
 
-  # Four runners share layers 1 and 2 (tests/conftest.py, AICEFR_TEST_SHARD): one
+  # Six runners share layers 1 and 2 (tests/conftest.py, AICEFR_TEST_SHARD): one
   # runner took 21 minutes and held every release back that long. Each shard keeps
   # its coverage data; the job `mongo-redis` below adds them up, applies the 70 %
   # floor to the whole suite and keeps the check name branch protection asks for.
   mongo-redis-shard:
-    name: Kiem thu tren MongoDB va Redis, phan ${{ matrix.shard }}/4
+    name: Kiem thu tren MongoDB va Redis, phan ${{ matrix.shard }}/6
     # SCRUM-201: chi chay khi PR vao production (phat hanh tu dev, hoac hotfix),
     # hoac khi chay tay (workflow_dispatch).
     # O PR khac job nay bi bo qua, va mot check bat buoc bi bo qua duoc tinh la
@@ -203,7 +203,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     # Ca tang unit va tang integration, moi test mot database rieng tren
     # MongoDB that, bus that tren Redis/BullMQ (test_bus_redis.py,
     # test_services_split.py) va object storage S3 that. Bat cho kho trong bo
@@ -224,7 +224,7 @@ jobs:
     env:
       AICEFR_TEST_MONGO: mongodb://localhost:27017
       AICEFR_TEST_REDIS: redis://localhost:6379/0
-      AICEFR_TEST_SHARD: ${{ matrix.shard }}/4
+      AICEFR_TEST_SHARD: ${{ matrix.shard }}/6
       COVERAGE_FILE: .coverage.shard-${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v7
@@ -284,7 +284,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Ca bon phan deu xanh
+      - name: Ca sau phan deu xanh
         env:
           SHARDS: ${{ needs.mongo-redis-shard.result }}
         run: |

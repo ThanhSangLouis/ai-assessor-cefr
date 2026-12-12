@@ -458,11 +458,17 @@ def choose(page: Page, trigger, option: str) -> None:
 def test_the_list_filters_sorts_and_downloads(page, admin_server):
     """TC-AD-E06: role, state and search narrow the list; a header sorts; the CSV is UTF-8."""
     teacher = admin_server.account("teacher")
+    # The list was read when the page opened, before this teacher existed. It used to
+    # pass only because an earlier test in the module had made teachers (SCRUM-210:
+    # with the tests split over runners, that test may run elsewhere).
+    page.reload()
     page.get_by_role("group", name="Lọc theo vai trò").get_by_role(
         "button", name="Giảng viên"
     ).click()
-    roles = page.locator("#accounts-body tbody .role-tag").all_inner_texts()
-    assert roles and set(roles) == {"Giảng viên"}
+    # Waits for the filtered list: reading it at once raced the refetch on a slow runner.
+    tags = page.locator("#accounts-body tbody .role-tag")
+    expect(tags.filter(has_not_text="Giảng viên")).to_have_count(0)
+    expect(tags).not_to_have_count(0)
     find(page, teacher)
     expect(page.locator("#accounts-body tbody tr")).to_have_count(1)
     choose(page, page.get_by_label("Lọc theo trạng thái"), "Đã tắt")
