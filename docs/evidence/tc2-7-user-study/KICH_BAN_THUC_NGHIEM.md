@@ -94,7 +94,7 @@ Mỗi vấn đề rút ra từ số liệu và góp ý ghi vào [`cai-tien.md`](
 
 | Ngày | Việc |
 | --- | --- |
-| Trước 15/12 | Chạy thử với 1 người, chỉnh thời gian chuẩn và lời mục tiêu |
-| 15–20/12 | Vòng 1, ≥ 10 người |
-| 21–24/12 | Tổng hợp, sửa vấn đề ưu tiên, ghi `cai-tien.md` |
-| 25–27/12 | Vòng 2 (đo lại), so trước/sau |
+| 14/12 | Phát hành công cụ lên production; chạy thử với 1 người, chỉnh thời gian chuẩn và lời mục tiêu |
+| 15–19/12 | Vòng 1, ≥ 10 người |
+| 20–21/12 | Tổng hợp, sửa vấn đề ưu tiên, ghi `cai-tien.md` |
+| 22–23/12 | Vòng 2 (đo lại), so trước/sau; xong trước mốc 24/12 |
