@@ -319,7 +319,7 @@ export function Drill({ responseId, hint }: { responseId: string; hint: string }
   return (
     <StagePage className="pr-page">
       <BackLink href={`/responses/${responseId}`} text="Báo cáo bài nói" />
-      <Hero eyebrow="Cùng nhau luyện nói" title="Luyện lại từ" lede="Nghe lại, nghe mẫu rồi nói lại cả cụm." />
+      <Hero title="Luyện lại từ" lede="Nghe lại, nghe mẫu rồi nói lại cả cụm." />
       <div id="drill" data-response-id={responseId} aria-busy={q.isPending || undefined}>
         {body}
       </div>

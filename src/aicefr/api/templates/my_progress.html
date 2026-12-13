@@ -6,6 +6,7 @@
     stylesheets; the screen itself is drawn by static/app/student.js into the root
     below, with the same ids and classes the design and the E2E tests use. -#}
 <link rel="stylesheet" href="{{ asset('results_stage.css') }}">
+<link rel="stylesheet" href="{{ asset('student_stage.css') }}">
 <link rel="stylesheet" href="{{ asset('list_filter.css') }}">
 <div id="student-root" data-screen="my-progress" data-name="{{ account.display_name if account else "" }}" aria-busy="true">
   <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>

@@ -1,0 +1,603 @@
+/* The roadmap supplies the Student palette and type scale. Screen only:
+   the progress report and the payment receipt have separate print styles. */
+body.role-student {
+  --student-font: "Poppins", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --student-bg: light-dark(#fff, #0e131d);
+  --student-surface: light-dark(#fff, #171e2b);
+  --student-ink: light-dark(#181c2c, #f4f6fb);
+  --student-sub: light-dark(#5d6577, #aab3c4);
+  --student-line: light-dark(#eceef3, #2b3445);
+  --student-shadow: 0 6px 22px light-dark(rgb(34 41 63 / 5.5%), rgb(0 0 0 / 28%));
+  /* SpeakUp wordmark orange, scoped to the learner shell. */
+  --student-orange: #ff5722;
+  --student-action: var(--student-orange);
+  --student-action-hover: var(--student-orange);
+  --student-action-edge: var(--student-orange);
+  --student-action-ink: #181c2c;
+  --student-accent: var(--student-orange);
+  --accent: var(--student-orange);
+  --focus: var(--student-orange);
+  --student-tint: light-dark(#fff2ed, #41291f);
+  --brand: var(--student-accent);
+  --sb-primary: var(--student-accent);
+  --sb-active-indicator: var(--student-orange);
+  --brand-soft: var(--student-tint);
+  --sb-active-bg: var(--student-tint);
+  --brand-strong: var(--student-action-edge);
+  --brand-fg: var(--student-action-ink);
+  --student-gutter: 22px;
+  --student-top: 18px;
+  --student-title: 1.625rem;
+  --student-heading: 17px;
+  --student-copy-gap: 10px;
+  --student-gap: 14px;
+  --student-pad: 16px 18px;
+  --student-radius: 16px;
+}
+#student-root {
+  --rs-accent: var(--student-accent);
+  --cr-orange-ink: var(--student-accent);
+  --rc-accent: var(--student-accent);
+  --pr-accent: var(--student-accent);
+  --pr-title-accent: var(--student-accent);
+  --st-cta: var(--student-orange);
+  --rm-orange: var(--student-orange);
+  --rm-orange-bottom: var(--student-orange);
+  --cr-orange: var(--student-orange);
+  --terms-focus: var(--student-orange);
+  --rc-icon: var(--student-orange);
+  --st-cta-top: var(--student-action-hover);
+  --rm-orange-top: var(--student-action-hover);
+  --cr-fill-hover: var(--student-action-hover);
+  --st-cta-rim: var(--student-action-edge);
+  --rm-orange-rim: var(--student-action-edge);
+  --st-cta-ink: var(--student-action-ink);
+  --cr-fill: var(--student-action);
+}
+#student-root :is(.cr-flag, .cr-plan.pro .cr-mine, .cr-upgrade .up) {
+  color: var(--student-action-ink);
+}
+@media (max-width: 900px) {
+  body.role-student {
+    --student-gutter: 18px;
+    --student-top: 74px;
+  }
+}
+@media (max-width: 700px) {
+  body.role-student {
+    --student-gutter: 14px;
+    --student-top: 70px;
+    --student-title: 1.1875rem;
+    --student-heading: 16px;
+    --student-copy-gap: 8px;
+    --student-gap: 10px;
+    --student-pad: 12px;
+    --student-radius: 12px;
+  }
+}
+
+/* One content edge regardless of the old page-specific width caps. */
+body.role-student:has(#student-root) { background: var(--student-bg); }
+body.role-student:has(#student-root)::before,
+body.role-student:has(#student-root) .ground { display: none; }
+body.role-student.has-sidebar #main:has(> #student-root:not([data-screen="path"])) {
+  max-width: none;
+  margin: 0;
+  padding: var(--student-top) var(--student-gutter) 96px;
+}
+#student-root > :is(.rs-page, .st-page, .cr-page) {
+  max-width: none;
+  margin-inline: 0;
+}
+#student-root:not([data-screen="path"]) {
+  font-family: var(--student-font);
+  color: var(--student-ink);
+  --cr-card: var(--student-surface);
+  --rs-surface: var(--student-surface);
+  --st-surface: var(--student-surface);
+  --rs-text: var(--student-ink);
+  --st-ink: var(--student-ink);
+  --cr-ink: var(--student-ink);
+}
+#student-root h1 {
+  font-family: var(--student-font);
+  font-size: var(--student-title);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+#student-root :is(.cr-head, .ac-head, .page-head, .st-hero) {
+  margin-bottom: 10px;
+}
+#student-root :is(.cr-head, .ac-head, .page-head) { padding-block: 12px 6px; }
+#student-root .cr-head h1 { margin: 0; }
+#student-root .page-head .lede { margin-top: var(--student-copy-gap); }
+
+/* Let the full day/night scene show through the original page-specific overlays. */
+#student-root .rs-page > .st-page { max-width: none; }
+#student-root .st-hero {
+  min-height: 166px;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: var(--student-radius);
+  padding: 18px 0 18px 22px;
+  color: var(--student-ink);
+}
+#student-root .st-hero-copy {
+  max-width: min(60%, 700px);
+  padding: 0;
+  border: 0;
+  text-shadow: none;
+  gap: var(--student-copy-gap);
+}
+#student-root :is(.st-hero-lede, .page-head .lede) {
+  font: 400 14px/1.6 var(--student-font);
+  color: var(--student-sub);
+  opacity: 1;
+  max-width: 68ch;
+}
+#student-root .st-companion { width: 132px; right: 10px; }
+@keyframes rm-hop {
+  0% { translate: 0 0; scale: 1 1; }
+  20% { translate: 0 2px; scale: 1.08 0.9; }
+  55% { translate: 0 -28px; scale: 0.96 1.06; }
+  85% { translate: 0 0; scale: 1.05 0.95; }
+  100% { translate: 0 0; scale: 1 1; }
+}
+#student-root .st-steps { margin-block: 0 var(--student-gap); }
+#student-root .rs-crumb { display: none; }
+#student-root .rs-page .subnav {
+  width: 100%;
+  box-sizing: border-box;
+  margin-block: var(--student-gap);
+}
+#student-root .rs-page .subnav a { flex: 1; min-width: 0; }
+#student-root .subnav a { min-height: 40px; font-size: 14px; }
+#student-root .subnav a[aria-current="page"] {
+  color: var(--student-accent);
+  background: var(--student-tint);
+  box-shadow: none;
+}
+
+#student-root .ls-page { gap: var(--student-gap); }
+#student-root .ls-page .lesson-head { margin: 0; }
+#student-root .ls-layout { gap: var(--student-gap); }
+#student-root .page-head-row .page-tools { flex: 0 1 auto; }
+#student-root .page-head-row { justify-content: space-between; }
+
+/* Group related content without changing the internal grid of forms or tables. */
+#student-root :is(.cr-card, .cr-wallet, .st-card, .rs-page > .rs-card, .rs-details > .rs-card,
+    #cl-body > .rs-card, .terms-section, .card, .receipt-paper) {
+  padding: var(--student-pad);
+}
+#student-root :is(.cr-card, .cr-wallet, .st-card, .rs-card, .ac-sheet, .terms-card, .card,
+    .receipt-paper, .receipt-support, .pr-panel):not(.ac-sheet > .rs-card) {
+  border-radius: var(--student-radius);
+  border-color: var(--student-line);
+  box-shadow: var(--student-shadow);
+}
+#student-root :is(.cr-card, .cr-wallet, .cr-rule, .rs-page > .rs-card, .rs-details > .rs-card,
+    #cl-body > .rs-card, .rs-actions) { margin-bottom: var(--student-gap); }
+#student-root .rs-details { column-gap: var(--student-gap); }
+#student-root :is(.rs-title, .cl-join-intro h2, .sb-choose h2, .step-card h2, .cr-page h2, .terms-section > h2,
+    .card h2, .lesson-summary .empty-state h2, .rs-state h3, .receipt-paper h2) {
+  font: 600 var(--student-heading)/1.45 var(--student-font);
+  letter-spacing: 0;
+  gap: 10px;
+}
+#student-root .card .empty-state::before,
+#student-root .st-card .empty-state::before,
+#student-root .rs-title::after { display: none; }
+#student-root :is(.rs-title > .icon, .cr-tile-icon, .head-icon, .receipt-title-icon) {
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  box-sizing: border-box;
+  font-size: 18px;
+  border-radius: 10px;
+  background: var(--student-tint);
+  color: var(--student-accent);
+}
+#student-root .rs-state { padding: 20px 12px; }
+#student-root .rs-state-art { width: 54px; height: 54px; border-radius: 16px; margin-bottom: 12px; }
+#student-root .rs-state-art .icon { width: 26px; height: 26px; }
+
+#student-root .empty-state { background: transparent; margin-inline: auto; }
+#student-root .lesson-summary > .empty-state { justify-self: center; width: 100%; }
+#student-root .ls-main:not(:has(> .ls-side)) { grid-template-columns: minmax(0, 1fr); }
+#student-root .sb-stage > :is(.sb-choose, .sb-speak) { width: 100%; gap: var(--student-gap); }
+#student-root .ac-sheet > .rs-card { padding: 22px 18px; }
+#student-root .cr-page { font: 400 14px/1.55 var(--student-font); }
+#student-root .cr-plan .name { font-size: 21px; }
+#student-root .cr-card-head { gap: 10px; margin-bottom: var(--student-gap); }
+
+/* Primary actions share a shape and contrast. Preserve recording, destructive,
+   disabled and roadmap start controls with their own state colours. */
+#student-root :is(.rs-primary, .sb-go, .cr-btn.primary, .button:not(.secondary, .danger)):not(:disabled) {
+  background: var(--student-action);
+  border-color: var(--student-orange);
+  color: var(--student-action-ink);
+  box-shadow: 0 2px 0 var(--student-action-edge);
+  border-radius: 11px;
+  font: 600 14px/1.45 var(--student-font);
+  min-height: 42px;
+}
+#student-root :is(.rs-primary, .sb-go, .cr-btn.primary, .button:not(.secondary, .danger)):enabled:hover,
+#student-root a:is(.rs-primary, .button:not(.secondary, .danger)):hover,
+#student-root .pr-actions .pr-primary:hover { background: var(--student-action-hover); }
+#student-root :is(.rs-ghost, .cr-btn, .button.secondary) { border-radius: 11px; }
+
+#student-root .pr-actions .pr-button { border-radius: 11px; }
+#student-root .pr-actions .pr-primary { background: var(--student-action); color: var(--student-action-ink); box-shadow: 0 2px 0 var(--student-action-edge); }
+
+@media (max-width: 900px) {
+  body.role-student.has-sidebar #main:has(> #student-root[data-screen="receipt"]) {
+    padding-top: 56px;
+  }
+  #student-root .receipt-page { padding-top: calc(var(--student-top) - 56px); }
+}
+
+/* Billing uses a dedicated print layout. Only align the interactive page. */
+#student-root .terms-student { padding: 0; font: 400 15px/1.6 var(--student-font); }
+#student-root .terms-rule h2 { font-size: 16px; line-height: 1.5; }
+#student-root .receipt-page { background: transparent; min-height: 0; }
+#student-root .receipt-page::before, #student-root .receipt-page::after { display: none; }
+#student-root .receipt-container { width: 100%; padding: 0; }
+#student-root .receipt-toolbar h1 { gap: 10px; }
+#student-root[data-screen="result"] .pr-page { border-radius: var(--student-radius); overflow: hidden; }
+
+@media (max-width: 700px) {
+  #student-root .st-hero { min-height: 100px; padding: 14px 0 14px 14px; }
+  #student-root .st-hero-copy { max-width: calc(100% - 104px); }
+  #student-root :is(.st-hero-lede, .page-head .lede) { font-size: 13px; }
+  #student-root .st-companion { width: 94px; right: 0; bottom: 50%; transform: translateY(50%); }
+  #student-root .ac-sheet > .rs-card { padding: 16px 12px; }
+  #student-root .subnav a { min-height: 44px; }
+  #student-root .pr-stage .pr-notice { max-width: min(54%, calc(93% - 124px)); }
+}
+
+/* The sidebar can leave just 601px of usable desktop space. Let translated
+   payment details determine the height of each row, including long order IDs. */
+@media (min-width: 901px) {
+  #student-root .pr-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-areas: "back notice" "art title" "art gain" "art details" "support support";
+    gap: 16px;
+    min-height: 0;
+    aspect-ratio: auto;
+    padding: clamp(16px, 2.2vw, 34px);
+    max-width: 1120px;
+  }
+  #student-root .pr-stage > * {
+    position: relative;
+    inset: auto;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    min-width: 0;
+    margin: 0;
+  }
+  #student-root .pr-stage .pr-back { grid-area: back; justify-self: start; min-height: 44px; font-size: 14px; }
+  #student-root .pr-stage .pr-notice { grid-area: notice; place-self: center end; font-size: 13px; }
+  #student-root .pr-illustrations { grid-area: art; }
+  #student-root #character-art { inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #student-root .pr-illustrations :is(#badge-art, .pr-sparks) {
+    inset: 0 0 auto auto;
+    width: 25%;
+    height: auto;
+  }
+  #student-root .pr-stage .pr-title {
+    grid-area: title;
+    display: block;
+    text-align: left;
+    transform: none;
+    color: var(--pr-ink);
+  }
+  #student-root .pr-title span { display: inline; }
+  #student-root .pr-title::after { display: none; }
+  #student-root .pr-stage .pr-gain { grid-area: gain; font-size: 14px; padding: 14px 100px 14px 18px; }
+  #student-root .pr-gain img { width: 78px; }
+  #student-root .pr-stage .pr-card { grid-area: details; padding: var(--student-pad); font-size: 16px; gap: 16px; }
+  #student-root .pr-stage .pr-fact { min-height: 0; padding-block: 12px; }
+  #student-root .pr-stage .pr-actions { width: 100%; margin: 0; }
+  #student-root .pr-stage .pr-button { min-height: 44px; font-size: 14px; }
+  #student-root .pr-stage .pr-support { grid-area: support; font-size: 14px; }
+  #student-root .pr-stage :is(.pr-support, .pr-card) h2 { font-size: var(--student-heading); }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  #student-root .pr-stage {
+    grid-template-areas: "back notice" "art title" "art gain" "details details" "support support";
+  }
+  #student-root .ac-sec { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #student-root .ac-sec-body { max-width: none; }
+}
+
+@media (min-width: 901px) {
+  #student-root .pr-support img { max-height: 92%; object-fit: contain; }
+  #student-root .pr-stage .pr-support { padding: 16px 28% 16px 78px; }
+  #student-root .pr-support h2 .pr-tile { left: 16px; top: 16px; }
+}
+
+/* The hit target stays still while the mascot jumps. */
+#student-root .st-mascot {
+  pointer-events: auto;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  transform: none;
+}
+#student-root .st-mascot img { pointer-events: none; }
+#student-root .st-say {
+  display: block;
+  right: calc(100% + 8px);
+  top: 4%;
+  max-width: 186px;
+  font-size: 12px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#student-root .st-companion[data-greeting="true"] .st-say,
+#student-root .st-mascot:is(.is-saying, :focus-visible) + .st-say {
+  opacity: 1;
+  visibility: visible;
+}
+@media (hover: hover) {
+  #student-root .st-mascot:hover + .st-say { opacity: 1; visibility: visible; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #student-root .st-mascot.is-hopping img { animation: rm-hop 620ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+  #student-root .st-say { transition: opacity 150ms ease, visibility 150ms; }
+}
+@media (min-width: 701px) {
+  #student-root .st-hero-copy { max-width: min(700px, 100% - 350px); }
+}
+@media (max-width: 700px) {
+  /* Reserve a row so the greeting cannot cover the heading or move the controls. */
+  #student-root .st-hero { flex-direction: column; align-items: flex-start; justify-content: center; }
+  #student-root .st-companion { display: contents; }
+  #student-root .st-mascot { position: absolute; right: 0; width: 94px; bottom: calc(50% - 47px); }
+  #student-root .st-say {
+    position: relative;
+    inset: auto;
+    margin-top: 8px;
+    max-width: calc(100% - 104px);
+    padding: 6px 9px;
+    text-align: left;
+  }
+  #student-root .st-say::after { display: none; }
+}
+
+/* The shared rise-in translation makes fixed children relative to the full
+   roadmap, even after the animation finishes with fill-mode: both. */
+main > #student-root[data-screen="path"] { animation: none; }
+#path-page .rm-back-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 35;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--student-orange);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--student-orange);
+  box-shadow: none;
+  transition: background-color .16s ease, color .16s ease;
+  cursor: pointer;
+}
+#path-page .rm-back-top:is(:hover, :focus-visible, :active) {
+  background: var(--student-orange);
+  color: white;
+}
+#path-page .rm-back-top:focus-visible { outline: 3px solid var(--student-ink); outline-offset: 3px; }
+.rm-back-top .icon { width: 24px; height: 24px; }
+@media (max-width: 900px) {
+  #path-page .rm-back-top { right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+}
+
+body.role-student .app-sidebar .nav-badge {
+  position: static;
+  flex: none;
+  align-self: center;
+  margin: 0 4px 0 auto; /* 12px link padding + 4px = 16px */
+  padding: 0;
+  width: 8px;
+  min-width: 0;
+  height: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: none;
+  font-size: 0;
+  pointer-events: none;
+}
+
+/* Roadmap reminders */
+html:has(.rm-reminders[open]) { overflow: hidden; }
+dialog.rm-reminders {
+  width: min(456px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--student-surface);
+  color: var(--student-ink);
+  box-shadow: 0 24px 80px #10182c38;
+}
+dialog.rm-reminders::backdrop { background: rgb(15 23 42 / 38%); backdrop-filter: blur(4px); }
+.rm-reminder-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 18px 0;
+  background: linear-gradient(135deg, var(--student-tint), var(--student-surface));
+  border-bottom: 1px solid var(--student-line);
+}
+.rm-reminder-head img { width: 76px; height: 78px; object-fit: contain; object-position: bottom; }
+.rm-reminder-head h2 { margin: 0 0 12px; font-size: 21px; line-height: 1.3; font-weight: 700; }
+.rm-reminder-body { padding: 12px 16px 18px; }
+.rm-reminder {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 10px;
+  border-radius: 14px;
+  color: var(--student-sub);
+  font-size: 14px;
+  line-height: 1.5;
+  text-decoration: none;
+}
+#nudges-title:focus { outline: none; }
+.rm-reminder:focus-visible { outline: 2px solid var(--student-orange); outline-offset: -2px; }
+@media (hover: hover) {
+  .rm-reminder:hover { background: var(--student-tint); color: var(--student-ink); text-decoration: none; }
+  .rm-reminder:hover > .icon { color: var(--student-orange); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .rm-reminder { transition: background-color .15s ease; }
+  .rm-reminder > .icon { transition: transform .15s ease, color .15s ease; }
+  .rm-reminder:hover > .icon { transform: translateX(3px); }
+}
+.rm-reminder strong { display: block; font-size: 15px; font-weight: 600; color: var(--student-ink); margin-bottom: 2px; }
+.rm-reminder-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  color: var(--student-accent);
+  background: var(--student-tint);
+  font-size: 21px;
+}
+.rm-reminder[data-kind="goal"] .rm-reminder-icon { background: light-dark(#e2f8ee,#163d35); color: light-dark(#12835c,#66dbb2); }
+.rm-reminder[data-kind="classes"] .rm-reminder-icon { background: light-dark(#eaf0ff,#24355d); color: light-dark(#4267d3,#a5bfff); }
+.rm-reminder[data-urgent="true"] .rm-reminder-icon { background: var(--danger-soft); color: var(--danger); }
+.rm-reminder-body .rm-reminder-done {
+  width: 100%;
+  margin: 12px 0 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--student-orange);
+  color: var(--student-action-ink);
+  font: inherit;
+  font-weight: 600;
+  box-shadow: none;
+}
+.rm-reminder-body .rm-reminder-done:hover { background: var(--student-action-hover); }
+@media (max-width: 420px) {
+  .rm-reminder-head { padding: 14px 12px 0; gap: 8px; }
+  .rm-reminder-head img { width: 55px; height: 64px; }
+  .rm-reminder-head h2 { font-size: 17px; }
+  .rm-reminder-body { padding: 8px 10px 12px; }
+  .rm-reminder { padding: 10px 6px; gap: 8px; font-size: 13px; }
+}
+/* Classroom actions share one outline and fill. Leave confirmation stays destructive. */
+#student-root .cl-page :is(.cl-input-row, .cl-buttons) button:is(.rs-ghost, .rs-primary) {
+  min-width: 102px;
+  min-height: 46px;
+  padding: 10px 16px;
+  background: var(--student-surface);
+  border: 1px solid var(--student-orange);
+  border-radius: 11px;
+  color: var(--student-orange);
+  box-shadow: none;
+  font: 600 14px/1.45 var(--student-font);
+}
+#student-root .cl-page :is(.cl-input-row, .cl-buttons) button:enabled:is(:hover, :focus-visible) {
+  background: var(--student-orange);
+  color: var(--student-action-ink);
+}
+#student-root .cl-page .cl-input-row input { min-height: 46px; padding-block: 9px; }
+@media (max-width: 560px) {
+  #student-root .cl-page .cl-buttons button:is(.rs-ghost, .rs-primary) { min-width: 0; padding-inline: 10px; }
+}
+
+/* The account menu and profile share the selected portrait palette. */
+body.role-student :is(.avatar,.avatar-lg,.swatch).avatar-food { --avatar: var(--student-orange); }
+body.role-student :is(.account-button .avatar, .ac-student .avatar-lg) {
+  background: color-mix(in srgb, var(--avatar) 15%, var(--student-surface));
+  color: var(--avatar);
+}
+
+#student-root :is(.cr-balance, .terms-header, .receipt-heading) h1 {
+  margin: 0;
+  color: var(--student-ink);
+  font-size: clamp(22px, 2.2vw, 34px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+:is(.cr-balance, .terms-header, .receipt-heading) h1 span { color: var(--student-orange); white-space: nowrap; }
+
+/* Shared speaking, results and classes banners. */
+#student-root .st-banner-page .st-hero-copy { gap: 10px; }
+#student-root .st-banner-page .st-hero h1 {
+  font-size: clamp(26px, 2.35vw, 36px);
+  line-height: 1.24;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.st-banner-page .st-hero h1 span {
+  white-space: nowrap;
+  color: light-dark(var(--banner-accent), var(--banner-light));
+}
+@media (max-width: 700px) {
+  #student-root .st-banner-page .st-hero h1 { font-size: clamp(21px, 5.9vw, 26px); }
+}
+.st-banner-page .st-hero-lede { text-wrap: balance; }
+@media (min-width: 701px) {
+  #student-root .st-banner-page .st-hero { padding-left: 28px; }
+  #student-root .st-banner-page .st-hero .st-place { margin-bottom: 3px; }
+  #student-root .st-banner-page .st-hero .st-companion { right: 22px; bottom: 6px; }
+}
+.st-banner-page[data-world="forest"] { --banner-accent: #23754c; --banner-light: #86efac; }
+.st-banner-page[data-world="volcano"] { --banner-accent: #bd353f; --banner-light: #fda4af; }
+.st-banner-page[data-world="snow"] { --banner-accent: #2563b9; --banner-light: #93c5fd; }
+.st-banner-page[data-world="river"] { --banner-accent: #0c716e; --banner-light: #5eead4; }
+.st-banner-page[data-world="desert"] { --banner-accent: #876009; --banner-light: #fcd34d; }
+.st-banner-page[data-world="flowers"] { --banner-accent: #ab367b; --banner-light: #f9a8d4; }
+.st-banner-page .st-hero .st-place b { background: var(--banner-accent); }
+.st-banner-page .st-hero :is(.st-place,.st-meta .icon) { color: light-dark(var(--banner-accent),var(--banner-light)); }
+@media (max-width: 700px) {
+  /* Both messages size the same row so greeting dismissal never shifts the steps. */
+  #student-root .st-banner-page .st-hero {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 100px;
+    row-gap: 7px;
+    align-items: center;
+  }
+  #student-root .st-banner-page .st-hero-copy { display: contents; }
+  .st-banner-page .st-place { grid-area: 1 / 1; }
+  .st-banner-page .st-hero h1 { grid-area: 2 / 1; text-wrap: balance; }
+  #student-root .st-banner-page .st-hero :is(.st-hero-lede,.st-say) {
+    grid-area: 3 / 1;
+    max-width: 100%;
+    margin: 0;
+    justify-self: start;
+  }
+  #student-root .st-banner-page .st-hero:has(.st-companion[data-greeting="true"], .st-mascot:is(.is-saying,:focus-visible)) .st-hero-lede {
+    opacity: 0;
+  }
+  .st-banner-page .st-meta { grid-area: 4 / 1 / 5 / -1; padding-right: 12px; }
+  #student-root .st-banner-page .st-hero .st-mascot { grid-area: 1 / 2 / 4 / 3; position: static; align-self: center; }
+}
+@media (max-width: 700px) and (hover: hover) {
+  #student-root .st-banner-page .st-hero:has(.st-mascot:hover) .st-hero-lede { opacity: 0; }
+}

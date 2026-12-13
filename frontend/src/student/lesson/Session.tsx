@@ -1,6 +1,4 @@
-// One lesson's session: the step on screen, its round, what each attempt said and the feedback that
-// follows it. The page (hero, rail, card, side) is drawn here because the hero and the rail count the
-// same passed steps. A step's own content is StepView, the feedback is Feedback, the end is LessonSummary.
+import { Companion } from "../Companion";
 import { useLessonAttempt } from "./useLessonAttempt";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
@@ -11,8 +9,8 @@ import type { RecorderControl } from "../legacy";
 import { Recorder } from "../Recorder";
 import { useRecordingEnabled } from "../stage";
 import { Feedback } from "./Feedback";
-import { keepWords, limitOf, meterText, missedWords, resumeRound, stateOf, worldOf, completeHere } from "./model";
-import { StepView } from "./StepBody";
+import { limitOf, meterText, missedWords, resumeRound, stateOf, worldOf, completeHere } from "./model";
+import { RoundList, StepGoals, StepTask, StepView } from "./StepBody";
 import { LessonSummary } from "./Summary";
 import { useMeter } from "./queries";
 import type { AttemptPayload, AttemptResult, LastAttempt, LessonData, Mode, Progress, ReviewItem, Step } from "./types";
@@ -31,13 +29,13 @@ interface Shown {
   result: AttemptResult;
   audioUrl?: string;
   items?: ReviewItem[];
-  replay: boolean;
 }
 
 interface State {
   index: number;
   round: number;
   results: Record<string, AttemptResult>;
+  firstRounds: Record<string, AttemptResult>;
   latest: Record<string, LastAttempt>;
   passed: Set<string>;
   progress: Progress | undefined;
@@ -59,6 +57,7 @@ function startState(steps: Step[], data: LessonData | null): State {
     index,
     round: step ? resumeRound(step, results[step.step_id]) : 1,
     results,
+    firstRounds: Object.fromEntries(Object.entries(results).filter(([, r]) => r.round === 1)),
     latest: data?.latest ?? {},
     passed,
     progress: data?.progress,
@@ -72,6 +71,7 @@ function recordAttempt(prev: State, step: Step, round: number, d: AttemptPayload
   const { result } = d;
   return {
     ...prev,
+    firstRounds: round === 1 ? { ...prev.firstRounds, [step.step_id]: result } : prev.firstRounds,
     results: { ...prev.results, [step.step_id]: result },
     passed: result.passed ? new Set([...prev.passed, step.step_id]) : prev.passed,
     latest: d.attempt_id
@@ -81,7 +81,7 @@ function recordAttempt(prev: State, step: Step, round: number, d: AttemptPayload
         }
       : prev.latest,
     progress: d.progress ?? prev.progress,
-    shown: { result, audioUrl: d.audio_url, items: d.items, replay: false },
+    shown: { result, audioUrl: d.audio_url, items: d.items },
   };
 }
 
@@ -112,7 +112,7 @@ export function Session({ mode, lessonId, steps, data, maxSizeMib }: SessionProp
   useEffect(() => {
     if (!focusHead.current) return;
     focusHead.current = false;
-    document.getElementById("step-h")?.focus();
+    document.querySelector<HTMLButtonElement>("#step-rail [aria-current] button")?.focus();
   }, [index, round, shown, summary]);
 
   useEffect(() => {
@@ -149,17 +149,18 @@ export function Session({ mode, lessonId, steps, data, maxSizeMib }: SessionProp
   const total = steps.length;
   const passedCount = steps.filter((x) => passed.has(x.step_id)).length;
   const band = data ? data.lesson.band : "B2";
-  const { world } = worldOf(band);
+  const theme = worldOf(band);
+  const { world } = theme;
   const limits = step.kind === "free" ? (step.round_limits ?? []) : [];
+  const activeRound = shown?.result.round || round;
   const last = s.latest[step.step_id];
-  const keep = keepWords(step);
   const ratio = data?.lesson.pass_ratio ?? 0.8;
   const meterLine = mode === "preview" ? null : meterText(meter.data);
 
   if (summary) {
     const done = mode === "lesson" && s.progress ? s.progress.completed : completeHere(steps, passed, results, ratio);
     return (
-      <div id="lesson" className="st-page ls-page lesson-page" data-world={world} data-lesson-id={lessonId} data-mode={mode}>
+      <div id="lesson" className="st-page ls-page lesson-page st-banner-page" data-world={world} data-lesson-id={lessonId} data-mode={mode}>
         <Crumb mode={mode} lessonId={lessonId} />
         <Hero mode={mode} data={data} total={total} passedCount={passedCount} />
         {mode === "preview" && <PreviewNote />}
@@ -179,16 +180,11 @@ export function Session({ mode, lessonId, steps, data, maxSizeMib }: SessionProp
   }
 
   return (
-    <div id="lesson" className="st-page ls-page lesson-page" data-world={world} data-lesson-id={lessonId} data-mode={mode}>
+    <div id="lesson" className="st-page ls-page lesson-page st-banner-page" data-world={world} data-lesson-id={lessonId} data-mode={mode}>
       <Crumb mode={mode} lessonId={lessonId} />
-      <Hero mode={mode} data={data} total={total} passedCount={passedCount} />
       {mode === "preview" && <PreviewNote />}
-
-      <div className="ls-layout lesson-layout" id="lesson-layout">
-        <nav className="ls-rail step-rail" id="step-rail" aria-label="Các bước của bài học">
-          <div className="ls-track" aria-hidden="true">
-            <span style={{ width: `${total ? (passedCount / total) * 100 : 0}%` }} />
-          </div>
+      <div className="ls-layout lesson-layout sb-page" id="lesson-layout">
+        <nav className="ls-rail step-rail" id="step-rail" aria-label={`Các bước của bài học, đã đạt ${passedCount}/${total}`}>
           <ol>
             {steps.map((x, i) => {
               const st = stateOf(x.step_id, passed, results);
@@ -205,8 +201,7 @@ export function Session({ mode, lessonId, steps, data, maxSizeMib }: SessionProp
                       {st === "passed" ? <Icon name="check" className="icon rail-icon" /> : i + 1}
                     </span>
                     <span className="rail-text">
-                      <span className="rail-title">{x.display_title}</span>
-                      <span className="rail-stage">{x.stage_name}</span>
+                      <span className="rail-title" id={now ? "step-h" : undefined}>{x.display_title}</span>
                     </span>
                     <span className="visually-hidden">, {label}</span>
                   </button>
@@ -216,77 +211,67 @@ export function Session({ mode, lessonId, steps, data, maxSizeMib }: SessionProp
           </ol>
         </nav>
 
-        <div className="ls-main">
-          <section className="st-card step-card" id="step-card" aria-labelledby="step-h">
-            <div id="step-body">
-              <StepView key={step.step_id} step={step} index={index} total={total} round={round} reviewing={mode === "review"} />
-              {last && !shown && <LastTry attempt={last} onShow={() => setS((p) => ({ ...p, shown: { result: last.result, audioUrl: last.audio_url, replay: true } }))} />}
+        <div className="sb-stage">
+          <section className="st-card sb-speak" id="sb-speak" aria-labelledby="step-h">
+            <div className="sb-scene" id="step-card">
+              <div className="sb-prompt" id="step-body" data-kind={step.kind}>
+                <div className="prompt-header-row">
+                  <span className="sb-level">{theme.band}</span>
+                  <span id="ls-world">{theme.name}</span>
+                  {data && <span>· {data.unit.title}</span>}
+                </div>
+                <h1 className={step.kind === "keywords" || !step.text ? "prompt-question" : "visually-hidden"}>
+                  {data?.lesson.title ?? step.lesson_title ?? "Ôn tập hôm nay"}
+                </h1>
+                <StepTask step={step} />
+                <StepView key={step.step_id} step={step} />
+              </div>
+              <Companion world={world} say={theme.say} />
             </div>
-
-            {shown ? (
-              <Feedback
-                result={shown.result}
-                audioUrl={shown.audioUrl}
-                items={shown.items}
-                moreRounds={!shown.replay && step.kind === "free" && round < limits.length && !!shown.result.measured}
-                round={round}
-                limits={limits}
-                isLast={index === total - 1}
-                onNextRound={() => setS((p) => ({ ...p, round: p.round + 1, shown: null }))}
-                onNextStep={() => go(index + 1)}
-                onFinish={() => setS((p) => ({ ...p, shown: null, summary: true }))}
-                onRetry={() => {
-                  focusHead.current = true;
-                  setS((p) => ({ ...p, shown: null }));
-                }}
-              />
-            ) : (
-              <form id="step-form" className="step-recorder">
-                <Recorder
-                  key={`${index}:${round}`}
-                  submitLabel="Nộp lượt này"
-                  hint={`Định dạng wav, flac, mp3, m4a hoặc webm, tối đa ${maxSizeMib} MiB.`}
-                  floorSeconds={1}
-                  minSeconds={step.min_seconds}
-                  maxSeconds={limitOf(step, round)}
-                  enabled={enabled}
-                  onSubmit={submit}
-                  controlRef={control}
+            <div className="sb-console">
+              <RoundList step={step} round={activeRound} />
+              {shown ? (
+                <Feedback
+                  result={shown.result}
+                  first={s.firstRounds[step.step_id]}
+                  audioUrl={shown.audioUrl}
+                  items={shown.items}
+                  step={step}
+                  moreRounds={step.kind === "free" && activeRound < limits.length && !!shown.result.measured}
+                  round={activeRound}
+                  limits={limits}
+                  isLast={index === total - 1}
+                  onNextRound={() => setS((p) => ({ ...p, round: activeRound + 1, shown: null }))}
+                  onNextStep={() => go(index + 1)}
+                  onFinish={() => setS((p) => ({ ...p, shown: null, summary: true }))}
+                  onRetry={() => {
+                    focusHead.current = true;
+                    setS((p) => ({ ...p, round: activeRound, shown: null }));
+                  }}
                 />
-              </form>
-            )}
+              ) : (
+                <form id="step-form" className="step-recorder" data-min={step.min_seconds}>
+                  <Recorder
+                    studio
+                    key={`${index}:${round}`}
+                    submitLabel="Nộp lượt này"
+                    hint={`Định dạng wav, flac, mp3, m4a hoặc webm, tối đa ${maxSizeMib} MiB.`}
+                    floorSeconds={1}
+                    minSeconds={step.min_seconds}
+                    maxSeconds={limitOf(step, round)}
+                    enabled={enabled}
+                    onSubmit={submit}
+                    controlRef={control}
+                  />
+                </form>
+              )}
 
-            {meterLine && (
-              <p className="ls-meter" id="ls-meter">
-                {meterLine}
-              </p>
-            )}
-            <div className="ls-nav" id="ls-nav">
-              <button type="button" className="st-link-button" id="ls-prev" disabled={index === 0} onClick={() => go(index - 1)}>
-                <Icon name="arrow-right" className="icon flip" /> Bước trước
-              </button>
-              <button type="button" className="st-link-button" id="ls-next" disabled={index >= total - 1} onClick={() => go(index + 1)}>
-                Bước sau <Icon name="arrow-right" />
-              </button>
+              {last && !shown && <LastTry attempt={last} onShow={() => setS((p) => ({ ...p, shown: { result: last.result, audioUrl: last.audio_url } }))} />}
+              {meterLine && !shown && <p className="ls-meter" id="ls-meter">{meterLine}</p>}
             </div>
           </section>
-
-          {(keep.words.length > 0 || step.tip) && (
-            <aside className="ls-side" id="ls-side" aria-label="Bỏ túi">
-              <h3>{keep.words.length > 0 ? "Bỏ túi" : "Mẹo nhỏ"}</h3>
-              {keep.words.length > 0 && (
-                <ul className="ls-keep">
-                  {keep.words.map((w, i) => (
-                    <li key={i} lang="en">
-                      {w}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {step.tip && <p className="ls-tip">{step.tip}</p>}
-            </aside>
-          )}
         </div>
+        {!shown && <StepGoals key={step.step_id} step={step} />}
       </div>
     </div>
   );
@@ -374,16 +359,5 @@ export function Hero({ mode, data, total, passedCount }: { mode: Mode; data: Les
       </div>
       <Companion world={world} say={say} />
     </header>
-  );
-}
-
-export function Companion({ world, say }: { world: string; say: string }) {
-  return (
-    <div className="st-companion" aria-hidden="true">
-      <p className="st-say" id="ls-say">
-        {say}
-      </p>
-      <img id="ls-mascot" src={`/static/art/adventure/mascot-${world}-v3.webp`} alt="" width={210} height={210} />
-    </div>
   );
 }

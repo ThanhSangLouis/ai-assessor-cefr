@@ -140,7 +140,7 @@ body:has(.rs-page) .ground { display: none; }
 }
 .rs-page .subnav a:hover { background: var(--rs-inset); color: var(--rs-text); }
 .rs-page .subnav a[aria-current="page"] {
-  background: linear-gradient(120deg, #ffae36, #ff8510); color: #281b0d; box-shadow: 0 2px 0 rgba(199, 78, 11, 0.4);
+  background: var(--student-orange, #ff5722); color: #281b0d; box-shadow: 0 2px 0 rgba(199, 78, 11, 0.4);
 }
 
 .rs-hero {
@@ -172,9 +172,9 @@ body:has(.rs-page) .ground { display: none; }
 .rs-page .rs-ghost:disabled { opacity: 0.62; cursor: wait; }
 .rs-page .rs-primary {
   min-height: 48px; padding: 12px 20px; font-size: 0.875rem;
-  color: #281b0d; background: linear-gradient(120deg, #ffae36, #ff8510); border-color: #ff921a;
+  color: #281b0d; background: var(--student-orange, #ff5722); border-color: var(--student-orange, #ff5722);
 }
-.rs-page .rs-primary:hover { background: linear-gradient(120deg, #ffbc57, #ff972b); color: #281b0d; }
+.rs-page .rs-primary:hover { background: var(--student-orange, #ff5722); color: #281b0d; }
 
 /* ------------------------------------------------------------------ cards */
 .rs-card {
@@ -185,7 +185,7 @@ body:has(.rs-page) .ground { display: none; }
 .rs-page .rs-title { display: flex; align-items: center; gap: 13px; font-size: 1.375rem; font-weight: 600; line-height: 1.4; letter-spacing: -0.4px; }
 .rs-page .rs-title > .icon {
   width: 44px; height: 44px; padding: 10px; box-sizing: border-box; border-radius: 13px;
-  color: #ff7908; background: linear-gradient(135deg, rgba(255, 137, 30, 0.13), rgba(255, 137, 30, 0.04)); border: 1px solid rgba(255, 137, 30, 0.15);
+  color: var(--student-orange, #ff5722); background: linear-gradient(135deg, rgba(255, 87, 34, 0.13), rgba(255, 87, 34, 0.04)); border: 1px solid rgba(255, 87, 34, 0.15);
 }
 .rs-title::after { content: ""; height: 1px; flex: 1; min-width: 12px; margin-left: 3px; background: linear-gradient(90deg, var(--rs-line), transparent); }
 .rs-card > .rs-muted { font-size: 0.875rem; margin-top: 10px; }
@@ -315,7 +315,7 @@ body:has(.rs-page) .ground { display: none; }
 .rs-word .icon { width: 15px; height: 15px; }
 .rs-page .rs-detail-action {
   display: flex; justify-content: center; align-items: center; width: 100%; min-height: 48px; box-sizing: border-box;
-  padding: 11px 15px; margin-top: auto; border: 1px solid rgba(255, 137, 30, 0.4); border-radius: 11px;
+  padding: 11px 15px; margin-top: auto; border: 1px solid rgba(255, 87, 34, 0.4); border-radius: 11px;
   background: var(--rs-active); color: var(--rs-accent); font-size: 0.8125rem; font-weight: 600; text-decoration: none;
 }
 .rs-habit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-top: 24px; }
@@ -348,7 +348,7 @@ body:has(.rs-page) .ground { display: none; }
 .rs-note > a { display: flex; align-items: center; gap: 9px; font-size: 0.875rem; font-weight: 600; text-decoration: none; }
 .rs-note .icon { width: 18px; height: 18px; }
 .rs-note p { margin-top: 14px; }
-.rs-note blockquote { margin: 18px 0 0; padding: 14px 18px; border-left: 3px solid #ff8417; border-radius: 0 8px 8px 0; background: var(--rs-inset); }
+.rs-note blockquote { margin: 18px 0 0; padding: 14px 18px; border-left: 3px solid var(--student-orange, #ff5722); border-radius: 0 8px 8px 0; background: var(--rs-inset); }
 .rs-note blockquote small { display: block; margin-bottom: 5px; font-size: 0.6875rem; color: var(--rs-muted); }
 
 .rs-inline { display: flex; align-items: flex-start; gap: 10px; padding: 13px 15px; margin-top: 16px !important; border-radius: 11px; font-size: 0.8125rem; line-height: 1.7; background: var(--rs-inset); }

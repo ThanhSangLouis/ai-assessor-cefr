@@ -547,6 +547,7 @@ def billing_receipt(
             "account": account,
             "nav_here": "credits",
             "order": billing.order_view(order),
+            "tier": order.get("tier"),
             "test": not billing.order_view(order)["live"],
             "support_email": get_settings().support_email,
         },

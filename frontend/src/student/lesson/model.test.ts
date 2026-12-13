@@ -3,6 +3,10 @@ import { THEMES } from "../path/model";
 import {
   completeHere,
   gapSegments,
+  goalRow,
+  goalComment,
+  practiceTip,
+  speakingFeedback,
   hintSegments,
   keepWords,
   limitOf,
@@ -148,14 +152,14 @@ describe("keepWords", () => {
 describe("wordTitle", () => {
   it("says what the machine heard, and the pattern it shows", () => {
     const missed: Word = { text: "cat", status: "missed", said: "cut" };
-    expect(wordTitle(missed)).toBe("Máy chưa nghe ra; máy nghe thành «cut»");
+    expect(wordTitle(missed)).toBe("Chưa nhận ra từ này. Nghe giống «cut»");
     const unsure: Word = { text: "walked", status: "unsure", pattern: "ed_ending" };
-    expect(wordTitle(unsure)).toBe("Máy nghe ra nhưng chưa chắc · Đuôi -ed");
+    expect(wordTitle(unsure)).toBe("Chưa nghe rõ · Đuôi -ed");
   });
 
   it("uses the teacher's mark when there is one", () => {
     const word: Word = { text: "cat", status: "missed", teacher: "heard" };
-    expect(wordTitle(word)).toBe("Máy nghe ra");
+    expect(wordTitle(word)).toBe("Đã nhận ra");
   });
 });
 
@@ -203,5 +207,64 @@ describe("worldOf", () => {
     expect(b2.world).toBe(THEMES.B2?.world);
     expect(b2.name).toBe(THEMES.B2?.title);
     expect(worldOf("ZZ").band).toBe("A1");
+  });
+});
+
+describe("lesson feedback", () => {
+  it("uses the round limit rather than the minimum passing time", () => {
+    expect(goalRow({ key: "time_used", value: 40.6, target: 22 }, 55).score).toBe("41/55 giây");
+  });
+
+  it("keeps zero detected words distinct from missing data", () => {
+    const signal = { key: "mission_use_words", target: 4, text: "Dùng 4 từ" };
+    expect(goalRow({ ...signal, value: 0 }).score).toBe("0/4 từ");
+    expect(goalRow(signal)).toEqual({ label: signal.text, score: "" });
+  });
+
+  it("preserves counts above target and converts coverage ratios to percentages", () => {
+    expect(goalRow({ key: "mission_unique_words", value: 81, target: 55 }).score).toBe("81/55 từ");
+    expect(goalRow({ key: "coverage", value: 0.84, target: 0.7, unit: "%" }).score).toBe("84% / 70%");
+  });
+});
+
+describe("speaking feedback", () => {
+  const first = { passed: true, signals: [
+    { key: "time_used", label: "Thời gian", value: 71.6, target: 30, met: true },
+    { key: "pauses_per_min", value: 0 },
+    { key: "mission_use_words", label: "Từ khóa", value: 6, target: 4, met: true },
+  ] };
+
+  it("uses measured strengths and suggests a shorter retelling", () => {
+    const feedback = speakingFeedback(first, 1, 55);
+    expect(feedback.title).toContain("cả 2 mục tiêu");
+    expect(feedback.points[0]?.text).toContain("Không có khoảng ngừng");
+    expect(feedback.points[1]?.text).toContain("vượt yêu cầu 4 từ");
+    expect(feedback.advice).toContain("55 giây");
+  });
+
+  it("prioritizes a missed goal and compares measured speech, not round limits", () => {
+    const result = { signals: [
+      { key: "time_used", label: "Thời gian", value: 52, target: 30, met: true },
+      { key: "mission_use_words", label: "Từ khóa", value: 1, target: 4, met: false },
+    ] };
+    const feedback = speakingFeedback(result, 2, 40, first);
+    expect(feedback.points[0]?.met).toBe(false);
+    expect(feedback.advice).toContain("thêm 3 từ");
+    expect(feedback.comparison).toContain("20 giây");
+    expect(speakingFeedback(result, 2).comparison).toBeUndefined();
+    expect(feedback.points[1]?.text).not.toContain("Không có khoảng ngừng");
+  });
+});
+
+describe("guided lesson feedback", () => {
+  it("explains coverage without confusing the goal with the score", () => {
+    expect(goalComment({ key: "coverage", value: 0.9, target: 0.75, met: true })).toContain("90%");
+    expect(goalComment({ key: "coverage", value: 0.6, target: 0.75, met: false })).toContain("Cần đạt 75%");
+    expect(practiceTip("Đạt. Máy chưa nghe ra «some»: đọc lại câu có từ này, rõ từng từ.")).toContain("“some”");
+  });
+
+  it("keeps a missing frame distinct from a short answer", () => {
+    expect(goalComment({ key: "starter", met: false })).toContain("mở đầu");
+    expect(goalComment({ key: "words_after", value: 2, target: 5, met: false })).toContain("cần ít nhất 5");
   });
 });

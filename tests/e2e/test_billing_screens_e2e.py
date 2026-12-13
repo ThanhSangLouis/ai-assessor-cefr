@@ -71,10 +71,22 @@ def test_each_sandbox_outcome_lands_on_its_result_page(screen, live_server, outc
     page.locator(f'button[name="outcome"][value="{outcome}"]').click()
     page.wait_for_url(re.compile(r"/billing/return/sandbox\?"))
     expect(page.locator("#result-title")).to_contain_text(heading)
+    page.set_viewport_size({"width": 320, "height": 800})
+    back = page.locator("#wallet-back").bounding_box()
+    notice = page.locator("#notice").bounding_box()
+    assert back and notice and back["x"] + back["width"] <= notice["x"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     # No placeholder from the template leaks into the page.
     expect(page.locator("main")).not_to_contain_text("{{")
     if outcome == "paid":
         expect(page.locator("#credit-value")).to_have_text("+10 lượt")
+        for width in (901, 1366):
+            page.set_viewport_size({"width": width, "height": 860})
+            actions = page.locator("#actions").bounding_box()
+            support = page.locator("#support").bounding_box()
+            art = page.locator("#support-art").bounding_box()
+            assert actions and support and art
+            assert actions["y"] + actions["height"] <= min(support["y"], art["y"])
     else:
         expect(page.locator("main")).to_contain_text("Ví lượt không thay đổi")
     assert errors == [], errors

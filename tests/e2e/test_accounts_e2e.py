@@ -114,13 +114,13 @@ def test_thirty_seconds_of_preparation_then_the_answer_is_recorded(context, live
     expect(prep).to_be_visible()
     expect(page.locator("#prep-left")).to_have_text("30")
 
-    page.get_by_role("button", name="Chuẩn bị", exact=True).click()
+    page.get_by_role("button", name="Ghi âm sau 30 giây", exact=True).click()
     wait_until(page, "Number(document.getElementById('prep-left').textContent) < 30")
     expect(prep).to_have_attribute("data-state", "running")
     page.get_by_role("button", name="Huỷ").click()
     expect(page.locator("#prep-left")).to_have_text("30")
 
-    page.get_by_role("button", name="Chuẩn bị", exact=True).click()
+    page.get_by_role("button", name="Ghi âm sau 30 giây", exact=True).click()
     page.get_by_role("button", name="Nói ngay").click()
     expect(page.locator("#rec")).to_have_attribute("data-state", "recording")
     expect(prep).to_have_attribute("data-state", "ready")

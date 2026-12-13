@@ -966,6 +966,21 @@ def test_attempt_recordings_belong_to_their_learner(m):
 
     own = student.get(url)
     assert own.status_code == 200 and own.content == clip
+    assert own.headers["accept-ranges"] == "bytes"
+    for requested, start, end in [
+        ("bytes=0-", 0, len(clip)),
+        ("bytes=600-799", 600, 800),
+        ("bytes=2000-", 2000, len(clip)),
+        ("bytes=-128", len(clip) - 128, len(clip)),
+    ]:
+        part = student.get(url, headers={"Range": requested})
+        assert part.status_code == 206 and part.content == clip[start:end]
+        assert part.headers["content-range"] == f"bytes {start}-{end - 1}/{len(clip)}"
+        assert "no-store" in part.headers["cache-control"]
+    outside = student.get(url, headers={"Range": f"bytes={len(clip)}-"})
+    assert outside.status_code == 416
+    assert outside.headers["content-range"] == f"bytes */{len(clip)}"
+    assert other.get(url, headers={"Range": "bytes=0-"}).status_code == 404
     assert own.headers["content-type"] == "audio/wav"
     assert "no-store" in own.headers["cache-control"]
     assert teacher.get(url).status_code == 200  # a teacher may listen back (FR-49)

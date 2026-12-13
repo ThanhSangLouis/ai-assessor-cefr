@@ -129,7 +129,7 @@ def test_a_learner_pays_through_payos_and_gets_a_receipt(browser, payos_server):
     page.get_by_role("link", name="Xem biên nhận").click()
     page.wait_for_url(re.compile(r"/receipt$"))
     expect(page.locator(".receipt-lines")).to_contain_text("49.000")
-    page.locator(".receipt-toolbar").get_by_role("link", name="Lượt của tôi").click()
+    page.locator(".receipt-toolbar").get_by_role("link", name="Lượt dùng của tôi").click()
     page.get_by_role("tab", name="Đơn mua lượt").click()
     expect(page.locator("#panel-orders")).to_contain_text("Đã thanh toán")
     expect(page.locator("#wallet")).to_contain_text("10")
