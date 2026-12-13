@@ -202,6 +202,13 @@ def browser():
         b.close()
 
 
+def skipped_view_transition(text: str) -> bool:
+    """The browser's own notice that it skipped the page cross-fade (style.css,
+    `@view-transition`), e.g. Firefox when the page is hidden. The page still loads;
+    no script of ours is involved, so a test does not count it as an error."""
+    return "ViewTransition" in text
+
+
 def grant_microphone(ctx, origin: str) -> None:
     """Chromium takes the permission per context; Playwright's Firefox does not know
     "microphone" and gets it from the launch preferences above instead."""
