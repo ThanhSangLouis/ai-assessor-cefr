@@ -1,0 +1,197 @@
+{
+ "nfr": "NFR-01",
+ "limit_p90_seconds": 60.0,
+ "model": "fusion_resp_v4",
+ "n": 30,
+ "audio_seconds_median": 120.0,
+ "p50": 3.204,
+ "p90": 3.41,
+ "p99": 5.498,
+ "max": 5.498,
+ "machine": "Apple M5 laptop (máy phát triển, không phải EC2 m7i-flex.large)",
+ "python": "3.12.14",
+ "measured_at": "2026-12-13T14:09:20Z",
+ "runs": [
+  {
+   "file": "b00.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.328,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b01.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.193,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b02.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.171,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b03.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.099,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b04.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.154,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b05.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.172,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b06.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.201,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b07.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.194,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b08.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.204,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b09.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.176,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b10.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.206,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b11.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.254,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b12.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.243,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b13.wav",
+   "audio_seconds": 120.0,
+   "seconds": 5.498,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b14.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.41,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b15.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.163,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b16.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.217,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b17.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.151,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b18.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.207,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b19.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.588,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b20.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.269,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b21.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.702,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b22.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.285,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b23.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.139,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b24.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.231,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b25.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.217,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b26.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.095,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b27.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.236,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b28.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.115,
+   "status": "REVIEW_REQUIRED"
+  },
+  {
+   "file": "b29.wav",
+   "audio_seconds": 120.0,
+   "seconds": 3.169,
+   "status": "REVIEW_REQUIRED"
+  }
+ ],
+ "passed": true
+}
