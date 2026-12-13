@@ -1,72 +1,67 @@
-# Bộ tài liệu thực nghiệm người dùng
+# Kịch bản thực nghiệm người dùng
 
-**Trạng thái:** CHƯA THỰC HIỆN. Bộ tài liệu soạn ngày 28/11/2026 để chạy trong tuần 12 (30/11–06/12/2026). Kết quả sẽ ghi vào `ket-qua/`.
+**Trạng thái:** công cụ đã có trong hệ thống (SCRUM-209), **chưa chạy với người thật**. Bản này thay bản soạn ngày 28/11/2026 (buổi có người hướng dẫn ngồi cạnh, có nhóm giảng viên).
 
-**Mục tiêu:** đo xem người dùng thật có tự làm được các việc chính trên https://speakup.fit không, mất bao lâu, vấp ở đâu, và hài lòng tới mức nào (SUS). Sau đó sửa theo phản hồi.
+**Mục tiêu:** đo xem người học thật có **tự** làm được các việc chính trên SpeakUp không, mất bao lâu, vấp ở đâu, hài lòng tới mức nào (SUS); sửa theo phản hồi rồi đo lại.
 
-**Không đo ở đây:** độ chính xác của điểm CEFR. Phần đó thuộc kế hoạch thu dữ liệu riêng ([KE_HOACH_KHAO_SAT.md](../../plan/KE_HOACH_KHAO_SAT.md)).
+**Đích theo rubric TC2.7 mức 5:** ≥ 10 người dùng mục tiêu thật (không chỉ bạn cùng lớp), tỷ lệ hoàn thành ≥ 90 %, SUS ≥ 80, ít nhất một vòng cải tiến có đo lại và so trước/sau.
 
-## 1. Người tham gia
+## 1. Cách chạy: người tham gia tự làm, không ai ngồi cạnh
 
-| Nhóm | Số người | Điều kiện |
-| --- | --- | --- |
-| Sinh viên | 6–8 | Sinh viên đại học, từ 18 tuổi, chưa từng dùng SpeakUp, không thuộc nhóm làm đồ án |
-| Giảng viên hoặc trợ giảng tiếng Anh | 2 | Có dạy tiếng Anh |
+1. Nhóm gửi đường link `https://speakup.fit/usability?round=1` (vòng 2 đổi thành `round=2`) kèm **mã lớp** của lớp thực nghiệm.
+2. Người tham gia đọc trang giới thiệu, tích "Tôi đồng ý tham gia", bấm **Bắt đầu**.
+3. Một khung nhỏ ở góc màn hình hiện **một việc mỗi lần**, chỉ ghi mục tiêu, không chỉ chỗ bấm. Khung đi theo sang mọi trang và thu nhỏ được thành nút "Việc 2/5".
+4. Hệ thống tự nhận ra việc đã xong từ dữ liệu sản phẩm (bảng dưới) và chuyển sang việc kế. Sau mỗi việc, người tham gia có thể ghi một câu góp ý.
+5. Kẹt thì bấm **Gợi ý** (việc tính là "có trợ giúp") hoặc **Bỏ qua** (tính là "không hoàn thành").
+6. Xong hết thì điền **phiếu SUS** 10 câu và hai câu mở ngay trong khung.
+7. Người tham gia có thể bấm **Dừng** bất cứ lúc nào; những gì đã ghi vẫn giữ.
 
-Tổng 8–10 người. Mỗi người có một mã ẩn danh `P01`, `P02`…; bảng nối mã với họ tên chỉ giữ ở máy người phụ trách, **không đưa vào Git**.
+Chỉ sinh viên tham gia. Lý do: rubric cần 10 người của nhóm người dùng mục tiêu; 2–3 giảng viên cho số liệu quá ít để kết luận. Band giảng viên duyệt trên bài của người tham gia vẫn được đọc để so với band của mô hình (mục 4).
 
-**Chuẩn bị:**
-- Một lớp mẫu, có mã vào lớp.
-- Một đề nói đã giao cho lớp.
-- Một tài khoản giảng viên cho người tham gia nhóm giảng viên.
-- Mỗi sinh viên tự đăng ký tài khoản (đó là tác vụ S1).
+**Chuẩn bị:** một lớp thực nghiệm đang bật mã vào lớp (Giảng viên → Lớp học → bật mã). Không cần tạo tài khoản trước: người mới tự đăng ký (việc S1). Người đã có tài khoản và đã ở trong lớp thì S1, S2 không tính.
 
-## 2. Kịch bản tác vụ
+## 2. Các việc và cách hệ thống nhận ra đã xong
 
-Người hướng dẫn chỉ đọc đề tác vụ, không chỉ chỗ bấm. Người tham gia nghĩ thành lời trong lúc làm.
-
-**Thời gian** tính từ lúc đọc xong đề đến lúc người tham gia nói "xong".
-
-**Lỗi** là mỗi lần làm sai hướng mà phải quay lại: bấm nhầm trang, nộp sai đề, hỏi người hướng dẫn.
-
-**Hoàn thành** là làm đúng mà không cần giúp. Cần gợi ý thì ghi "hoàn thành có trợ giúp". Bỏ cuộc hoặc quá 2 lần thời gian chuẩn thì ghi "không hoàn thành".
-
-### Sinh viên
-
-| Mã | Tác vụ (đọc cho người tham gia) | Đích | Thời gian chuẩn |
+| Mã | Mục tiêu (khung việc hiển thị) | Xong khi | Thời gian chuẩn |
 | --- | --- | --- | --- |
-| S1 | "Hãy tạo tài khoản SpeakUp cho bạn." | `/signup`, vào được trang chủ | 2 phút |
-| S2 | "Thầy cô gửi bạn mã lớp `<mã>`. Hãy vào lớp đó." | `/my-classes`, lớp hiện trong danh sách | 1 phút |
-| S3 | "Hãy làm bài nói thầy cô đã giao và nộp bài." | Trang chủ hoặc `/my-assignments`, bài nộp thành công | 3 phút |
-| S4 | "Hãy xem kết quả bài vừa nộp và cho biết bạn được band nào, cần cải thiện gì nhất." | `/report/{id}`, nói đúng band và một gợi ý | 2 phút |
-| S5 | "Hãy luyện lại một lỗi mà hệ thống chỉ ra." | `/practice`, `/drill/{id}` hoặc bài học gợi ý | 3 phút |
-| S6 | "Hãy tìm xem từ đầu tới giờ bạn đã tiến bộ thế nào." | `/my-progress` | 1 phút |
+| S1 | Hãy tạo tài khoản SpeakUp cho bạn. | Một tài khoản tạo **sau** lúc bắt đầu đăng nhập trên trình duyệt này | 2 phút |
+| S2 | Thầy cô gửi bạn mã lớp trong lời mời tham gia. Hãy vào lớp đó. | Nhật ký có `class.join` của tài khoản | 1 phút |
+| S3 | Hãy làm một bài nói để hệ thống đánh giá trình độ, rồi nộp bài. | Có bài nộp mới của tài khoản | 3 phút |
+| S4 | Hãy xem kết quả bài vừa nộp. Bạn được band nào? | Người tham gia chọn đúng band của bài mới nhất (hoặc "Chưa thấy kết quả" khi bài còn đang chấm). Chọn sai tính một lỗi | 2 phút |
+| S5 | Hãy luyện lại một lỗi mà hệ thống chỉ ra trong bài của bạn. | Mở trang luyện lỗi của bài (`/responses/{id}/drill`, `/retell`) hoặc một bài học/luyện tập (`/practice/lessons/…`, `/practice/passage`, `/practice/phrases`, `/practice/review`) | 3 phút |
+| S6 | Hãy tìm xem từ đầu tới giờ bạn đã tiến bộ thế nào. | Mở `/my-progress` hoặc `/responses/{id}/progress` | 1 phút |
 
-### Giảng viên
+**Thời gian** của một việc tính từ lúc khung việc hiện nó tới lúc dữ liệu cho thấy đã xong. Quá 2 lần thời gian chuẩn thì tính "không hoàn thành", như khi người quan sát dừng lại.
 
-| Mã | Tác vụ | Đích | Thời gian chuẩn |
-| --- | --- | --- | --- |
-| G1 | "Hãy tạo một lớp mới và lấy mã để gửi sinh viên." | `/teach/classes` | 2 phút |
-| G2 | "Hãy giao một đề nói cho lớp, hạn nộp tuần sau." | `/teach/tasks` hoặc trang lớp | 2 phút |
-| G3 | "Hãy mở một bài trong hàng chờ, nghe lại, xác nhận hoặc sửa điểm và ghi lý do." | `/review`, `/review/{id}` | 4 phút |
-| G4 | "Hãy cho biết lớp đang yếu nhất ở mặt nào." | `/teach/stats` (trang `/teach/insights` đã gỡ ngày 06/12/2026) | 2 phút |
+Thời gian chuẩn là thời gian nhóm làm thử cộng khoảng 100 %. Chạy thử với 1 người trước vòng 1 và chỉnh nếu lệch xa (sửa ở `src/aicefr/research/usability.py`).
 
-Thời gian chuẩn là thời gian nhóm làm thử cộng thêm khoảng 100 %. Đo lại với 1 người thử trước buổi chính và chỉnh nếu lệch quá xa.
+## 3. Số liệu thu và nơi xem
 
-## 3. Số liệu thu
+Quản trị → **Thực nghiệm** (`/admin/usability`), lọc theo vòng:
 
-| Chỉ số | Cách tính | Ngưỡng mục tiêu (bản cam kết, KPI-5) |
+| Chỉ số | Cách tính | Đích |
 | --- | --- | --- |
-| Tỷ lệ hoàn thành | Số tác vụ hoàn thành không trợ giúp / tổng tác vụ | ≥ 90 % |
-| Thời gian hoàn thành | Trung vị theo từng tác vụ | So với thời gian chuẩn |
-| Số lỗi | Trung bình mỗi tác vụ | Càng thấp càng tốt; liệt kê chỗ vấp |
-| SUS | Thang 0–100 (mục 4) | ≥ 68 (trung bình ngành); ≥ 80 là tốt |
+| Tỷ lệ tự hoàn thành | Việc xong không mở gợi ý, trong 2× thời gian chuẩn / số việc đã kết thúc | ≥ 90 % |
+| Hoàn thành tính cả trợ giúp | Như trên, tính cả việc có mở gợi ý | So sánh |
+| Thời gian | Trung vị từng việc | So với thời gian chuẩn |
+| Lỗi | Số lần trả lời sai câu hỏi band, trung bình mỗi việc | Càng thấp càng tốt |
+| SUS | Thang 0–100, công thức Brooke (1996) | ≥ 80 |
 
-Ghi vào [`mau-ghi-chep.csv`](mau-ghi-chep.csv), mỗi tác vụ một dòng.
+Việc bị bỏ dở (người tham gia đóng trình duyệt giữa chừng) **không** được tính vào tỷ lệ; trang quản trị đếm riêng ở dòng "Việc đang làm dở (chưa tính)" để báo cáo nêu rõ.
 
-## 4. Phiếu SUS (System Usability Scale)
+Ba tệp CSV cho báo cáo (nút trên trang): từng việc, phiếu SUS, bài nộp. Cột xem ở [`mau-ghi-chep.csv`](mau-ghi-chep.csv) và [`mau-sus.csv`](mau-sus.csv). Báo cáo và CSV chỉ có mã ẩn danh `P01`, `P02`…, không có tên hay email.
 
-Sau khi làm xong các tác vụ, người tham gia chấm mỗi câu từ 1 (rất không đồng ý) đến 5 (rất đồng ý). Bản dịch tiếng Việt của bộ 10 câu chuẩn (Brooke, 1996):
+## 4. Mô hình chấm trên bài của người tham gia
+
+Cùng trang, phần "Mô hình chấm trên bài của người tham gia":
+- thời gian chấm mỗi bài (từ lúc nộp tới lúc có band), trung vị và lâu nhất;
+- band mô hình so với band giảng viên sau khi duyệt: tỷ lệ trùng, tỷ lệ lệch tối đa 1 band.
+
+Phần này là **dữ kiện bổ sung** cho báo cáo, không phải chỉ số TC2.7 và không thay đánh giá độ chính xác của mô hình (thuộc kế hoạch thu dữ liệu riêng, [KE_HOACH_KHAO_SAT.md](../../plan/KE_HOACH_KHAO_SAT.md)). Bài của người tham gia không dùng để huấn luyện mô hình.
+
+## 5. Phiếu SUS
+
+10 câu chuẩn (Brooke, 1996), bản tiếng Việt, mỗi câu 1 (rất không đồng ý) đến 5 (rất đồng ý):
 
 1. Tôi nghĩ tôi sẽ muốn dùng hệ thống này thường xuyên.
 2. Tôi thấy hệ thống phức tạp không cần thiết.
@@ -79,36 +74,27 @@ Sau khi làm xong các tác vụ, người tham gia chấm mỗi câu từ 1 (r�
 9. Tôi thấy tự tin khi dùng hệ thống.
 10. Tôi phải học nhiều thứ trước khi dùng được hệ thống này.
 
-**Cách tính:**
-- Câu lẻ: lấy điểm − 1.
-- Câu chẵn: lấy 5 − điểm.
-- Cộng cả 10 câu rồi nhân 2,5, ra thang 0–100.
+**Cách tính:** câu lẻ lấy điểm − 1, câu chẵn lấy 5 − điểm, cộng 10 câu rồi nhân 2,5.
 
-Thêm hai câu mở:
-- "Điều gì khiến bạn khó chịu nhất?"
-- "Bạn muốn sửa gì đầu tiên?"
+Hai câu mở: "Điều gì khiến bạn khó chịu nhất?", "Bạn muốn sửa gì đầu tiên?".
 
-## 5. Đồng thuận
+## 6. Đồng thuận
 
-Đọc cho người tham gia trước khi bắt đầu, và ghi nhận đồng ý (giấy hoặc biểu mẫu, lưu ngoài Git):
+Trang `/usability` hiển thị và người tham gia tích đồng ý trước khi bắt đầu (lưu thời điểm đồng ý cùng phiên):
+- buổi này đánh giá phần mềm, không đánh giá người tham gia;
+- ghi thời gian từng việc, việc cần gợi ý hay bỏ qua, câu trả lời phiếu và góp ý, gắn với mã ẩn danh;
+- bài nói được chấm và lưu như mọi bài khác, dùng để so với đánh giá của giảng viên, không dùng để huấn luyện mô hình;
+- dừng được bất cứ lúc nào; muốn xoá dữ liệu thì báo nhóm (xoá tài khoản xoá luôn các phiên thực nghiệm).
 
-> Buổi thử này đánh giá **phần mềm**, không đánh giá bạn. Bạn có thể dừng bất cứ lúc nào. Chúng tôi ghi thời gian, các lần bấm nhầm và câu trả lời phiếu, gắn với mã ẩn danh. Bản ghi âm bài nói bạn nộp nằm trên hệ thống như mọi người dùng khác; bạn có thể xoá bài hoặc xoá tài khoản sau buổi thử.
+## 7. Sau mỗi vòng: cải tiến
 
-## 6. Sau buổi thử: danh sách cải tiến
+Mỗi vấn đề rút ra từ số liệu và góp ý ghi vào [`cai-tien.md`](cai-tien.md): vấn đề, mã người gặp, số người gặp, mức độ, thay đổi đã làm, PR, kết quả đo lại ở vòng sau. Phản hồi không sửa cũng ghi, kèm lý do. So trước/sau bằng bảng "Kết quả theo vòng" (vòng 1 cạnh vòng 2).
 
-Mỗi phản hồi dẫn tới thay đổi được ghi vào [`cai-tien.md`](cai-tien.md):
-- vấn đề, do ai nêu (mã ẩn danh), số người gặp;
-- mức độ;
-- thay đổi đã làm và PR;
-- đo lại (nếu có).
-
-Phản hồi không sửa cũng ghi, kèm lý do.
-
-## 7. Lịch đề xuất
+## 8. Lịch
 
 | Ngày | Việc |
 | --- | --- |
-| 30/11 | Chạy thử với 1 người, chỉnh thời gian chuẩn và lời đọc tác vụ |
-| 01–03/12 | Buổi chính, 8–10 người, mỗi người khoảng 25 phút |
-| 04/12 | Tổng hợp số liệu, SUS, danh sách vấn đề |
-| 05–08/12 | Sửa các vấn đề ưu tiên, ghi `cai-tien.md`, đo lại nếu kịp |
+| 14/12 | Phát hành công cụ lên production; chạy thử với 1 người, chỉnh thời gian chuẩn và lời mục tiêu |
+| 15–19/12 | Vòng 1, ≥ 10 người |
+| 20–21/12 | Tổng hợp, sửa vấn đề ưu tiên, ghi `cai-tien.md` |
+| 22–23/12 | Vòng 2 (đo lại), so trước/sau; xong trước mốc 24/12 |

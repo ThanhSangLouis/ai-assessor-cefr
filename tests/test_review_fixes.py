@@ -338,11 +338,12 @@ def test_the_review_page_offers_no_agreement_when_there_is_no_score() -> None:
     """The page decides "no result" from the score and band, not from a missing object."""
     from pathlib import Path
 
-    import aicefr.api as api
-
-    page = (Path(api.__file__).parent / "static" / "review_one.js").read_text(encoding="utf-8")
-    assert "renderDecisionForm(a, a.overall_score == null && a.overall_band == null)" in page
-    assert "renderDecisionForm(a, d.assessment == null)" not in page
+    # SCRUM-202: the screen is React now; the rule lives in its rules module.
+    root = Path(__file__).resolve().parents[1] / "frontend" / "src" / "teacher" / "review"
+    rules = (root / "rules.ts").read_text(encoding="utf-8")
+    page = (root / "ReviewOne.tsx").read_text(encoding="utf-8")
+    assert "a?.overall_score == null && a?.overall_band == null" in rules
+    assert "noScore={noResult(d.assessment)}" in page
 
 
 @pytest.mark.integration

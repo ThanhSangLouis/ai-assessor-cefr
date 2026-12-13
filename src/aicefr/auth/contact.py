@@ -30,6 +30,10 @@ def _plain_email(value: str) -> bool:
     return bool(local) and "." in domain[1:-1]
 
 
+# Ten cong khai ma cac module khac goi; cung mot ham.
+is_email = _plain_email
+
+
 def normalize_email(raw: str) -> str:
     """The email as stored, or ValueError worded for the person."""
     value = (raw or "").strip().lower()

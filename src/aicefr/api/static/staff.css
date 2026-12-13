@@ -716,9 +716,17 @@ body.staff .acc-search { flex: 1 1 13rem; min-width: 12rem; }
 /* ------------------------------------------------- paging and time charts
    Shared by the admin page and the teacher screens (frontend/src/ui: Pager,
    RangeFilter, ActivityChart). */
-body.staff .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+body.staff .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 14px; }
 body.staff .pager > button { margin: 0; }
-body.staff .pager-at { font-weight: 600; font-variant-numeric: tabular-nums; }
+body.staff .pager > .muted { margin-right: 4px; font-variant-numeric: tabular-nums; }
+/* SCRUM-212: previous and next as two arrows beside the count, as a mail inbox pages. */
+body.staff .pager > .pager-arrow {
+  width: 36px; height: 36px; min-height: 0; padding: 0; border: 1px solid var(--border);
+  border-radius: var(--r-md); background: var(--bg-elevated); box-shadow: none; color: var(--fg);
+}
+body.staff .pager > .pager-arrow:hover { background: var(--bg-hover); color: var(--brand); }
+body.staff .pager > .pager-arrow:disabled { background: transparent; color: var(--fg-muted); }
+body.staff .pager > .pager-arrow .icon { width: 18px; height: 18px; }
 
 body.staff .range-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin: 0 0 14px; }
 body.staff .range-bar fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }

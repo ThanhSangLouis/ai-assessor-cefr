@@ -293,6 +293,8 @@ def test_phone_layout_of_the_path_and_a_lesson_has_no_sideways_scroll(context, l
     for path in ("/practice", f"/practice/lessons/{LESSON}"):
         page.goto(path)
         page.wait_for_load_state("networkidle")
+        if path == "/practice":
+            expect(page.locator("main")).to_have_css("padding-left", "14px")
         assert page.evaluate("document.scrollingElement.scrollWidth <= window.innerWidth"), path
     rail = page.locator(".step-rail ol")
     assert rail.evaluate("n => getComputedStyle(n).display") == "flex"

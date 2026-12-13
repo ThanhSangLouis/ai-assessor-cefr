@@ -11,12 +11,27 @@ export interface RecorderControl {
   repaint(): void;
   reset(): void;
   done(): void;
+  /** Starts a take at once (the preparation countdown ended); false when it cannot. */
+  startNow(): boolean;
+  /** Whether the page can record in the browser right now (microphone allowed, server ready). */
+  canRecordLive(): boolean;
+  /** Marks the preparation countdown as running or not, so the recorder waits for it. */
+  setPrep(running: boolean): void;
+}
+
+/** The take the recorder reports: its length in seconds and its state. */
+export interface Take {
+  seconds: number;
 }
 
 export interface RecorderOptions {
   minSeconds: () => number;
   maxSeconds: () => number;
   onSubmit: (audio: Blob, name: string) => Promise<void> | void;
+  /** After every state change; the state is one of idle, recording, review, submitting, submitted. */
+  onChange?: (state: string, take: unknown) => void;
+  /** A note under the player about the take (e.g. it will be cut into windows); "" for none. */
+  onTake?: (take: Take) => string;
 }
 
 type PushState = "on" | "off" | "denied" | "unsupported" | "unavailable";
@@ -28,6 +43,8 @@ declare global {
       reasonName?: (code: string) => string;
       pronunciationList?: (d: unknown, opts?: { lessonLinks?: boolean }) => string;
       refreshBadges?: () => void;
+      /** The live stream (common.js): a page may ask less often while it is up. */
+      live?: { connected: boolean };
       confirm?: (o: { title: string; message?: string; ok?: string; cancel?: string; danger?: boolean }) => Promise<boolean>;
       push?: {
         state(): Promise<PushState>;

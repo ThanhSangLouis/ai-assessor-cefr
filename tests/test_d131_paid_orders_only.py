@@ -14,6 +14,7 @@ from datetime import UTC, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from react_bundle import bundle_text
 from test_billing import boot
 from test_d095_payos import BODY, PRICE, path_of, payos, place, wallet, webhook  # noqa: F401
 from test_lessons_integration import login_as
@@ -116,18 +117,19 @@ def test_an_older_link_paid_late_is_still_credited(payos):  # noqa: F811
 
 
 @pytest.mark.parametrize(
-    ("outcome", "heading"),
-    [("cancelled", "Đã huỷ giao dịch"), ("failed", "Thanh toán không thành công")],
+    "outcome",
+    ["cancelled", "failed"],
 )
-def test_an_order_the_gateway_closes_without_money_is_removed(shop, outcome, heading):
+def test_an_order_the_gateway_closes_without_money_is_removed(shop, outcome):
     student = login_as(shop, "SV-001")
     before = wallet(student)
     placed = student.post("/api/v1/me/credit-orders", json={"runs": 5}).json()
 
     page = sandbox_choice(student, placed, outcome)
 
-    assert page.status_code == 200 and heading in page.text
-    assert placed["order"]["order_id"] in page.text and "Ví lượt không thay đổi" in page.text
+    # The state and the order are the facts the page carries; React words them.
+    assert page.status_code == 200 and f'"state": "{outcome}"' in page.text
+    assert placed["order"]["order_id"] in page.text
     assert kept(shop) == {} and wallet(student) == before
     assert student.get("/api/v1/me/credit-packs").json()["orders"] == []
     # What happened is still on record, in the audit log.
@@ -241,6 +243,7 @@ def test_the_page_of_a_buyer_who_left_says_they_may_order_again(payos):  # noqa:
 
     page = buyer.get("/billing/return/payos?left=1&cancel=true&status=CANCELLED")
 
-    assert "Bạn đặt lại được ngay" in page.text and "hết hạn" not in page.text
+    assert '"state": "left"' in page.text and "hết hạn" not in page.text
+    assert "Bạn đặt lại được ngay" in bundle_text()
     # The order itself still waits: its link at payOS may yet be paid.
     assert list(kept(app).values()) == ["pending"]

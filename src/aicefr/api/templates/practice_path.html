@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "_icons.html" import icon %}
 {% block title %}Lộ trình học · SpeakUp{% endblock %}
 {% block content %}
 {#- The learner's roadmap (D025, M13; drawn as a trail in D027, redrawn after
@@ -7,37 +6,15 @@
     lessons on a road. Beside it: what to study next, today's speaking time, the
     progress of the course and of each band. No score and no ranking on this
     page; since D074 the learner chooses the bands they study, and the roadmap
-    then follows that plan. -#}
+    then follows that plan. Drawn by static/app/student.js
+    (frontend/src/student/path) into the root below; the daily goals come from the
+    server (D068). -#}
 <link rel="stylesheet" href="{{ asset('practice_path.css') }}">
 <link rel="stylesheet" href="{{ asset('band_plan.css') }}">
 <link rel="stylesheet" href="{{ asset('practice_adventure.css') }}">
-<div id="path-page" class="roadmap-page" aria-busy="true" data-goals="{{ daily_goals | join(',') }}">
-  <header class="rm-hero" id="path-head">
-    <div class="skeleton skeleton-title"></div>
-    <div class="skeleton skeleton-line"></div>
-  </header>
-
-  {#- D074: the bands the learner chose, or the path a teacher assigned. -#}
-  <section class="rm-band" id="band-plan" aria-busy="true" aria-live="polite">
-    <div class="skeleton skeleton-row"></div>
-  </section>
-
-  {#- D055: reminders, computed when the page opens; none when nothing waits. -#}
-  <section class="nudges" id="nudges" aria-label="Nhắc việc" hidden></section>
-
-  <div class="rm-content">
-    <div class="rm-roadmap" id="path-units" aria-live="polite">
-      <div class="skeleton skeleton-block"></div>
-    </div>
-    <aside class="rm-side" id="path-side" aria-label="Hôm nay">
-      <div class="skeleton skeleton-block"></div>
-    </aside>
-  </div>
+<div id="student-root" data-screen="path" data-goals="{{ daily_goals | join(',') }}" aria-busy="true">
+  <noscript><p class="notice notice-danger">Trang này cần bật JavaScript.</p></noscript>
 </div>
 {% endblock %}
 
-{% block scripts %}<script src="{{ asset('practice_mascots.js') }}"></script>
-<script src="{{ asset('practice_adventure.js') }}"></script>
-<script src="{{ asset('practice_path.js') }}"></script>
-<script src="{{ asset('nudges.js') }}"></script>
-<script src="{{ asset('band_plan.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('app/student.js') }}"></script>{% endblock %}

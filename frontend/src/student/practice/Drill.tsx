@@ -3,7 +3,8 @@
 // the spelling gives one, then the phrase said again and measured. Clear twice in a
 // row closes a word; a take that is not sends the word to spaced review, which the
 // server reports back.
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useDrillTake } from "./usePracticeMutations";
+import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import { notify } from "../../lib/shell";
@@ -113,16 +114,12 @@ export function Drill({ responseId, hint }: { responseId: string; hint: string }
   const [updates, setUpdates] = useState<Record<string, Partial<DrillWord>>>({});
   const [chosen, setChosen] = useState<string | null>(null);
   const [result, setResult] = useState<DrillTake | null>(null);
-  const [waiting, setWaiting] = useState(false);
 
   const words: DrillWord[] = (q.data?.words ?? []).map((w) => ({ ...w, ...updates[w.word] }));
   const passStreak = q.data?.pass_streak ?? 2;
   const current = words.find((w) => w.word === chosen) ?? words.find((w) => !w.passed) ?? words[0] ?? null;
 
-  const send = useMutation({
-    mutationFn: (body: FormData) =>
-      api.postForm("/api/v1/learn/drill/{response_id}/takes", body, { slots: { response_id: responseId } }) as Promise<DrillTake>,
-  });
+  const send = useDrillTake(responseId);
 
   function handleSelect(w: DrillWord) {
     setChosen(w.word);
@@ -151,7 +148,6 @@ export function Drill({ responseId, hint }: { responseId: string; hint: string }
     const body = new FormData();
     body.append("audio", audio, name);
     body.append("word", w.word);
-    setWaiting(true);
     try {
       const d = await send.mutateAsync(body);
       recorderRef.current?.reset();
@@ -164,8 +160,6 @@ export function Drill({ responseId, hint }: { responseId: string; hint: string }
       setResult(d);
     } catch (err) {
       notify(messageOf(err, "Không gửi được bản ghi."), "error", true);
-    } finally {
-      setWaiting(false);
     }
   }
 
@@ -299,7 +293,7 @@ export function Drill({ responseId, hint }: { responseId: string; hint: string }
               <form className="recorder-card pr-recorder" id="drill-form">
                 <Recorder submitLabel="Gửi lượt này" hint={hint} maxSeconds={12} enabled={enabled} onSubmit={handleSubmit} controlRef={recorderRef} />
                 <div id="drill-wait" className="pr-wait" aria-live="polite">
-                  {waiting ? "Đang nghe lượt này…" : ""}
+                  {send.isPending ? "Đang nghe lượt này…" : ""}
                 </div>
               </form>
               <div className="drill-result pr-result" id="drill-result" aria-live="polite">

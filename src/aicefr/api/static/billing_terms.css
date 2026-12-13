@@ -38,13 +38,18 @@
 
 [hidden] { display: none !important; }
 .terms-sprite { position: absolute; }
-@view-transition { navigation: none; }
 
-main:has(> .terms-page) {
+main:has(> #student-root[data-screen="terms"]) {
   margin: 0;
   max-width: none;
   padding: 0;
   width: auto;
+}
+
+@media screen and (max-width: 900px) {
+  body.has-sidebar main:has(> #student-root[data-screen="terms"]) {
+    padding-top: var(--header-h);
+  }
 }
 
 .terms-page {

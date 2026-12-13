@@ -613,7 +613,7 @@ def test_the_application_reads_a_store_migrated_from_schema_27(old):
             for m in MIGRATIONS[:27]
         ]
     )
-    assert migrate(target) == [28, 29, 30]
+    assert migrate(target) == [28, 29, 30, 31]
     assert max(d["version"] for d in db["schema_migrations"].find()) == LATEST
 
     metering = MeteringRepository(target)
