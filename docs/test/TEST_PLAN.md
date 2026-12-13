@@ -34,7 +34,7 @@ Marker khai ở `pyproject.toml`. Từ SCRUM-191 (08/12/2026) **mỗi test ghi �
 | 4. E2E trình duyệt | `e2e` | 101 | Playwright Chromium trên máy chủ uvicorn thật, MongoDB 7 thật | Job `E2E tren trinh duyet (Playwright)`, mọi PR (SCRUM-201); trên máy cần `.[e2e]` |
 | 4b. Phi chức năng | `nonfunctional` | 3 | NFR-02: 20 người dùng đồng thời, mỗi người 10 lượt mỗi đường dẫn, P95 ≤ 300 ms và mọi request trả 200 (trang công khai và API của học viên đã đăng nhập). Ngày 12/12/2026 trên máy: P95 23 ms và 28 ms | Job E2E, cùng máy chủ uvicorn thật (SCRUM-210) |
 | 5. Đóng gói | – | – | Dựng ảnh Docker, compose hợp lệ, Silero nạp được khi không có mạng, Trivy quét lỗ hổng | Job `Dung anh va kiem docker compose` |
-| 6. Tĩnh và bảo mật | – | – | ruff, ESLint, jscpd (trùng lặp ≤ 3 %), gitleaks, CodeQL, chặn tệp cấm, link Markdown | Các job còn lại của CI |
+| 6. Tĩnh và bảo mật | – | – | ruff, ESLint, jscpd (trùng lặp ≤ 3 %), gitleaks, Trivy, chặn tệp cấm, link Markdown | Các job còn lại của CI |
 | 6b. Giám sát | – | – | Log một container đi qua Alloy tới Loki với đúng ảnh và cấu hình của máy chủ | Job `Log tap trung (Loki, Alloy)` (SCRUM-210) |
 | 7. Khói (smoke) có mô hình thật | `slow` | – | Whisper, Silero, mô hình ghép trên audio thật | Chỉ chạy trên máy, không trong CI |
 
@@ -53,7 +53,7 @@ Dữ liệu kiểm thử là fixture do nhóm tạo, giọng tổng hợp (TTS),
 **Vào (bắt đầu kiểm một PR):** PR có mô tả, nhánh tạo từ `main` mới, có test cho thay đổi. Với sửa lỗi: có test tái hiện lỗi chạy đỏ trước khi sửa.
 
 **Ra (được merge):**
-- Mọi job CI xanh: lint, định dạng, ESLint, typecheck, test unit, test e2e, Docker, gitleaks, CodeQL. PR vào `production` thêm tầng tích hợp trên MongoDB và Redis thật.
+- Mọi job CI xanh: lint, định dạng, ESLint, typecheck, test unit, test e2e, Docker, gitleaks. PR vào `production` thêm tầng tích hợp trên MongoDB và Redis thật.
 - PR vào `dev` có đổi logic nghiệp vụ: người mở PR chạy tầng tích hợp trên máy (SCRUM-201: CI chỉ chạy tầng này ở PR vào `production`).
 - Độ phủ ≥ 70 % (CI chặn ở PR vào `production`, đo trên tầng unit và tầng tích hợp). Hiện tại **91,07 %**.
 - Không còn defect mức Cao đang mở trong phạm vi PR.

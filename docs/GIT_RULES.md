@@ -80,9 +80,9 @@ Dùng khi cần sửa gấp lỗi đang chạy trên `production`.
 
 ## 5. CI, deploy và cấu hình
 
-**Các check CI trên PR (SCRUM-201):** tài liệu và tệp bị cấm; ruff và test tầng unit; test tầng e2e (Playwright) trên MongoDB thật; dựng ảnh Docker và Trivy; ESLint; frontend React (tsc, ESLint, Vitest, build); quét bí mật; CodeQL; hai job kiểm tra quy tắc Git bên dưới. Riêng PR vào `production` chạy thêm job `Kiem thu tren MongoDB va Redis (D048, D050)`: tầng unit và tầng tích hợp trên MongoDB, Redis và S3 thật, độ phủ không dưới 70 %. Ở PR vào `dev` job này được bỏ qua và GitHub tính là đạt.
+**Các check CI trên PR (SCRUM-201):** tài liệu và tệp bị cấm; ruff và test tầng unit; test tầng e2e (Playwright) trên MongoDB thật; dựng ảnh Docker và Trivy; ESLint; frontend React (tsc, ESLint, Vitest, build); quét bí mật; hai job kiểm tra quy tắc Git bên dưới. Riêng PR vào `production` chạy thêm job `Kiem thu tren MongoDB va Redis (D048, D050)`: tầng unit và tầng tích hợp trên MongoDB, Redis và S3 thật, độ phủ không dưới 70 %. Ở PR vào `dev` job này được bỏ qua và GitHub tính là đạt.
 
-**Job bắt buộc** trên `dev` và `production` (đỏ thì không merge được): `Tài liệu và file bị cấm`, `Dinh dang, lint, kiem thu`, `Kiem thu tren MongoDB va Redis (D048, D050)`, `Dung anh va kiem docker compose (D043, D044)`, `Quet lo khoa bi mat`, `Ma Jira trong PR`, `Nhanh nguon cua PR vao production`. ESLint, frontend React và CodeQL chạy trên PR nhưng chưa nằm trong danh sách bắt buộc; job nào đỏ thì vẫn sửa trước khi nhờ duyệt.
+**Job bắt buộc** trên `dev` và `production` (đỏ thì không merge được): `Tài liệu và file bị cấm`, `Dinh dang, lint, kiem thu`, `Kiem thu tren MongoDB va Redis (D048, D050)`, `Dung anh va kiem docker compose (D043, D044)`, `Quet lo khoa bi mat`, `Ma Jira trong PR`, `Nhanh nguon cua PR vao production`. ESLint và frontend React chạy trên PR nhưng chưa nằm trong danh sách bắt buộc; job nào đỏ thì vẫn sửa trước khi nhờ duyệt.
 
 **Hai job kiểm tra quy tắc Git:**
 

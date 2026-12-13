@@ -13,7 +13,6 @@ rồi biến việc luyện tập thành một lộ trình bài học ngắn. Gi
 
 [![CI](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/ci.yml)
 [![Deploy EC2](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/deploy.yml/badge.svg?branch=production)](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/deploy.yml)
-[![CodeQL](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/codeql.yml/badge.svg?branch=production)](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/workflows/codeql.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-7-47a248?logo=mongodb&logoColor=white)
@@ -141,7 +140,7 @@ Chi tiết: [SDD](docs/sdd/SDD.md) · [sơ đồ triển khai](docs/sdd/images/0
 | Giao diện | Jinja2, JavaScript thuần, CSS tự viết, font tự host (Roboto, Poppins), PWA và thông báo đẩy |
 | Tích hợp | Google OAuth PKCE, payOS (VietQR), Resend (email), Gemini (AI viết lại) |
 | Hạ tầng | Docker Compose, Caddy, Nginx, AWS EC2, Prometheus, Grafana |
-| Chất lượng | pytest, Playwright, Ruff, CodeQL, quét lộ khoá bí mật |
+| Chất lượng | pytest, Playwright, Ruff, Trivy, quét lộ khoá bí mật |
 
 ## Chạy cục bộ
 
@@ -214,7 +213,7 @@ Bản chạy thật ở **[speakup.fit](https://speakup.fit)** trên AWS EC2.
 
 ```mermaid
 flowchart LR
-    PR["PR tính năng"] --> CI["CI: lint, typecheck,<br/>unit test, e2e, Docker, CodeQL"]
+    PR["PR tính năng"] --> CI["CI: lint, typecheck,<br/>unit test, e2e, Docker"]
     CI -->|xanh| DEV["merge vào dev"]
     DEV --> REL["PR dev → production<br/>CI + test tích hợp<br/>MongoDB + Redis"]
     REL -->|xanh| PROD["merge vào production"]

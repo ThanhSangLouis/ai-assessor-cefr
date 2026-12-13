@@ -13,7 +13,7 @@
 # Nothing runs on a push. `dev` and `production` only take pull requests whose
 # checks were green (branch protection), so a run after the merge repeated the
 # one before it. Deploy EC2 builds and deploys what reaches `production`
-# (deploy.yml). CodeQL runs in codeql.yml.
+# (deploy.yml).
 # Ported from ThanhSangLouis/ai-assessor-cefr@059fa28 (.github/workflows/ci.yml).
 #
 # Only ".[dev]" for the main job: the `asr` and `vad` extras pull Whisper and
@@ -485,7 +485,7 @@ jobs:
         with:
           fetch-depth: 0      # gitleaks can toan bo lich su de quet
 
-      # Pinned to the commit of tag v3.0.0 (CodeQL actions/unpinned-tag): a tag can be
+      # Pinned to the commit of tag v3.0.0: a tag can be
       # moved to other code, a commit cannot.
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
