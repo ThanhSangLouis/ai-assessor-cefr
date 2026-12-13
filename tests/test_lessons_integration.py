@@ -494,10 +494,7 @@ def test_last_free_round_result_carries_the_comparison_with_round_one(m):
         student, SAMPLE, FREE, encode(pcm(("tone", 6), ("pause", 1.2), ("tone", 6))), round_=2
     )
     assert last["result"]["round"] == 2
-    assert (
-        "Quãng ngừng dài nhất giảm từ 3,0 giây còn 1,2 giây, tốt hơn lượt đầu"
-        in last["result"]["changes"]
-    )
+    assert "Quãng ngừng dài nhất giảm từ 3,0 giây còn 1,2 giây" in last["result"]["changes"]
     assert [(i["item_type"], i["step_id"]) for i in m.lessons.open_reviews(acc)] == [("talk", FREE)]
 
 

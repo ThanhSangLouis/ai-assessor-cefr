@@ -7,7 +7,7 @@ import { AnswerPlayer } from "../Recorder";
 import { Icon } from "../../ui/Icon";
 import { dmy } from "../path/model";
 import { clock } from "../report/model";
-import { GAP_NAMES, goalRow, goalComment, practiceTip, speakingFeedback, markOf, reviewLine, wordTitle } from "./model";
+import { GAP_NAMES, goalRow, goalComment, attemptTip, feedbackTitle, neutralChange, speakingFeedback, markOf, reviewLine, wordTitle } from "./model";
 import type { AttemptResult, ReviewItem, Step } from "./types";
 
 export function Feedback({
@@ -58,17 +58,19 @@ export function Feedback({
     .sort((a, b) => Number(a.met) - Number(b.met));
   const extra = signals.filter(s => s.met == null && s.text &&
     s.key !== "pauses_per_min" &&
-    !(s.key === "speaking_s" && goals.some(g => g.key === "time_used")) &&
     !(s.key === "distinct" && goals.some(g => g.key === "mission_unique_words")));
   const hasDetails = goals.length || extra.length || result.changes?.length || result.words?.length ||
     result.gaps?.length || result.found?.length || result.missing?.length;
   const coaching = step.kind === "free" && result.measured && goals.length
     ? speakingFeedback(result, round, moreRounds ? limits[round] : undefined, first)
     : null;
-  const points = coaching?.points ?? goals.map(s => ({ met: s.met, text: goalComment(s) }));
+  const missingFrame = goals.some(s => s.key === "starter" && !s.met);
+  const points = coaching?.points ?? goals
+    .filter(s => !(missingFrame && s.key === "words_after"))
+    .map(s => ({ met: s.met, text: goalComment(s, step.kind) }));
   const keywords = coaching?.keywords;
   const suggestions = step.missions?.find(m => m.kind === "use_words" && m.label === keywords?.label)?.words ?? [];
-  const tip = coaching?.advice ?? practiceTip(result.tip);
+  const tip = coaching?.advice ?? attemptTip(result);
   return (
     <div className="step-feedback" id="step-feedback" tabIndex={-1} aria-live="polite" ref={box}>
       <Verdict result={result} />
@@ -89,7 +91,7 @@ export function Feedback({
         <div className="ls-advice">
           <Icon name="sparkle" />
           <div>
-            <b>{moreRounds && result.passed ? "Lượt tiếp theo" : "Gợi ý cho bạn"}</b>
+            <b>{moreRounds && result.passed ? "Lượt tiếp theo" : result.passed ? "Gợi ý luyện tập" : "Gợi ý cho lần thử tiếp theo"}</b>
             {tip}
             {keywords && suggestions.length > 0 && (
               <p lang="en">{suggestions.slice(0, Math.max(4, keywords.target ?? 0)).join(" · ")}</p>
@@ -105,15 +107,16 @@ export function Feedback({
               {goals.map((signal, i) => {
                 const row = goalRow(signal, limits[round - 1]);
                 const words = ["mission_use_words", "mission_unique_words", "words", "words_after", "keywords", "bank"].includes(signal.key ?? "");
-                const label = signal.key === "coverage" ? "Từ khớp với bài đọc"
+                const label = signal.key === "coverage" ? "Từ khớp với mẫu"
                   : signal.key === "content" ? "Từ chính khớp với câu mẫu"
+                  : signal.key === "time_used" ? "Thời gian nói tối thiểu"
                   : signal.key === "hints" ? "Từ gợi ý đã đọc" : row.label;
                 const score = signal.unit === "%" && signal.value != null && signal.target != null
                   ? `${Math.round(signal.value * 100)}% · cần ${Math.round(signal.target * 100)}%`
                   : words && signal.value != null && signal.target != null
                   ? `${signal.value} từ · cần ${signal.target}`
-                  : signal.key === "time_used" && signal.value != null
-                    ? `${signal.value.toLocaleString("vi-VN")} giây`
+                  : signal.key === "time_used" && signal.target != null
+                    ? `${signal.target.toLocaleString("vi-VN")} giây`
                     : row.score;
                 return <li key={i}><span>{label}</span>{score && <strong>{score}</strong>}</li>;
               })}
@@ -123,7 +126,7 @@ export function Feedback({
             <>
               <p className="eyebrow">So với lượt 1</p>
               <ul className="change-list">
-                {result.changes.map((c, i) => <li key={i}>{c}</li>)}
+                {result.changes.map((c, i) => <li key={i}>{neutralChange(c)}</li>)}
               </ul>
             </>
           )}
@@ -142,6 +145,12 @@ export function Feedback({
       )}
       {audioUrl && <AnswerPlayer source={audioUrl} />}
       <div className="button-row feedback-actions">
+        {!result.measured && (
+          <button type="button" id="retry-step" onClick={onRetry}>
+            <Icon name="refresh" />
+            <span>Ghi âm lại</span>
+          </button>
+        )}
         {moreRounds ? (
           <button type="button" id="next-round" onClick={onNextRound}>
             <span>
@@ -150,52 +159,33 @@ export function Feedback({
             <Icon name="arrow-right" />
           </button>
         ) : isLast ? (
-          <button type="button" id="finish" onClick={onFinish}>
+          <button type="button" id="finish" className={result.measured ? undefined : "secondary"} onClick={onFinish}>
             <Icon name="trophy" />
             <span>Xem tổng kết</span>
           </button>
         ) : (
-          <button type="button" id="next-step" onClick={onNextStep}>
+          <button type="button" id="next-step" className={result.measured ? undefined : "secondary"} onClick={onNextStep}>
             <span>Bước tiếp</span>
             <Icon name="arrow-right" />
           </button>
         )}
-        <button type="button" className="secondary" id="retry-step" onClick={onRetry}>
-          <Icon name="refresh" />
-          <span>Ghi âm lại</span>
-        </button>
+        {result.measured && (
+          <button type="button" className="secondary" id="retry-step" onClick={onRetry}>
+            <Icon name="refresh" />
+            <span>Ghi âm lại</span>
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
 function Verdict({ result }: { result: AttemptResult }) {
-  if (!result.measured) {
-    return (
-      <div className="verdict warn">
-        <Icon name="info" />
-        <span>
-          <b>Chưa thể đánh giá bản ghi này.</b> Hãy ghi âm lại.
-        </span>
-      </div>
-    );
-  }
-  if (result.passed) {
-    return (
-      <div className="verdict ok">
-        <Icon name="check-circle" />
-        <span>
-          <b>Bạn đã đạt yêu cầu!</b>
-        </span>
-      </div>
-    );
-  }
+  const state = !result.measured ? "warn" : result.passed ? "ok" : "todo";
   return (
-    <div className="verdict todo">
-      <Icon name="refresh" />
-      <span>
-        <b>Bạn chưa đạt yêu cầu lần này.</b>
-      </span>
+    <div className={`verdict ${state}`}>
+      <Icon name={state === "ok" ? "check-circle" : "info"} />
+      <b>{feedbackTitle(result)}</b>
     </div>
   );
 }

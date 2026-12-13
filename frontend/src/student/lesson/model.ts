@@ -193,7 +193,7 @@ export const GAP_NAMES: Record<string, string> = {
 
 /** What happens next to a review item, in words. `dmy` is the date writer. */
 export function reviewLine(i: { word?: string | null; passed: boolean; done?: boolean; due?: string | null }, dmy: (iso: string) => string): string {
-  if (!i.passed) return "máy chưa nghe ra, sẽ quay lại vào ngày mai.";
+  if (!i.passed) return "chưa nghe rõ, bạn sẽ ôn lại vào ngày mai.";
   if (i.done) return "đã ôn đủ ba lần, không cần ôn nữa.";
   return `đã nhớ, lần ôn tới vào ngày ${dmy(i.due ?? "")}.`;
 }
@@ -241,8 +241,16 @@ export function goalRow(signal: Signal, limit?: number) {
 }
 
 /** State what was observed, without treating uncertain recognition as a mistake. */
-export function goalComment(s: Signal) {
+export function goalComment(s: Signal, kind?: Step["kind"]) {
   const { key, value, target, met } = s;
+  if (key === "description") return s.text;
+  if (key === "time_used" || key === "mission_speak_seconds") {
+    if (value == null) return s.text || s.label;
+    const seconds = value.toLocaleString("vi-VN");
+    return !met && target != null
+      ? `Bạn mới nói được ${seconds} giây, cần ít nhất ${target.toLocaleString("vi-VN")} giây.`
+      : `Bạn đã nói ${seconds} giây.`;
+  }
   if (key === "starter") return met ? "Bạn đã mở đầu đúng khung câu." : "Chưa nhận ra phần mở đầu theo mẫu.";
   if (value == null) return s.text || s.label;
   const need = !met && target != null ? `, cần ít nhất ${target}` : "";
@@ -250,7 +258,9 @@ export function goalComment(s: Signal) {
     case "coverage":
     case "content":
     case "mission_read_aloud": {
-      const words = key === "content" ? "từ chính của câu" : "từ trong bài đọc";
+      const words = key === "content" ? "từ chính của câu" : kind === "repeat" ? "từ trong câu mẫu" : "từ trong bài đọc";
+      if (value === 0) return kind === "repeat" || key === "content"
+        ? "Chưa nhận ra các từ trong câu mẫu." : "Chưa nhận ra các từ trong bài đọc.";
       const threshold = !met && target != null ? ` Cần đạt ${Math.round(target * 100)}%.` : "";
       return `Bản ghi khớp với ${Math.round(value * 100)}% số ${words}.${threshold}`;
     }
@@ -258,24 +268,64 @@ export function goalComment(s: Signal) {
       return met ? `Bạn đã đọc đủ ${value} từ gợi ý.` : `Đã nhận ra ${value} từ gợi ý${need}.`;
     case "keywords":
     case "bank":
+      if (!value && !met) return `Chưa nhận ra từ gợi ý nào${need}.`;
+      if (met && value === target) return `Bạn đã dùng đủ ${value} từ ${key === "bank" ? "gợi ý" : "khóa"}.`;
       return `Bạn đã dùng ${value} từ ${key === "bank" ? "gợi ý" : "khóa"}${need}.`;
     case "words": return `Câu trả lời có ${value} từ${need}.`;
     case "words_after": return `Bạn nói thêm ${value} từ sau phần mở đầu${need}.`;
-    case "gaps": return s.text || `Bạn đã điền đúng ${value} chỗ trống${need}.`;
-    case "markers": return `Bạn đã dùng ${value} từ nối đúng thứ tự${need}.`;
+    case "gaps": return !value && !met ? `Chưa điền đúng chỗ nào${need}.` : s.text || `Bạn đã điền đúng ${value} chỗ trống${need}.`;
+    case "markers": return !value && !met ? `Chưa nhận ra các từ nối theo thứ tự gợi ý${need}.` : `Bạn đã dùng ${value} từ nối đúng thứ tự${need}.`;
     case "mission_past_verbs": return `Nhận ra ${value} động từ ở thì quá khứ${need}.`;
     case "mission_conditionals": return `Nhận ra ${value} cấu trúc điều kiện với “if”${need}.`;
-    case "mission_max_pause": return `Bạn dừng lâu nhất ${value.toLocaleString("vi-VN")} giây.`;
-    case "mission_speak_seconds": return `Bạn đã nói ${value.toLocaleString("vi-VN")} giây${need}.`;
+    case "mission_max_pause": {
+      if (met && value === 0) return "Bạn nói liền mạch, không có khoảng dừng dài.";
+      const max = !met && target != null ? `, mục tiêu là không quá ${target.toLocaleString("vi-VN")} giây` : "";
+      return `Bạn dừng lâu nhất ${value.toLocaleString("vi-VN")} giây${max}.`;
+    }
+
     default: return s.text || s.label;
   }
 }
 
 export function practiceTip(tip?: string | null) {
   return tip?.replace(/^Đạt\. Máy chưa nghe ra «([^»]+)».+$/, "Thử đọc lại câu có từ “$1”. Nói chậm hơn một chút để từ này nghe rõ hơn.")
+    .replace(/^Máy nghe ra đủ ý\. /, "")
+    .replace(/^Bài nói đi đúng dàn ý\. /, "")
+    .replace(/^Máy chưa nghe thấy/, "Chưa nghe rõ")
+    .replace(/^Máy nhận dạng gặp lỗi\./, "Chưa xử lý được âm thanh.")
     .replace(/^(Đạt|Tốt)\. /, "")
     .replace(/máy chưa nghe ra/g, "chưa nghe rõ")
     .replace(/Máy chưa nghe ra/g, "Chưa nghe rõ");
+}
+
+export function feedbackTitle(result: AttemptResult) {
+  if (!result.measured) return "Chưa thể đánh giá bản ghi này";
+  if (result.passed) return "Bạn đã đạt yêu cầu!";
+  const failed = (key: string) => result.signals?.some(s => s.key === key && s.met === false);
+  if (failed("description")) return "Thử tả tranh bằng câu đầy đủ";
+  if (failed("starter")) return "Hãy bắt đầu bằng khung câu";
+  if (failed("gaps")) return "Thử lại chỗ trống chưa đúng";
+  if (failed("markers")) return "Chú ý thứ tự các từ nối";
+  if (failed("keywords") || failed("bank") || failed("mission_use_words")) return "Bạn cần dùng thêm từ gợi ý";
+  if (failed("time_used") || failed("mission_speak_seconds")) return "Bạn cần nói thêm một chút";
+  if (failed("words_after") || failed("words")) return "Hãy nói thêm một ý";
+  if (failed("mission_max_pause")) return "Thử nối các ý liền mạch hơn";
+  if (failed("content") || failed("coverage")) return "Một số từ chưa nghe rõ";
+  return "Bạn chưa đạt yêu cầu lần này";
+}
+
+// Saved attempts may predate the more specific guidance.
+export function attemptTip(result: AttemptResult) {
+  if (!result.measured) return practiceTip(result.tip) || "Kiểm tra micrô rồi thử ghi âm lại.";
+  const gap = result.gaps?.find(g => g.status !== "correct");
+  if (gap && result.tip?.startsWith("Bạn chọn đúng từ cho các chỗ trống")) {
+    return `Thử đọc lại câu có chỗ trống ${gap.index + 1}. Chọn từ phù hợp với nghĩa của cả câu.`;
+  }
+  return practiceTip(result.tip);
+}
+
+export function neutralChange(text: string) {
+  return text.replace(/, tốt hơn lượt đầu$/, "");
 }
 
 /** Use measured goal flags for coaching; the step verdict still belongs to the server. */
@@ -288,17 +338,23 @@ export function speakingFeedback(result: AttemptResult, round: number, next?: nu
   const seconds = goals.find(s => s.key === "time_used")?.value;
   const baseline = first?.signals?.find(s => s.key === "time_used")?.value;
   const shorter = round > 1 && baseline != null && seconds != null ? Math.round(baseline - seconds) : 0;
+  const change = result.changes?.[0];
   const comparison = shorter > 0
-    ? `Bạn đã nói ngắn hơn lượt đầu ${shorter} giây.`
-    : round > 1 ? result.changes?.[0]?.replace(/, tốt hơn lượt đầu$/, "") : undefined;
-  const points = goals.map(s => {
+    ? `Bạn đã nói ngắn hơn lượt đầu ${shorter} giây. Nghe lại xem bạn có giữ đủ ý chính không nhé.`
+    : round > 1 && change ? neutralChange(change) : undefined;
+  // The round floor is mandatory. Easy lessons may also set an optional duration goal.
+  const floor = goals.find(s => s.key === "time_used");
+  const mission = goals.find(s => s.key === "mission_speak_seconds");
+  const duration = floor && mission && !result.passed && (mission.target ?? 0) > (floor.target ?? 0)
+    ? mission : floor ?? mission;
+  const points = goals.filter(s =>
+    (s.key !== "time_used" && s.key !== "mission_speak_seconds") || s === duration
+  ).map(s => {
     const { value, target, key } = s;
     let text = goalComment(s);
     if (value != null && target != null) {
-      if (key === "time_used") {
-        text = s.met && pauses === 0
-          ? "Không có khoảng ngừng nào từ 1 giây trở lên."
-          : `Bạn đã nói ${Math.round(value)} giây.`;
+      if (key === "time_used" && s.met && pauses === 0) {
+        text = "Không có khoảng ngừng nào từ 1 giây trở lên.";
       }
       if (key === "mission_use_words") {
         text = s.met
@@ -312,13 +368,13 @@ export function speakingFeedback(result: AttemptResult, round: number, next?: nu
     return { met: s.met, text };
   }).sort((a, b) => Number(a.met) - Number(b.met));
   const missing = (key: string) => goals.find(s => s.key === key && !s.met);
-  const time = missing("time_used");
+  const time = duration?.met === false ? duration : undefined;
   const keywords = missing("mission_use_words");
   let advice = practiceTip(result.tip);
   if (keywords && keywords.value != null && keywords.target != null) {
     advice = `Thử dùng thêm ${keywords.target - keywords.value} từ gợi ý. Với mỗi từ, hãy kể một ví dụ ngắn.`;
   } else if (time?.target != null) {
-    advice = `Thêm một ví dụ để nói ít nhất ${Math.ceil(time.target)} giây.`;
+    advice = "Hãy thêm một ví dụ cho ý vừa nói. Bạn có thể bắt đầu bằng “For example, …”.";
   } else if (missing("mission_unique_words")) {
     advice = "Thử thay những từ lặp lại bằng từ đồng nghĩa và thêm chi tiết cho từng ý.";
   } else if (missing("mission_max_pause")) {
@@ -327,8 +383,7 @@ export function speakingFeedback(result: AttemptResult, round: number, next?: nu
     advice = "Kể lại một việc đã xảy ra. Thử dùng “went”, “saw” hoặc “visited”.";
   } else if (missing("mission_conditionals")) {
     advice = "Thử nói một câu theo mẫu “If I could …, I would …”.";
-  } else if (missing("mission_speak_seconds")) {
-    advice = "Thêm một lý do hoặc ví dụ để kéo dài câu trả lời.";
+
   } else if (all && next != null && next < (seconds ?? 0)) {
     advice = `Kể lại trong ${next} giây. Giữ các ý chính và lược bớt chi tiết phụ.`;
   }

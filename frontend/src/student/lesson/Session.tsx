@@ -328,7 +328,7 @@ export function Hero({ mode, data, total, passedCount }: { mode: Mode; data: Les
             <span>Giãn cách 1 · 3 · 7 ngày</span>
           </p>
           <h1>Ôn tập hôm nay</h1>
-          <p className="st-hero-lede">Những từ máy chưa nghe ra quay lại đây. Nói câu mới của riêng bạn, không cần nhớ nguyên văn.</p>
+          <p className="st-hero-lede">Ôn lại những từ chưa nghe rõ trong bản ghi trước. Nói câu mới của riêng bạn, không cần nhớ nguyên văn.</p>
         </div>
         <Companion world={world} say="Mỗi lần ôn là một lần nhớ lâu hơn." />
       </header>

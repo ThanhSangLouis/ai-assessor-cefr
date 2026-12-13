@@ -378,20 +378,7 @@
 }
 #lesson #step-feedback .verdict .icon { width: 20px; height: 20px; }
 #lesson #step-feedback .verdict:not(.ok) .icon,
-#lesson .ls-advice .icon, #lesson .ls-outcome [data-met="false"] .icon { color: var(--student-orange); }
-#lesson .ls-outcome h3 { margin: 0 0 4px; font-size: 14px; text-align: center; color: var(--st-muted); }
-#lesson .ls-outcome ul { list-style: none; padding: 0; margin: 0; }
-#lesson .ls-outcome li {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 8px;
-  align-items: center;
-  font-size: 14px;
-  padding: 9px 0;
-}
-#lesson .ls-outcome li + li { border-top: 1px solid var(--st-line); }
-#lesson .ls-outcome strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
-#lesson .ls-outcome [data-met="true"] .icon { color: var(--st-green); }
+#lesson .ls-advice .icon { color: var(--student-orange); }
 #lesson .ls-advice {
   display: flex;
   gap: 9px;
@@ -432,12 +419,11 @@
 #lesson .step-feedback .sb-player audio { grid-column: 1 / -1; }
 #lesson .step-feedback .sb-times { grid-column: 2; font-size: 12px; }
 #lesson #step-feedback .feedback-actions { margin: 0; gap: 8px; }
-#lesson #retry-step { background: var(--st-surface); color: var(--st-ink); border: 1px solid var(--st-line); box-shadow: none; }
-#lesson #retry-step:hover { border-color: var(--student-orange); }
+#lesson #retry-step.secondary { background: var(--st-surface); color: var(--st-ink); border: 1px solid var(--st-line); box-shadow: none; }
+#lesson #retry-step.secondary:hover { border-color: var(--student-orange); }
 #lesson .sb-console:has(#step-feedback) { padding: clamp(16px, 1.8cqi, 28px); gap: 14px; }
 @container (max-width: 809px) {
   #lesson #step-feedback { gap: 10px; }
-  #lesson .ls-outcome li { font-size: 13px; padding-block: 7px; }
 }
 
 #lesson [data-kind="keywords"] .prompt-question {
@@ -462,7 +448,6 @@
   #lesson .keyword-listen { font-size: 12px; }
 }
 
-#lesson .ls-comments h3 { margin: 0; font-size: 15px; }
 #lesson .ls-comments ul, #lesson .ls-numbers {
   display: grid;
   gap: 9px;

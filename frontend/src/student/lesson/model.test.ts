@@ -5,6 +5,8 @@ import {
   gapSegments,
   goalRow,
   goalComment,
+  feedbackTitle,
+  attemptTip,
   practiceTip,
   speakingFeedback,
   hintSegments,
@@ -166,7 +168,7 @@ describe("wordTitle", () => {
 describe("reviewLine", () => {
   const dmy = () => "20/12/2026";
   it("says what happens next to a review item", () => {
-    expect(reviewLine({ passed: false }, dmy)).toBe("máy chưa nghe ra, sẽ quay lại vào ngày mai.");
+    expect(reviewLine({ passed: false }, dmy)).toBe("chưa nghe rõ, bạn sẽ ôn lại vào ngày mai.");
     expect(reviewLine({ passed: true, done: true }, dmy)).toBe("đã ôn đủ ba lần, không cần ôn nữa.");
     expect(reviewLine({ passed: true, due: "2026-12-20" }, dmy)).toBe("đã nhớ, lần ôn tới vào ngày 20/12/2026.");
   });
@@ -267,4 +269,41 @@ describe("guided lesson feedback", () => {
     expect(goalComment({ key: "starter", met: false })).toContain("mở đầu");
     expect(goalComment({ key: "words_after", value: 2, target: 5, met: false })).toContain("cần ít nhất 5");
   });
+});
+
+describe("actionable feedback", () => {
+  it("explains a short recording without mistaking the round limit for the goal", () => {
+    const result = { measured: true, passed: false, signals: [
+      { key: "bank", label: "Từ", value: 4, target: 4, met: true },
+      { key: "time_used", label: "Thời gian", value: 25, target: 30, met: false },
+    ] };
+    expect(feedbackTitle(result)).toContain("nói thêm");
+    expect(goalComment(result.signals[0]!)).toContain("đủ 4");
+    expect(goalComment(result.signals[1]!)).toContain("25 giây, cần ít nhất 30 giây");
+    expect(speakingFeedback(result, 1, 55).advice).toContain("For example");
+  });
+
+  it("does not treat a shorter recording as evidence of improvement", () => {
+    const result = { changes: ["Tốc độ tăng, tốt hơn lượt đầu"] };
+    expect(speakingFeedback(result, 2).comparison).toBe("Tốc độ tăng");
+  });
+
+  it("preserves a pass while pointing to the missing blank in a saved attempt", () => {
+    const result = { measured: true, passed: true, tip: "Bạn chọn đúng từ cho các chỗ trống.",
+      gaps: [{ index: 1, status: "missing" as const }] };
+    expect(feedbackTitle(result)).toContain("đạt yêu cầu");
+    expect(attemptTip(result)).toContain("chỗ trống 2");
+    expect(feedbackTitle({ measured: false })).toContain("Chưa thể đánh giá");
+  });
+});
+
+it("shows a single actionable duration when a separate speaking mission is present", () => {
+  const signals = [
+    { key: "time_used", label: "Lượt", value: 4, target: 15, met: false },
+    { key: "mission_speak_seconds", label: "Bài", value: 4, target: 20, met: false },
+  ];
+  const feedback = speakingFeedback({ measured: true, passed: false, signals }, 1);
+  expect(feedback.points).toHaveLength(1);
+  expect(feedback.points[0]?.text).toContain("20 giây");
+  expect(goalComment({key: "mission_max_pause", met: true, value: 0})).not.toContain("0 giây");
 });

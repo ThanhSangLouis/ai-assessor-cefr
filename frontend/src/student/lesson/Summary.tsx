@@ -85,7 +85,7 @@ export function EmptyReview({ open, nextDue }: { open: number | undefined; nextD
         <p>
           {open
             ? `Còn ${Number(open)} mục đang chờ, lần ôn tới vào ngày ${dmy(nextDue ?? "")}.`
-            : "Học thêm bài mới, những từ máy chưa nghe ra sẽ quay lại đây."}
+            : "Khi học bài mới, các từ cần luyện thêm sẽ xuất hiện ở đây."}
         </p>
         <div className="button-row">
           <a className="button" href="/practice">
