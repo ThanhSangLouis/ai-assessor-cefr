@@ -9,7 +9,7 @@
 | TC2.1 — Phân tích nghiệp vụ, SRS và thiết kế | [tc2-1-requirements-design](tc2-1-requirements-design/README.md) | PARTIAL |
 | TC2.2 — Mức độ hoàn thiện sản phẩm | [tc2-2-product](tc2-2-product/README.md) | PARTIAL — source/local demo, user acceptance PENDING |
 | TC2.3 — Làm chủ và kiểm soát AI | [tc2-3-ai-usage](tc2-3-ai-usage/README.md) | PARTIAL |
-| TC2.4 — Chất lượng mã nguồn | [tc2-4-code-quality](tc2-4-code-quality/README.md) | Có đủ (28/11): ruff, ESLint, gitleaks toàn lịch sử, CodeQL, Trivy, convention; chờ GVHD |
+| TC2.4 — Chất lượng mã nguồn | [tc2-4-code-quality](tc2-4-code-quality/README.md) | Có đủ (28/11): ruff, ESLint, gitleaks toàn lịch sử, Trivy, convention; chờ GVHD |
 | TC2.5 — Kiểm thử phần mềm | [tc2-5-testing](tc2-5-testing/README.md) | Có đủ (28/11): kế hoạch tổng, 27 kế hoạch con, 1.901 test, độ phủ 91 %, danh sách defect; chờ GVHD |
 | TC2.6 — CI/CD và vận hành | [tc2-6-cicd-ops](tc2-6-cicd-ops/README.md) | Có đủ (28/11): CI, deploy EC2 tự động, https://speakup.fit, đo uptime; chờ GVHD |
 | TC2.7 — Thực nghiệm người dùng | [tc2-7-user-study](tc2-7-user-study/README.md) | PENDING — bộ tài liệu sẵn (28/11), chạy 01–03/12/2026 |
