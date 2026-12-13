@@ -1689,13 +1689,13 @@
    }
   },
   "/api/v1/billing/notify/{gateway}": {
-   "get": {
+   "post": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
+    "operationId": "billing_notify_post",
     "parameters": [
      {
       "name": "gateway",
@@ -1728,13 +1728,13 @@
      }
     }
    },
-   "post": {
+   "get": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
+    "operationId": "billing_notify_get",
     "parameters": [
      {
       "name": "gateway",

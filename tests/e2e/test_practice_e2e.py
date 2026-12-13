@@ -176,17 +176,37 @@ def live_server(tmp_path_factory) -> Iterator[LiveServer]:
 # Module scope, not session: test_ui_e2e.py imports these fixtures, and two
 # sync_playwright() sessions cannot be open at once in one process. Each module
 # opens its browser and closes it before the next module starts.
+# NFR-15: CI runs this layer once per engine (job e2e, matrix `browser`).
+BROWSER = os.environ.get("AICEFR_E2E_BROWSER", "chromium")
+
+
 @pytest.fixture(scope="module")
 def browser():
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
-        b = p.chromium.launch(
-            args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
-        )
+        if BROWSER == "firefox":
+            # Firefox's own switches for a fake microphone that needs no prompt.
+            b = p.firefox.launch(
+                firefox_user_prefs={
+                    "media.navigator.streams.fake": True,
+                    "media.navigator.permission.disabled": True,
+                }
+            )
+        else:
+            b = p.chromium.launch(
+                args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
+            )
         quiet_tour(b)
         yield b
         b.close()
+
+
+def grant_microphone(ctx, origin: str) -> None:
+    """Chromium takes the permission per context; Playwright's Firefox does not know
+    "microphone" and gets it from the launch preferences above instead."""
+    if BROWSER != "firefox":
+        ctx.grant_permissions(["microphone"], origin=origin)
 
 
 # SCRUM-211: a student's first page opens the first-visit tour over the app, and
@@ -225,7 +245,7 @@ def context(browser, live_server):
     ctx = browser.new_context(
         base_url=live_server.base_url, locale="vi-VN", service_workers="block"
     )
-    ctx.grant_permissions(["microphone"], origin=live_server.base_url)
+    grant_microphone(ctx, live_server.base_url)
     ctx.set_default_timeout(15_000)
     yield ctx
     ctx.close()

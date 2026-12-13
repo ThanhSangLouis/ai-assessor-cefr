@@ -87,7 +87,7 @@ TILE_HTML = (
     "border-radius:8px;background:{coral};color:#ffffff;font-size:16px;font-weight:800;"
     'text-align:center;vertical-align:middle">S</span>'
 )
-LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1", "0.0.0.0")
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1", "0.0.0.0")  # noqa: S104 - a list to match, not a bind
 
 
 def _logo(site: str) -> str:
