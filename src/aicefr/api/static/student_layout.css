@@ -255,6 +255,10 @@ body.role-student.has-sidebar #main:has(> #student-root:not([data-screen="path"]
   #student-root .subnav a { min-height: 44px; }
   #student-root .pr-stage .pr-notice { max-width: min(54%, calc(93% - 124px)); }
 }
+/* Narrow phones: the notice shares the back link's row, so leave it room to start past the link. */
+@media (max-width: 420px) {
+  #student-root .pr-stage .pr-notice { max-width: min(54%, calc(93% - 140px)); }
+}
 
 /* The sidebar can leave just 601px of usable desktop space. Let translated
    payment details determine the height of each row, including long order IDs. */

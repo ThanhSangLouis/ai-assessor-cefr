@@ -91,7 +91,8 @@ def test_an_administrator_hands_out_an_account_and_its_first_login_sets_a_passwo
         page.goto("/teach/review")
         page.wait_for_url(lambda url: urlparse(url).path == "/account")
 
-        page.get_by_label("Mật khẩu hiện tại").fill(temporary)
+        # The email form on this page has a similar label; aim at the password field.
+        page.locator("#pw-current").fill(temporary)
         page.get_by_label("Mật khẩu mới", exact=True).fill(NEW_PASSWORD)
         expect(page.locator('#pw-rules [data-rule="length"]')).to_have_class("met")
         page.get_by_role("button", name="Đổi mật khẩu").click()

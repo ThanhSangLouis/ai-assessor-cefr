@@ -306,8 +306,10 @@ def test_phone_layout_of_the_path_and_a_lesson_has_no_sideways_scroll(context, l
         if path == "/practice":
             expect(page.locator("main")).to_have_css("padding-left", "14px")
         assert page.evaluate("document.scrollingElement.scrollWidth <= window.innerWidth"), path
+    # Phones lay the steps out in two columns (lesson_stage.css, rail container under 450px).
     rail = page.locator(".step-rail ol")
-    assert rail.evaluate("n => getComputedStyle(n).display") == "flex"
+    assert rail.evaluate("n => getComputedStyle(n).display") == "grid"
+    assert rail.evaluate("n => getComputedStyle(n).gridTemplateColumns.split(' ').length") == 2
 
 
 # ---------------------------------------------------------------- teacher

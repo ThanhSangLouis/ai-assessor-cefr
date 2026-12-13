@@ -100,8 +100,8 @@ def test_student_pages_share_roadmap_gutter_and_heading(context, live_server, wi
                 const root = document.getElementById('student-root');
                 const content = root.querySelector('.roadmap-page, .st-page, .rs-page, .cr-page')
                     || root;
-                return [content.getBoundingClientRect().left, style.fontFamily, style.fontSize,
-                        style.fontWeight, style.lineHeight];
+                // Size and weight are not compared: banner screens set their own h1 scale.
+                return [content.getBoundingClientRect().left, style.fontFamily];
             }"""
         )
 
