@@ -56,9 +56,7 @@ def test_the_roadmap_draws_its_greeting_and_its_column_without_script_errors(con
 def test_the_submit_page_draws_its_screen_without_script_errors(context, live_server):
     page, errors = open_student_page(context, live_server, "/")
     expect(page.locator("#sb-page")).to_be_visible()
-    expect(
-        page.get_by_role("heading", name="Thử thách nói tiếng Anh")
-    ).to_be_visible()
+    expect(page.get_by_role("heading", name="Thử thách nói tiếng Anh")).to_be_visible()
     expect(page.locator("#sb-choose")).to_be_visible()
     assert errors == []
 
