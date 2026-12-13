@@ -792,7 +792,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        get: operations["billing_notify_api_v1_billing_notify__gateway__get"];
+        get: operations["billing_notify_get"];
         put?: never;
         /**
          * Billing Notify
@@ -801,7 +801,7 @@ export interface paths {
          *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
          *     adapter reads the part its gateway signs, and answers the way it expects.
          */
-        post: operations["billing_notify_api_v1_billing_notify__gateway__get"];
+        post: operations["billing_notify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5880,7 +5880,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__get: {
+    billing_notify_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -5911,7 +5911,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__get: {
+    billing_notify_post: {
         parameters: {
             query?: never;
             header?: never;

@@ -360,7 +360,13 @@ def _notified(gw, message: Incoming) -> Response:
     return _answer(gw.acknowledge(what))
 
 
-@router.api_route("/api/v1/billing/notify/{gateway}", methods=["GET", "POST"], tags=["billing"])
+# Two decorators, not api_route(methods=[...]): one function under two methods would
+# share one OpenAPI operation id (DF-O2).
+_NOTIFY = "/api/v1/billing/notify/{gateway}"
+
+
+@router.get(_NOTIFY, tags=["billing"], operation_id="billing_notify_get")
+@router.post(_NOTIFY, tags=["billing"], operation_id="billing_notify_post")
 async def billing_notify(gateway: str, request: Request) -> Response:
     """The gateway's server reports a result. The signature is the only credential.
 

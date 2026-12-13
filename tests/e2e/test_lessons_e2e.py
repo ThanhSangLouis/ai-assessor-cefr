@@ -38,6 +38,7 @@ from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
     _free_port,
     browser,
     e2e_store,
+    grant_microphone,
     login,
     write_wav,
 )
@@ -115,7 +116,7 @@ def live_server(tmp_path_factory) -> Iterator[LiveServer]:
 @pytest.fixture
 def context(browser, live_server):
     ctx = browser.new_context(base_url=live_server.base_url, locale="vi-VN")
-    ctx.grant_permissions(["microphone"], origin=live_server.base_url)
+    grant_microphone(ctx, live_server.base_url)
     ctx.set_default_timeout(20_000)
     yield ctx
     ctx.close()
