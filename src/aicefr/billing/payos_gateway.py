@@ -1,7 +1,6 @@
 """payOS as a payment gateway (D095): a bank transfer by VietQR, Napas 24/7.
 
-payOS does not sign its result into the address as the sandbox does. This
-system asks payOS's API for
+payOS does not sign its result into the address. This system asks payOS's API for
 a payment link (the amount in dong, an integer order code, a short transfer
 note) signed with the channel's checksum key, and sends the browser to the page
 payOS answers with; the payer scans its QR code in any Vietnamese banking app.
@@ -17,7 +16,7 @@ Afterwards two things can say how it went, and both are checked:
 
 payOS has no test environment: every link moves real money into the bank
 account linked to the channel. So the adapter is always `live`, runs only with
-`AICEFR_PAYMENTS_LIVE` on (see `registry`), and never next to the sandbox.
+`AICEFR_PAYMENTS_LIVE` on (see `registry`).
 
 payOS's order code is an integer, this system's order id is `DL` + the local
 date + six hex digits. The one is turned into the other and back without a
