@@ -292,7 +292,7 @@ jobs:
           SHARDS: ${{ needs.mongo-redis-shard.result }}
         run: |
           [ "$SHARDS" = "success" ] || { echo "Mot phan kiem thu MongoDB va Redis khong xanh: $SHARDS"; exit 1; }
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: do-phu-phan-*
           merge-multiple: true
