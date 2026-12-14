@@ -121,18 +121,15 @@ def test_the_report_marks_the_estimated_band_among_the_six(context, live_server)
     scored(live_server, response_id)
 
     page.goto(f"/responses/{response_id}")
-    podium = page.locator(".band-podium")
-    expect(podium).to_have_attribute("aria-hidden", "true")
-    expect(podium.locator(".cube")).to_have_count(6)  # A1 to C2 (D059)
-    expect(podium.locator(".cube.is-band")).to_have_text("B1")
-    # D119: one band for the learner. The stored interval reaches B2, and the
-    # report neither shades that band nor prints the interval.
-    expect(podium.locator(".cube.is-dim")).to_have_text(["A1", "A2", "B2", "C1", "C2"])
+    expect(page.locator(".result-scene img")).to_have_attribute("src", re.compile("mascot-snow"))
+    steps = page.locator(".summit-step")
+    expect(steps.locator("span")).to_have_text(["A1", "A2", "B1", "B2", "C1", "C2"])
+    expect(page.locator(".summit-step[data-current=true] span")).to_have_text("B1")
     expect(page.locator(".interval-line")).to_have_count(0)
     # The score, the band beside it, and where it stands inside the band (D078).
     expect(page.locator(".score")).to_have_text("3.62")
     expect(page.locator(".score-band")).to_have_text("B1")
-    expect(page.locator(".band-place")).to_have_text("Cuối band, sắp lên B2")
+    expect(page.locator(".band-place")).to_have_text("Đang tiến gần B2")
 
 
 def test_roboto_is_the_face_on_the_screen(browser, live_server):

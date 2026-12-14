@@ -203,7 +203,7 @@ def test_uploaded_file_is_heard_back_then_submitted_to_a_report(context, live_se
     page.get_by_role("button", name="Nộp bài và chấm").click()
     page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
     # The next step sits in the result card: a practice link for a student.
-    practise = page.locator("#report-summary .next-step a").first
+    practise = page.locator(".result-actions .next-step a").first
     expect(practise).to_have_attribute("href", re.compile(r"^/practice"))
     # D068: the result, what to work on, the recording.
     expect(page.locator("#report-evidence audio")).to_be_attached()
@@ -259,7 +259,7 @@ def test_saying_the_task_again_from_a_report_sends_a_new_answer_to_be_scored(con
     page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
     first = page.url
 
-    again = page.locator("#report-summary").get_by_role("link", name="Nói lại đề này")
+    again = page.locator(".result-actions").get_by_role("link", name="Nói lại đề này")
     expect(again).to_have_attribute("href", f"/?task={task_id}")
     again.click()
     # The same task, already at the recording step (the recorder is there whether or
@@ -294,6 +294,12 @@ def test_the_word_bands_lead_to_the_ai_rewrite_and_its_new_words(context, live_s
         body = route.fetch().json()
         body["status"] = "COMPLETED"
         body["assessment"].update(overall_score=3.2, overall_band="B1")
+        body["speech_recognition"] = {
+            "text": " ".join(
+                ["designer", "<b>honestly</b>", "employer", *basic.get("A1", []), "useful"]
+            ),
+            "words": [],
+        }
         body["assessment"]["vocabulary"] = {
             "word_list_version": "test",
             "total_words": 60,
@@ -312,7 +318,8 @@ def test_the_word_bands_lead_to_the_ai_rewrite_and_its_new_words(context, live_s
     page.reload()
     card = page.locator("#report-coach")
     expect(card.get_by_role("heading", level=2)).to_have_text("Vốn từ trong bài")
-    rows = card.locator("> .vocab-words li")
+    card.locator(".report-vocab summary").click()
+    rows = card.locator(".report-vocab .vocab-words li")
     expect(rows).to_have_count(3)
     expect(rows.nth(0)).to_have_text(re.compile(r"A1–A2\s*36 từ"))
     expect(rows.nth(1)).to_contain_text("<b>honestly</b>")  # shown as text, not as markup
@@ -327,8 +334,10 @@ def test_the_word_bands_lead_to_the_ai_rewrite_and_its_new_words(context, live_s
     expect(rows).to_have_count(4)
     a1, a2 = rows.nth(0), rows.nth(1)
     expect(a1).to_contain_text(re.compile(r"A1\s*30 từ"))
+    card.locator(".report-vocab summary").click()
     shown = a1.locator(".vocab-chips > .word-chip")
-    assert [c.inner_text() for c in shown.all()] == letters[:12]
+    expect(shown.first).to_be_visible()
+    expect(shown).to_have_text(letters[:12], use_inner_text=True)
     toggle = a1.get_by_role("button", name="và 18 từ khác")
     expect(toggle).to_have_attribute("aria-expanded", "false")
     expect(a1.get_by_text("nnn", exact=True)).to_be_hidden()
@@ -370,6 +379,7 @@ def test_the_word_bands_lead_to_the_ai_rewrite_and_its_new_words(context, live_s
     page.reload()
     expect(card.locator("#coach-upgrade-h")).to_contain_text("ở mức B2")
     expect(card.get_by_role("button", name=re.compile("AI viết lại"))).to_have_count(0)
+    card.locator(".speech-rewrite summary").click()
     added = page.locator("#coach-new-words + .vocab-words li")
     expect(added).to_have_count(2)
     expect(added.nth(0)).to_contain_text("15 từ")
@@ -460,11 +470,12 @@ def test_a_learner_report_is_the_result_the_words_and_the_recording(context, liv
     page.reload()
 
     cards = page.locator("#evidence > .card")
-    expect(cards).to_have_count(3)
+    expect(cards).to_have_count(4)
     assert [c.get_attribute("id") for c in cards.all()] == [
         "report-summary",
-        "report-coach",
         "report-evidence",
+        "report-coach",
+        None,  # next actions
     ]
     summary = page.locator("#report-summary")
     expect(summary.locator(".score")).to_have_text("3.20")
@@ -481,7 +492,7 @@ def test_a_learner_report_is_the_result_the_words_and_the_recording(context, liv
     expect(caption).to_have_text("Ước lượng của máy cho riêng bài này · không phải chứng chỉ CEFR")
     page.emulate_media(media="screen")
     # D124: the learner's result is the level of several answers, shown under this one's score.
-    strip = summary.locator("#level-strip")
+    strip = page.locator(".result-actions #level-strip")
     expect(strip).to_be_visible()
     expect(strip).to_contain_text("Trình độ hiện tại")
     # What to work on first: the comment on the weakest aspect, named, and the
@@ -491,13 +502,13 @@ def test_a_learner_report_is_the_result_the_words_and_the_recording(context, liv
     expect(focus.locator(".comment")).to_have_count(1)
     expect(focus.locator(".comment")).to_have_text(re.compile(r"Độ trôi chảy\.\s*Bạn nói chậm\."))
     expect(focus.locator(".priority")).to_have_count(1)
-    actions = summary.locator(".next-step .button-row a")
+    actions = page.locator(".result-actions .next-step .button-row a")
     assert [a.inner_text().strip() for a in actions.all()] == [
         "Luyện độ trôi chảy",
         "Nói lại đề này",
         "Bài mới",
     ]
-    expect(summary.locator(".next-step a.button:not(.secondary)")).to_have_count(1)
+    expect(page.locator(".result-actions .next-step a.button:not(.secondary)")).to_have_count(1)
 
     # Gone from a learner's report: the measurements, the comments, the list of
     # moments, the targets in numbers.
@@ -511,13 +522,15 @@ def test_a_learner_report_is_the_result_the_words_and_the_recording(context, liv
     ):
         expect(page.locator(gone)).to_have_count(0)
     expect(page.locator("#report-coach")).to_be_visible()
-    expect(page.locator("#coach-h")).to_have_text("Lên band tiếp theo")  # no word count here
+    expect(page.locator("#coach-h")).to_have_text("Nâng cấp bài nói")  # no word count here
     expect(page.get_by_role("button", name="AI viết lại bài này ở mức B2")).to_have_class(
         re.compile("secondary")
     )
     listen = page.locator("#report-evidence")
     expect(listen.get_by_role("heading", level=2)).to_have_text("Nghe lại")
     expect(listen.locator("audio")).to_be_attached()
+    expect(listen.locator("#transcript-body")).to_be_hidden()
+    listen.locator(".speech-script summary").click()
     expect(listen.locator("#transcript-body")).to_be_visible()
 
     # The teacher opens the same report and still reads how the machine got there.

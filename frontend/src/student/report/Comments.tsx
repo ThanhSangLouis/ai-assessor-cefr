@@ -21,17 +21,19 @@ export function CommentItem({
   const refs = comment.evidence_refs.flatMap((id) => {
     const e = byId.get(id);
     const start = e?.start_s;
-    if (start != null) {
+    if (start != null && !s.audioUnavailable) {
+      const pause = s.isStudent && e?.kind === "pause";
+      const from = pause ? Math.max(0, start - 2) : start;
       return [
         <button
           key={id}
           type="button"
           className="ref-chip"
-          title={`Bằng chứng ${id}`}
-          onClick={() => s.seek(start)}
+          title={s.isStudent ? "Nghe lại đoạn này" : `Bằng chứng ${id}`}
+          onClick={() => s.seek(from, pause ? (e.end_s ?? start) + 3 : undefined)}
         >
           <Icon name="play" />
-          {clock(start)}
+          {s.isStudent && "Nghe từ "}{clock(from)}
         </button>,
       ];
     }
@@ -44,6 +46,8 @@ export function CommentItem({
       </span>,
     ];
   });
+  const moment = s.isStudent && !s.audioUnavailable && comment.evidence_refs.map(id => byId.get(id))
+    .find(e => e?.kind === "pause" && e.start_s != null);
   return (
     <li className="comment">
       <span className="comment-mark">
@@ -52,12 +56,12 @@ export function CommentItem({
       <div>
         <p>
           {lead}
-          {comment.text}
+          {moment ? `Ở ${clock(moment.start_s!)}, bạn dừng giữa câu. ${moment.snippet ? `Nghe lại đoạn “${moment.snippet}”.` : ""}` : comment.text}
         </p>
         {refs.length > 0 && (
           <p className="comment-refs">
             <span className="visually-hidden">Dựa trên bằng chứng: </span>
-            {refs}
+            {s.isStudent ? refs.slice(0, 2) : refs}
           </p>
         )}
       </div>

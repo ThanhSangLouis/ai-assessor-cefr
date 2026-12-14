@@ -1,0 +1,1 @@
+var e=[`learn`,`bands`],t=[`me`,`nudges`],n=[`me`,`phrases`],r=e=>[`learn`,`path`,e??``];export{r as i,t as n,n as r,e as t};

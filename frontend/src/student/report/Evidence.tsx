@@ -1,3 +1,4 @@
+import { AnswerPlayer } from "../Recorder";
 // The recording and what it shows: the player, the transcript that lights up word by word as it plays
 // (the word being said is marked, the words the recogniser could not hear are orange), and the moments
 // the measurements point at. A click on a moment, a word or a citation plays it.
@@ -21,15 +22,23 @@ export function EvidenceCard({
     <section className="card anchor-target" id="report-evidence" aria-labelledby="evidence-h">
       <div className="sticky-player">
         <h2 id="evidence-h">{s.isStudent ? "Nghe lại" : "Nghe lại và xem bằng chứng"}</h2>
-        <audio
+        {s.audioUnavailable ? <p role="status">Không tải được bản ghi. Bạn vẫn có thể xem nhận xét và bản chép lời nếu có.</p> : s.isStudent ? (
+          <AnswerPlayer player={player} onError={s.onAudioError} source={`/api/v1/responses/${encodeURIComponent(s.id)}/audio`} />
+        ) : <audio
+          onError={s.onAudioError}
           id="phat"
           ref={player}
           controls
           preload="metadata"
           src={`/api/v1/responses/${encodeURIComponent(s.id)}/audio`}
-        />
+        />}
       </div>
-      <Transcript data={data} s={s} player={player} />
+      {s.isStudent && data.speech_recognition?.text ? (
+        <details className="speech-script">
+          <summary>Xem bản chép lời</summary>
+          <Transcript data={data} s={s} player={player} />
+        </details>
+      ) : <Transcript data={data} s={s} player={player} />}
       {/* The moments the measurements point at are a teacher's; a learner has the transcript's marks. */}
       {!s.isStudent && <FoldedEvidence a={a} s={s} />}
     </section>
@@ -56,16 +65,16 @@ function Transcript({
   return (
     <>
       <div className="transcript-toolbar">
-        <h3 className="block-title">Bản chép lời</h3>
+        {!s.isStudent && <h3 className="block-title">Bản chép lời</h3>}
         <span className="legend">
           <span className="swatch" aria-hidden="true" />
-          Máy nghe chưa rõ · bấm từ để nghe
+          {s.isStudent ? "Bấm vào từ để nghe lại" : "Máy nghe chưa rõ · bấm từ để nghe"}
         </span>
       </div>
       {/* D089: the orange words, said again one by one on their own page. */}
       {s.isStudent && scored && words.some((w) => w.is_uncertain) && (
         <p className="drill-callout">
-          Nói lại từng từ tô cam cho máy nghe rõ{" "}
+          Từ màu cam là những chỗ hệ thống nghe chưa rõ, có thể do tiếng ồn.{" "}
           <a className="button small" href={`/responses/${encodeURIComponent(s.id)}/drill`}>
             Luyện lại các từ này
           </a>
@@ -79,7 +88,15 @@ function Transcript({
                   className={`word${w.is_uncertain ? " ngo" : ""}`}
                   data-word-index={i}
                   title={w.is_uncertain ? "Máy có thể nghe nhầm từ này" : undefined}
-                  onClick={() => s.seek(w.start_s)}
+                  role={s.audioUnavailable ? undefined : "button"}
+                  tabIndex={s.audioUnavailable ? undefined : 0}
+                  onKeyDown={e => {
+                    if (!s.audioUnavailable && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      s.seek(w.start_s);
+                    }
+                  }}
+                  onClick={s.audioUnavailable ? undefined : () => s.seek(w.start_s)}
                 >
                   {w.text}
                 </span>{" "}
