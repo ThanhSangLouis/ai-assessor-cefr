@@ -25,6 +25,7 @@ from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
     PASSWORD,
     browser,
     context,
+    grant_microphone,
     live_server,
     login,
     wait_until,
@@ -45,7 +46,7 @@ def fresh_context(browser, live_server):
         locale="vi-VN",
         service_workers="block",  # D088
     )
-    ctx.grant_permissions(["microphone"], origin=live_server.base_url)
+    grant_microphone(ctx, live_server.base_url)
     ctx.set_default_timeout(15_000)
     return ctx
 

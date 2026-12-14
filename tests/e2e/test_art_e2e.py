@@ -94,6 +94,8 @@ def test_with_reduced_motion_the_scene_is_simply_there(browser, live_server):
     try:
         page = ctx.new_page()
         page.goto("/login")
+        # D136: the sign-in screen, its scene included, is drawn by React after load.
+        page.wait_for_selector(".auth-terraces .art-sun", state="attached")
         state = page.evaluate(
             f"""() => ({{
               running: {ART_ANIMATIONS}.length,
@@ -133,6 +135,7 @@ def test_any_width_gets_the_whole_far_hill_and_a_round_sun(browser, live_server)
             # Since D093 the scene is drawn on the sign-in page only.
             for url, cls in (("/login", ".auth-terraces"),):
                 page.goto(url)
+                page.wait_for_selector(f"{cls} .art-sun", state="attached")  # drawn by React
                 got = page.evaluate(measure, cls)
                 # No band is cut along the top of its box, however wide the screen.
                 assert len(got["fills"]) == 4 and min(got["fills"]) >= -0.5, (width, url, got)

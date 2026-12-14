@@ -46,7 +46,7 @@ function spritePath(): string {
 const symbolName = (icon: string): string => (/^[a-z0-9-]+$/.test(icon) ? icon : "user");
 
 /**
- * The sidebar's own small avatar (base.html, outside React) shows the same thing
+ * The sidebar's own small avatar (shell/Shell.tsx, another React root) shows the same thing
  * as the big one at once, not at the next page load.
  */
 export function paintShellAvatar(icon: string, color: string | null, image: string | null): void {

@@ -23,7 +23,7 @@ const RENDER: Record<TabKey, () => ReactNode> = {
 // shared link lands on it, and the back button steps through the areas opened.
 const here = (): TabKey => tabFromLocation(window.location.pathname, window.location.hash).tab;
 
-/** The sidebar's links to the admin areas, drawn by base.html. */
+/** The sidebar's links to the admin areas, drawn by shell/Shell.tsx. */
 const railLinks = (): HTMLAnchorElement[] => [...document.querySelectorAll<HTMLAnchorElement>("a[data-admin-tab]")];
 
 /**

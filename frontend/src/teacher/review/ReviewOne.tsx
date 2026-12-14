@@ -2,7 +2,7 @@
 // static/review_one.js (SCRUM-202). SDD R-10 sets under 3 minutes of review per
 // response on average, so everything fits on ONE screen with keyboard shortcuts, and
 // the player stays pinned under the header: scrolling back up to press play burns
-// that budget. The markup, ids and classes are those of the Jinja page, which the
+// that budget. The markup, ids and classes are those of the old Jinja page, which the
 // stylesheet and the E2E tests read.
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { ApiError } from "../../api/client";

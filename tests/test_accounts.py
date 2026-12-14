@@ -16,7 +16,7 @@ import pytest
 import soundfile as sf
 from dbutil import email_of, one_school
 from fastapi.testclient import TestClient
-from react_bundle import bundle_text
+from react_bundle import boot, bundle_text, page_json
 
 from aicefr.auth import passwords
 from aicefr.storage.auth_repository import Role
@@ -338,12 +338,17 @@ def test_a_teacher_sees_how_many_responses_wait_for_review(m):
 
 
 def test_the_sidebar_carries_a_slot_for_each_count(m):
-    student_page = login_as(m, "SV-001").get("/practice").text
-    assert 'data-badge="results"' not in student_page
-    assert 'data-badge="reviews_due"' in student_page
-    assert 'data-badge="class_invites"' in student_page
-    teacher_page = login_as(m, "GV-01", "teacher").get("/teach/review").text
-    assert 'data-badge="queue"' in teacher_page
+    # D136: the shell draws the sidebar for the role the page names; nav.test.ts
+    # checks each role's items, shell/nav.ts names the count behind each.
+    import pathlib
+
+    assert boot(login_as(m, "SV-001").get("/practice").text)["role"] == "student"
+    assert boot(login_as(m, "GV-01", "teacher").get("/teach/review").text)["role"] == "teacher"
+    nav = (
+        pathlib.Path(__file__).resolve().parents[1] / "frontend" / "src" / "shell" / "nav.ts"
+    ).read_text(encoding="utf-8")
+    assert 'badge: "reviews_due"' in nav and 'badge: "class_invites"' in nav
+    assert 'badge: "queue"' in nav and '"results"' not in nav
 
 
 # ================================================================= band page (FR-54)
@@ -352,13 +357,14 @@ def test_the_sidebar_carries_a_slot_for_each_count(m):
 def test_the_band_page_labels_what_the_machine_does_not_measure(m):
     page = TestClient(m.app).get("/bands")
     assert page.status_code == 200
-    text = page.text
-    assert "2.75" in text and "3.75" in text
+    props = page_json(page.text, "bands-props")
+    edges = {s[k] for s in props["spans"] for k in ("low", "high")}
+    assert 2.75 in edges and 3.75 in edges
     # D061: Coherence is now measured indirectly (connectors); grammar still is not.
-    assert text.count('data-provenance="not_measured"') == 1
-    assert "Tương tác" not in text  # D062
-    assert "Máy đo gián tiếp" in text
-    assert "nói lắp" in text
+    assert [r["provenance"] for r in props["rows"]].count("not_measured") == 1
+    assert all("Tương tác" not in r["name"] for r in props["rows"])  # D062
+    js = bundle_text()
+    assert "Máy đo gián tiếp" in js and "nói lắp" in js
 
 
 def test_the_report_links_its_band_to_the_band_page(m):

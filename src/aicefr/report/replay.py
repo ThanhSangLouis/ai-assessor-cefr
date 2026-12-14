@@ -57,7 +57,8 @@ class Moment:
 
 def _rng(response_id: str) -> random.Random:
     """The same moments every time the same response is opened."""
-    return random.Random(int(hashlib.sha256(response_id.encode()).hexdigest()[:12], 16))
+    seed = int(hashlib.sha256(response_id.encode()).hexdigest()[:12], 16)
+    return random.Random(seed)  # noqa: S311 - picks replay moments, not a secret
 
 
 def _overlaps(a: tuple[float, float], b: tuple[float, float], gap: float = 1.0) -> bool:

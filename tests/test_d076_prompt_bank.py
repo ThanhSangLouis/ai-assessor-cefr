@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections import Counter
 
 import pytest
+from react_bundle import bundle_text
 from test_billing import boot
 from test_lessons_integration import login_as
 
@@ -86,6 +87,7 @@ def test_a_prompt_needs_a_band_and_only_staff_keep_them(tmp_path, monkeypatch):
     assert student.get(TEACH).status_code == 403
     assert student.post(TEACH, json=prompt).status_code == 403
     page = teacher.get("/teach/tasks")
-    assert page.status_code == 200 and "Đề đánh giá theo band" in page.text
+    assert page.status_code == 200 and 'data-screen="tasks"' in page.text
+    assert "Đề đánh giá theo band" in bundle_text()  # the heading is the React screen's (D136)
     gone = student.get("/teach/tasks", follow_redirects=False)
     assert gone.status_code == 303

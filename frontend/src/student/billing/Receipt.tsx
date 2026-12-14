@@ -8,8 +8,6 @@ import { Icon } from "../../ui/Icon";
 
 export interface ReceiptProps {
   orderId: string;
-  /** A sandbox payment: it says it has no value. */
-  test: boolean;
   amount: string;
   amountVnd: number;
   orderType: string;
@@ -86,7 +84,6 @@ export function ReceiptScreen({ props: p }: { props: ReceiptProps }) {
               <strong id="order-code">{p.orderId}</strong>
               <CopyCode value={p.orderId} label="Sao chép mã đơn hàng" />
             </div>
-            {p.test && <p className="receipt-sandbox" id="sandbox">Môi trường thử · Không có giá trị thanh toán</p>}
             <section aria-labelledby="line-title" className="receipt-lines">
               <h2 id="line-title"><Icon name="layers" /> Chi tiết đơn hàng</h2>
               <div className="receipt-product">
@@ -125,7 +122,6 @@ export function ReceiptScreen({ props: p }: { props: ReceiptProps }) {
                   </dt>
                   <dd>
                     {p.gatewayTitle}
-                    {p.test && " · thử"}
                   </dd>
                 </div>
                 <div className="receipt-fact">
@@ -159,7 +155,6 @@ export function ReceiptScreen({ props: p }: { props: ReceiptProps }) {
                 <Icon name="info" />
                 Biên nhận điện tử, không phải hoá đơn giá trị gia tăng.
               </p>
-              {p.test && <p id="print-sandbox">Thanh toán ở môi trường thử, không có giá trị thanh toán.</p>}
             </div>
           </article>
 

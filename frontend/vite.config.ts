@@ -32,6 +32,9 @@ export default defineConfig({
         student: fileURLToPath(new URL("src/student/main.tsx", import.meta.url)),
         // The teacher forms (SCRUM-172): classes, the prompt bank, paths and lessons.
         teacher: fileURLToPath(new URL("src/teacher/main.tsx", import.meta.url)),
+        // D136: the frame of every page, loaded first, and the visitor's pages.
+        shell: fileURLToPath(new URL("src/shell/main.tsx", import.meta.url)),
+        public: fileURLToPath(new URL("src/public/main.tsx", import.meta.url)),
       },
       output: {
         entryFileNames: "[name].js",

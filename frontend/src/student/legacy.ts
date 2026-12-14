@@ -1,5 +1,5 @@
 // The classic scripts a student screen still shares with the pages that are not
-// React yet (D115 + SCRUM-171): common.js (names, preferences, push, badges),
+// React yet (D115 + SCRUM-171): the shell's services (shell/services.ts: names, push, badges),
 // recorder.js (the microphone widget of every spoken answer) and shadow.js (the
 // browser's English voice). The template loads them before the React module, so
 // they are on `window` when a screen mounts. Typed here once; every screen goes
@@ -43,7 +43,7 @@ declare global {
       reasonName?: (code: string) => string;
       pronunciationList?: (d: unknown, opts?: { lessonLinks?: boolean }) => string;
       refreshBadges?: () => void;
-      /** The live stream (common.js): a page may ask less often while it is up. */
+      /** The live stream (shell/services.ts): a page may ask less often while it is up. */
       live?: { connected: boolean };
       confirm?: (o: { title: string; message?: string; ok?: string; cancel?: string; danger?: boolean }) => Promise<boolean>;
       push?: {
@@ -52,7 +52,7 @@ declare global {
         disable(): Promise<void>;
       };
     };
-    /** common.js draws a native select as the app's own dropdown; safe to call twice. */
+    /** The shell (shell/services.ts) draws a native select as the app's own dropdown; safe to call twice. */
     enhanceSelect?: (select: HTMLSelectElement) => void;
     setUpRecorder?: (opts: RecorderOptions) => RecorderControl;
     setUpShadowing?: (host: HTMLElement, text: string) => Promise<void>;
@@ -60,10 +60,10 @@ declare global {
   }
 }
 
-/** The status's Vietnamese name, as every screen writes it (common.js STATUS_NAMES). */
+/** The status's Vietnamese name, as every screen writes it (shell/services.ts STATUS_NAMES). */
 export const statusName = (status: string): string => window.ui?.statusName?.(status) ?? status;
 
-/** A flag reason's Vietnamese name, as the review screens write it (common.js REASON_NAMES). */
+/** A flag reason's Vietnamese name, as the review screens write it (shell/services.ts REASON_NAMES). */
 export const reasonName = (code: string): string => window.ui?.reasonName?.(code) ?? code;
 
 /** The pronunciation list the progress page and the class page share, as HTML. */

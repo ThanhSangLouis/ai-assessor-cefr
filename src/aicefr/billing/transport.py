@@ -55,7 +55,7 @@ def https(method: str, url: str, headers: Mapping[str, str], body: bytes | None)
     """Send one request and return the reply; an HTTP error status is a reply, not an exception."""
     if not url.startswith(("https://", LOOPBACK)):
         raise ValueError("a gateway is only ever called over https")
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 - https enforced just above
         url, data=body, method=method, headers={"User-Agent": USER_AGENT, **headers}
     )
     try:

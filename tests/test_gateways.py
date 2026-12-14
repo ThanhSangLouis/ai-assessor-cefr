@@ -1,7 +1,7 @@
 """Layer 2 -- INTEGRATION: the rules every payment gateway keeps (D035, D075, D097).
 
-Stripe was removed in D097; payOS (D095) is the one real gateway, the sandbox
-the test one. What is checked here holds for any gateway: one that will not
+Stripe was removed in D097, the in-app sandbox in D135; payOS (D095) is the
+one gateway. What is checked here holds for any gateway: one that will not
 open its page fails the order with a reason, a return it cannot confirm says
 so and settles nothing, a gateway never settles another gateway's order nor an
 order of the other money mode, and the settings' problems are logged. payOS's
@@ -13,7 +13,6 @@ tests named after an acceptance criterion carry the name given in SRS section 3.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from urllib.parse import urlparse
 
 import pytest
@@ -21,6 +20,7 @@ from test_billing import PACKS, boot
 from test_d095_payos import PAYOS, FakePayos
 from test_lessons_integration import login_as
 
+from aicefr.billing.payments import OrderStatus, PaymentResult
 from aicefr.billing.transport import Reply, Unreachable
 
 pytestmark = pytest.mark.integration
@@ -94,15 +94,12 @@ def test_one_gateway_cannot_settle_another_gateways_order(payos, tmp_path, monke
     m, fake = payos
     buyer = login_as(m, "SV-001")
     order = buyer.post("/api/v1/me/credit-orders", json=BODY).json()["order"]
-    # A result signed by the sandbox -- of a test deployment, say -- for this
-    # payOS order: the sandbox is not even offered next to real money, and the
-    # service settles nothing that another gateway signed.
-    from aicefr.billing.gateways import SandboxGateway
+    # A paid result for this payOS order in the name of a gateway this
+    # deployment does not run (the sandbox of D135, say): the service settles
+    # nothing that another gateway vouched for.
+    forged = PaymentResult(order["order_id"], OrderStatus.PAID, PRICE, "SB1", "00", "")
 
-    sandbox = SandboxGateway(b"bi-mat-cua-ban-thu")
-    forged = sandbox.verify(sandbox.result(order["order_id"], PRICE, "paid", datetime.now(UTC)))
-
-    assert buyer.get("/api/v1/billing/notify/sandbox?x=1").status_code == 404
+    assert buyer.post("/api/v1/billing/notify/sandbox", json={}).status_code == 404
     assert m.billing.settle(forged, "notify", "sandbox") == "not_found"
     assert m.billing_store.order(order["order_id"])["status"] == "pending"
     assert [e["event_type"] for e in m.billing_store.events(order["order_id"])][:2] == [
@@ -124,16 +121,18 @@ def test_the_problems_of_the_gateways_are_logged(tmp_path, monkeypatch):
         AICEFR_METERING="on",
         AICEFR_CREDIT_PACKS=PACKS,
         AICEFR_PAYMENT_GATEWAYS="stripe, momo, payos, sandbox",
+        AICEFR_PAYMENTS_LIVE="on",
     )
     buyer = login_as(m, "SV-001")
 
     seen = buyer.get("/api/v1/me/credit-packs").json()
 
-    assert [(g["name"], g["live"]) for g in seen["gateways"]] == [("sandbox", False)]
+    assert seen["gateways"] == []
     problems = " ".join(m.billing.gateway_problems)
-    assert "stripe" in problems and "momo" in problems  # D097, D075: unknown names now
+    for gone in ("stripe", "momo", "sandbox"):  # D097, D075, D135: unknown names now
+        assert gone in problems, gone
     assert "AICEFR_PAYOS_CLIENT_ID" in problems  # payOS named without its keys
     off = buyer.post("/api/v1/me/credit-orders", json={"runs": 10, "gateway": "stripe"})
     assert off.status_code == 422
-    first = buyer.post("/api/v1/me/credit-orders", json={"runs": 10}).json()
-    assert first["checkout_url"].startswith("/billing/sandbox/")  # the first one offered
+    nothing = buyer.post("/api/v1/me/credit-orders", json={"runs": 10})
+    assert nothing.status_code in (400, 422)  # no gateway runs: nothing is sold

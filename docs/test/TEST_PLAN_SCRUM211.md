@@ -9,7 +9,7 @@ Tính năng: lần đầu một tài khoản học viên mở ứng dụng trên
 | Hộp che ứng dụng, người học không thoát được | Bỏ qua, Esc, nút cuối đều đóng và ghi nhớ (TC-TR-E02, E03) |
 | Hiện lại mỗi lần mở trang | Ghi `su-tour-v1:<mã tài khoản>` vào localStorage; không có localStorage thì không hiện (TC-TR-E01) |
 | Chỉ vào mục không có trên màn hình | Màn hẹp chỉ vào thanh tab dưới; mục chỉ có trong menu ẩn thì hộp nằm giữa; mục không tồn tại thì bỏ bước (TC-TR-E04) |
-| Giảng viên, quản trị cũng thấy | Máy chủ chỉ gắn `data-tour` cho học viên không dùng mật khẩu tạm (TC-TR-E05) |
+| Giảng viên, quản trị cũng thấy | Máy chủ chỉ bật `tour` trong dữ liệu khung (`shell-boot`, D136) cho học viên không dùng mật khẩu tạm (TC-TR-E05) |
 | E2E cũ bấm nhầm vào lớp phủ | `quiet_tour` trong `tests/e2e/test_practice_e2e.py` đánh dấu đã xem cho mọi context dùng chung |
 
 ## Test case

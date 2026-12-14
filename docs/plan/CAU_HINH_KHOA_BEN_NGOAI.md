@@ -103,7 +103,7 @@ Tài liệu gốc: docs.stripe.com/api/checkout/sessions/create, docs.stripe.com
 
 **Giới hạn cần biết.**
 
-- **payOS không có môi trường thử.** Mọi link là tiền thật chuyển vào tài khoản ngân hàng gắn với kênh thanh toán. Vì vậy cổng chỉ chạy khi `AICEFR_PAYMENTS_LIVE=on`, và khi đó cổng thử tự tắt.
+- **payOS không có môi trường thử.** Mọi link là tiền thật chuyển vào tài khoản ngân hàng gắn với kênh thanh toán. Vì vậy cổng chỉ chạy khi `AICEFR_PAYMENTS_LIVE=on`. Từ D135 không còn cổng thử trong ứng dụng; kiểm thử dùng máy chủ payOS giả.
 - **Bán thật vẫn vướng giấy phép.** Mô hình chấm học từ dữ liệu Speak & Improve chỉ được dùng phi thương mại. Chủ dự án chốt ngày 07/11/2026 giữ chế độ thử trên production, nên **không bật payOS trên speakup.fit** khi chưa giải quyết giấy phép. Muốn thử luồng thì chạy trên máy mình và chuyển khoản số tiền nhỏ cho chính mình.
 
 **Lấy khoá:**

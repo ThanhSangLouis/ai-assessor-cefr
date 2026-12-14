@@ -11,8 +11,9 @@ the speaking. Three pieces come out of the same geometry:
   tones, in the light theme and the dark one alike;
 * ``static/art/contours.svg``: contour lines that are slower waves of the same
   kind, fading toward the left, also a mask;
-* ``templates/_art.html``: the hero scene of the product and sign-in pages,
-  inline so the stylesheet can colour each band and draw each ridge in.
+* ``frontend/src/public/terraces.ts``: the hero scene of the sign-in pages, as
+  the markup React places inline (D136), so the stylesheet can colour each band
+  and draw each ridge in.
 
 Deterministic: the same code writes the same bytes, and ``tests/test_art.py``
 fails when the committed files differ from what this writes. After changing
@@ -23,6 +24,7 @@ it, run from the repository root::
 
 from __future__ import annotations
 
+import json
 import math
 import random
 from dataclasses import dataclass
@@ -30,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "src" / "aicefr" / "api" / "static" / "art"
-TEMPLATES = ROOT / "src" / "aicefr" / "api" / "templates"
+PUBLIC = ROOT / "frontend" / "src" / "public"
 
 
 @dataclass(frozen=True)
@@ -214,11 +216,8 @@ def hero_template() -> str:
     width, height = 1440, 400
     bands = band_paths(width, height, 0)
     out = [
-        "{#- Drawn by tools/make_art.py (D037). Edit the script, not this file.\n"
-        "    Decoration: hidden from screen readers, nothing is said only here. -#}\n",
-        '{% macro terraces(cls="art-terraces") -%}\n',
         '<i class="art-sun"></i>',
-        f'<svg class="{{{{ cls }}}}" viewBox="0 0 {width} {height}" '
+        f'<svg class="art-terraces" viewBox="0 0 {width} {height}" '
         'preserveAspectRatio="none" aria-hidden="true" focusable="false">',
     ]
     # Each ridge line sits in its own band's group: a nearer band hides it where
@@ -227,14 +226,18 @@ def hero_template() -> str:
         out.append(f'<g class="art-band b{k}"><path class="art-fill" d="{fill}"/>')
         out.extend(f'<path class="art-wall" d="{wall}"/>' for wall in walls)
         out.append(f'<path class="art-wave" pathLength="1" d="{top}"/></g>')
-    out.append("</svg>\n{%- endmacro %}\n")
-    return "".join(out)
+    out.append("</svg>")
+    return (
+        "// Drawn by tools/make_art.py (D037). Edit the script, not this file.\n"
+        "// Decoration: hidden from screen readers, nothing is said only here.\n"
+        f"export const TERRACES = {json.dumps(''.join(out))};\n"
+    )
 
 
 OUTPUTS = {
     ART / "hills.svg": hills_svg,
     ART / "contours.svg": contours_svg,
-    TEMPLATES / "_art.html": hero_template,
+    PUBLIC / "terraces.ts": hero_template,
 }
 
 
