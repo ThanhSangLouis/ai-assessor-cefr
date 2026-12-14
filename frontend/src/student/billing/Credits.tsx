@@ -1,4 +1,4 @@
-// "Lượt của tôi" (D049, D053, D114): the balance and where each run comes from, the
+// "Lượt dùng của tôi" (D049, D053, D114): the balance and where each run comes from, the
 // monthly plans, the run packs, the ledger of runs spent, and the orders.
 //
 // Two services answer: metering for the balance and the ledger, billing for the
@@ -12,7 +12,7 @@ import { Icon } from "../../ui/Icon";
 import { Packs } from "./Packs";
 import { Plans } from "./Plans";
 import { ledgerView, dayMonth, num, ORDER_ICON, ORDER_PILL, totalOf, vnd, when } from "./model";
-import { CostRule, Wallet, WalletSkeleton, WalletState } from "./Wallet";
+import { Wallet, WalletSkeleton, WalletState } from "./Wallet";
 import type { Attempt, Credits, CreditPacks, Order } from "./types";
 
 type Tab = "ledger" | "orders";
@@ -114,9 +114,11 @@ export function CreditsScreen() {
 
   return (
     <div className="cr-page">
-      <header className="cr-head">
-        <h1>Lượt của tôi</h1>
-      </header>
+      {!c && (
+        <header className="cr-head">
+          <h1>Lượt dùng của tôi</h1>
+        </header>
+      )}
 
       {walletFailed ? (
         <WalletState icon="alert" title="Không tải được số lượt" body="Kiểm tra kết nối mạng rồi thử lại.">
@@ -131,8 +133,6 @@ export function CreditsScreen() {
       ) : (
         <Wallet c={c} />
       )}
-
-      {c && !packs.isPending && <CostRule c={c} />}
 
       <div id="notices">
         {c && !packs.isPending && (
@@ -174,6 +174,10 @@ export function CreditsScreen() {
       )}
 
       <section className="cr-card cr-history" id="history-card" aria-label="Lịch sử lượt và đơn mua" hidden={!c || packs.isPending}>
+        <div className="cr-card-head">
+          <span className="cr-tile-icon"><Icon name="clock" /></span>
+          <h2>Lịch sử giao dịch</h2>
+        </div>
         <div className="cr-tabs" role="tablist" aria-label="Lịch sử" onKeyDown={onTabKey}>
           <button
             ref={ledgerTab}
@@ -210,12 +214,6 @@ export function CreditsScreen() {
         </div>
         <div role="tabpanel" id="panel-ledger" aria-labelledby="tab-ledger" hidden={active !== "ledger"}>
           {c && active === "ledger" && historyBody(entries.length ? (
-              <>
-                <div className="cr-list-head" aria-hidden="true">
-                  <span>Thời gian</span>
-                  <span>Nội dung</span>
-                  <span>Số lượt</span>
-                </div>
                 <ul className="cr-list">
                   {entries.map((e, i) => {
                     const v = ledgerView(e);
@@ -224,20 +222,18 @@ export function CreditsScreen() {
                         <span className="mark">
                           <Icon name={v.icon} />
                         </span>
-                        <span className="when">{when(e.created_at)}</span>
                         <span className="what">
                           <b>{v.title}</b>
-                          <small>{v.note}</small>
+                          <small>{when(e.created_at)}</small>
                         </span>
-                        <span className={`cr-amt ${v.kind}`}>
-                          {v.sign}
-                          {v.amount} lượt
+                        <span className="cr-value">
+                          <b className={`cr-amt ${v.kind}`}>{v.sign}{v.amount} lượt</b>
+                          <small>{v.note}</small>
                         </span>
                       </li>
                     );
                   })}
                 </ul>
-              </>
             ) : (
               <div className="cr-empty">
                 <Icon name="inbox" />
@@ -282,6 +278,7 @@ function OrderRow({ o }: { o: Order }) {
           <span className={`cr-badge ${ORDER_PILL[o.status] ?? "off"}`}>{o.status_name}</span>
           {o.status === "paid" && !o.credited && <span className="cr-badge pending">Đang cộng lượt</span>}
           <span>{when(o.created_at)}</span>
+          <span className="cr-order-id">Mã đơn: {o.order_id}</span>
         </small>
       </span>
       <span className="side">

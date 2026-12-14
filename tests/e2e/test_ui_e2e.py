@@ -75,6 +75,8 @@ def submit_assessment(page, live_server) -> str:
     page.get_by_role("button", name="Nói về đề này").click()  # D093: one step at a time
     page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
     expect(page.locator("#rec-take")).to_contain_text("full-35s.wav")
+    expect(page.locator("#rec-upload")).to_be_hidden()
+    expect(page.locator("#step-nav-3")).to_have_attribute("aria-current", "step")
     page.get_by_role("button", name="Nộp bài và chấm").click()
     page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
     return urlparse(page.url).path.rsplit("/", 1)[1]
@@ -165,7 +167,7 @@ def test_recording_waits_for_listen_back_before_anything_is_sent(context, live_s
     page.wait_for_timeout(1_500)
     page.get_by_role("button", name="Dừng ghi âm").click()
 
-    expect(page.locator("#rec-preview")).to_be_visible()
+    expect(page.get_by_role("button", name="Phát bài nói")).to_be_visible()
     # Since D092 a take under the shortest length cannot be sent at all.
     expect(page.get_by_role("button", name="Nộp bài và chấm")).to_be_disabled()
     expect(page.get_by_role("button", name="Ghi lại")).to_be_visible()
@@ -189,9 +191,14 @@ def test_recording_waits_for_listen_back_before_anything_is_sent(context, live_s
 def test_uploaded_file_is_heard_back_then_submitted_to_a_report(context, live_server):
     page = student_page(context, live_server, "/")
     page.get_by_role("button", name="Nói về đề này").click()  # D093: one step at a time
+    if recorder_ready(page):
+        page.locator("#sb-file-mode").click()
+        expect(page.locator("#rec-button")).to_be_hidden()
+        expect(page.locator("#sb-file-mode")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#dropzone")).to_be_visible()
     page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
     expect(page.locator("#rec-take")).to_contain_text("full-35s.wav")
-    expect(page.locator("#rec-take")).to_contain_text("0:35")
+    expect(page.locator(".sb-times span").last).to_have_text("0:35")
     expect(page.get_by_role("button", name="Chọn file khác")).to_be_visible()
     page.get_by_role("button", name="Nộp bài và chấm").click()
     page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)

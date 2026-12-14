@@ -289,7 +289,9 @@ class Settings:
     # Run packs a learner buys on the metered channel (D053): runs and price in
     # VND. Paid through the billing gateways, credited to the learner's wallet.
     credit_packs: tuple[tuple[int, int], ...] = field(
-        default_factory=lambda: _packs("AICEFR_CREDIT_PACKS", "10:19000,30:49000,100:149000")
+        default_factory=lambda: _packs(
+            "AICEFR_CREDIT_PACKS", "5:10000,10:19000,30:49000,100:149000"
+        )
     )
     # "inline" runs events, work and calls in this process; a redis:// URL
     # sends them through Redis: BullMQ for work, Streams for events (D050).

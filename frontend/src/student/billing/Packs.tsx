@@ -68,9 +68,11 @@ export function Packs({
             const key = `pack:${p.runs}`;
             return (
               <article key={p.runs} className={`cr-pack${best(p) ? " best" : ""}`} aria-label={`Gói ${num(p.runs)} lượt`}>
-                {best(p) && <span className="cr-flag">Lợi nhất</span>}
                 <img className="coins" src={`/static/billing/credits/coins-${coin}.webp`} alt="" />
-                <div className="runs">{num(p.runs)} lượt</div>
+                <div className="runs">
+                  {num(p.runs)} lượt
+                  {best(p) && <span className="cr-flag">Lợi nhất</span>}
+                </div>
                 <div className="vnd">{vnd(p.price_vnd)}</div>
                 <div className="unit">{vnd(p.per_run_vnd)} / lượt</div>
                 <Cta

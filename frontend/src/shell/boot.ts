@@ -7,6 +7,8 @@ export interface Boot {
   nav: string;
   /** D053: runs are counted on this deployment. */
   metered: boolean;
+  /** SCRUM-221: the metering banner, off on the account, submit, lesson and receipt pages. */
+  meteringNotice: boolean;
   /** SCRUM-211: a student who may use the app gets the first-visit tour. */
   tour: boolean;
   /** SCRUM-209: this browser takes part in the usability test. */

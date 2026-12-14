@@ -107,6 +107,7 @@ aicefr = [
   # The ground's art (D037), drawn by tools/make_art.py.
   "api/static/art/*.svg",
   "api/static/art/*.png",
+  "api/static/art/*.webp",
   # The roadmap's worlds, scenes and mascots (D093), from tools/build_adventure_*.py.
   "api/static/art/adventure/*.svg",
   "api/static/art/adventure/*.png",

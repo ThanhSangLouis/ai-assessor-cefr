@@ -1051,13 +1051,7 @@ body:has(.roadmap-page)::before { display: none; }
 .rm-mascot-owl .rm-mascot-art::after { animation: rm-shadow-breathe 3.6s ease-in-out infinite; }
 .rm-mascot.is-hopping .rm-mascot-art { animation: rm-hop 620ms cubic-bezier(0.3, 1.5, 0.5, 1); }
 .rm-mascot:hover .rm-mascot-art { filter: drop-shadow(0 8px 10px rgba(255, 122, 26, 0.25)); }
-@keyframes rm-hop {
-  0% { translate: 0 0; scale: 1 1; }
-  20% { translate: 0 2px; scale: 1.08 0.9; }
-  55% { translate: 0 -28px; scale: 0.96 1.06; }
-  85% { translate: 0 0; scale: 1.05 0.95; }
-  100% { translate: 0 0; scale: 1 1; }
-}
+
 .rm-cloud-a, .rm-cloud-c { animation: rm-drift 14s ease-in-out infinite alternate; }
 .rm-cloud-b { animation: rm-drift 18s ease-in-out infinite alternate-reverse; }
 .rm-finale .rm-cup { animation: rm-float 3.2s ease-in-out infinite; filter: drop-shadow(0 10px 12px rgba(214, 150, 0, 0.35)); }
@@ -1351,7 +1345,7 @@ body:has(.roadmap-page)::before { display: none; }
 .rm-band-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; }
 .rm-band-form { display: grid; grid-template-columns: repeat(2, minmax(160px, 1fr)) minmax(165px, .7fr); width: 100%; }
 .rm-field, .rm-field + .rm-field { width: auto; min-width: 0; }
-.rm-band-form .rm-btn-orange { min-width: 0; background: linear-gradient(#ff9638, #ff7418); box-shadow: 0 2px 0 #e8610c; text-shadow: none; }
+.rm-band-form .rm-btn-orange { min-width: 0; background: var(--student-orange, #ff5722); box-shadow: 0 2px 0 var(--student-orange, #ff5722); text-shadow: none; }
 .rm-band-form .rm-btn-orange:hover { filter: brightness(1.04); }
 .rm-band-form .rm-btn-orange:active { transform: translateY(2px); box-shadow: none; }
 .rm-band:has(.rm-plan-settings:not([open])) { padding-block: 10px; }

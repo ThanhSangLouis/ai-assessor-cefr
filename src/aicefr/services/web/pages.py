@@ -59,10 +59,11 @@ def _limits() -> dict:
 
 
 def _student(request: Request, title: str, account: Account | None, nav: str, screen: str,
-             styles=(), scripts=(), props=None, after: str = "", **data):  # fmt: skip
+             styles=(), scripts=(), props=None, after: str = "", notice: bool = True,
+             **data):  # fmt: skip
     return page(request, title=f"{title} · SpeakUp", account=account, nav=nav, entry="student",
                 root=student_root(screen, **data), styles=styles, scripts=scripts, props=props,
-                after=after)  # fmt: skip
+                after=after, metering_notice=notice)  # fmt: skip
 
 
 def _teacher(request: Request, title: str, account: Account | None, nav: str, screen: str,
@@ -77,7 +78,8 @@ def _role(account: Account | None) -> str:
 
 # The shared stylesheets of the result and practice screens (the approved design).
 RESULTS = "results_stage.css"
-PRACTICE = ("results_stage.css", "practice_stage.css")
+PRACTICE = ("results_stage.css", "student_stage.css", "practice_stage.css")
+STUDENT_LIST = (RESULTS, "student_stage.css", "list_filter.css")
 VOICE = ("recorder.js", "shadow.js")
 
 
@@ -425,9 +427,7 @@ def page_my_responses(request: Request, account: Account | None = Depends(option
     """A student's own submission history. FR-04."""
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _student(
-        request, "Bài của tôi", account, "mine", "my-responses", styles=[RESULTS, "list_filter.css"]
-    )
+    return _student(request, "Bài của tôi", account, "mine", "my-responses", styles=STUDENT_LIST)
 
 
 @router.get("/responses/{response_id}/progress", response_class=HTMLResponse, tags=["web"])
@@ -460,7 +460,7 @@ def page_my_progress(request: Request, account: Account | None = Depends(optiona
         account,
         "progress",
         "my-progress",
-        styles=[RESULTS, "list_filter.css"],
+        styles=STUDENT_LIST,
         after='<section class="print-report" id="print-report" aria-hidden="true"></section>',
         name=account.display_name,
     )
@@ -485,7 +485,7 @@ def page_my_classes(request: Request, account: Account | None = Depends(optional
         account,
         "my_classes",
         "my-classes",
-        styles=[RESULTS, "classes_stage.css"],
+        styles=[RESULTS, "student_stage.css", "classes_stage.css"],
     )
 
 
@@ -517,7 +517,7 @@ def page_credits(request: Request, account: Account | None = Depends(optional_ac
         return gate
     return _student(
         request,
-        "Lượt của tôi",
+        "Lượt dùng của tôi",
         account,
         "credits",
         "credits",
@@ -557,13 +557,14 @@ def page_practice_review(request: Request, account: Account | None = Depends(opt
         "lesson",
         styles=LESSON_STYLES,
         scripts=["recorder.js"],
+        notice=False,  # SCRUM-221: no metering banner over a lesson
         mode="review",
         lesson_id="",
         max_size_mib=_limits()["max_size_mib"],
     )
 
 
-LESSON_STYLES = ("student_stage.css", "lesson_stage.css")
+LESSON_STYLES = ("student_stage.css", "submit.css", "lesson_stage.css")
 
 
 @router.get("/practice/lessons/{lesson_id}", response_class=HTMLResponse, tags=["web"])
@@ -590,6 +591,7 @@ def page_lesson(
         "lesson",
         styles=LESSON_STYLES,
         scripts=["recorder.js"],
+        notice=False,  # SCRUM-221: no metering banner over a lesson
         mode="preview" if teacher_preview else "lesson",
         lesson_id=lesson_id,
         max_size_mib=lim["max_size_mib"],

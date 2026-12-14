@@ -58,13 +58,21 @@ def tour_of(account: Account | None) -> str | None:
     return account.account_id
 
 
-def shell_boot(request: Request, account: Account | None, nav: str) -> dict:
+def shell_boot(
+    request: Request, account: Account | None, nav: str, metering_notice: bool = True
+) -> dict:
     """What the shell needs to draw the frame of the page (sidebar, header, notices)."""
     role = account.role.value if account else "guest"
+    metered = _metered()
     data: dict = {
         "role": role,
         "nav": nav,
-        "metered": _metered(),
+        "metered": metered,
+        # SCRUM-221: the metering banner stays off the account, submit, lesson and receipt pages.
+        "meteringNotice": metered
+        and role == "student"
+        and metering_notice
+        and nav not in ("account", "submit"),
         # SCRUM-211: the first-visit tour, for a student who may use the app.
         "tour": tour_of(account) is not None,
         # SCRUM-209: the task panel follows a student or a visitor, never staff.
@@ -101,6 +109,7 @@ def page(
     scripts: Iterable[str] = (),
     after: str = "",
     status_code: int = 200,
+    metering_notice: bool = True,
 ) -> HTMLResponse:
     """The document of one page.
 
@@ -111,7 +120,7 @@ def page(
     """
     role = account.role.value if account else "guest"
     staff = role in ("teacher", "admin")
-    boot = shell_boot(request, account, nav)
+    boot = shell_boot(request, account, nav, metering_notice)
     tour = tour_of(account)
 
     head = [
@@ -136,7 +145,13 @@ def page(
         sheets.append("tour.css")
     if boot["usability"] or nav == "usability":
         sheets.append("usability.css")
-    head += [f'<link rel="stylesheet" href="{escape(asset(s))}">' for s in dict.fromkeys(sheets)]
+    links = [f'<link rel="stylesheet" href="{escape(asset(s))}">' for s in dict.fromkeys(sheets)]
+    if role == "student":  # SCRUM-221: the student layout, after style.css, on screens only
+        links.insert(
+            1,
+            f'<link rel="stylesheet" href="{escape(asset("student_layout.css"))}" media="screen">',
+        )
+    head += links
     head += [
         f'<link rel="icon" href="{escape(asset("favicon.svg"))}" type="image/svg+xml">',
         # D088: installable as an app; the colour of the browser's bar on a phone.

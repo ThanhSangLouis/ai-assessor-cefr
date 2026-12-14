@@ -447,8 +447,8 @@ export function MyProgress({ name }: { name: string }) {
   return (
     <>
       <StagePage>
+        <Hero accent="Tiến độ" title="của tôi" lede="Theo dõi điểm số và thành tích qua từng bài nói." />
         <ResultsNav current="progress" />
-        <Hero title="Tiến độ của tôi" />
         <div className="rs-actions">
           <button type="button" className="rs-ghost" id="print-progress" onClick={() => window.print()}>
             <Icon name="printer" />

@@ -56,11 +56,13 @@ export function Plans({
           const key = `plan:${p.tier}`;
           return (
             <article key={p.tier} className={`cr-plan${pro ? " pro" : ""}${isMine ? " mine" : ""}`} aria-label={`Gói ${p.name}`}>
-              {p.runs === most && offer.plans.length > 1 && <span className="cr-flag">Nhiều lượt nhất</span>}
-              <div>
-                {isMine && <span className="cr-mine">Đang dùng</span>}
-                <h3 className="name">{p.name}</h3>
-                <div className="quota">{num(p.runs)} lượt</div>
+              <div className="cr-plan-copy">
+                <div className="cr-plan-title">
+                  {isMine && <span className="cr-mine">Đang dùng</span>}
+                  <h3 className="name">{p.name}</h3>
+                  <div className="quota">{num(p.runs)} lượt</div>
+                  {p.runs === most && offer.plans.length > 1 && <span className="cr-flag">Nhiều lượt nhất</span>}
+                </div>
                 <div className="price">
                   {vnd(p.price_vnd)} <small>/ {Number(p.days)} ngày</small>
                 </div>
@@ -69,7 +71,7 @@ export function Plans({
               <img className="art" src={`/static/billing/credits/chest-${pro ? "pro" : "plus"}.webp`} alt="" />
               {showBuy && (
                 <Cta
-                  primary={pro}
+                  primary={pro && offer.renews}
                   label={offer.renews ? `Gia hạn bằng ${p.name}` : `Chọn ${p.name}`}
                   ariaLabel={`${offer.renews ? "Gia hạn bằng" : "Chọn"} gói ${p.name}: ${p.runs} lượt, ${vnd(p.price_vnd)} cho ${p.days} ngày`}
                   orderKey={key}

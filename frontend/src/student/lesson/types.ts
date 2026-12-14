@@ -7,6 +7,7 @@ export type Mode = "lesson" | "review" | "preview";
 export type StepKind = "read_aloud" | "repeat" | "look_up" | "gap" | "keywords" | "starter" | "picture" | "outline" | "free";
 
 export interface Mission {
+  kind?: string;
   label: string;
   words?: string[];
 }
@@ -64,6 +65,11 @@ export interface Found {
 }
 
 export interface Signal {
+  key?: string;
+  label?: string;
+  value?: number | null;
+  target?: number | null;
+  unit?: string;
   text?: string;
   met?: boolean | null;
 }

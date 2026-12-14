@@ -28,6 +28,7 @@ export const NUDGE_KIND: Record<string, string> = {
   reviews: "Ôn tập",
   goal: "Mục tiêu hôm nay",
   credits: "Lượt chấm",
+  classes: "Lời mời vào lớp",
 };
 
 /** The scenery of each band: its adventure's name and world (practice_adventure.js). */

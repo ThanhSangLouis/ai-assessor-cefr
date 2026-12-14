@@ -30,7 +30,7 @@
   // need three different fixes, so the learner is told which one applies.
   function blockedReason(serverCanTranscode) {
     if (!serverCanTranscode) {
-      return "Máy chủ chưa cài <code>ffmpeg</code> nên chưa ghi âm trực tiếp được. Hãy chọn file.";
+      return "Bạn có thể tải tệp âm thanh có sẵn để nộp bài.";
     }
     if (!navigator.mediaDevices || typeof MediaRecorder === "undefined") {
       return "Trình duyệt này không hỗ trợ ghi âm. Hãy dùng Chrome, Edge hoặc Firefox bản mới, hoặc chọn file.";
@@ -57,7 +57,8 @@
     // The QC floor in force. Under it a recording is rejected outright; between
     // it and the task minimum it is accepted but short of what the task asks.
     const floorS = () => Number(root.dataset.floorSeconds) || minS();
-    const scaleS = () => maxS() * 1.25;
+    const scaleFactor = root.closest("#lesson") ? 1 : 1.25;
+    const scaleS = () => maxS() * scaleFactor;
 
     const live = $("rec-live");
     const button = $("rec-button");
@@ -82,6 +83,19 @@
     const redo = $("rec-redo");
     const upload = $("rec-upload");
     const fileEl = $("audio");
+    const micMode = $("sb-mic-mode");
+    const fileMode = $("sb-file-mode");
+
+    // Only the submission screen offers mutually exclusive input methods.
+    function selectMethod(useFile) {
+      upload.open = useFile;
+      if (!micMode || !fileMode) return;
+      live.hidden = useFile || !canRecord;
+      micMode.setAttribute("aria-pressed", String(!useFile));
+      fileMode.setAttribute("aria-pressed", String(useFile));
+    }
+    micMode?.addEventListener("click", () => selectMethod(false));
+    fileMode?.addEventListener("click", () => selectMethod(true));
     const dropzone = $("dropzone");
     const status = $("rec-status");
     const form = root.closest("form");
@@ -215,7 +229,12 @@
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (err) {
         say("Không truy cập được micro. Hãy cấp quyền micro cho trang này, hoặc chọn file.");
-        window.toast("Không truy cập được micro.", "error");
+        if (fileMode) selectMethod(true);
+        window.toast("Không truy cập được micro. Hãy cấp quyền hoặc chọn tệp âm thanh.", "error");
+        return;
+      }
+      if (fileMode && (upload.open || !root.getClientRects().length)) {
+        stream.getTracks().forEach((track) => track.stop());
         return;
       }
       clearTake();
@@ -276,7 +295,7 @@
       const c = current;
       const parts = [c.fromFile ? c.name : "Bản ghi vừa thu"];
       if (c.fromFile) parts.push(humanSize(c.blob.size));
-      if (c.seconds != null) parts.push(clock(c.seconds));
+      if (c.seconds != null && !review.querySelector(".sb-player")) parts.push(clock(c.seconds));
       take.textContent = parts.join(" · ");
       const extra = opts.onTake ? opts.onTake(c) : "";
       note.textContent = extra || "";
@@ -340,7 +359,7 @@
       paint(0);
       setState("idle");
       if (wasFile) {
-        upload.open = true;
+        selectMethod(true);
         say("Chọn một file khác.");
         fileEl.click();
       } else {
@@ -350,7 +369,7 @@
 
     document.addEventListener("keydown", (e) => {
       if (e.code !== "Space" || e.repeat || !canRecord || blocked) return;
-      if (root.getAttribute("data-prep") === "running") return;
+      if (root.getAttribute("data-prep") === "running" || (fileMode && upload.open)) return;
       if (state() !== "idle" && state() !== "recording") return;
       // Only while the recorder is on screen: the lesson builder hides it for
       // steps that take no model audio, and a hidden recorder must not listen.
@@ -436,11 +455,13 @@
       enable(serverCanTranscode) {
         const reason = blockedReason(serverCanTranscode);
         canRecord = !reason;
-        live.hidden = !canRecord;
+        live.hidden = !canRecord || Boolean(fileMode && upload.open);
+        if (micMode) micMode.disabled = !canRecord;
+        off.hidden = canRecord;
         if (reason) {
           off.innerHTML = `<b>Không ghi âm trực tiếp được.</b> ${reason}`;
           off.hidden = false;
-          upload.open = true;
+          selectMethod(true);
           if (!blocked && state() === "idle") say("Chọn file ghi âm có sẵn ở ô bên dưới.");
         }
         updateMicStatus(state());

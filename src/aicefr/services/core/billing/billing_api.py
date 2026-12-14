@@ -507,6 +507,9 @@ def billing_receipt(
     props = {
         "orderId": view["order_id"],
         "amount": _vnd(view["amount_vnd"]),
+        "amountVnd": view["amount_vnd"],
+        "orderType": view["order_type"],
+        "tier": order.get("tier"),
         "planName": view["plan_name"],
         "runs": view["runs"],
         "gatewayTitle": view["gateway_title"],
@@ -526,4 +529,5 @@ def billing_receipt(
         root=student_root("receipt"),
         props={"receipt-props": props},
         styles=["billing_receipt.css"],
+        metering_notice=False,  # SCRUM-221
     )

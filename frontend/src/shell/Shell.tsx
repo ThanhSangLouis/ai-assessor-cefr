@@ -360,7 +360,7 @@ export function Notices({ boot }: { boot: Boot }) {
           {boot.role === "student" && ", và để giảng viên lớp bạn biết bài nào của bạn"}.
         </div>
       )}
-      {boot.role === "student" && boot.metered && <MeteringNotice />}
+      {boot.meteringNotice && <MeteringNotice />}
     </>
   );
 }

@@ -89,7 +89,7 @@ export function PaymentResult({ props }: { props: ResultProps }) {
 
         <a className="pr-back" href="/credits" id="wallet-back">
           <Icon name="chevron-left" />
-          <span>Lượt của tôi</span>
+          <span>Lượt dùng của tôi</span>
         </a>
 
         {paid && !props.signedIn ? (
@@ -222,7 +222,7 @@ export function PaymentResult({ props }: { props: ResultProps }) {
               </>
             ) : (
               <a className={`pr-button ${plain ? "pr-plain" : "pr-primary"}`} href="/credits" data-dark-plain={key === "failed" ? "" : undefined}>
-                <span>{canRetry(key) ? "Đặt lại gói" : "Lượt của tôi"}</span>
+                <span>{canRetry(key) ? "Đặt lại gói" : "Lượt dùng của tôi"}</span>
                 {key === "pending" && <Icon name="arrow-right" />}
               </a>
             )}
