@@ -16,7 +16,7 @@ Quy tắc bảo vệ:
 - Mọi thay đổi vào `dev` và `production` đều đi qua PR. Cấm push trực tiếp vào cả hai nhánh.
 - Cả hai nhánh có branch protection: qua PR với các job CI bắt buộc xanh và **1 lượt duyệt (Approve) của thành viên khác người mở PR**, chặn force push và chặn xóa nhánh. Yêu cầu duyệt có hiệu lực từ 08/12/2026.
 - Cách merge (SCRUM-217, từ 13/12/2026), GitHub ép bằng ruleset của từng nhánh:
-  - PR từ nhánh task vào `dev`: **squash**. Ruleset `dev` chỉ cho squash.
+  - PR từ nhánh task vào `dev`: **merge commit**. Ruleset `dev` chỉ cho merge commit; tên ruleset vẫn ghi "squash" nhưng cấu hình là merge commit. Áp dụng từ PR #240; trước đó PR vào `dev` merge bằng squash (SCRUM-224).
   - PR vào `production` (phát hành từ `dev`, hoặc `hotfix/*`): **merge commit**, không squash. Ruleset `production` chỉ cho merge commit. Nhờ vậy `production` luôn chứa đúng các commit của `dev`, không cần đồng bộ ngược sau mỗi đợt.
 - Tài khoản quản trị repo vẫn vượt được branch protection trên GitHub. Không dùng quyền này: PR merge vượt là PR không có review.
 
@@ -44,7 +44,7 @@ Quy tắc bảo vệ:
 5. **Review và merge.** PR vào `dev` chỉ được merge khi CI xanh **và** có ít nhất 1 lượt **Approve** của thành viên khác người mở PR. GitHub chặn nút merge cho tới khi đủ hai điều kiện.
    - Người duyệt đọc tab **Files changed**, rồi chọn **Approve** hoặc **Request changes** kèm nhận xét.
    - Tác giả không tự Approve được PR của mình. [Quy định review của GitHub](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews)
-   - Sau khi được duyệt, người mở PR merge bằng **Squash and merge**.
+   - Sau khi được duyệt, người mở PR merge bằng **Create a merge commit**.
    - GitHub giữ lượt Approve khi có commit mới. Nếu đẩy thêm commit sau khi đã được duyệt, báo người duyệt xem lại phần mới trước khi merge.
    - PR của Dependabot cũng cần 1 lượt duyệt.
 
@@ -76,7 +76,7 @@ Dùng khi cần sửa gấp lỗi đang chạy trên `production`.
    ```
 
 2. Commit và tiêu đề PR theo mục 2. Mở PR vào `production`. CI phải xanh và PR phải có 1 lượt duyệt, rồi merge bằng **merge commit**.
-3. Mở thêm một PR từ chính nhánh `hotfix/*` vào `dev` để `dev` có bản sửa. PR này theo mục 2: 1 lượt duyệt, merge bằng squash. Đợt phát hành sau gộp được không xung đột vì hai bên có cùng thay đổi.
+3. Mở thêm một PR từ chính nhánh `hotfix/*` vào `dev` để `dev` có bản sửa. PR này theo mục 2: 1 lượt duyệt, merge bằng merge commit. Đợt phát hành sau gộp được không xung đột vì hai bên có cùng thay đổi.
 
 ## 5. CI, deploy và cấu hình
 
