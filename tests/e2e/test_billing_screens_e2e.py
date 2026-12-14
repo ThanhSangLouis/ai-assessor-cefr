@@ -78,8 +78,12 @@ def test_each_payos_outcome_lands_on_its_result_page(screen, live_server, button
     expect(page.locator("#result-title")).to_contain_text(heading)
     page.set_viewport_size({"width": 320, "height": 800})
     back = page.locator("#wallet-back").bounding_box()
-    notice = page.locator("#notice").bounding_box()
-    assert back and notice and back["x"] + back["width"] <= notice["x"]
+    assert back and back["x"] + back["width"] <= 320
+    # A signed-in buyer sees no notice since D135 (it named the sandbox); when one
+    # shows (session expired), it sits beside the back link, not under it.
+    if page.locator("#notice").count():
+        notice = page.locator("#notice").bounding_box()
+        assert notice and back["x"] + back["width"] <= notice["x"]
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     # No placeholder from the template leaks into the page.
     expect(page.locator("main")).not_to_contain_text("{{")
