@@ -23,10 +23,12 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -36,6 +38,7 @@ pytest.importorskip("playwright.sync_api")
 
 from dbutil import email_of  # noqa: E402
 from playwright.sync_api import Page, expect  # noqa: E402
+from test_billing_e2e import FakePayos  # noqa: E402
 from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
     COH_TEXT,
     PASSWORD,
@@ -75,6 +78,8 @@ class AdminServer:
 def admin_server(tmp_path_factory) -> Iterator[AdminServer]:
     root = tmp_path_factory.mktemp("e2e-admin")
     db = e2e_store("admin")
+    payos = ThreadingHTTPServer(("127.0.0.1", 0), FakePayos)  # D135: payOS is the only gateway
+    threading.Thread(target=payos.serve_forever, daemon=True).start()
     port = _free_port()
     env = {k: v for k, v in os.environ.items() if not k.startswith("AICEFR_")}
     env.update(
@@ -87,6 +92,12 @@ def admin_server(tmp_path_factory) -> Iterator[AdminServer]:
         AICEFR_LOGIN_RATE="1000",
         AICEFR_METERING="1",
         AICEFR_BILLING="on",
+        AICEFR_PAYMENT_GATEWAYS="payos",
+        AICEFR_PAYMENTS_LIVE="on",
+        AICEFR_PAYOS_CLIENT_ID="client-e2e",
+        AICEFR_PAYOS_API_KEY="api-key-e2e",
+        AICEFR_PAYOS_CHECKSUM_KEY="checksum-e2e",
+        AICEFR_PAYOS_API_URL=f"http://127.0.0.1:{payos.server_port}",
     )
     proc = subprocess.Popen(
         [
@@ -124,6 +135,7 @@ def admin_server(tmp_path_factory) -> Iterator[AdminServer]:
     finally:
         proc.terminate()
         proc.wait(timeout=10)
+        payos.shutdown()
 
 
 @dataclass
@@ -921,7 +933,7 @@ def test_config_fields_say_what_is_wrong_and_keep_what_was_typed(page):
 
 def place_orders(browser, server: AdminServer, count: int) -> tuple[str, list[str]]:  # noqa: F811
     """Learners buy run packs through the real API, as the buy page does, and pay each on
-    the sandbox gateway's page: the list is of paid orders (D131). Returns the text that
+    payOS's page (a fake server): the list is of paid orders (D131). Returns the text that
     finds exactly these buyers, and the order codes, oldest first."""
     tag = f"ORD{next(_counter)}"
     codes: list[str] = []
@@ -938,13 +950,9 @@ def place_orders(browser, server: AdminServer, count: int) -> tuple[str, list[st
                 placed = ctx.request.post("/api/v1/me/credit-orders", data={"runs": runs})
                 assert placed.ok, placed.text()
                 made = placed.json()
-                # The sandbox's own page: the address carries its token, the form the choice.
-                token = parse_qs(urlparse(made["checkout_url"]).query)["t"][0]
-                paid = ctx.request.post(
-                    f"/billing/sandbox/{made['order']['order_id']}/pay",
-                    form={"t": token, "outcome": "paid"},
-                )
-                assert paid.ok, paid.text()
+                # payOS's page: "transferred", then back to the return page, which settles.
+                paid = ctx.request.post(made["checkout_url"] + "/pay")
+                assert paid.ok and "/billing/return/payos" in paid.url, paid.text()
                 codes.append(made["order"]["order_id"])
         finally:
             ctx.close()

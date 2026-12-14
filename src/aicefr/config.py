@@ -215,12 +215,11 @@ class Settings:
     # The payment gateways that sell run packs. Off by default: nothing is
     # sold until a deployment opts in. No service plans any more (D075).
     billing_enabled: bool = field(default_factory=lambda: _flag("AICEFR_BILLING"))
-    # The gateways offered, in the order the buyer sees them (D035, D095, D097):
-    # "payos" with the keys below, and "sandbox", a payment page inside the
-    # app where no money moves. Stripe was removed in D097. See
-    # aicefr.billing.registry for the rules.
+    # The gateways offered, in the order the buyer sees them (D035, D095): "payos"
+    # with the keys below. Stripe was removed in D097, the in-app sandbox in D135.
+    # See aicefr.billing.registry for the rules.
     payment_gateways: tuple[str, ...] = field(
-        default_factory=lambda: _names("AICEFR_PAYMENT_GATEWAYS", "sandbox")
+        default_factory=lambda: _names("AICEFR_PAYMENT_GATEWAYS", "payos")
     )
     # A gateway that moves real money runs only with this on.
     payments_live: bool = field(default_factory=lambda: _flag("AICEFR_PAYMENTS_LIVE"))

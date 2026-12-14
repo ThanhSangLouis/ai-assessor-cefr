@@ -18,7 +18,7 @@ const ConfirmContext = createContext<Ask>(async () => false);
 export const useConfirm = (): Ask => use(ConfirmContext);
 
 /**
- * The app's confirm sheet (the same look and class as common.js ui.confirm), so a
+ * The app's confirm sheet (the same look and class as shell/services.ts ui.confirm), so a
  * React screen asks the way every other screen asks. Cancel has the focus: a slip
  * of Enter keeps things as they are.
  */

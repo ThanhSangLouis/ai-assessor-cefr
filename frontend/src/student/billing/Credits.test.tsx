@@ -12,7 +12,7 @@ const wallet: Credits = {
 const offers: CreditPacks = {
   on_sale: true,
   packs: [{ runs: 10, price_vnd: 49000, per_run_vnd: 4900 }],
-  gateways: [{ name: "sandbox", title: "Sandbox", live: false }],
+  gateways: [{ name: "payos", title: "payOS", live: true }],
   plan_offer: {
     current: null, plans: [{ tier: "plus", name: "Plus", runs: 30, price_vnd: 99000, days: 30 }],
     renews: false, can_buy: true, upgrade: null, next: null, why_not: null,
@@ -67,7 +67,7 @@ it("locks both offers during checkout and retries a missing link only on request
   const buy = document.querySelector<HTMLButtonElement>("[data-runs]")!;
   fireEvent.click(buy);
   await waitFor(() => expect(document.querySelectorAll("[data-order]:disabled")).toHaveLength(2));
-  expect(post).toHaveBeenCalledWith("/api/v1/me/credit-orders", { runs: 10, gateway: "sandbox" });
+  expect(post).toHaveBeenCalledWith("/api/v1/me/credit-orders", { runs: 10, gateway: "payos" });
   resolve({});
   const retry = await screen.findByRole("button", { name: "Thử lại" });
   expect(document.activeElement).toBe(buy);
@@ -102,6 +102,6 @@ it.each(["renew", "upgrade"])("sends the %s request to its own endpoint", async 
   expect(post).toHaveBeenCalledTimes(1);
   expect(post).toHaveBeenCalledWith(
     renew ? "/api/v1/me/plan-orders" : "/api/v1/me/plan-upgrades",
-    renew ? { tier: "plus", gateway: "sandbox" } : { gateway: "sandbox" },
+    renew ? { tier: "plus", gateway: "payos" } : { gateway: "payos" },
   );
 });

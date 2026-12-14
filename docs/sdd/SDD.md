@@ -2360,6 +2360,8 @@ sequenceDiagram
 
 ### 4.16. Nhiều cổng thanh toán: Stripe và MoMo — hiện thực FR-71…FR-73 (D035)
 
+> **D135 (14/12/2026):** cổng thử trong ứng dụng đã gỡ (`billing/gateways.py`, trang `/billing/sandbox/…`, thông báo `GET`); payOS là cổng duy nhất, địa chỉ thông báo chỉ nhận `POST`. Kiểm thử dùng máy chủ payOS giả (`tests/test_d095_payos.py`, `tests/e2e/test_billing_e2e.py`). Phần về cổng thử dưới đây là lịch sử.
+
 > **D097 (07/11/2026):** Stripe đã gỡ; payOS (D095, FR-100) là cổng thật duy nhất, cổng thử giữ cho môi trường không có tiền thật. Phần về Stripe và MoMo dưới đây là lịch sử; các bất biến 6–10 vẫn đúng với payOS. Hình 8 nay là luồng payOS, hình 9 là sơ đồ lớp của phân hệ.
 
 **Vì sao có mục này.** Chủ dự án muốn dùng Stripe vì Stripe có môi trường thử đầy đủ, và để ngỏ MoMo, VNPay "cho đa dạng". Stripe khác VNPay ở chỗ cốt lõi: không có gì được ký vào địa chỉ của trình duyệt. Hệ thống phải gọi API của Stripe để **mở** phiên thanh toán, và khi trình duyệt quay về chỉ mang theo mã phiên — một lời khai, không phải bằng chứng — nên phải gọi API lần nữa để **đọc lại** phiên. Cổng `PaymentGateway` của D034 (`checkout_url` trả chuỗi, `verify` đọc tham số địa chỉ) không chứa được cách làm đó, nên được đổi hình. D034 chưa phát hành, nên đổi thẳng, không giữ tên cũ.
@@ -2490,7 +2492,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | core | tài khoản, phiên, Google; đề theo band, bài nộp, duyệt, lớp học, cấu hình QC và mô hình; lộ trình, bài học, lượt luyện, ôn tập, thành tựu, phát âm; ví lượt, đơn nạp lượt, cổng thanh toán Stripe | `core` | `services/core` (bốn phần `identity`, `assessment`, `learning`, `billing`) |
 | speech | QC, VAD, nhận dạng, đặc trưng, chấm điểm, đo bước bài học, thử âm thanh mẫu | không có | `services/speech` |
-| web | mọi trang Jinja2, tệp tĩnh (gồm bundle React ở `static/app/`, D115), số đếm thanh bên | không có | `services/web` |
+| web | mọi trang (khung HTML từ `api/page.py`, màn React ở `static/app/`, D115, D136), tệp tĩnh, số đếm thanh bên | không có | `services/web` |
 
 **Giao tiếp.** (1) **Giữa các phần của `core`** vẫn qua *facade* (`facade.py`) của phần sở hữu — trong cùng tiến trình nên là lời gọi hàm thường; ranh giới phần giữ nguyên để có thể tách lại khi cần. (2) **`web` đọc đồng bộ** qua `RemoteFacade`: POST tới `/internal/<phần>/<phương thức>` của `core`, kèm khoá nội bộ `X-Aicefr-Internal`; chỉ phương thức đánh dấu `@exposed` gọi được; không ngoại lệ nào đi qua dây — phương thức có thể từ chối thì trả câu lý do (`plan_refusal`, `seat_refusal`). (3) **RabbitMQ** (`platform/bus.py`): `speech.score` (hàng đợi bền, một worker nhận), `assessment.scoring` (worker báo bắt đầu và kết quả), `speech.step` và `speech.probe` (hỏi–đáp có hạn giờ); sự kiện `consent.changed` vẫn đi qua bus. (4) **Gateway** (`platform/gateway.py`) hỏi `core` ai đang gọi rồi chuyển tiếp với tiêu đề tài khoản và khoá gateway `X-Aicefr-Gateway`; dịch vụ chỉ tin tiêu đề tài khoản khi có khoá đó (`platform/callers.py`), và gateway luôn xoá `X-Aicefr-Internal` do người ngoài gửi.
 
@@ -2627,7 +2629,7 @@ Chi tiết và cơ sở giá: `docs/plan/TINH_GIA_THEO_TOKEN.md`.
 
 **Email thanh toán (D096, FR-101).** `BillingService.settle` phát `billing.order_settled` lên bus một lần khi đơn chốt đã thanh toán hoặc không thành công; dịch vụ định danh nhận, kiểm email đã xác minh, chặn gửi trùng bằng `setting_once`, rồi gửi biên nhận qua bộ gửi D079.
 
-### 4.31. Màn hình React — D115 (đợt 1: trang Quản trị; đợt 2: bảy màn học viên; đợt 3: ba form giảng viên)
+### 4.31. Màn hình React — D115 (đợt 1: trang Quản trị; đợt 2: bảy màn học viên; đợt 3: ba form giảng viên; D136: khung chung và trang công khai)
 
 **Vì sao có mục này.** Giao diện trước đây là template Jinja cộng JavaScript thuần, mỗi trang tự dựng HTML bằng chuỗi. Chủ dự án chọn chuyển dần sang React + TypeScript (30/11/2026), bắt đầu từ trang Quản trị (05/12/2026). Công nghệ: React 19.3 + React Compiler 1.0, TypeScript 6.0, Vite 8, TanStack Query 5 (`frontend/README.md`).
 
@@ -2667,6 +2669,17 @@ Bất biến của đợt 2: id, class và chữ trên màn giữ nguyên như b
 | Dùng chung | `frontend/src/teacher/{catalog.ts,types.ts,support.ts,Dialog.tsx,PageHead.tsx}`, `frontend/src/ui/TableScroll.tsx` | Danh mục band, chủ đề, tiêu chí; hộp thoại `<dialog class="sheet">` chỉ dựng thân khi mở |
 
 Bất biến của đợt 3: id, class và chữ trên màn giữ như bản cũ (`#new-path`, `#path-form`, `#unit-form`, `#lesson-form`, `#compose-dialog`, `#task-dialog`, `.t-path`, `.band-group`…), nên `test_lessons_e2e.py` và `test_learning_plans_e2e.py` kiểm cùng một hợp đồng; không đổi API. Khác bản cũ có chủ đích: hỏi trước bằng hộp xác nhận của ứng dụng (`dialog.confirm-sheet`) thay cho `window.confirm`; mỗi bảng đặt sẵn trong `.table-scroll` (`ui/TableScroll.tsx`), vì `common.js` `wrapTables` bọc mọi `<table>` của trang bằng MutationObserver và làm React không gỡ được nút của chính nó. Bốn tệp `static/{classes,teach_tasks,teach_paths,path_plans}.js` và macro `_plan_goal.html` bị xoá. Test: `tests/e2e/test_teacher_e2e.py` (TC-TF-E01..E09, `TEST_PLAN_D115`).
+
+**D136: khung chung và trang công khai (14/12/2026).** Phần còn lại của giao diện chuyển sang React, template Jinja2 bỏ hẳn. Các bảng đợt 1–3 ở trên nhắc `templates/*.html` và `base.html` là lịch sử: nay mọi trang là khung HTML do `api/page.py` dựng.
+
+| Thành phần | Vị trí | Vai trò |
+| --- | --- | --- |
+| Khung HTML | `src/aicefr/api/page.py` (`page()`, `json_block`, `tour_of`) | Sau khi `services/web/pages.py` kiểm quyền như cũ, trả `<head>` (CSS, CSP), ba vùng `#shell-top`, `#shell-notices`, `#shell-bottom`, gốc màn (`data-screen`) và khối JSON `shell-boot` (vai trò, mục điều hướng, tài khoản, có tính lượt, có hướng dẫn lần đầu, có thực nghiệm) cùng dữ liệu riêng của màn |
+| Khung chung | `frontend/src/shell/` (`Shell.tsx`, `nav.ts`, `Tour.tsx`, `Usability.tsx`, `main.tsx`) | Thanh bên theo vai trò, menu tài khoản, ngăn kéo trên điện thoại, thanh tab, chân trang khách, thông báo thiếu email, hướng dẫn lần đầu (SCRUM-211), bảng thực nghiệm (SCRUM-209); `nav.test.ts` kiểm mục nào hiện cho vai trò nào |
+| Dịch vụ dùng chung | `frontend/src/shell/services.ts` | Thay `common.js`: `window.toast`, `escapeHtml`, `enhanceSelect`, `ui.confirm`, chế độ sáng tối, luồng sự kiện trực tiếp, thông báo đẩy, đăng xuất, bọc bảng cuộn |
+| Trang công khai | `frontend/src/public/` (`Landing.tsx`, `Bands.tsx`, `Login.tsx`, `Signup.tsx`, `Forgot.tsx`, `Usability.tsx`, `signin.tsx`) | Trang giới thiệu, bảng band, đăng nhập, đăng ký, quên mật khẩu, bắt đầu thực nghiệm; `signin.test.tsx` kiểm form và quy tắc `safeNext` (SEC-04) |
+
+Bất biến của D136: chữ, id, class và API như bản Jinja cũ; `recorder.js`, `shadow.js`, `sw.js` giữ là script cổ điển. Đăng nhập, đăng ký nay cần JavaScript.
 
 **Bất biến.** (1) Hành vi giữ như bản JavaScript cũ: hỏi trước thao tác đổi dữ liệu, xoá dữ liệu dùng email lúc xem trước chứ không dùng ô đang gõ, mật khẩu tạm chỉ hiện một lần trên phiếu. (2) Thao tác hàng loạt gọi từng tài khoản một để nhật ký ghi tên từng người. (3) Bản build trong `static/app/` phải khớp mã nguồn: CI build lại và so sánh. (4) Trang chưa chuyển không bị ảnh hưởng: CSS của trang Quản trị gắn dưới `#admin-root`.
 
@@ -2928,7 +2941,6 @@ Ba đường dẫn cũ trả thêm dữ liệu, không đổi hành vi: `GET /ap
 | PATCH | `/api/v1/admin/billing/organization` | Quản trị viên | Tên tổ chức trên giấy phép và biên nhận | 422 |
 | GET, POST | `/api/v1/billing/notify/{gateway}` | Máy chủ của cổng | Thông báo kết quả: IPN của VNPay (GET, trả `RspCode` 00, 01, 02, 04, 97, 99), webhook của Stripe (POST, kiểm `Stripe-Signature`, trả 200, 400 hoặc 500), IPN của MoMo (POST JSON, trả 204); chữ ký là thứ xác thực duy nhất; thông điệp không đọc được trả như sai chữ ký (D035) | 404 cổng không bật, 413 thân quá 256 KiB (xét `Content-Length` rồi số byte đã nhận, trước khi giữ hết) |
 | GET | `/billing/return/{gateway}` | Trình duyệt quay về từ cổng | Áp kết quả cổng xác nhận — có chữ ký trong địa chỉ, hoặc đọc lại từ Stripe nếu mã phiên là của một đơn — và báo trạng thái đơn; `left=1` là người trả rời trang cổng, không đổi gì; chạy cả khi phiên đã hết | 404 cổng không bật |
-| GET, POST | `/billing/sandbox/{order_id}`, `/billing/sandbox/{order_id}/pay` | Người trả, ở cổng thử | Trang cổng thử và lựa chọn kết quả; chỉ mở với mã của đơn | 404 khi không phải cổng thử hoặc sai mã |
 | GET | `/billing/orders/{order_id}/receipt` | Quản trị viên | Biên nhận để in | 303 về đăng nhập, 403, 404 khi chưa thanh toán |
 
 Năm đường dẫn cũ nay xét gói khi bật thu phí: tạo, bật lại, đổi vai trò tài khoản (`accounts_api.py`) trả 409 khi vượt số sinh viên; các thao tác ghi của soạn lộ trình (`lessons_api.py`, phụ thuộc `AUTHORING`), `/api/v1/teach/insights`, `/api/v1/review/stats` và `POST /api/v1/admin/ratings/batches` trả 403 kèm gói mở chúng. (`/api/v1/teach/insights` đã gỡ ngày 06/12/2026, SCRUM-182.)
@@ -2998,7 +3010,7 @@ Bảng này là công cụ chính để hội đồng đối chiếu ngẫu nhi�
 | 29 | Xoá dữ liệu một người | 06 | `erase_participant`, `erase_everywhere` trong `src/aicefr/services/core/assessment/admin_api.py` | FR-35 |
 | 30 | Dịch vụ `core` | 06 | `src/aicefr/services/core/app.py` | ADR-16 |
 | 31 | Dịch vụ `speech` (worker) | 06 | `src/aicefr/services/speech/worker.py` | Nhận việc qua Redis và BullMQ (D050) |
-| 32 | Dịch vụ `web` và màn hình | 01, 03, 06 | `src/aicefr/services/web/pages.py`, `src/aicefr/services/web/bff.py`, `frontend/src` | Màn hình React (D115); `asset()` trong `src/aicefr/api/web.py` đánh phiên bản tệp tĩnh |
+| 32 | Dịch vụ `web` và màn hình | 01, 03, 06 | `src/aicefr/services/web/pages.py`, `src/aicefr/services/web/bff.py`, `frontend/src` | Màn hình React (D115, D136); `page` trong `src/aicefr/api/page.py` dựng khung trang; `asset()` trong `src/aicefr/api/web.py` đánh phiên bản tệp tĩnh |
 | 33 | Cấu hình container | 06 | `Dockerfile`, `docker-compose.yml`, `docker-compose.prod.yml` | ADR-19 |
 | 34 | Pipeline CI/CD | 06 | `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `.github/workflows/uptime.yml` | Chương 7 của báo cáo |
 | 35 | Cấu hình môi trường | 06 | `src/aicefr/config.py`, `.env.example` | Không có secret trong mã |
@@ -3015,7 +3027,7 @@ Bảng này là công cụ chính để hội đồng đối chiếu ngẫu nhi�
 | 46 | Khoá ký của máy chủ | — | `secret` trong `src/aicefr/storage/auth_repository.py` | FR-74 |
 | 47 | Thành tựu và nhịp luyện | — | `src/aicefr/practice/achievements.py`; `longest_streak`, `rest_days` trong `src/aicefr/practice/streak.py`; `today_summary` trong `src/aicefr/lessons/progress.py` | FR-65, FR-66; không bảng xếp hạng |
 | 48 | Lưu và hiện thành tựu | — | `unlock`, `achievements` trong `src/aicefr/storage/lesson_repository.py`; `_award`, `my_achievements` trong `src/aicefr/services/core/learning/lessons_api.py` | FR-65 |
-| 49 | Cổng thanh toán | 02b, 08 | `SandboxGateway` trong `src/aicefr/billing/gateways.py`; `PayosGateway` trong `src/aicefr/billing/payos_gateway.py`; `build_gateways` trong `src/aicefr/billing/registry.py` | ADR-11; payOS là cổng thật duy nhất (D097) |
+| 49 | Cổng thanh toán | 02b, 08 | `PayosGateway` trong `src/aicefr/billing/payos_gateway.py`; `build_gateways` trong `src/aicefr/billing/registry.py` | ADR-11; payOS là cổng duy nhất (D097; cổng thử đã gỡ ở D135) |
 | 50 | Dịch vụ và trạng thái đơn | 08 | `place_credit_order`, `place_plan_order` trong `src/aicefr/billing/service.py`; `OrderState` trong `src/aicefr/billing/order_state.py` | Chuyển trạng thái đơn chỉ theo bảng `transitions` |
 | 51 | API thanh toán | 01c, 08 | `billing_notify`, `billing_return` trong `src/aicefr/services/core/billing/billing_api.py` | `GET` và `POST` của thông báo có operation id riêng (DF-O2) |
 | 52 | Đơn và mã giao dịch của cổng | — | `order_by_checkout`, `set_checkout_ref` trong `src/aicefr/storage/billing_repository.py` | |

@@ -17,9 +17,9 @@
 
 | Tầng | Kiểm cái gì | Công cụ | Chạy ở đâu | Lệnh |
 | --- | --- | --- | --- | --- |
-| 1. Unit | Chữ ký của cổng thử; đọc bản nháp của AI | pytest | Máy và CI | `pytest tests/test_billing_unit.py tests/test_d075_lesson_draft.py -m unit` |
+| 1. Unit | Đọc bản nháp của AI (D135: cổng thử và test chữ ký của nó đã gỡ) | pytest | Máy và CI | `pytest tests/test_d075_lesson_draft.py -m unit` |
 | 2. Integration | Công cụ mở, không giới hạn chỗ, API gói đã gỡ, kết quả giả mạo, nhật ký; bản nháp qua API, tính lượt, giới hạn ngày | pytest, FastAPI TestClient | Máy và CI | `pytest tests/test_billing.py tests/test_d075_lesson_draft.py` |
-| 3. E2E | Học viên mua gói lượt qua cổng thử, biên nhận, huỷ, điện thoại | Playwright + Chromium | **Chỉ trên máy** | `pytest -m e2e tests/e2e/test_billing_e2e.py` |
+| 3. E2E | Học viên mua gói lượt qua payOS giả, biên nhận, huỷ, điện thoại | Playwright + Chromium | **Chỉ trên máy** | `pytest -m e2e tests/e2e/test_billing_e2e.py` |
 
 ## 3. Truy vết tiêu chí
 
@@ -34,11 +34,9 @@
 
 ## 4. Danh sách test
 
-### Tầng 1 — Unit (`tests/test_billing_unit.py`)
+### Tầng 1 — Unit
 
-| Mã | Test | Truy vết | Kiểm gì |
-| --- | --- | --- | --- |
-| TC-TL-U01 | `test_the_sandbox_signs_its_results_and_refuses_forgeries` | FR-91 | Cổng thử ký kết quả; đổi số tiền, đổi kết quả, khoá khác bị từ chối |
+TC-TL-U01 (chữ ký của cổng thử) gỡ cùng cổng thử (D135). Chữ ký của payOS: `tests/test_d095_payos_unit.py` (kế hoạch D095).
 
 ### Tầng 2 — Integration (`tests/test_billing.py`)
 
@@ -47,9 +45,10 @@
 | TC-TL-I01 | `test_every_staff_tool_is_open_without_a_plan` | AC-91.1 | Giảng viên tạo lộ trình, xem thống kê khi bật thanh toán |
 | TC-TL-I02 | `test_accounts_are_not_limited_by_seats` | AC-91.2 | Tạo 60 học viên một lần |
 | TC-TL-I03 | `test_the_plan_routes_are_gone` | AC-91.3 | API gói, báo giá, đặt gói, mã giấy phép: 404/405 |
-| TC-TL-I04 | `test_a_forged_or_altered_result_is_refused` | FR-91 | Chữ ký giả, số tiền sai, đơn lạ, mã mở trang sai, cổng đã gỡ |
 | TC-TL-I05 | `test_payments_are_audited` | FR-91 | Đặt gói lượt vào nhật ký kiểm toán |
-| TC-TL-I06 | `test_the_sandbox_page_knows_who_is_signed_in` | FR-91 | Trang cổng thử: người đã đăng nhập thấy header đúng, khách có link thấy header khách |
+| TC-TL-I07 | `test_only_payos_is_left` | FR-91 | D135: đường dẫn cổng thử trả 404, báo kết quả chỉ nhận POST |
+
+TC-TL-I04 và TC-TL-I06 (kết quả giả mạo và trang của cổng thử) gỡ cùng cổng thử (D135); kết quả giả mạo qua payOS: kế hoạch D095.
 
 ### Bản nháp bài học bằng AI (`tests/test_d075_lesson_draft.py`)
 
@@ -69,7 +68,7 @@
 
 | Mã | Test | Truy vết | Kiểm gì |
 | --- | --- | --- | --- |
-| TC-TL-E01 | `test_a_learner_buys_a_pack_and_gets_a_receipt` | AC-91.6 | Trang Lượt của tôi, cổng thử, trang kết quả, biên nhận, đơn đã thanh toán |
+| TC-TL-E01 | `test_a_learner_buys_a_pack_and_gets_a_receipt` | AC-91.6 | Trang Lượt của tôi, payOS giả, trang kết quả, biên nhận, đơn đã thanh toán |
 | TC-TL-E02 | `test_a_cancelled_payment_credits_nothing` | FR-91 | Huỷ: ví không đổi |
 | TC-TL-E03 | `test_the_runs_page_fits_a_phone` | FR-91 | 390 px, không cuộn ngang |
 | TC-TL-E04 | `test_a_learner_buys_a_monthly_plan_and_sees_it_running` | FR-91 | Gói tháng (D114): mua Plus, trang hiện gói đang dùng |

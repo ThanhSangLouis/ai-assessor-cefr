@@ -22,6 +22,8 @@ pytestmark = pytest.mark.integration
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "src" / "aicefr" / "api" / "static"
+# D136: the pages are drawn by React; their markup is in these sources.
+SRC = ROOT / "frontend" / "src"
 CSS = (STATIC / "style.css").read_text(encoding="utf-8")
 client = TestClient(app)
 
@@ -92,14 +94,14 @@ def test_the_preloaded_fonts_are_the_ones_the_stylesheet_asks_for() -> None:
 
 
 def test_the_mark_is_drawn_inline_with_names_of_its_own() -> None:
-    page = client.get("/").text
-    mark = page[page.index('<svg class="brand-mark"') :]
+    logo = (SRC / "ui" / "Logo.tsx").read_text(encoding="utf-8")
+    mark = logo[logo.index("<svg className={className}") :]
     mark = mark[: mark.index("</svg>")]
-    assert mark.count('class="logo-bubble"') == 1
-    assert mark.count('<rect class="logo-bar') == 3
+    assert mark.count('className="logo-bubble"') == 1
+    assert mark.count('<rect className="logo-bar') == 3
     # A bare `.bar` is the progress bar's class; on the mark it squashed the
     # three bars to dots (TEST_PLAN_D031, D031-B1).
-    assert 'class="bar' not in mark
+    assert 'className="bar' not in mark
     favicon = (STATIC / "favicon.svg").read_text(encoding="utf-8")
     assert favicon.count('class="logo-bar"') == 3
     assert "prefers-color-scheme: dark" in favicon
@@ -108,27 +110,28 @@ def test_the_mark_is_drawn_inline_with_names_of_its_own() -> None:
 def test_the_product_page_shows_an_example_report_labelled_as_one() -> None:
     # D093: the hero is a report a visitor can press, not a scene; it says it is an example.
     page = client.get("/").text
-    demo = page[page.index('<figure class="hm-demo"') :]
+    assert 'data-screen="landing"' in page
+    assert "/static/app/public.js?v=" in page
+    assert "/static/landing.css?v=" in page
+    landing = (SRC / "public" / "Landing.tsx").read_text(encoding="utf-8")
+    demo = landing[landing.index('<figure ref={box} className="hm-demo"') :]
     demo = demo[: demo.index("</figure>")]
     assert 'aria-labelledby="demo-cap"' in demo and 'id="demo-cap"' in demo
-    assert '<span class="hm-demo-tag">Ví dụ</span>' in demo
-    words = re.findall(
-        r'<button type="button" class="hm-w (ok|miss|unsure)" data-note="[^"]+">', demo
-    )
-    assert {"ok", "miss", "unsure"} <= set(words)
-    assert re.search(r"<h1[^>]*>.*Tiến bộ", page, re.S)
+    assert '<span className="hm-demo-tag">Ví dụ</span>' in demo
+    assert "className={`hm-w ${kind}`} data-note={note}" in demo
+    words = set(re.findall(r'^\s*\["[^"]+", "(ok|miss|unsure)", "[^"]+"\],$', landing, re.M))
+    assert {"ok", "miss", "unsure"} <= words
+    assert re.search(r"<h1[^>]*>.*Tiến bộ", landing, re.S)
     for anchor in ("how-it-works", "for-teachers", "principles", "faq"):
-        assert f'id="{anchor}"' in page, anchor
-    assert "/static/landing.js?v=" in page
-    assert "/static/landing.css?v=" in page
+        assert f'id="{anchor}"' in landing, anchor
 
 
 def test_the_blocks_on_other_screens_are_hidden_from_screen_readers() -> None:
-    for url in ("/login", "/bands"):
-        page = client.get(url).text
-        stages = re.findall(r'<div class="cube-stage[^"]*"([^>]*)>', page)
-        assert stages, url
-        assert all('aria-hidden="true"' in attrs for attrs in stages), url
+    for name in ("public/Bands.tsx",):
+        source = (SRC / name).read_text(encoding="utf-8")
+        stages = re.findall(r'<div className="cube-stage[^"]*"([^>]*)>', source)
+        assert stages, name
+        assert all('aria-hidden="true"' in attrs for attrs in stages), name
 
 
 def test_reduced_motion_stops_the_motion() -> None:
@@ -149,9 +152,10 @@ def test_reduced_motion_stops_the_motion() -> None:
     assert page_css.rindex(
         "@media (prefers-reduced-motion: no-preference)", 0, entrance
     ) > page_css.rindex("}\n\n", 0, entrance)
-    script = (STATIC / "landing.js").read_text(encoding="utf-8")
-    assert 'matchMedia("(prefers-reduced-motion: reduce)")' in script
-    assert re.search(r"if \(reduced\.matches\) \{\s*paint\(1\);", script)
+    script = (SRC / "public" / "Landing.tsx").read_text(encoding="utf-8")
+    assert re.search(
+        r'matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) \{\s*rest\(\);', script
+    )
 
 
 def test_the_sidebar_is_frosted_only_where_it_holds_no_fixed_tab_bar() -> None:

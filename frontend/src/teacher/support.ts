@@ -6,7 +6,7 @@ import { notify } from "../lib/shell";
 export const sentence = (text: string): string => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
 
 /**
- * A failed call says why in a toast, as the page scripts did (common.js apiJson).
+ * A failed call says why in a toast, as the page scripts did (the old common.js apiJson).
  * `sticky` keeps it until read; a 401 has already sent the browser to the login page.
  */
 export function say(error: unknown, sticky = false): void {

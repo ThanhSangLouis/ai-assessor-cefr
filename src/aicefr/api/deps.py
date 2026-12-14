@@ -18,7 +18,7 @@ from aicefr.auth.sessions import COOKIE_NAME, LIFETIME_HOURS
 from aicefr.config import get_settings
 from aicefr.storage.auth_repository import Account, AuthRepository, Role
 
-# Start page for each role after login, mirrored by the brand link in base.html.
+# Start page for each role after login, mirrored by the brand link in shell/Shell.tsx.
 ROLE_HOME = {Role.STUDENT: "/practice", Role.TEACHER: "/teach/review", Role.ADMIN: "/admin"}
 
 # What an account holding a temporary password may still call (D028): who am I,

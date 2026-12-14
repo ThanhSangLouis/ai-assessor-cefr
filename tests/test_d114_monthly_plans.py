@@ -3,7 +3,7 @@
 The ledger first: a plan pays after the free runs and before the bought runs,
 a refund goes back where it came from, what a plan leaves unused ends with it,
 and two plans never run at once (the second waits for its own cycle). Then the
-buyer's side through the real API and the sandbox gateway: a plan is bought, a
+buyer's side through the real API and payOS behind its fake server: a plan is bought, a
 second one in the same cycle is refused until its last days, the cheaper plan
 is raised to the dearer one for the difference, and run packs stay on sale
 throughout.
@@ -12,10 +12,10 @@ throughout.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from urllib.parse import urlencode
 
 import pytest
 from test_billing import boot
+from test_d095_payos import PAYOS, FakePayos, webhook
 from test_lessons_integration import login_as
 
 from aicefr.metering.pricing import DEFAULT_PLANS, RENEW_DAYS, cheapest_first
@@ -124,21 +124,16 @@ def test_the_plans_on_sale_are_the_defaults_until_an_administrator_sets_others()
 
 @pytest.fixture
 def m(tmp_path, monkeypatch):
-    return boot(
-        tmp_path,
-        monkeypatch,
-        AICEFR_BILLING="on",
-        AICEFR_METERING="on",
-        AICEFR_CREDIT_PACKS="5:10000,30:49000",
-    )
+    m = boot(tmp_path, monkeypatch, **(PAYOS | {"AICEFR_CREDIT_PACKS": "5:10000,30:49000"}))
+    m.fake = m.billing.gateways["payos"]._send = FakePayos()
+    return m
 
 
 def pay(m, client, order: dict) -> None:
-    gw = m.billing.gateways["sandbox"]
-    signed = gw.result(order["order_id"], order["amount_vnd"], "paid", datetime.now(UTC))
-    assert (
-        client.get("/api/v1/billing/notify/sandbox?" + urlencode(signed)).json()["RspCode"] == "00"
-    )
+    """The buyer transfers on payOS's page; payOS's server reports it (D135: payOS only)."""
+    link = m.fake.last_link()
+    m.fake.pay(link)
+    assert webhook(client, m.fake.links[link]).json() == {"success": True}
 
 
 def buy(m, client, path: str, body: dict) -> dict:

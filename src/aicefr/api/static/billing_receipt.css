@@ -7,7 +7,7 @@
 .receipt-total > div, .receipt-info dl { display: grid; gap: 4px; }
 .receipt-info dl { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 24px; }
 .receipt-fact dd, #order-code, .receipt-product div { overflow-wrap: anywhere; }
-.receipt-fact dt .icon, .receipt-print-heading, #print-sandbox { display: none; }
+.receipt-fact dt .icon, .receipt-print-heading { display: none; }
 .receipt-product strong:last-child { margin-left: auto; white-space: nowrap; }
 .receipt-lines, .receipt-info, .receipt-note, .receipt-support-policy {
   border-top: 1px dashed var(--line,#999); margin-top: 18px; padding-top: 18px;
@@ -60,7 +60,6 @@
     color: light-dark(#137347,#84edbd); background: light-dark(#e5f9ef,#103e34); }
   .receipt-order { margin-top: 12px; gap: 6px; flex-wrap: wrap; }
   .receipt-order strong { margin-left: auto; }
-  .receipt-page .receipt-sandbox { margin-top: 4px; font-size: 13px; color: light-dark(#935007,#ffcb7d); }
   .receipt-product, .receipt-info dl { margin-top: 14px; }
   .receipt-product strong { font-size: 16px; }
   .receipt-product p, .receipt-fact dt { font-size: 13px; }

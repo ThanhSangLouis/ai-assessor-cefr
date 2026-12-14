@@ -12,6 +12,7 @@ from datetime import date
 import pytest
 from test_billing import boot
 from test_credit_packs import pay
+from test_d095_payos import PAYOS, FakePayos
 from test_lessons_integration import account_id, login_as, submit_assessment
 
 from aicefr.storage.activity import day_window
@@ -43,13 +44,9 @@ NOTHING = {"items": [], "total": 0}
 
 @pytest.fixture
 def m(tmp_path, monkeypatch):
-    return boot(
-        tmp_path,
-        monkeypatch,
-        AICEFR_BILLING="on",
-        AICEFR_METERING="on",
-        AICEFR_CREDIT_PACKS="10:49000,30:129000",
-    )
+    m = boot(tmp_path, monkeypatch, **(PAYOS | {"AICEFR_CREDIT_PACKS": "10:49000,30:129000"}))
+    m.fake = m.billing.gateways["payos"]._send = FakePayos()
+    return m
 
 
 # Stamps around the day 2026-12-12 in Vietnam: 16:59:59Z is still the 11th there,
@@ -149,7 +146,7 @@ def test_lists_need_a_login(m):
 
 def test_paid_orders_are_filtered_by_day_and_paged(m):
     buyer = login_as(m, "SV-001")
-    ids = [pay(buyer, 10)["order_id"] for _ in range(3)]
+    ids = [pay(m, buyer, 10)["order_id"] for _ in range(3)]
     orders = m.billing_store.col("order")
     for order_id, stamp in zip(ids, (STAMPS[0], STAMPS[2], STAMPS[4]), strict=True):
         orders.update_one({"order_id": order_id}, {"$set": {"created_at": stamp}})

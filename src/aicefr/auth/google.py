@@ -145,7 +145,7 @@ def safe_next(path: str | None) -> str:
     SEC-04: a browser drops tab and newline from a URL and reads a backslash
     as "/", so "/\\t/evil.example" or "/\\evil.example" leave the site. Those
     characters are refused written plainly, and once percent-decoded too.
-    The same rule is `safeNext` in static/login.js.
+    The same rule is `safeNext` in frontend/src/public/signin.tsx.
     """
     if not path or not path.startswith("/") or path.startswith("//"):
         return ""

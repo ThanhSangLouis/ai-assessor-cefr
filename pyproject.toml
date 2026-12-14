@@ -15,7 +15,6 @@ dependencies = [
   # Template engine cua tang trinh bay. Truoc day HTML nam trong chuoi Python
   # nen khong can khai bao; tu QD-05 thi can. Bai hoc tu loi L2: goi nao ma
   # can thi phai khai bao, chay duoc tren may minh khong phai bang chung.
-  "jinja2>=3.1",
   # Bam mat khau. NFR-07 quy dinh bcrypt cost >= 12, tieu chi kiem thu la hash
   # mang tien to $2b$12$.
   "bcrypt>=4.1",
@@ -82,7 +81,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 # Files that are NOT Python but are required at runtime. Without this the wheel
-# contains only .py files: templates and static assets go missing, and the app
+# contains only .py files: the static assets go missing, and the app
 # dies on startup with "Directory ... does not exist". The scoring artifact
 # would go missing too, which fails later and more quietly -- at the first
 # submission rather than at boot.
@@ -94,7 +93,6 @@ where = ["src"]
 aicefr = [
   # D127: the word list of the vocabulary ceiling, from tools/build_cefr_words.py.
   "scoring/data/*.csv",
-  "api/templates/*.html",
   "api/static/*.css",
   "api/static/*.js",
   # The icon sprite (D027) and the favicons.

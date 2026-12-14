@@ -27,3 +27,6 @@ a4fa8a665fe9389222bff455685de7a9863ab501:.env.production.example:generic-api-key
 # key va charge_key. Commit sau dua vao hang so CHARGE. Khong phai khoa.
 aa7adb8604364878d714995b9a49d796c15d9f3c:tests/test_d129_names.py:generic-api-key:150
 aa7adb8604364878d714995b9a49d796c15d9f3c:tests/test_d129_names.py:generic-api-key:451
+# Bao nham (SCRUM-223): ten chunk Vite "auth-<hash>.js" dat canh ten chunk khac trong
+# bundle public.js; commit sau doi auth.tsx thanh signin.tsx nen khong con. Khong phai khoa.
+b8a509bf1c7c971a32c689273a9df706389917c0:src/aicefr/api/static/app/public.js:generic-api-key:1
