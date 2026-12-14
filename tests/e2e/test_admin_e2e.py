@@ -45,6 +45,7 @@ from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
     _free_port,
     browser,
     e2e_store,
+    skipped_view_transition,
 )
 
 pytestmark = pytest.mark.e2e
@@ -154,6 +155,7 @@ class Problems:
             lambda m: (
                 m.type == "error"
                 and not m.text.startswith("Failed to load resource")
+                and not skipped_view_transition(m.text)
                 and self.seen.append(f"console: {m.text}")
             ),
         )

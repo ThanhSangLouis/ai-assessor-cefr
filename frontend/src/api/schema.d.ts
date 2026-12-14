@@ -794,7 +794,7 @@ export interface paths {
          *     payOS's webhook (D095); the adapter reads the part its gateway signs, and
          *     answers the way it expects.
          */
-        post: operations["billing_notify_api_v1_billing_notify__gateway__post"];
+        post: operations["billing_notify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3136,7 +3136,7 @@ export interface paths {
          * @description Where a participant of the usability test agrees and begins (SCRUM-209, TC2.7).
          *
          *     Reached only from the link the team sends; no menu leads here. The tasks then
-         *     show in a panel on every page while the browser takes part (base.html).
+         *     show in a panel on every page while the browser takes part (the shell).
          */
         get: operations["page_usability_usability_get"];
         put?: never;
@@ -5813,7 +5813,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__post: {
+    billing_notify_post: {
         parameters: {
             query?: never;
             header?: never;

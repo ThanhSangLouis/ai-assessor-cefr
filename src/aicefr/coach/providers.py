@@ -170,7 +170,7 @@ def _openai_compatible(
         "response_format": {"type": "json_object"},
         **(extra or {}),
     }
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 - base_url comes from server settings
         f"{base_url}/chat/completions",
         data=json.dumps(body).encode("utf-8"),
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},

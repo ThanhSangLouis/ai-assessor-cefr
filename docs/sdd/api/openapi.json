@@ -1695,7 +1695,7 @@
     ],
     "summary": "Billing Notify",
     "description": "The gateway's server reports a result. The signature is the only credential.\n\npayOS's webhook (D095); the adapter reads the part its gateway signs, and\nanswers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__post",
+    "operationId": "billing_notify_post",
     "parameters": [
      {
       "name": "gateway",
@@ -7329,7 +7329,7 @@
      "web"
     ],
     "summary": "Page Usability",
-    "description": "Where a participant of the usability test agrees and begins (SCRUM-209, TC2.7).\n\nReached only from the link the team sends; no menu leads here. The tasks then\nshow in a panel on every page while the browser takes part (base.html).",
+    "description": "Where a participant of the usability test agrees and begins (SCRUM-209, TC2.7).\n\nReached only from the link the team sends; no menu leads here. The tasks then\nshow in a panel on every page while the browser takes part (the shell).",
     "operationId": "page_usability_usability_get",
     "parameters": [
      {

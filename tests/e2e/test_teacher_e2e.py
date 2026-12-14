@@ -27,7 +27,7 @@ from test_lessons_e2e import (  # noqa: E402, F401  (fixtures are used by name)
     student,
     teacher_page,
 )
-from test_practice_e2e import login  # noqa: E402
+from test_practice_e2e import login, skipped_view_transition  # noqa: E402
 
 pytestmark = pytest.mark.e2e
 
@@ -39,7 +39,7 @@ def watch(page: Page) -> list[str]:
     # screen's doing (base.html's page change), so it is not counted.
     page.on(
         "pageerror",
-        lambda e: "ViewTransition" in str(e) or problems.append(f"pageerror: {e}"),
+        lambda e: skipped_view_transition(str(e)) or problems.append(f"pageerror: {e}"),
     )
     page.on(
         "response",

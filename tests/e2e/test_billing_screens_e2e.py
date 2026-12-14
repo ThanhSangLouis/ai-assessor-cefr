@@ -19,7 +19,7 @@ pytest.importorskip("playwright.sync_api")
 
 from playwright.sync_api import expect  # noqa: E402
 from test_billing_e2e import serve  # noqa: E402
-from test_practice_e2e import browser, login  # noqa: E402, F401
+from test_practice_e2e import browser, login, skipped_view_transition  # noqa: E402, F401
 
 pytestmark = pytest.mark.e2e
 
@@ -44,7 +44,11 @@ def screen(browser, live_server):  # noqa: F811
     page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     page.on(
         "console",
-        lambda m: errors.append(f"console: {m.text}") if m.type == "error" else None,
+        lambda m: (
+            errors.append(f"console: {m.text}")
+            if m.type == "error" and not skipped_view_transition(m.text)
+            else None
+        ),
     )
     yield page, errors
     ctx.close()

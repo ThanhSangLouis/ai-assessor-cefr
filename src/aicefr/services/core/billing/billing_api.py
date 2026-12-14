@@ -382,7 +382,10 @@ def _notified(gw, message: Incoming) -> Response:
     return _answer(gw.acknowledge(what))
 
 
-@router.post("/api/v1/billing/notify/{gateway}", tags=["billing"])
+# POST only since D135; its own operation id (DF-O2).
+@router.post(
+    "/api/v1/billing/notify/{gateway}", tags=["billing"], operation_id="billing_notify_post"
+)
 async def billing_notify(gateway: str, request: Request) -> Response:
     """The gateway's server reports a result. The signature is the only credential.
 

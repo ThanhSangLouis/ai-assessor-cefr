@@ -2975,103 +2975,66 @@ Năm đường dẫn cũ nay xét gói khi bật thu phí: tạo, bật lại, �
 
 ## 7. Ánh xạ thiết kế ↔ mã nguồn
 
-Bảng này là công cụ chính để hội đồng đối chiếu ngẫu nhiên 5 điểm giữa sơ đồ và mã nguồn (tiêu chí TC2.1, ngưỡng Mức 5 là khớp 100%). Mỗi dòng nêu rõ thành phần xuất hiện ở sơ đồ nào và nằm ở file nào.
+Bảng này là công cụ chính để hội đồng đối chiếu ngẫu nhiên giữa sơ đồ và mã nguồn (tiêu chí TC2.1, ngưỡng Mức 5 là khớp 100%). Mỗi dòng nêu thành phần, sơ đồ có nó và tệp chứa nó. `tests/test_sdd_mapping.py` đọc bảng này ở mỗi lần chạy CI: một đường dẫn không còn tồn tại hoặc một tên lớp, hàm không còn trong mã thì kiểm thử đỏ. Cập nhật ngày 14/12/2026 theo nhánh `dev`.
 
-| # | Thành phần thiết kế | Xuất hiện ở sơ đồ | Đường dẫn file dự kiến | Ghi chú |
+| # | Thành phần thiết kế | Xuất hiện ở sơ đồ | Tệp mã nguồn | Ghi chú |
 | --- | --- | --- | --- | --- |
-| 1 | `ResponseProcessor` | 02, 03, 04 | `src/aicefr/pipeline.py` | **Lớp cụ thể**, không phải port. Seam ngoài duy nhất; mọi cộng tác viên được tiêm vào |
-| 2 | `AsrEngine` (port) | 02, 03 | `src/aicefr/ports.py` | `Protocol` |
-| 3 | `VoiceActivityDetector` (port) | 02 | `src/aicefr/ports.py` | `Protocol`; phải trùng detector đã dùng khi huấn luyện |
-| 4 | `AudioDecoder` (port) và `SoundFileDecoder`, `FfmpegDecoder`, `FirstMatchDecoder` | 03, 04 | `src/aicefr/ports.py`, `src/aicefr/audio/decoder.py` | Đã hiện thực và đã nối vào `submit_response` (`src/aicefr/api/main.py`); `FfmpegDecoder` cần `ffmpeg` trên máy chủ |
-| 5 | `AudioQualityChecker` | 02, 03, 04 | `src/aicefr/qc/audio_qc.py` | Lớp có trạng thái `QcThresholds` + `qc_config_version` |
-| 6 | `QcThresholds` và ngưỡng | 02, 04 | `src/aicefr/qc/audio_qc.py` | Value object trong cùng tệp; `src/config/qc_config.py` **chưa hiện thực** |
-| 7 | `WhisperEngine` | 02, 03, 06 | `src/aicefr/asr/whisper_adapter.py` | Adapter của `AsrEngine`; backend `mlx` hoặc `faster-whisper` |
-| 8 | `FakeAsrEngine` | 02 | `src/aicefr/asr/fake.py` | Adapter của `AsrEngine`; dùng trong test và demo |
-| 9 | `SileroVad`, `EnergyVad` | 02 | `src/aicefr/asr/vad.py` | Adapter của `VoiceActivityDetector` |
-| 10 | `FeatureExtractor` | 02, 03, 04 | `src/aicefr/features/extract.py` | Lớp thật; 19 đặc trưng, `feature_version = "v3"` |
-| 11 | `Scorer` (port) | 02, 03, 04 | `src/aicefr/ports.py` | `Protocol`; lõi chỉ nhắc tên này |
-| 12 | `RidgeScorer` (adapter) | 02, 03, 04 | `src/aicefr/scoring/scorer.py` | Hồi quy tuyến tính hiệu chỉnh; `RidgeModel` riêng **chưa hiện thực** |
-| 13 | Trọng số mô hình | 04 | `$AICEFR_MODEL_DIR/ridge_resp_v1.json` (ngoài repo; SHA-256 ghim trong `src/aicefr/scoring/artifacts.py`) | JSON đọc được bằng mắt, không dùng pickle; test dùng bản tổng hợp `tests/fixtures/models` |
-| 14 | `BertTextGrader` | 04 | `notebooks/deberta_cefr_thang.ipynb` | **Chưa hiện thực trong app.** Mô hình DeBERTa đã huấn luyện và bàn giao (mục 4.5 bước 2), nhưng chưa có adapter nào của cổng `Scorer`; bước hợp nhất cũng chưa |
-| 15 | `EvidenceBuilder` | 02, 03, 04 | `src/aicefr/report/evidence.py` | Lớp thật; ngưỡng `lowProb`, `longPauseS`, `maxPerKind` |
-| 16 | `ReviewRouter` | 02, 03, 04 | `src/aicefr/review/router.py` | Lớp thật; ngưỡng duy nhất là thuộc tính `lowAsrConf` |
-| 17 | `ReviewDecision` | 02, 04 | `src/aicefr/review/router.py` | Value object `status` + `reasons` |
-| 18 | `ReviewPolicy` và ngưỡng | 04 | — | **Chưa hiện thực**; ngưỡng hiện nằm ở `ReviewRouter.lowAsrConf` |
-| 19 | `TeacherReviewService` | 02, 03 | — | **Chưa hiện thực**; duyệt nằm ở endpoint `/api/v1/review/*` và `Repository.apply_review` |
-| 20 | `ArtifactStore` (port) và `FilesystemArtifactStore` | 03, 06 | — | **Chưa hiện thực**; tệp audio ghi thẳng vào thư mục upload |
-| 21 | `ResponseStore` (port) | 02, 03 | `src/aicefr/ports.py` | `Protocol`; lõi chỉ nhắc tên này |
-| 22 | `Repository` (adapter) | 02, 03, 06 | `src/aicefr/storage/repository.py` | SQLite; kèm `apply_review`, `lock_response`, `audit` |
-| 23 | `AuthRepository` | 05c, 06 | `src/aicefr/storage/auth_repository.py` | Tài khoản, phiên đăng nhập, liên kết Google (mục 4.11, 4.12) |
-| 24 | Bảng CSDL | 05, 05c, 05d, 06 | sáu tệp trong `src/aicefr/storage/`: `repository.py` và năm tệp `*_repository.py` | 24 bảng dưới dạng `CREATE TABLE`, 15 bảng có trên hình (mục 3.5); lược đồ nghiên cứu dự kiến (mục 5.1, hình 5b) và lớp ORM **chưa hiện thực** |
-| 25 | Migration Alembic | 05 | — | **Chưa hiện thực**; nâng cấp lược đồ làm bằng `_upgrade_schema` trong `repository.py` và `auth_repository.py`, danh sách `_ADDED_COLUMNS` trong `task_repository.py` và một lệnh `ALTER TABLE` trong `lesson_repository.py` |
-| 26 | Enum `ReasonCode`, `Status`, `QcStatus`, `Criterion`, `Band` | 02b, 03, 04 | `src/aicefr/contracts.py` | Nguồn duy nhất |
-| 27 | Hợp đồng Pydantic | 02b, 04 | `src/aicefr/contracts.py` | `ProcessingRequest`, `Response`, `QcResult`, `Transcript`, `FeatureSet`, `Assessment`, … |
-| 28 | Use case của Sinh viên (hình 1a) | 01a | `src/aicefr/api/main.py`; `UC-19` ở `src/aicefr/api/lessons_api.py`; `UC-17` thêm `accounts_api.py`, `google_api.py` | Mã use case theo SRS mục 4.1; chi tiết ở mục 3.1 |
-| 29 | Use case của Giảng viên (hình 1b) | 01b, 03 | `src/aicefr/api/main.py` (`UC-05`, `UC-06`); `lessons_api.py` (`UC-20`); `rating_api.py` (`UC-21`) | |
-| 30 | Use case của Quản trị viên (hình 1c) | 01c | `src/aicefr/api/main.py` (`UC-07`, `UC-08`, `UC-09`); `accounts_api.py` (`UC-10`); `rating_api.py` (`UC-22`) | Các đường dẫn `/admin/config/*` tách riêng của thiết kế gốc **chưa hiện thực**; ngưỡng QC đổi qua `/api/v1/admin/config` |
-| 31 | Endpoint báo cáo | 01, 03 | `src/aicefr/api/main.py` (`GET /api/v1/responses/{response_id}`) | |
-| 32 | Ghi audit | 01, 03 | `src/aicefr/storage/repository.py` (bảng `audit_log`) | Chỉ ghi thêm; lớp `AuditLogger` riêng **chưa hiện thực** |
-| 33 | `RetentionService` | 01, 05 | — | **Chưa hiện thực** dưới dạng lớp dịch vụ; phần đang chạy là `apply_retention` trong `src/aicefr/retention.py`, gọi tay qua `maintenance_cli` (mục 5.4) |
-| 34 | Điểm vào API | 06 | `src/aicefr/api/main.py` | Container `api` |
-| 35 | Điểm vào Worker | 06 | `src/aicefr/infra/queues.py` | Chưa có tiến trình riêng; pipeline chạy qua `InProcessJobQueue` trong chính tiến trình `app` |
-| 36 | Web UI | 01, 03, 06 | `src/aicefr/api/web.py` và thư mục template | Render phía máy chủ, chưa tách container `web-ui` |
-| 37 | Cấu hình container | 06 | — | **Chưa hiện thực** |
-| 38 | Pipeline CI/CD | 06 | `kiemtra.sh` (lint + test cục bộ) | Bốn job GitHub Actions **chưa hiện thực** |
-| 39 | Cấu hình môi trường | 06 | Biến môi trường đọc trong `src/aicefr/api/main.py` | Không secret trong mã; `src/config/settings.py` **chưa hiện thực** |
-| 40 | Test qua seam | 02 | `tests/test_pipeline.py` | Dùng `FakeAsrEngine` và `EnergyVad`, không cần model hay GPU |
-| 41 | Test ranh giới port | 02 | `tests/test_ports.py` | Đọc mã nguồn để bảo đảm lõi không nhắc tên adapter |
-| 42 | Đồng thuận tham gia | 05c | `src/aicefr/storage/consent_repository.py` | FR-01, FR-35; mỗi lần ký/rút là một dòng |
-| 43 | Nhận xét và ưu tiên | 02, 02b | `src/aicefr/report/comments.py` | FR-25, FR-26; mọi câu phải trích được bằng chứng |
-| 44 | Cấu hình lúc chạy | 05 | `app_config` trong `src/aicefr/storage/repository.py` | FR-08, FR-36; kèm người đổi và thời điểm |
-| 45 | Xuất dữ liệu cá nhân | 06 | `GET /api/v1/me/export.json` trong `src/aicefr/api/main.py` | FR-34; kèm khối `fields` mô tả mục đích |
-| 46 | Xuất dữ liệu nghiên cứu | 06 | `GET /api/v1/admin/export/research.json` | Lọc theo đồng thuận, không kèm bản chép lời |
-| 47 | Dẫn xuất mô hình v2 | — | `tools/derive_model_v2.py` | FR-11; bỏ `filler_ratio`, cộng số hạng cũ vào intercept |
-| 48 | Cắt cửa sổ cho bài dài | 02, 02b | `src/aicefr/scoring/windows.py` | Mục 4.5a; mọi cửa sổ nằm trong dải huấn luyện, phủ kín không chồng lấn |
-| 49 | Điểm từng cửa sổ | 02b | `WindowScore` trong `src/aicefr/contracts.py` | Giữ lại từng đoạn để đọc lại được, kèm `window_spread` |
-| 50 | Đề bài dài | 05 | `P5` trong `src/aicefr/storage/task_repository.py` | 120–300 giây; `/api/v1/tasks` gắn cờ `windowed` |
-| 51 | Tiến độ của người học | 06 | `GET /api/v1/me/progress` | FR-27; không nêu xu hướng dưới 5 bài hoặc dưới RMSE mô hình |
-| 52 | Thống kê lớp | 06 | `GET /api/v1/review/stats` | FR-29; tỷ lệ giảng viên giữ nguyên band của máy |
-| 53 | In và lưu PDF báo cáo | — | `@media print` trong `src/aicefr/api/static/style.css` | Trình duyệt tự xuất PDF từ chính trang người học đã đọc, không thêm bộ dựng thứ hai |
-| 54 | Đánh phiên bản tệp tĩnh | — | `asset()` trong `src/aicefr/api/web.py` | Tránh trình duyệt giữ bản JS cũ nói chuyện với API mới |
-| 55 | Người học tự xoá bài | 06 | `Repository.erase_one_response`, `DELETE /api/v1/responses/{id}` | FR-35; xoá cả tệp ghi âm, 409 nếu giảng viên đã xác nhận |
-| 56 | Tài khoản của chính mình: đổi mật khẩu, phiên, hồ sơ, lịch sử | 05c | `src/aicefr/api/accounts_api.py` (nhóm `/api/v1/me/*`), `src/aicefr/storage/auth_repository.py` | FR-51, FR-56, FR-57, FR-58; mục 4.11 |
-| 57 | Cổng mật khẩu tạm | — | `PASSWORD_CHANGE_PATHS` và `require_login` trong `src/aicefr/api/deps.py`; thẻ `meta refresh` trong `src/aicefr/api/templates/base.html` | FR-52; ADR-09 |
-| 58 | Chính sách mật khẩu và mật khẩu tạm | — | `check_new_password`, `temporary_password` trong `src/aicefr/auth/passwords.py` | Từ 8 ký tự tới 72 byte; mật khẩu tạm 12 ký tự không có `i`, `l`, `o`, `0`, `1` |
-| 59 | Quản trị tài khoản trên web | 01c, 05c | `/api/v1/admin/accounts*` trong `src/aicefr/api/accounts_api.py`; `create_with_temporary_passwords`, `set_temporary_password`, `set_disabled`, `unlock`, `set_role` trong `auth_repository.py` | FR-52, FR-60; không thao tác lên chính mình |
-| 60 | Tên thiết bị và cách đăng nhập của phiên | 05c | `device_label` trong `src/aicefr/auth/sessions.py`; cột `auth_sessions.device`, `auth_sessions.method` | FR-57; không lưu user-agent đầy đủ |
-| 61 | Con số việc đang chờ | 05c | `my_badges`, `mark_badge_seen` trong `accounts_api.py`; bảng `seen_marker`, `count_reviewed_since`, `count_waiting_review` trong `src/aicefr/storage/repository.py`; `ratings_open` nối tới `RatingRepository.open_count` trong `main.py` | FR-53 |
-| 62 | Trang band | — | `src/aicefr/report/bands.py`; `GET /bands` trong `src/aicefr/api/main.py` | FR-54; ngưỡng đọc từ mô hình đang kích hoạt |
-| 63 | Chuẩn bị 30 giây | — | `PREP_SECONDS` trong `src/aicefr/api/main.py`; `src/aicefr/api/static/submit.js`; `startNow` trong `src/aicefr/api/static/recorder.js` | FR-55 |
-| 64 | Luật OpenID Connect của đăng nhập Google | — | `src/aicefr/auth/google.py` | FR-59; ADR-07; không thư viện JWT |
-| 65 | Hai đường dẫn của vòng khứ hồi Google | — | `src/aicefr/api/google_api.py` (`/auth/google/start`, `/auth/google/callback`) | FR-59; không tạo tài khoản |
-| 66 | Liên kết danh tính ngoài | 05c | bảng `account_identity`; `link_identity`, `login_with_identity`, `unlink_identity` trong `auth_repository.py` | FR-59; chỉ lưu `subject_hash` |
-| 67 | Cấu hình đăng nhập Google | — | `google_client_id`, `google_client_secret`, `google_allowed_domain`, `public_url`, `google_enabled` trong `src/aicefr/config.py` | Biến `AICEFR_GOOGLE_CLIENT_ID`, `AICEFR_GOOGLE_CLIENT_SECRET`, `AICEFR_GOOGLE_DOMAIN`, `AICEFR_PUBLIC_URL`; tắt khi thiếu một trong hai biến đầu |
-| 68 | Bảng chấm mù | 05d | `src/aicefr/storage/rating_repository.py` | FR-61…FR-64; `ON DELETE CASCADE` từ `response` |
-| 69 | Chia phiếu cho giám khảo | — | `src/aicefr/research/assign.py` | FR-61, FR-63; một hạt giống cho mẫu bài và thứ tự |
-| 70 | Độ đồng thuận và điểm đối chiếu | — | `src/aicefr/research/agreement.py` | FR-63, FR-64; người–người đứng trước máy–người |
-| 71 | API và trang chấm mù | 01b, 01c | `src/aicefr/api/rating_api.py` | FR-61…FR-64; `UC-21`, `UC-22` |
-| 72 | Chặn neo trên luồng duyệt | 01b | `_blind` và `review_queue` trong `src/aicefr/api/main.py`; `has_open`, `blinded_responses` trong `rating_repository.py` | FR-62; ADR-08 |
-| 73 | Báo cáo đồng thuận dạng dòng lệnh | — | `tools/agreement_report.py` | FR-64; cùng hàm với màn hình, xuất Markdown và JSON |
-| 74 | Danh mục thành tựu và dữ kiện công sức | — | `src/aicefr/practice/achievements.py` | FR-65; BR-28; mục 4.14, bất biến 1, 2 |
-| 75 | Kỷ lục và ngày nghỉ được tính | — | `longest_streak`, `rest_days` trong `src/aicefr/practice/streak.py`; `today_summary` trong `src/aicefr/lessons/progress.py` | FR-66 |
-| 76 | Bảng thành tựu | — | bảng `achievement`; `achievements`, `unlock`, `mark_seen`, `erase_account` trong `src/aicefr/storage/lesson_repository.py` | FR-65; chưa có hình ERD |
-| 77 | API và giao diện thành tựu | — | `_award`, `my_achievements`, `achievements_seen` trong `src/aicefr/api/lessons_api.py`; `static/practice_path.js`, `static/my_progress.js`, `static/lesson.js` | FR-65, FR-66; `UC-15`, `UC-19` |
-| 78 | Luật gói, báo giá | — | `src/aicefr/billing/plans.py` | FR-67, FR-69; BR-29, BR-31 |
-| 79 | Mã giấy phép | — | `src/aicefr/billing/keys.py` | FR-70 |
-| 80 | Cổng thanh toán | 02b | `PaymentGateway` trong `src/aicefr/ports.py`; `PayosGateway` trong `src/aicefr/billing/payos_gateway.py` (D095; cổng thử và VNPay đã gỡ ở D135, D075) | FR-69, FR-71; BR-32, BR-33; ADR-11, ADR-12 |
-| 81 | Dịch vụ thanh toán | — | `BillingService` trong `src/aicefr/billing/service.py` | FR-67…FR-70 |
-| 82 | Bảng gói và đơn | — | `src/aicefr/storage/billing_repository.py` | FR-69, FR-70; chưa có hình ERD |
-| 83 | API, trang và chỗ áp gói | 01c | `src/aicefr/api/billing_api.py`; `_seats`, `AUTHORING`, `create_batch`, `cohort_stats`; `static/admin_billing.js`, `templates/billing_*.html` | FR-67…FR-70; `UC-23` |
-| 84 | ~~Bộ chuyển đổi Stripe~~ (gỡ bởi D097; xem `PayosGateway`) | 02b, 08 | `StripeGateway` trong `src/aicefr/billing/stripe_gateway.py` | FR-72; BR-32, BR-35; ADR-12 |
-| 85 | Bộ chuyển đổi MoMo | 02b | `MomoGateway` trong `src/aicefr/billing/momo_gateway.py` | FR-73; BR-32; ADR-12 |
-| 86 | Dựng các cổng từ cấu hình | — | `build_gateways` trong `src/aicefr/billing/registry.py`; `payment_gateways`, `payments_live`, `stripe_*`, `momo_*` trong `src/aicefr/config.py` | FR-71; BR-34 |
-| 87 | Gọi HTTPS tới cổng | — | `https`, `Reply`, `Unreachable` trong `src/aicefr/billing/transport.py` | FR-72, FR-73; ADR-12 |
-| 88 | Chọn cổng, trả lời thông báo | 08 | `place_order`, `settle` (tham số `gateway`), `gateway` trong `src/aicefr/billing/service.py`; `billing_notify`, `billing_return` trong `src/aicefr/api/billing_api.py`; ô "Thanh toán qua" trong `static/admin_billing.js` | FR-71; BR-35 |
-| 89 | Cột cổng của đơn | — | `live`, `gateway_checkout_id` (tên `checkout_ref` trước D129), `order_by_checkout`, `set_checkout_ref` trong `src/aicefr/storage/billing_repository.py` | FR-71, FR-72 |
-| 90 | Cookie luồng Google có chữ ký | 07 | `encode_flow`, `decode_flow`, `cookie_name` trong `src/aicefr/auth/google.py`; `_cookie`, `_forget` trong `src/aicefr/api/google_api.py` | FR-74; BR-36; ADR-13 |
-| 91 | Khoá ký của máy chủ | — | bảng `server_secret`; `secret` trong `src/aicefr/storage/auth_repository.py` | FR-74 |
-| 92 | Khung cấu hình Google | — | `google_status` trong `src/aicefr/api/google_api.py` (khung `#google-setup` đã bỏ ngày 05/12/2026, SCRUM-172) | FR-74 |
-| 93 | Mẫu cấu hình | — | `.env.example`; `docs/plan/CAU_HINH_KHOA_BEN_NGOAI.md` | FR-71..FR-74 |
+| 1 | `ResponseProcessor` | 02, 03, 04 | `src/aicefr/pipeline.py` | Lớp cụ thể, seam ngoài duy nhất; mọi cộng tác viên được tiêm vào |
+| 2 | `AsrEngine`, `VoiceActivityDetector`, `AudioDecoder`, `Scorer`, `BlobStore`, `ResponseStore` (port) | 02, 03 | `src/aicefr/ports.py` | `Protocol`; lõi chỉ nhắc các tên này |
+| 3 | `SoundFileDecoder`, `FfmpegDecoder`, `FirstMatchDecoder` | 03, 04 | `src/aicefr/audio/decoder.py` | `FfmpegDecoder` chạy `ffmpeg` có giới hạn thời lượng và dung lượng đầu ra |
+| 4 | `AudioQualityChecker`, `QcThresholds` | 02, 03, 04 | `src/aicefr/qc/audio_qc.py` | Ngưỡng là value object trong cùng tệp; quản trị viên đổi qua `/api/v1/admin/config` |
+| 5 | `WhisperEngine` | 02, 03, 06 | `src/aicefr/asr/whisper_adapter.py` | Adapter của `AsrEngine`; backend `mlx` hoặc `faster-whisper` |
+| 6 | `FakeAsrEngine` | 02 | `src/aicefr/asr/fake.py` | Dùng trong kiểm thử và demo |
+| 7 | `SileroVad`, `EnergyVad` | 02 | `src/aicefr/asr/vad.py` | Adapter của `VoiceActivityDetector` |
+| 8 | `FeatureExtractor` | 02, 03, 04 | `src/aicefr/features/extract.py` | Lớp thật |
+| 9 | `RidgeScorer` | 02, 03, 04 | `src/aicefr/scoring/scorer.py` | Adapter của `Scorer`; mô hình `ridge_resp_v4` |
+| 10 | `DebertaScorer` và mô hình ghép | 04 | `src/aicefr/scoring/fusion.py` | ADR-02; `fusion_resp_v4` chạy trên production từ 16/11/2026, lùi về `ridge_resp_v4` khi không có bản chép lời |
+| 11 | Trọng số mô hình | 04 | `src/aicefr/scoring/artifacts.py` | Tệp mô hình nằm ngoài repo; SHA-256 ghim trong tệp này; kiểm thử dùng bản tổng hợp `tests/fixtures/models` |
+| 12 | Cắt cửa sổ cho bài dài | 02, 02b | `src/aicefr/scoring/windows.py` | Mục 4.5a; `plan_windows`, `clip_segments` |
+| 13 | `EvidenceBuilder` | 02, 03, 04 | `src/aicefr/report/evidence.py` | Ngưỡng `LOW_PROB`, `LONG_PAUSE_S`, `MAX_PER_KIND` |
+| 14 | `CommentBuilder` | 02, 02b | `src/aicefr/report/comments.py` | FR-25, FR-26; mọi câu trích được bằng chứng |
+| 15 | `ReviewRouter`, `ReviewDecision` | 02, 03, 04 | `src/aicefr/review/router.py` | Ngưỡng là thuộc tính `low_asr_conf` |
+| 16 | Duyệt của giảng viên | 02, 03 | `src/aicefr/services/core/assessment/review_api.py`; `apply_review`, `lock_response` trong `src/aicefr/storage/repository.py` | Khoá chống duyệt trùng, bắt buộc lý do |
+| 17 | `Repository` | 02, 03, 06 | `src/aicefr/storage/repository.py` | Adapter của `ResponseStore` trên MongoDB (D048) |
+| 18 | Kho tệp ghi âm | 03, 06 | `LocalBlobStore`, `S3BlobStore` trong `src/aicefr/infra/blobs.py` | Adapter của `BlobStore`; S3 trên production (D051) |
+| 19 | Collection và chỉ mục | 05, 05c | `src/aicefr/storage/` | Mỗi miền một tệp `*_repository.py` |
+| 20 | Lược đồ có phiên bản | 05 | `MIGRATIONS`, `migrate` trong `src/aicefr/storage/migrations.py` | ADR-17; không dùng Alembic |
+| 21 | Enum và hợp đồng Pydantic | 02b, 03, 04 | `src/aicefr/contracts.py` | `ReasonCode`, `ResponseStatus`, `QcStatus`, `Band`, `Response`, `Assessment`; nguồn duy nhất |
+| 22 | Use case của sinh viên | 01a | `src/aicefr/services/core/assessment/responses_api.py`, `src/aicefr/services/core/learning/lessons_api.py` | Chi tiết ở mục 3.1 |
+| 23 | Use case của giảng viên | 01b, 03 | `src/aicefr/services/core/assessment/review_api.py`, `src/aicefr/services/core/assessment/classes_api.py` | |
+| 24 | Use case của quản trị viên | 01c | `src/aicefr/services/core/assessment/admin_api.py`, `src/aicefr/services/core/identity/accounts_api.py` | |
+| 25 | Báo cáo, tiến độ, bản xuất cá nhân | 01, 03, 06 | `src/aicefr/services/core/assessment/responses_api.py` | `GET /api/v1/responses/{response_id}`, `/api/v1/me/progress`, `/api/v1/me/export.json` |
+| 26 | Thống kê lớp | 06 | `src/aicefr/services/core/assessment/review_api.py` | `GET /api/v1/review/stats`; tỷ lệ giảng viên giữ nguyên band của máy |
+| 27 | Nhật ký kiểm toán | 01, 03 | `src/aicefr/storage/repository.py` | Collection `audit_log`, chỉ ghi thêm |
+| 28 | Lưu giữ dữ liệu | 01, 05 | `apply_retention` trong `src/aicefr/retention.py`; `src/aicefr/maintenance_cli.py` | Mục 5.4 |
+| 29 | Xoá dữ liệu một người | 06 | `erase_participant`, `erase_everywhere` trong `src/aicefr/services/core/assessment/admin_api.py` | FR-35 |
+| 30 | Dịch vụ `core` | 06 | `src/aicefr/services/core/app.py` | ADR-16 |
+| 31 | Dịch vụ `speech` (worker) | 06 | `src/aicefr/services/speech/worker.py` | Nhận việc qua Redis và BullMQ (D050) |
+| 32 | Dịch vụ `web` và màn hình | 01, 03, 06 | `src/aicefr/services/web/pages.py`, `src/aicefr/services/web/bff.py`, `frontend/src` | Màn hình React (D115, D136); `page` trong `src/aicefr/api/page.py` dựng khung trang; `asset()` trong `src/aicefr/api/web.py` đánh phiên bản tệp tĩnh |
+| 33 | Cấu hình container | 06 | `Dockerfile`, `docker-compose.yml`, `docker-compose.prod.yml` | ADR-19 |
+| 34 | Pipeline CI/CD | 06 | `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `.github/workflows/uptime.yml` | Chương 7 của báo cáo |
+| 35 | Cấu hình môi trường | 06 | `src/aicefr/config.py`, `.env.example` | Không có secret trong mã |
+| 36 | Kiểm thử qua seam và ranh giới port | 02 | `tests/test_pipeline.py`, `tests/test_ports.py` | Dùng `FakeAsrEngine`, `EnergyVad`; lõi không nhắc tên adapter |
+| 37 | Trang band | — | `src/aicefr/report/bands.py`; `src/aicefr/services/web/pages.py` | FR-54; ngưỡng đọc từ mô hình đang kích hoạt |
+| 38 | Tài khoản của chính mình | 05c | `src/aicefr/services/core/identity/accounts_api.py`, `src/aicefr/storage/auth_repository.py` | FR-51, FR-56, FR-57, FR-58; mục 4.11 |
+| 39 | Cổng mật khẩu tạm | — | `PASSWORD_CHANGE_PATHS` trong `src/aicefr/api/deps.py` | FR-52; ADR-09 |
+| 40 | Chính sách mật khẩu | — | `check_new_password`, `temporary_password` trong `src/aicefr/auth/passwords.py` | Từ 8 ký tự tới 72 byte |
+| 41 | Quản trị tài khoản | 01c, 05c | `create_with_temporary_passwords`, `set_temporary_password`, `set_disabled`, `set_role` trong `src/aicefr/storage/auth_repository.py` | FR-52, FR-60; không thao tác lên chính mình |
+| 42 | Phiên đăng nhập | 05c | `device_label` trong `src/aicefr/auth/sessions.py` | FR-57; không lưu user-agent đầy đủ |
+| 43 | Con số việc đang chờ | 05c | `my_badges` trong `src/aicefr/services/web/bff.py`; `count_waiting_review` trong `src/aicefr/storage/repository.py` | FR-53 |
+| 44 | Đăng nhập Google (OpenID Connect) | 07 | `encode_flow`, `decode_flow`, `cookie_name` trong `src/aicefr/auth/google.py`; `src/aicefr/services/core/identity/google_api.py` | FR-59, FR-74; ADR-07, ADR-13 |
+| 45 | Liên kết danh tính ngoài | 05c | `link_identity`, `login_with_identity`, `unlink_identity` trong `src/aicefr/storage/auth_repository.py` | Chỉ lưu `subject_hash` |
+| 46 | Khoá ký của máy chủ | — | `secret` trong `src/aicefr/storage/auth_repository.py` | FR-74 |
+| 47 | Thành tựu và nhịp luyện | — | `src/aicefr/practice/achievements.py`; `longest_streak`, `rest_days` trong `src/aicefr/practice/streak.py`; `today_summary` trong `src/aicefr/lessons/progress.py` | FR-65, FR-66; không bảng xếp hạng |
+| 48 | Lưu và hiện thành tựu | — | `unlock`, `achievements` trong `src/aicefr/storage/lesson_repository.py`; `_award`, `my_achievements` trong `src/aicefr/services/core/learning/lessons_api.py` | FR-65 |
+| 49 | Cổng thanh toán | 02b, 08 | `PayosGateway` trong `src/aicefr/billing/payos_gateway.py`; `build_gateways` trong `src/aicefr/billing/registry.py` | ADR-11; payOS là cổng duy nhất (D097; cổng thử đã gỡ ở D135) |
+| 50 | Dịch vụ và trạng thái đơn | 08 | `place_credit_order`, `place_plan_order` trong `src/aicefr/billing/service.py`; `OrderState` trong `src/aicefr/billing/order_state.py` | Chuyển trạng thái đơn chỉ theo bảng `transitions` |
+| 51 | API thanh toán | 01c, 08 | `billing_notify`, `billing_return` trong `src/aicefr/services/core/billing/billing_api.py` | `GET` và `POST` của thông báo có operation id riêng (DF-O2) |
+| 52 | Đơn và mã giao dịch của cổng | — | `order_by_checkout`, `set_checkout_ref` trong `src/aicefr/storage/billing_repository.py` | |
+| 53 | Gói lượt và tính lượt | — | `src/aicefr/services/core/metering` | D049, D053 |
+| 54 | Lớp học và giao bài | 05 | `src/aicefr/services/core/assessment/classes_api.py`, `src/aicefr/storage/classroom_repository.py` | D054, D109 |
+
+Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng trong bảng: chấm mù hai người và công cụ đồng thuận (gỡ ở D078), cổng MoMo, gói và mã giấy phép (gỡ ở D075), cổng Stripe (gỡ ở D097), bảng đồng thuận tham gia riêng (không còn trong mã).
 
 ---
 

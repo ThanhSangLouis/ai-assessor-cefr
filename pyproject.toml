@@ -131,7 +131,10 @@ aicefr = [
 line-length = 100
 target-version = "py310"
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = ["E", "F", "I", "UP", "B", "S"]
+# S = flake8-bandit, the static security scan that replaced CodeQL (D132). It runs on
+# the shipped code only: tests and dev scripts use asserts, temp files and subprocess
+# on purpose, and none of them reach production.
 
 [tool.ruff.lint.isort]
 # Pinned so every ruff version sorts the package the same way: without it,
@@ -151,6 +154,9 @@ extend-immutable-calls = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+"tools/**" = ["S"]
+"scripts/**" = ["S"]
 # The UI and lesson E2E modules import their fixtures from test_practice_e2e.py
 # (a conftest.py there would shadow tests/conftest.py, see that module's
 # docstring); pytest then passes them in as parameters of the same name, which
