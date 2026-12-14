@@ -60,7 +60,7 @@ Màn đại diện dành cho sinh viên xem đơn của mình tại `/billing/or
 
 - [Ảnh chuẩn /credits](../../../credits/screenshots/ready-desktop-light.png), [token /credits](../../../credits/credits-mockup.css), [handoff /credits](../../../credits/implementation-handoff.md), [fixture /credits](../../../credits/credits-mockup.js).
 - [Common imports](../../../../shared/common-imports.css), [common shell](../../../../shared/common-shell.css), [common chrome](../../../../shared/common-chrome.js), [CSS app](../../../../../../src/aicefr/api/static/style.css).
-- [Template hiện tại](../../../../../../src/aicefr/api/templates/billing_receipt.html), [route biên nhận](../../../../../../src/aicefr/services/core/billing/billing_api.py#L488), [D102](../../../../../sources/research-preparation/21_week1_decision_log.md#L123).
+- [Màn hiện tại](../../../../../../frontend/src/student/billing/Receipt.tsx), [route biên nhận](../../../../../../src/aicefr/services/core/billing/billing_api.py#L488), [D102](../../../../../sources/research-preparation/21_week1_decision_log.md#L123).
 - Baseline Git `aa112fea16e7f59728336061e0a4b150d065a104`. Hồ sơ hiện nằm trong repo chính trên nhánh `ui/thang/SCRUM-174` theo chỉ dẫn của chủ dự án. Quy trình được đọc từ [UI_DESIGN_RULE.md](../../../../../plan/UI_DESIGN_RULE.md).
 - Nhật ký AI đã ghi ở dòng 31, sheet Thắng, trong workbook W12 đang sử dụng tại checkout gốc.
 - PNG R02 · SHA-256 `93c1f6c7e55f62b6010a0a99f431bb74220cc2539d89c40f4952bc6e693c9b37`.

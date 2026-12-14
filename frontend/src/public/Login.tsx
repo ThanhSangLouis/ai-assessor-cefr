@@ -16,7 +16,7 @@ import {
   validEmail,
   type AuthProps,
   type Msg,
-} from "./auth";
+} from "./signin";
 
 const validPassword = (v: string) => (v ? null : "Hãy nhập mật khẩu.");
 

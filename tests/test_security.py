@@ -143,7 +143,7 @@ def test_the_sign_in_detour_keeps_the_whole_path_in_next(app, path) -> None:
 
 
 # SEC-04: the table of `?next=` values that must be refused ("/\\evil", a tab, a
-# newline...) runs against `safeNext` in frontend/src/public/auth.test.tsx (D136).
+# newline...) runs against `safeNext` in frontend/src/public/signin.test.tsx (D136).
 
 
 # ---------------------------------------------------------------- uploads

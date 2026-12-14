@@ -175,6 +175,9 @@ def test_wallet_history_pages_and_resets_on_period_change(screen, live_server):
         route.fulfill(json=body)
 
     login(page, live_server, live_server.account("student"), "/practice")
+    # Leaving /practice while its lazy screen still loads makes Firefox report the
+    # aborted import as a page error, so let that load finish first.
+    page.wait_for_load_state("networkidle")
     page.route("**/api/v1/me/credits/history?*", history)
     page.goto("/credits")
     rows = page.locator("#panel-ledger .cr-row")

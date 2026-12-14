@@ -17,7 +17,7 @@ import {
   validEmail,
   type AuthProps,
   type Msg,
-} from "./auth";
+} from "./signin";
 
 type Name = "email" | "name" | "password" | "again";
 type Values = Record<Name, string>;

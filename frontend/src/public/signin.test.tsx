@@ -3,7 +3,7 @@
 // the client-side checks. Python's test_login_register_tc.py checks the server side.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { safeNext, type AuthProps } from "./auth";
+import { safeNext, type AuthProps } from "./signin";
 import { Login } from "./Login";
 import { Signup } from "./Signup";
 

@@ -145,7 +145,7 @@ def test_tc_login_01_page_renders_figma_layout_and_elements(tmp_path, monkeypatc
     html = r.text
 
     # Title, and the screen React draws (D136); its fields, the eye, the button and the
-    # message box are checked on the drawn page in frontend/src/public/auth.test.tsx.
+    # message box are checked on the drawn page in frontend/src/public/signin.test.tsx.
     assert "Đăng nhập · SpeakUp" in html
     assert 'id="public-root"' in html and 'data-screen="login"' in html
     assert "/static/app/public.js" in html
@@ -328,16 +328,16 @@ def test_tc_login_11_session_expired_query_param_handling(tmp_path, monkeypatch)
     r = c.get("/login?expired=1")
     assert r.status_code == 200
     assert 'data-screen="login"' in r.text
-    # The screen reads ?expired=1 itself (auth.test.tsx draws it).
+    # The screen reads ?expired=1 itself (signin.test.tsx draws it).
     assert "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại." in bundle_text()
 
 
 def test_tc_login_12_safe_next_url_redirect_contract(tmp_path, monkeypatch):
-    """TC-LOGIN-12: `next` goes through safeNext then sitePath (frontend/src/public/auth.tsx,
+    """TC-LOGIN-12: `next` goes through safeNext then sitePath (frontend/src/public/signin.tsx,
     shell/services.ts), which resolve the path against this origin, so "//evil.example" and
-    "/\\evil.example" are both refused. auth.test.tsx runs them on such values."""
+    "/\\evil.example" are both refused. signin.test.tsx runs them on such values."""
     root = Path(__file__).resolve().parents[1] / "frontend" / "src"
-    auth = (root / "public" / "auth.tsx").read_text(encoding="utf-8")
+    auth = (root / "public" / "signin.tsx").read_text(encoding="utf-8")
     services = (root / "shell" / "services.ts").read_text(encoding="utf-8")
     assert "export function sitePath" in services and "url.origin !== location.origin" in services
     assert "sitePath(safeNext(" in auth
@@ -354,7 +354,7 @@ def test_tc_login_13_client_validation_and_form_alert_contract(tmp_path, monkeyp
     html = r.text
 
     assert 'data-screen="login"' in html
-    # The drawn form (novalidate, the alert, the field errors) is checked in auth.test.tsx.
+    # The drawn form (novalidate, the alert, the field errors) is checked in signin.test.tsx.
     js = bundle_text()
     assert "Hãy nhập email." in js
     assert "Hãy nhập một email hợp lệ." in js
@@ -378,7 +378,7 @@ def test_tc_signup_01_page_renders_figma_layout_and_elements(tmp_path, monkeypat
 
     assert "Đăng ký · SpeakUp" in html
     assert 'data-screen="signup"' in html
-    # D136: the fields and eyes are drawn by React and checked in auth.test.tsx.
+    # D136: the fields and eyes are drawn by React and checked in signin.test.tsx.
     assert page_json(html, "auth-props")["minLength"] >= 8
 
 
@@ -508,7 +508,7 @@ def test_tc_signup_11_client_validation_contract_and_error_messages(tmp_path, mo
     html = r.text
 
     assert 'data-screen="signup"' in html
-    # The drawn form and its field errors are checked in auth.test.tsx.
+    # The drawn form and its field errors are checked in signin.test.tsx.
     js = bundle_text()
     assert "Hãy nhập email." in js
     assert "Hãy nhập một email hợp lệ." in js
@@ -525,7 +525,7 @@ def test_tc_signup_12_password_show_hide_toggles_contract(tmp_path, monkeypatch)
     c = TestClient(m.app)
     r = c.get("/signup")
     assert r.status_code == 200
-    # Each eye is labelled with what it shows; auth.test.tsx finds both by their names.
+    # Each eye is labelled with what it shows; signin.test.tsx finds both by their names.
     js = bundle_text()
     assert "mật khẩu nhập lại" in js
 
@@ -535,7 +535,7 @@ def test_tc_signup_13_enlarged_brand_logo_styling_contract(tmp_path, monkeypatch
     m = make_test_app(monkeypatch, tmp_path)
     c = TestClient(m.app)
 
-    # The screens draw the mark in the brand link (auth.test.tsx checks the drawn page).
+    # The screens draw the mark in the brand link (signin.test.tsx checks the drawn page).
     for path in ("/login", "/signup"):
         assert c.get(path).status_code == 200
     js = bundle_text()

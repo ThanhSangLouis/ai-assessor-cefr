@@ -2677,7 +2677,7 @@ Bất biến của đợt 3: id, class và chữ trên màn giữ như bản cũ
 | Khung HTML | `src/aicefr/api/page.py` (`page()`, `json_block`, `tour_of`) | Sau khi `services/web/pages.py` kiểm quyền như cũ, trả `<head>` (CSS, CSP), ba vùng `#shell-top`, `#shell-notices`, `#shell-bottom`, gốc màn (`data-screen`) và khối JSON `shell-boot` (vai trò, mục điều hướng, tài khoản, có tính lượt, có hướng dẫn lần đầu, có thực nghiệm) cùng dữ liệu riêng của màn |
 | Khung chung | `frontend/src/shell/` (`Shell.tsx`, `nav.ts`, `Tour.tsx`, `Usability.tsx`, `main.tsx`) | Thanh bên theo vai trò, menu tài khoản, ngăn kéo trên điện thoại, thanh tab, chân trang khách, thông báo thiếu email, hướng dẫn lần đầu (SCRUM-211), bảng thực nghiệm (SCRUM-209); `nav.test.ts` kiểm mục nào hiện cho vai trò nào |
 | Dịch vụ dùng chung | `frontend/src/shell/services.ts` | Thay `common.js`: `window.toast`, `escapeHtml`, `enhanceSelect`, `ui.confirm`, chế độ sáng tối, luồng sự kiện trực tiếp, thông báo đẩy, đăng xuất, bọc bảng cuộn |
-| Trang công khai | `frontend/src/public/` (`Landing.tsx`, `Bands.tsx`, `Login.tsx`, `Signup.tsx`, `Forgot.tsx`, `Usability.tsx`, `auth.tsx`) | Trang giới thiệu, bảng band, đăng nhập, đăng ký, quên mật khẩu, bắt đầu thực nghiệm; `auth.test.tsx` kiểm form và quy tắc `safeNext` (SEC-04) |
+| Trang công khai | `frontend/src/public/` (`Landing.tsx`, `Bands.tsx`, `Login.tsx`, `Signup.tsx`, `Forgot.tsx`, `Usability.tsx`, `signin.tsx`) | Trang giới thiệu, bảng band, đăng nhập, đăng ký, quên mật khẩu, bắt đầu thực nghiệm; `signin.test.tsx` kiểm form và quy tắc `safeNext` (SEC-04) |
 
 Bất biến của D136: chữ, id, class và API như bản Jinja cũ; `recorder.js`, `shadow.js`, `sw.js` giữ là script cổ điển. Đăng nhập, đăng ký nay cần JavaScript.
 

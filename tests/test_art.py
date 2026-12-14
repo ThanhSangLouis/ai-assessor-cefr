@@ -34,7 +34,7 @@ CSS = (STATIC / "style.css").read_text(encoding="utf-8")
 PASSWORD = "matkhau-kiem-thu"
 # D136: the shell draws the ground and the sign-in screens the scene, in React.
 SHELL = (ROOT / "frontend" / "src" / "shell" / "Shell.tsx").read_text(encoding="utf-8")
-AUTH = (ROOT / "frontend" / "src" / "public" / "auth.tsx").read_text(encoding="utf-8")
+AUTH = (ROOT / "frontend" / "src" / "public" / "signin.tsx").read_text(encoding="utf-8")
 
 _SPEC = importlib.util.spec_from_file_location("make_art", ROOT / "tools" / "make_art.py")
 art = importlib.util.module_from_spec(_SPEC)

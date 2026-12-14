@@ -19,7 +19,7 @@ from react_bundle import page_json
 
 from aicefr.storage.auth_repository import Role
 
-# D136: the login screen is drawn by React (auth.test.tsx draws it).
+# D136: the login screen is drawn by React (signin.test.tsx draws it).
 LOGIN = (
     Path(__file__).resolve().parents[1] / "frontend" / "src" / "public" / "Login.tsx"
 ).read_text(encoding="utf-8")

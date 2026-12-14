@@ -253,6 +253,6 @@ def test_login_page_says_why_google_is_missing_outside_production() -> None:
     page says why, so a missing key is not taken for a broken feature."""
     t = client.get("/login").text
     assert '"googleMissingHint": true' in t
-    assert "AICEFR_GOOGLE_CLIENT_ID" in (FRONTEND / "public" / "auth.tsx").read_text(
+    assert "AICEFR_GOOGLE_CLIENT_ID" in (FRONTEND / "public" / "signin.tsx").read_text(
         encoding="utf-8"
     )

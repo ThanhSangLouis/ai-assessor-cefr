@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Icon } from "../ui/Icon";
 import { sitePath, toast } from "../shell/services";
 import { TERRACES } from "./terraces";
-import type { AuthProps } from "./auth";
+import type { AuthProps } from "./signin";
 
 const Error = ({ text }: { text: string }) => (text ? <p className="error">{text}</p> : null);
 

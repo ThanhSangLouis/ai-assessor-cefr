@@ -5,7 +5,7 @@
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { propsOf } from "../shell/boot";
-import type { AuthProps } from "./auth";
+import type { AuthProps } from "./signin";
 import type { BandsProps } from "./Bands";
 
 async function screen(root: HTMLElement): Promise<ReactNode> {
