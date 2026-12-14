@@ -89,7 +89,8 @@
 /* SCRUM-195: the words of the answer, named by band. Neutral chips: a word is
    not a warning. */
 .word-chip {
-  padding: 2px 10px; border: 1px solid var(--border); border-radius: var(--r-pill);
+  display: inline-flex; align-items: center; box-sizing: border-box; min-height: 28px; padding: 0 10px; line-height: 1;
+  border: 1px solid var(--border); border-radius: var(--r-pill);
   background: var(--bg-elevated); font-size: var(--t-sm);
 }
 .vocab-panel { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
@@ -116,7 +117,8 @@
 .vocab-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .vocab-rest:not([hidden]) { display: contents; }
 .vocab-toggle {
-  min-height: 28px; padding: 2px 6px; border: 0; border-radius: var(--r-pill); background: none;
+  display: inline-flex; align-items: center; box-sizing: border-box; min-height: 28px; margin: 0; padding: 0 8px; line-height: 1;
+  border: 0; border-radius: var(--r-pill); background: none;
   font: inherit; font-size: var(--t-sm); color: var(--brand); cursor: pointer;
 }
 .vocab-toggle:hover { text-decoration: underline; }
@@ -343,6 +345,9 @@ button.ref-chip:hover { border-color: var(--brand); background: var(--brand-soft
 .student-report .sb-player audio[controls] { grid-column: 1/-1; width: 100%; }
 .student-report .sb-player .sb-play { grid-row: 1/3; width: 46px; height: 46px; border-radius: 50%; background: var(--student-orange,#ff5722); color: white; padding: 0; display: grid; place-items: center; border: 0; }
 .student-report .sb-play svg { width: 20px; }
+/* The play button sits on the same centre line as the track (the track is the 32px row above the times). */
+.student-report .sb-player { grid-template-rows: auto auto; align-items: start; }
+.student-report .sb-player .sb-play { grid-row: 1 / 3; align-self: start; margin-top: calc((32px - 46px) / 2); }
 .student-report .sb-times { display: flex; justify-content: space-between; padding-inline: 8px; font-variant-numeric: tabular-nums; font-size: 13px; }
 .student-report .sb-player input {
   --thumb-size: 16px;
@@ -608,4 +613,22 @@ button.ref-chip:hover { border-color: var(--brand); background: var(--brand-soft
   position: absolute; content: ""; width: 6px; height: 6px; background: var(--accent);
   border-radius: 50%; left: 1px; top: calc(.775em - 3px);
 }
-.student-report .report-feedback li.comment::before { top: calc(8px + .775em - 3px); } /* the text starts 8px below the item's top */
+.student-report .report-feedback li.comment::before { top: calc(.775em - 3px); }
+/* The item's text starts at its top (the paragraph's own 8px top margin is dropped), and the first item
+   sits on the same first line as the strengths column beside it. */
+.student-report .report-feedback li.comment > div > p { margin-top: 0; }
+.student-report .report-feedback .focus li.comment:first-child { margin-top: 3px; }
+
+/* The orange words' drill is a link in the sentence above the transcript, not a button. */
+.student-report .drill-callout .drill-link {
+  color: var(--student-orange); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+.student-report .drill-callout .drill-link:hover { text-decoration-thickness: 2px; }
+.student-report .transcript-toolbar .drill-callout { margin: 0; }
+
+/* Each section's points start under the heading's first letter, not under its icon:
+   the section's own padding, the heading icon and the gap after it (46px). */
+.student-report .report-feedback > section { --fb-indent: 46px; }
+.student-report .report-feedback > section > p,
+.student-report .report-feedback > section > p.priority,
+.student-report .report-feedback li.comment { margin-left: var(--fb-indent); }

@@ -498,7 +498,7 @@ def test_a_learner_report_is_the_result_the_words_and_the_recording(context, liv
     # What to work on first: the comment on the weakest aspect, named, and the
     # measurement that costs most. Then three actions with one leading.
     focus = summary.locator(".focus")
-    expect(focus.get_by_role("heading", level=3)).to_have_text("Cần luyện trước")
+    expect(focus.get_by_role("heading", level=3)).to_have_text("Cần cải thiện")
     expect(focus.locator(".comment")).to_have_count(1)
     expect(focus.locator(".comment")).to_have_text(re.compile(r"Độ trôi chảy\.\s*Bạn nói chậm\."))
     expect(focus.locator(".priority")).to_have_count(1)

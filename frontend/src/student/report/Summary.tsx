@@ -449,7 +449,7 @@ function Focus({ a, data, s }: { a: Assessment; data: ReportData; s: Shared }) {
         </section>
       )}
       <section className="focus">
-        <h3 className="block-title"><Icon name="target" />{weak.length || tips.length ? "Cần luyện trước" : "Lần tới, hãy thử"}</h3>
+        <h3 className="block-title"><Icon name="target" />{weak.length || tips.length ? "Cần cải thiện" : "Lần tới, hãy thử"}</h3>
         {comments.length > 0 && (
           <ul className="comment-list">
             {comments.map((c, i) => (

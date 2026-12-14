@@ -67,19 +67,19 @@ function Transcript({
       <div className="transcript-toolbar">
         {!s.isStudent && <h3 className="block-title">Bản chép lời</h3>}
         <span className="legend">
-          <span className="swatch" aria-hidden="true" />
+          {!s.isStudent && <span className="swatch" aria-hidden="true" />}
           {s.isStudent ? "Bấm vào từ để nghe lại" : "Máy nghe chưa rõ · bấm từ để nghe"}
         </span>
+        {/* D089: the orange words, said again one by one on their own page. */}
+        {s.isStudent && scored && words.some((w) => w.is_uncertain) && (
+          <span className="drill-callout">
+            Từ màu cam: máy nghe chưa rõ.{" "}
+            <a className="drill-link" href={`/responses/${encodeURIComponent(s.id)}/drill`}>
+              Luyện lại các từ này
+            </a>
+          </span>
+        )}
       </div>
-      {/* D089: the orange words, said again one by one on their own page. */}
-      {s.isStudent && scored && words.some((w) => w.is_uncertain) && (
-        <p className="drill-callout">
-          Từ màu cam là những chỗ hệ thống nghe chưa rõ, có thể do tiếng ồn.{" "}
-          <a className="button small" href={`/responses/${encodeURIComponent(s.id)}/drill`}>
-            Luyện lại các từ này
-          </a>
-        </p>
-      )}
       <div className="transcript" id="transcript-body" ref={body}>
         {words.length > 0
           ? words.map((w, i) => (
