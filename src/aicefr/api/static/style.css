@@ -5386,9 +5386,11 @@ body.has-sidebar {
   border-radius: 50%;
   display: grid;
   place-items: center;
+  box-shadow: none;
+}
+body:not(.role-student) .account-button .avatar {
   background: var(--sb-avatar-bg) !important;
   color: var(--sb-avatar-color) !important;
-  box-shadow: none;
 }
 .account-button .avatar .icon {
   width: 15px;

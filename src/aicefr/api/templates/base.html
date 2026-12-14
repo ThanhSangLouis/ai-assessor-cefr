@@ -15,6 +15,9 @@
   <link rel="preload" href="/static/fonts/poppins-latin-600.woff2" as="font" type="font/woff2" crossorigin>
   {% endif %}
   <link rel="stylesheet" href="{{ asset('style.css') }}">
+  {% if account and account.role.value == "student" %}
+  <link rel="stylesheet" href="{{ asset('student_layout.css') }}" media="screen">
+  {% endif %}
   {#- The staff world (teachers, administrators): its own sheet, scoped to body.staff. -#}
   {% if account and account.role.value in ("teacher", "admin") %}
   <link rel="stylesheet" href="{{ asset('staff.css') }}">
@@ -216,7 +219,7 @@
 </div>
 {% endif %}
 {#- D099: once per browser, a word that runs are counted and how many are free; common.js shows it. -#}
-{% if account and role == "student" and metered() %}
+{% if account and role == "student" and here not in ("account", "submit") and lesson_id is not defined and not hide_metering_notice and metered() %}
 <div class="metering-notice" id="metering-notice" role="status" hidden>
   {{ icon("star") }}
   <p>Mỗi tháng có lượt miễn phí để chấm bài nói. <b id="metering-free"></b></p>

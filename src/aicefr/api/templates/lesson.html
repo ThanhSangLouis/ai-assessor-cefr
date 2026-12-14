@@ -5,9 +5,9 @@
     (M15, mode "review") and a teacher's look at a draft (mode "preview"), so a
     teacher previews exactly what a learner will get. The page is drawn by
     static/app/student.js (frontend/src/student/lesson): the scene of the band's
-    world, the steps in a rail, the step on a card, and the words to keep beside it
-    when the screen has room (D093). -#}
+    world, step navigation, speaking prompt and recorder. -#}
 <link rel="stylesheet" href="{{ asset('student_stage.css') }}">
+<link rel="stylesheet" href="{{ asset('submit.css') }}">
 <link rel="stylesheet" href="{{ asset('lesson_stage.css') }}">
 <div id="student-root" data-screen="lesson" data-mode="{{ mode }}" data-lesson-id="{{ lesson_id }}"
      data-max-size-mib="{{ max_size_mib or 25 }}" aria-busy="true">

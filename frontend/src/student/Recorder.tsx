@@ -3,7 +3,8 @@
 // static/recorder.js, which the lesson and the submission pages share: one
 // recorder for the whole app, not a second copy that drifts. React renders the
 // markup once and never re-renders its inside, so recorder.js owns those nodes.
-import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { Icon } from "../ui/Icon";
 import type { RecorderControl, Take } from "./legacy";
 
 const WAVE = [34, 58, 42, 76, 50, 88, 62, 40, 70, 96, 54, 80, 46, 66, 92, 58, 74, 44, 84, 60, 38, 72, 52, 90, 64, 48, 78, 56, 36, 68];
@@ -18,6 +19,8 @@ export const uploadHint = (maxSizeMib: string, sampleRateHz: string): string =>
  * undefined until it is known; `maxSeconds` may change between rounds.
  */
 export function Recorder({
+  studio = false,
+  preparation,
   submitLabel,
   hint,
   floorSeconds = 0,
@@ -29,6 +32,8 @@ export function Recorder({
   onTake,
   controlRef,
 }: {
+  studio?: boolean;
+  preparation?: ReactNode;
   submitLabel: string;
   hint: string;
   /** The server's QC floor: a take under it is refused outright (0: the task's own minimum). */
@@ -71,15 +76,85 @@ export function Recorder({
     if (enabled !== undefined) controlRef.current?.enable(enabled);
   }, [enabled, controlRef]);
 
-  return <RecorderMarkup submitLabel={submitLabel} hint={hint} floorSeconds={floorSeconds} />;
+  return <RecorderMarkup studio={studio || !!preparation} preparation={preparation} submitLabel={submitLabel} hint={hint} floorSeconds={floorSeconds} />;
 }
 
-function RecorderMarkup({ submitLabel, hint, floorSeconds }: { submitLabel: string; hint: string; floorSeconds: number }) {
+function playbackTime(seconds: number) {
+  return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+}
+
+export function AnswerPlayer({ source }: { source?: string }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [position, setPosition] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [fallback, setFallback] = useState(false);
+  const native = fallback || !Number.isFinite(duration) || duration <= 0;
+  const playButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!native && document.activeElement === audio.current) playButton.current?.focus({ preventScroll: true });
+  }, [native]);
+  const toggle = () => {
+    const player = audio.current;
+    if (!player) return;
+    if (player.paused) void player.play().catch(() => setFallback(true));
+    else player.pause();
+  };
+
+  return (
+    <div className="sb-player">
+      <audio
+        ref={audio}
+        id={source ? "attempt-audio" : "rec-preview"}
+        src={source}
+        aria-label="Nghe lại bài nói"
+        controls={native}
+        preload="metadata"
+        onEmptied={() => {
+          setPlaying(false);
+          setPosition(0);
+          setDuration(0);
+          setFallback(false);
+        }}
+        onDurationChange={e => setDuration(e.currentTarget.duration)}
+        onTimeUpdate={e => setPosition(e.currentTarget.currentTime)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+      />
+      {!native && (
+        <>
+          <button ref={playButton} type="button" className="sb-play" aria-label={playing ? "Tạm dừng" : "Phát bài nói"} onClick={toggle}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d={playing ? "M5 4h5v16H5zM14 4h5v16h-5z" : "M6 3.8Q6 2 8 3L21 11Q22.5 12 21 13L8 21Q6 22 6 20Z"} />
+            </svg>
+          </button>
+          <input type="range" aria-label="Tua bài nói" min={0} max={duration} step="any" value={position}
+            style={{ "--played": (100 * position / duration) + "%" } as CSSProperties}
+            aria-valuetext={playbackTime(position) + " / " + playbackTime(duration)}
+            onChange={e => {
+              if (audio.current) audio.current.currentTime = e.currentTarget.valueAsNumber;
+              setPosition(e.currentTarget.valueAsNumber);
+            }} />
+          <div className="sb-times"><span>{playbackTime(position)}</span><span>{playbackTime(duration)}</span></div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function RecorderMarkup({ studio, preparation, submitLabel, hint, floorSeconds }: {
+  studio: boolean;
+  preparation?: ReactNode;
+  submitLabel: string;
+  hint: string;
+  floorSeconds: number;
+}) {
   return (
     <div className="rec" id="rec" data-state="idle" data-prep="ready" data-floor-seconds={Math.trunc(floorSeconds)}>
       <div className="rec-review" id="rec-review" hidden>
         <p className="rec-take" id="rec-take" />
-        <audio id="rec-preview" controls preload="metadata" />
+        {studio ? <AnswerPlayer /> : <audio id="rec-preview" controls preload="metadata" />}
         <p className="rec-verdict" id="rec-verdict" />
         <p className="rec-note" id="rec-note" hidden />
         <div className="button-row">
@@ -92,6 +167,16 @@ function RecorderMarkup({ submitLabel, hint, floorSeconds }: { submitLabel: stri
         </div>
       </div>
 
+      {studio && (
+        <div className="sb-methods" role="group" aria-label="Cách nộp bài">
+          <button type="button" id="sb-mic-mode" aria-pressed="true" aria-controls="rec-live">
+            <Icon name="mic" /> Ghi âm
+          </button>
+          <button type="button" id="sb-file-mode" aria-pressed="false" aria-controls="rec-upload">
+            <Icon name="upload" /> Tải tệp
+          </button>
+        </div>
+      )}
       <div id="rec-live" className="rec-live" hidden>
         <div className="rec-stage">
           <span className="rec-wave" aria-hidden="true">
@@ -149,6 +234,7 @@ function RecorderMarkup({ submitLabel, hint, floorSeconds }: { submitLabel: stri
               </div>
             </div>
           </div>
+          {preparation}
         </div>
       </div>
       <p className="rec-hint visually-hidden" id="rec-hint">
@@ -167,14 +253,14 @@ function RecorderMarkup({ submitLabel, hint, floorSeconds }: { submitLabel: stri
           <div className="dropzone-wrap">
             <label htmlFor="audio" className="dropzone" id="dropzone">
               <span className="drop-mark" aria-hidden="true">
-                ⇪
+                {studio ? <Icon name="upload" /> : "⇪"}
               </span>
-              <span className="drop-title">Kéo thả file vào đây</span>
-              <span className="muted">hoặc bấm để chọn file từ máy</span>
-              <input id="audio" type="file" name="audio" accept="audio/*" />
+              <span className="drop-title">{studio ? "Chọn tệp âm thanh" : "Kéo thả file vào đây"}</span>
+              <span className="muted">{studio ? "hoặc kéo thả vào đây" : "hoặc bấm để chọn file từ máy"}</span>
+              <input id="audio" aria-describedby="rec-file-hint" type="file" name="audio" accept="audio/*" />
             </label>
           </div>
-          <p className="field-hint">{hint}</p>
+          <p className="field-hint" id="rec-file-hint">{hint}</p>
         </details>
         <div className="mic-device-status status-idle" id="mic-status-pill">
           <span className="mic-status-dot" id="mic-status-dot" />

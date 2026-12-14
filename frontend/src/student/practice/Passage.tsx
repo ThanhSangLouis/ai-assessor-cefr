@@ -273,7 +273,7 @@ function Page({ children }: { children: ReactNode }) {
   return (
     <StagePage className="pr-page">
       <BackLink href="/my-progress" text="Tiến độ" />
-      <Hero eyebrow="Cùng nhau luyện nói" title="Đọc đoạn văn" lede="Đọc to cả đoạn để luyện các từ đang dở." />
+      <Hero title="Đọc đoạn văn" lede="Đọc to cả đoạn để luyện các từ đang dở." />
       {children}
     </StagePage>
   );

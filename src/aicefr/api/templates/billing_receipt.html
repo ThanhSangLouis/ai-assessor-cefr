@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set hide_metering_notice = true %}
 {% block title %}Biên nhận {{ order.order_id }} · SpeakUp{% endblock %}
 {% block content %}
 {#- SCRUM-175, D033, D075. A receipt for a paid order, to print or save as PDF on A4.
@@ -15,6 +16,9 @@
   "amount": order.amount_vnd | vnd,
   "planName": order.plan_name,
   "runs": order.runs,
+  "amountVnd": order.amount_vnd,
+  "orderType": order.order_type,
+  "tier": tier or none,
   "gatewayTitle": order.gateway_title,
   "createdAt": order.created_at | vn_time,
   "settledAt": order.settled_at | vn_time,

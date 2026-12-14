@@ -3,52 +3,89 @@
 // because the component is keyed by the step.
 import { Fragment, useEffect, useState } from "react";
 import { Icon } from "../../ui/Icon";
-import { gapSegments, hintSegments, STEP_ICONS } from "./model";
+import { gapSegments, hintSegments } from "./model";
 import type { Step } from "./types";
 
-/** The step's header, title, instruction and content, and its tip. */
-export function StepView({
-  step,
-  index,
-  total,
-  round,
-  reviewing,
-}: {
-  step: Step;
-  index: number;
-  total: number;
-  round: number;
-  reviewing: boolean;
-}) {
+export function StepView({ step }: { step: Step }) {
+  const guidance = step.instruction?.trim().replace(
+    /^Nói tự do(?: về đề dưới đây)?, [23] lượt\. Mỗi lượt ngắn hơn lượt trước: nói lại cùng nội dung, nhanh và ít ngừng hơn\.$/,
+    "Ở lượt sau, nói lại cùng nội dung nhanh hơn và ít ngừng hơn.",
+  );
+  return (
+    <div className="step-content">
+      <StepContent step={step} />
+      {step.kind === "free" && guidance && <p className="instruction">{guidance}</p>}
+    </div>
+  );
+}
+
+// Keep the action short, while retaining teacher-written instructions verbatim.
+const actions = {
+  read_aloud: <>Đọc to <strong>đoạn văn</strong></>,
+  repeat: <>Nhắc lại <strong>câu mẫu</strong></>,
+  look_up: <>Ghi nhớ và <strong>nói lại câu</strong></>,
+  gap: <>Chọn từ và <strong>đọc cả câu</strong></>,
+  starter: <>Trả lời bằng <strong>khung câu</strong></>,
+  picture: <>Mô tả <strong>bức tranh</strong></>,
+  outline: <>Nói theo <strong>dàn ý</strong></>,
+};
+
+const shortGuidance = new Map([
+  ["Đọc to câu, tự chọn từ cho mỗi chỗ trống. Có từ không dùng đến.", "Điền mỗi chỗ trống bằng một từ. Có từ thừa."],
+  ["Đọc to câu, tự điền từ vào chỗ trống. Chọn từ trong ngân hàng từ; có từ không dùng đến.", "Chọn từ bên dưới cho từng chỗ trống. Có từ thừa."],
+  ["Đọc to hai câu, tự chọn từ cho mỗi chỗ trống.", "Điền từ vào chỗ trống rồi đọc to cả hai câu."],
+  ["Chuẩn bị một phút, rồi nói theo dàn ý. Dùng first, then, finally.", "Dùng first, then và finally để nối các ý."],
+  ["Chuẩn bị 30 giây, rồi kể theo dàn ý. Dùng từ nối để chuyển ý.", "Kể lại câu chuyện, dùng từ nối để chuyển ý."],
+  ["Đọc to cả đoạn, rõ và đúng nhịp.", "Đọc rõ từng từ, giữ nhịp tự nhiên."],
+  ["Trả lời câu hỏi, bắt đầu bằng khung câu cho sẵn.", "Bắt đầu bằng cụm từ bên dưới."],
+  ["Trả lời câu hỏi, bắt đầu bằng khung câu cho sẵn rồi nói tiếp bằng lời của bạn. Thêm một lý do hay một ví dụ.", "Hoàn thành câu rồi thêm một lý do hoặc ví dụ."],
+  ["Nhìn tranh và tả những gì bạn thấy bằng vài câu ngắn. Dùng các từ trong ngân hàng từ; nói thành câu, đừng chỉ đọc danh sách từ.", "Dùng các từ gợi ý để nói vài câu ngắn về những gì bạn thấy."],
+  ["Chuẩn bị, rồi nói theo dàn ý với từ nối để chuyển ý.", "Dùng từ nối để chuyển ý."],
+  ["Chuẩn bị trong thời gian cho phép, rồi nói theo dàn ý. Dùng từ nối để chuyển ý.", "Dùng từ nối để chuyển ý."],
+  ["Chuẩn bị trong thời gian cho phép, rồi nói theo dàn ý. Dùng từ nối để chuyển ý và các từ của bài.", "Dùng từ nối và các từ của bài."],
+  ["Đọc câu trong lúc nó còn hiện. Khi chữ ẩn đi, nói lại câu.", ""],
+  ["Đọc câu trong lúc nó còn hiện. Khi chữ ẩn đi, nhìn lên và nói lại câu.", "Khi câu biến mất, nhìn lên và nói lại."],
+]);
+
+export function StepTask({ step }: { step: Step }) {
+  if (step.kind === "free" || step.kind === "keywords") return null;
+  const text = step.instruction?.trim() ?? "";
+  let detail = shortGuidance.get(text) ?? text;
+  if (text === "Nghe câu mẫu một lần rồi nhắc lại. Lần thứ hai thử không nhìn chữ.") {
+    detail = step.model_audio_url ? "Nghe một lần rồi nhắc lại. Lần sau, thử ẩn chữ." : "Đọc câu một lần, sau đó ẩn chữ và nói lại.";
+  }
+  if (text === "Nghe giọng mẫu (nếu có) rồi đọc to cả đoạn. Từ gợi ý được tô đậm; đọc rõ, đúng nhịp, không cần nhanh.") {
+    detail = "Đọc rõ, đúng nhịp. Chú ý các từ in đậm.";
+  }
   return (
     <>
-      <div className="step-top">
-        <span className={`stage-chip stage-${step.stage}`}>
-          <Icon name={STEP_ICONS[step.kind] ?? "mic"} />
-          {step.stage_name} · {step.kind_name}
-        </span>
-        <span className="muted">
-          Bước {index + 1}/{total}
-        </span>
-      </div>
-      <h2 id="step-h" tabIndex={-1}>
-        {step.display_title}
-      </h2>
-      {step.instruction && <p className="instruction">{step.instruction}</p>}
-      {reviewing && step.lesson_title && <p className="muted">Từ bài «{step.lesson_title}»</p>}
-      <div className="step-content">
-        <StepContent step={step} round={round} />
-      </div>
-      {step.tip && (
-        <p className="step-tip">
-          <b>Mẹo:</b> {step.tip}
-        </p>
-      )}
+      <h2 className="lesson-task">{actions[step.kind]}</h2>
+      {detail && <p className="instruction">{detail}</p>}
     </>
   );
 }
 
-function StepContent({ step, round }: { step: Step; round: number }) {
+const keywordTasks = new Map([
+  ["Nói hai câu ngắn về đề bài có các từ dưới đây.", <>Nói <strong>2 câu ngắn</strong> bằng tiếng Anh</>],
+  ["Nói một câu về buổi sáng của bạn có các từ dưới đây.", <>Nói <strong>1 câu</strong> về buổi sáng của bạn</>],
+  ["Nói hai câu về một chuyến đi của bạn có các từ dưới đây.", <>Nói <strong>2 câu</strong> về chuyến đi của bạn</>],
+  ["Nói hai câu nêu ý của bạn về học trực tuyến có các từ dưới đây.", <>Nêu ý kiến về học trực tuyến trong <strong>2 câu</strong></>],
+]);
+
+function KeywordTask({ instruction }: Pick<Step, "instruction">) {
+  const flexible = instruction === "Nói một hay hai câu của riêng bạn có các từ dưới đây. Mọi dạng của từ đều được tính (go, went, going).";
+  return (
+    <>
+      <h2 className="keyword-task">
+        {flexible ? <>Nói <strong>1–2 câu</strong> của riêng bạn</>
+          : keywordTasks.get(instruction ?? "") ?? (instruction || "Nói về chủ đề dưới đây")}
+      </h2>
+      {flexible && <p className="instruction">Có thể đổi dạng từ, ví dụ go, went hoặc going.</p>}
+    </>
+  );
+}
+
+function StepContent({ step }: { step: Step }) {
   switch (step.kind) {
     case "read_aloud":
       return (
@@ -84,8 +121,8 @@ function StepContent({ step, round }: { step: Step; round: number }) {
     case "keywords":
       return (
         <>
-          <p className="eyebrow">Từ khóa</p>
-          <Chips words={step.keywords} cls="word-chips big" />
+          <KeywordTask instruction={step.instruction} />
+          <KeywordList words={step.keywords} />
         </>
       );
     case "starter":
@@ -124,7 +161,7 @@ function StepContent({ step, round }: { step: Step; round: number }) {
     case "outline":
       return <Outline step={step} />;
     case "free":
-      return <Free step={step} round={round} />;
+      return <p className="prompt">{step.text}</p>;
     default:
       return null;
   }
@@ -160,6 +197,52 @@ function ModelAudio({ src, label = "Giọng mẫu" }: { src: string | null | und
   );
 }
 
+/** Offer a pronunciation when the device has an English voice. */
+function KeywordList({ words }: { words: Step["keywords"] }) {
+  const [voice, setVoice] = useState<SpeechSynthesisVoice>();
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    const refresh = () => setVoice(synth.getVoices().find(v => v.localService && /^en(-|$)/i.test(v.lang)));
+    refresh();
+    synth.addEventListener("voiceschanged", refresh);
+    return () => {
+      synth.removeEventListener("voiceschanged", refresh);
+      synth.cancel();
+    };
+  }, []);
+  if (!words?.length) return null;
+  const chipClass = words.some(word => word.length > 8) ? "word-chips big long-words" : "word-chips big";
+  function listen(word: string) {
+    if (!voice || document.querySelector('#rec[data-state="recording"]')) return;
+    const speech = new SpeechSynthesisUtterance(word);
+    speech.voice = voice;
+    speech.lang = voice.lang;
+    speech.rate = 0.88;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(speech);
+  }
+  return (
+    <>
+      <div className="keyword-tools">
+        <b>Dùng các từ sau</b>
+        {voice && <span className="keyword-listen">Bấm vào từ để nghe mẫu</span>}
+      </div>
+      {!voice ? <Chips words={words} cls={chipClass} /> : (
+      <ul className={chipClass}>
+        {words.map((word, i) => (
+          <li className="spoken-word" key={i}>
+            <button type="button" aria-label={`Nghe từ ${word}`} onClick={() => listen(word)}>
+              <Icon name="volume" /><span lang="en">{word}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      )}
+    </>
+  );
+}
+
 function Chips({ words, cls = "word-chips" }: { words: readonly string[] | undefined; cls?: string }) {
   if (!words || words.length === 0) return null;
   return (
@@ -178,11 +261,7 @@ function Repeat({ step }: { step: Step }) {
   const [veiled, setVeiled] = useState(false);
   return (
     <>
-      {step.model_audio_url ? (
-        <ModelAudio src={step.model_audio_url} label="Nghe câu mẫu" />
-      ) : (
-        <p className="notice notice-info">Bài này chưa có giọng mẫu: đọc câu dưới đây rồi nhắc lại không nhìn chữ.</p>
-      )}
+      <ModelAudio src={step.model_audio_url} label="Nghe câu mẫu" />
       <p className={`read-text${veiled ? " veiled" : ""}`} lang="en" id="repeat-text">
         {step.text}
       </p>
@@ -277,7 +356,7 @@ function Prep({ seconds }: { seconds: number }) {
     <div className="prep">
       <button type="button" className="secondary" id="start-prep" disabled={started} onClick={() => setLeft(seconds)}>
         <Icon name="clock" />
-        <span>Bắt đầu chuẩn bị {seconds} giây</span>
+        <span>Chuẩn bị {seconds} giây</span>
       </button>
       <span className="prep-clock" id="prep-clock" aria-live="polite">
         {text}
@@ -286,38 +365,43 @@ function Prep({ seconds }: { seconds: number }) {
   );
 }
 
-/** A free step's rounds (the one on screen is marked) and its missions. */
-function Free({ step, round }: { step: Step; round: number }) {
+export function RoundList({ step, round }: { step: Step; round: number }) {
   const limits = step.round_limits ?? [];
+  if (step.kind !== "free" || limits.length < 2) return null;
   return (
-    <>
-      <p className="prompt">{step.text}</p>
-      {limits.length > 1 && (
-        <ol className="round-pills" aria-label="Các lượt nói">
-          {limits.map((s, i) => (
-            <li key={i} className={i + 1 === round ? "now" : i + 1 < round ? "done" : undefined}>
-              Lượt {i + 1} · {s} giây
-            </li>
-          ))}
-        </ol>
-      )}
-      {(step.missions ?? []).length > 0 && (
-        <>
-          <p className="eyebrow">Mục tiêu</p>
+    <ol className="round-pills" aria-label="Các lượt nói">
+      {limits.map((seconds, i) => (
+        <li key={i} aria-current={i + 1 === round ? "step" : undefined}
+          className={i + 1 === round ? "now" : i + 1 < round ? "done" : undefined}>
+          <span className="round-label">
+            {i + 1 < round && <><Icon name="check" /><span className="visually-hidden">Đã hoàn thành </span></>}
+            Lượt {i + 1}
+          </span>
+          <strong>{seconds} giây</strong>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function StepGoals({ step }: { step: Step }) {
+  if (!step.tip && !step.missions?.length) return null;
+  return (
+    <aside className="ls-goals st-card" aria-label="Hướng dẫn luyện nói">
+      {!!step.missions?.length && (
+        <details open className="ls-missions">
+          <summary className="eyebrow">Mục tiêu</summary>
           <ul className="mission-mini">
-            {(step.missions ?? []).map((m, i) => (
+            {step.missions.map((mission, i) => (
               <li key={i}>
-                {m.label}
-                {(m.words ?? []).length > 0 && (
-                  <>
-                    : <span lang="en">{(m.words ?? []).join(", ")}</span>
-                  </>
-                )}
+                {mission.label}
+                <Chips words={mission.words ?? []} />
               </li>
             ))}
           </ul>
-        </>
+        </details>
       )}
-    </>
+      {step.tip && <details className="ls-tip"><summary>Mẹo nói</summary><p>{step.tip}</p></details>}
+    </aside>
   );
 }

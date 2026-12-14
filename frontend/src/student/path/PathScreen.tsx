@@ -3,7 +3,8 @@
 // No score and no ranking on this page. Since D074 the learner chooses the bands they
 // study, and the roadmap then follows that plan. A path picked by hand is drawn whole.
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Icon } from "../../ui/Icon";
 import { api } from "../../api/client";
 import { AppSelect } from "../account/AppSelect";
 import { Spark } from "./Glyphs";
@@ -40,6 +41,8 @@ export function PathScreen({ goals }: { goals: number[] }) {
   const chosen = new URLSearchParams(location.search).get("path");
   const narrow = useNarrow();
   const sideRef = useRef<HTMLElement>(null);
+  const topButton = useRef<HTMLButtonElement>(null);
+  const [showTop, setShowTop] = useState(false);
 
   // The plan of D074 comes first: the trail is drawn from it, so it waits for the answer.
   const bands = useQuery({
@@ -68,7 +71,8 @@ export function PathScreen({ goals }: { goals: number[] }) {
       const style = getComputedStyle(side);
       if (style.position !== "sticky") return;
       const top = parseFloat(style.top) || 0;
-      side.classList.toggle("is-tall", side.offsetHeight + top > window.innerHeight);
+      const limit = topButton.current?.getBoundingClientRect().top ?? window.innerHeight;
+      side.classList.toggle("is-tall", side.offsetHeight + top > limit);
     };
     fit();
     let timer = 0;
@@ -80,6 +84,28 @@ export function PathScreen({ goals }: { goals: number[] }) {
     return () => {
       window.removeEventListener("resize", onResize);
       window.clearTimeout(timer);
+    };
+  }, [data, ready]);
+
+  useEffect(() => {
+    const side = sideRef.current;
+    const button = topButton.current;
+    if (!side || !button) return;
+    const update = () => {
+      // Wait for the entire sidebar, including the optional review card, to clear the button.
+      const bottom = side.getBoundingClientRect().bottom;
+      setShowTop(window.scrollY > 0 && bottom <= button.getBoundingClientRect().top);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(side);
+    observer.observe(button);
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update);
     };
   }, [data, ready]);
 
@@ -99,7 +125,7 @@ export function PathScreen({ goals }: { goals: number[] }) {
       </header>
 
       <BandPlan />
-      <Nudges />
+      <Nudges lessonId={data?.next?.lesson_id} />
 
       {learn.isError ? (
         <p className="error">Không tải được lộ trình. Hãy tải lại trang.</p>
@@ -125,6 +151,22 @@ export function PathScreen({ goals }: { goals: number[] }) {
           <aside className="rm-side" id="path-side" aria-label="Hôm nay" ref={sideRef}>
             <Side data={data} parts={parts} chosen={chosen} goals={goals} />
           </aside>
+          <button
+            ref={topButton}
+            style={{ visibility: showTop ? "visible" : "hidden" }}
+            type="button"
+            className="rm-back-top"
+            aria-label="Lên đầu trang"
+            title="Lên đầu trang"
+            onClick={() =>
+              window.scrollTo({
+                top: 0,
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+              })
+            }
+          >
+            <Icon name="arrow-up" />
+          </button>
         </div>
       )}
     </div>

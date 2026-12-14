@@ -1,11 +1,11 @@
 // The submission screen's rules, without drawing (submit.js, the retired student_stage.js): which
-// three prompts a band shows, which band opens the page, the world a band belongs to,
+// five prompts a band shows, which band opens the page, the world a band belongs to,
 // and what a long recording will become. Tested in model.test.ts.
 
 export const BANDS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 
-/** Prompts shown at a time; "Đổi bộ đề" draws three others of the same band (D076). */
-export const SHOWN = 3;
+/** Prompts shown at a time; "Đổi bộ đề" draws a new set of the same band (D076). */
+export const SHOWN = 5;
 
 /** The length a teacher's windowing aims at when a recording runs past what the model scores (D076). */
 const WINDOW_TARGET_S = 45;
@@ -46,7 +46,7 @@ export const mascotOf = (world: string): string => `/static/art/adventure/mascot
 /** "1–2 phút" style window of a prompt, in seconds. */
 export const windowOf = (t: Pick<Task, "min_seconds" | "max_seconds">): string => `${Number(t.min_seconds)}–${Number(t.max_seconds)} giây`;
 
-/** The prompts of one band, the pinned one first, then three drawn from the rest at random. */
+/** The prompts of one band, the pinned one first, then more drawn from the rest at random. */
 export function pickShown(pool: Task[], pinned: Task | undefined, random: () => number = Math.random): Task[] {
   const rest = pool.filter((t) => !pinned || t.task_id !== pinned.task_id);
   for (let i = rest.length - 1; i > 0; i -= 1) {
@@ -82,12 +82,8 @@ export function longTakeNote(seconds: number, scorableMaxS: number | null): stri
 export const isTakeReady = (state: string): boolean => state === "review" || state === "submitting" || state === "submitted";
 
 /** The upload hint under the file picker, from the server's limits. */
-export function uploadHint(minS: number, maxS: number, maxSizeMib: number, sampleRateHz: number): string {
-  return (
-    "Định dạng wav, flac, mp3, m4a hoặc webm, dài từ " +
-    `${Math.trunc(minS)} đến ${Math.trunc(maxS)} giây, tối đa ${maxSizeMib} MiB. ` +
-    `Máy chủ chuyển về ${Math.floor(sampleRateHz / 1000)} kHz một kênh.`
-  );
+export function uploadHint(minS: number, maxS: number, maxSizeMib: number): string {
+  return `WAV, FLAC, MP3, M4A, WebM · ${Math.trunc(minS)} đến ${Math.trunc(maxS)} giây · Tối đa ${maxSizeMib} MiB`;
 }
 
 /** The seconds a learner is shown as their balance: free, wallet and monthly plan runs. */

@@ -44,12 +44,16 @@ def fresh_context(browser, live_server):
 def test_a_learner_picks_an_avatar_and_a_daily_goal_and_the_path_follows(context, live_server):
     page = context.new_page()
     login(page, live_server, live_server.account(), "/account")
-    # SCRUM-172: the icons sit behind one line, and a choice saves itself.
-    page.locator("#avatar-icons summary").click()
+    page.locator("#avatar-edit").click()
+    page.locator(".ac-modes button").last.click()
     page.get_by_label("Biểu tượng chiếc lá").check()
     page.get_by_label("Màu xanh mực").check()
+    page.locator("#avatar-save").click()
     small = page.locator(".account-button .avatar")
     expect(small).to_have_class(re.compile(r"avatar-education"))
+    for prop in ("color", "backgroundColor"):
+        css = "(el, prop) => getComputedStyle(el)[prop]"
+        assert small.evaluate(css, prop) == page.locator("#avatar-preview").evaluate(css, prop)
     expect(small.locator("use")).to_have_attribute("href", re.compile(r"#i-leaf$"))
 
     # D068: the goal is picked on the practice page's Today card.
@@ -99,10 +103,12 @@ PHOTO = base64.b64decode(
 def test_a_learner_uploads_a_photo_from_their_machine_and_removes_it(context, live_server):
     page = context.new_page()
     login(page, live_server, live_server.account(), "/account")
+    page.locator("#avatar-edit").click()
     expect(page.locator("#avatar-remove")).to_be_hidden()
     page.locator("#avatar-file").set_input_files(
         {"name": "toi.png", "mimeType": "image/png", "buffer": PHOTO}
     )
+    page.locator("#avatar-save").click()
     big = page.locator("#avatar-preview img")
     small = page.locator(".account-button .avatar img")
     expect(big).to_have_attribute("src", re.compile(r"^/api/v1/me/avatar\?v=[0-9a-f]{16}$"))
@@ -120,17 +126,20 @@ def test_a_learner_uploads_a_photo_from_their_machine_and_removes_it(context, li
     expect(page.locator(".account-button .avatar img")).to_be_visible()
 
     page.goto("/account")
+    page.locator("#avatar-edit").click()
     page.locator("#avatar-remove").click()
+    expect(page.locator("#avatar-preview img")).to_have_count(1)
+    page.locator("#avatar-save").click()
     expect(page.locator("#avatar-preview img")).to_have_count(0)
     expect(page.locator(".account-button .avatar use")).to_have_count(1)
-    expect(page.locator("#avatar-icons")).to_be_visible()
+    expect(page.locator("#avatar-preview use")).to_have_count(1)
     assert page.request.get("/api/v1/me/avatar").status == 404
 
-    # Not a picture: said in a toast, nothing sent.
+    page.locator("#avatar-edit").click()
     page.locator("#avatar-file").set_input_files(
         {"name": "toi.png", "mimeType": "image/png", "buffer": b"khong phai anh"}
     )
-    expect(page.locator(".toast").last).to_contain_text("Không đọc được ảnh")
+    expect(page.locator(".ac-editor [role=alert]")).to_contain_text("Không đọc được ảnh")
     assert page.request.get("/api/v1/me/avatar").status == 404
 
 

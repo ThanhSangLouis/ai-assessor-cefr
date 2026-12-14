@@ -1,7 +1,7 @@
 """Layer 3 -- E2E for buying a pack of runs (D053, D075), in a real browser.
 
 A server of its own with payments and the metered channel on, and the sandbox
-gateway: a learner buys runs the way a person would -- the "Lượt của tôi"
+gateway: a learner buys runs the way a person would -- the "Lượt dùng của tôi"
 page, the gateway's page, the return page, the receipt -- and a cancelled
 payment credits nothing. D075 removed the institution's plans this layer used
 to buy.
@@ -136,7 +136,7 @@ def test_a_learner_buys_a_pack_and_gets_a_receipt(context, live_server):
     page.wait_for_url(re.compile(r"/receipt$"))
     expect(page.locator(".receipt-lines")).to_contain_text("49.000")
     expect(page.locator(".receipt-note")).to_contain_text("không phải hoá đơn")
-    page.locator(".receipt-toolbar").get_by_role("link", name="Lượt của tôi").click()
+    page.locator(".receipt-toolbar").get_by_role("link", name="Lượt dùng của tôi").click()
     page.get_by_role("tab", name="Đơn mua lượt").click()
     expect(page.locator("#panel-orders")).to_contain_text("Đã thanh toán")
 
