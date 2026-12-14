@@ -1,6 +1,7 @@
 """Layer 3 -- E2E: the four billing screens in a real browser.
 
-/credits (buy a pack), the sandbox's outcomes on the result page, the receipt,
+/credits (buy a pack), payOS's outcomes on the result page (payOS a fake server,
+`test_billing_e2e.serve`), the receipt,
 and the payment terms. Every page must render without JavaScript errors, and
 the phone width must not scroll sideways.
 
@@ -50,41 +51,38 @@ def screen(browser, live_server):  # noqa: F811
 
 
 def buy_pack(page, live_server, price: str = "49.000") -> None:
-    """Log in as a learner and start buying the pack at `price`; stops on the sandbox page."""
+    """Log in as a learner and start buying the pack at `price`; stops on payOS's page."""
     login(page, live_server, live_server.account("student"), "/credits")
     expect(page.locator("#packs-card")).to_be_visible()
     page.locator(".cr-pack", has_text=price).locator("[data-runs]").click()
-    page.wait_for_url(re.compile(r"/billing/sandbox/DL\w+\?t="))
+    page.wait_for_url(re.compile(r"/web/[0-9a-f]{32}$"))
 
 
 @pytest.mark.parametrize(
-    "outcome, heading",
+    "button, heading, words",
     [
-        ("paid", "Thanh toán thành công"),
-        ("failed", "Thanh toán không thành công"),
-        ("cancelled", "Đã huỷ giao dịch"),
+        ("Đã chuyển khoản", "Thanh toán thành công", "+10 lượt"),
+        ("Giao dịch lỗi", "Thanh toán không thành công", "Ví lượt không thay đổi"),
+        ("Huỷ", "Bạn đã rời trang thanh toán", "Bạn đặt lại được ngay"),
     ],
 )
-def test_each_sandbox_outcome_lands_on_its_result_page(screen, live_server, outcome, heading):
+def test_each_payos_outcome_lands_on_its_result_page(screen, live_server, button, heading, words):
     page, errors = screen
     buy_pack(page, live_server)
-    page.locator(f'button[name="outcome"][value="{outcome}"]').click()
-    page.wait_for_url(re.compile(r"/billing/return/sandbox\?"))
+    page.get_by_role("button", name=button, exact=True).click()
+    page.wait_for_url(re.compile(r"/billing/return/payos\?"))
     expect(page.locator("#result-title")).to_contain_text(heading)
     # No placeholder from the template leaks into the page.
     expect(page.locator("main")).not_to_contain_text("{{")
-    if outcome == "paid":
-        expect(page.locator("#credit-value")).to_have_text("+10 lượt")
-    else:
-        expect(page.locator("main")).to_contain_text("Ví lượt không thay đổi")
+    expect(page.locator("main")).to_contain_text(words)
     assert errors == [], errors
 
 
 def test_the_receipt_shows_the_amount_and_fits_a_phone(screen, live_server):
     page, errors = screen
     buy_pack(page, live_server)
-    page.locator('button[name="outcome"][value="paid"]').click()
-    page.wait_for_url(re.compile(r"/billing/return/sandbox\?"))
+    page.get_by_role("button", name="Đã chuyển khoản").click()
+    page.wait_for_url(re.compile(r"/billing/return/payos\?"))
     page.get_by_role("link", name="Xem biên nhận").click()
     page.wait_for_url(re.compile(r"/receipt$"))
     expect(page.locator(".receipt-lines")).to_contain_text("49.000")

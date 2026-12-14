@@ -18,14 +18,22 @@ pytestmark = pytest.mark.unit
 
 STATIC = pathlib.Path("src/aicefr/api/static")
 SCRIPTS = sorted(STATIC.glob("*.js"))
-TEMPLATES = pathlib.Path("src/aicefr/api/templates")
+# D136: the markup the classic scripts read is drawn by React, or by the page builder.
+MARKUP = [
+    *sorted(pathlib.Path("frontend/src").rglob("*.tsx")),
+    pathlib.Path("src/aicefr/api/page.py"),
+    pathlib.Path("src/aicefr/services/web/pages.py"),
+]
 
 
 def _dataset_names(source: str) -> set[str]:
-    """`data-foo-bar=` in markup becomes `dataset.fooBar` in script."""
+    """`data-foo-bar=` in markup becomes `dataset.fooBar` in script; page.py writes the
+    data attributes of a screen's root from keyword names (`floor_seconds=`)."""
+    names = re.findall(r"data-([a-z][a-z0-9-]*)=", source)
+    names += [n.replace("_", "-") for n in re.findall(r"\b([a-z][a-z0-9_]*)=", source) if "_" in n]
     return {
         "".join(part.capitalize() if i else part for i, part in enumerate(name.split("-")))
-        for name in re.findall(r"data-([a-z][a-z0-9-]*)=", source)
+        for name in names
     }
 
 
@@ -48,13 +56,10 @@ def test_dataset_reads_match_the_attributes_written(script: pathlib.Path) -> Non
     written = _dataset_names(source)
     read = set(re.findall(r"\.dataset\.([A-Za-z][A-Za-z0-9]*)", source))
 
-    # Attributes rendered by a template rather than by this script: the
-    # response id a page was opened with, the QC limits in force. Read from the
-    # templates themselves rather than listed by hand, so a renamed attribute
-    # fails here as well.
-    from_templates = set().union(
-        *(_dataset_names(t.read_text(encoding="utf-8")) for t in TEMPLATES.glob("*.html"))
-    )
+    # Attributes drawn by a screen rather than by this script: the response id a
+    # page was opened with, the QC limits in force. Read from the markup sources
+    # rather than listed by hand, so a renamed attribute fails here as well.
+    from_templates = set().union(*(_dataset_names(t.read_text(encoding="utf-8")) for t in MARKUP))
 
     missing = read - written - from_templates
     assert not missing, (

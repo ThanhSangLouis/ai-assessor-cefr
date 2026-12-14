@@ -24,6 +24,7 @@ import pytest
 import soundfile as sf
 from dbutil import email_of, one_school, store
 from fastapi.testclient import TestClient
+from react_bundle import boot
 
 pytestmark = pytest.mark.integration
 
@@ -281,17 +282,21 @@ def test_signed_in_pages_mark_the_current_nav_item_for_each_role(app) -> None:
     one item is current, which /teach/stats used to break by also marking
     /review.
     """
+    # D136: the page names its item in the shell's boot data; shell/nav.test.ts checks
+    # that the sidebar marks that one item, and only the role's own links are drawn.
     student = login_as(app, "SV-001", "student")
-    for url in ("/practice", "/", "/my-responses", "/my-progress"):
-        html = student.get(url).text
-        nav = html.split('class="site-nav"')[1].split("</nav>")[0]
-        assert nav.count('aria-current="page"') == 1, url
+    for url, nav in (
+        ("/practice", "practice"),
+        ("/", "submit"),
+        ("/my-responses", "mine"),
+        ("/my-progress", "progress"),
+    ):
+        data = boot(student.get(url).text)
+        assert (data["role"], data["nav"]) == ("student", nav), url
     teacher = login_as(app, "GV-01", "teacher")
-    for url in ("/teach/review", "/teach/stats"):
-        html = teacher.get(url).text
-        nav = html.split('class="site-nav"')[1].split("</nav>")[0]
-        assert nav.count('aria-current="page"') == 1, url
-        assert "/my-responses" not in nav and "/practice" not in nav, url
+    for url, nav in (("/teach/review", "queue"), ("/teach/stats", "stats")):
+        data = boot(teacher.get(url).text)
+        assert (data["role"], data["nav"]) == ("teacher", nav), url
 
 
 # ---------------------------------------------------------------- FR-35 (tự xoá)

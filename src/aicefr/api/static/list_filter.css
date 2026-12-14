@@ -1,5 +1,5 @@
 /* SCRUM-212: the time filter and the pager over a student's list (Lượt của tôi,
-   Bài của tôi, Kết quả). Drawn by list_filter.js and by the React screens with the
+   Bài của tôi, Kết quả). Drawn by the React screens with the
    same classes. Global tokens only, so light and dark follow style.css. */
 
 .lf-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); margin: var(--sp-3) 0 var(--sp-4); }

@@ -72,8 +72,6 @@
   color: var(--cr-ink); font-size: 13px; font-weight: 500; white-space: nowrap;
 }
 .cr-pill:empty { display: none; }
-.cr-pill.test { background: rgba(59, 130, 246, .12); color: #1d4ed8; }
-:root[data-theme="dark"] .cr-pill.test { color: #93b4ff; }
 
 /* ---------------------------------------------------------------- wallet (Gate 1 baseline) */
 .cr-wallet {

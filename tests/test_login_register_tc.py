@@ -43,10 +43,12 @@ import importlib
 import itertools
 import json
 import time
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
 from fastapi.testclient import TestClient
+from react_bundle import boot, bundle_text, page_json
 
 from aicefr.auth import google
 from aicefr.storage.auth_repository import Role
@@ -142,20 +144,15 @@ def test_tc_login_01_page_renders_figma_layout_and_elements(tmp_path, monkeypatc
     assert r.status_code == 200
     html = r.text
 
-    # Title & Branding
+    # Title, and the screen React draws (D136); its fields, the eye, the button and the
+    # message box are checked on the drawn page in frontend/src/public/auth.test.tsx.
     assert "Đăng nhập · SpeakUp" in html
-    assert "SpeakUp" in html
-
-    # Figma Contract Form Fields
-    assert 'id="email"' in html
-    assert 'id="password"' in html
-    assert 'id="show-password"' in html
-    assert 'id="b"' in html
-    assert 'id="tb"' in html  # Toast message box
-
+    assert 'id="public-root"' in html and 'data-screen="login"' in html
+    assert "/static/app/public.js" in html
     # D091: no remember-me box; sign-up link while self sign-up is on
-    assert 'id="remember"' not in html and "Remember me" not in html
-    assert 'href="/signup"' in html
+    assert "Remember me" not in html
+    assert page_json(html, "auth-props")["selfSignup"] is True
+    assert boot(html)["account"] is None
 
 
 def test_tc_login_02_google_oauth_button_enabled_when_configured(tmp_path, monkeypatch):
@@ -167,10 +164,8 @@ def test_tc_login_02_google_oauth_button_enabled_when_configured(tmp_path, monke
     assert r.status_code == 200
     html = r.text
 
-    assert 'id="google-login"' in html
-    assert 'href="/auth/google/start?mode=login"' in html
-    assert "bằng Google" in html
-    assert 'id="google-disabled-btn"' not in html
+    assert page_json(html, "auth-props")["googleEnabled"] is True
+    assert "/auth/google/start?mode=login" in bundle_text()
 
 
 def test_tc_login_03_google_oauth_button_disabled_when_not_configured(tmp_path, monkeypatch):
@@ -180,10 +175,8 @@ def test_tc_login_03_google_oauth_button_disabled_when_not_configured(tmp_path, 
     c = TestClient(m.app)
     r = c.get("/login")
     assert r.status_code == 200
-    html = r.text
-
-    assert 'id="google-disabled-btn"' in html
-    assert 'id="google-login"' not in html
+    props = page_json(r.text, "auth-props")
+    assert props["googleEnabled"] is False and props["googleMissingHint"] is True
 
 
 def test_tc_login_04_successful_login_sets_session_cookie(tmp_path, monkeypatch):
@@ -329,36 +322,26 @@ def test_tc_login_10_password_special_characters_and_spaces_preserved(tmp_path, 
 
 
 def test_tc_login_11_session_expired_query_param_handling(tmp_path, monkeypatch):
-    """TC-LOGIN-11: /login?expired=1 renders, and login.js has the expired-session message."""
+    """TC-LOGIN-11: /login?expired=1 renders; the login screen has the expiry message."""
     m = make_test_app(monkeypatch, tmp_path)
     c = TestClient(m.app)
     r = c.get("/login?expired=1")
     assert r.status_code == 200
-    html = r.text
-    assert 'id="tb"' in html
-    assert 'src="/static/login.js' in html
-
-    # Verify login.js contains handler for expired=1
-    js_r = c.get("/static/login.js")
-    assert js_r.status_code == 200
-    assert 'get("expired")' in js_r.text
-    assert "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại." in js_r.text
+    assert 'data-screen="login"' in r.text
+    # The screen reads ?expired=1 itself (auth.test.tsx draws it).
+    assert "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại." in bundle_text()
 
 
 def test_tc_login_12_safe_next_url_redirect_contract(tmp_path, monkeypatch):
-    """TC-LOGIN-12: `next` goes through sitePath (common.js), which resolves the path
-    against this origin, so "//evil.example" and "/\\evil.example" are both refused."""
-    m = make_test_app(monkeypatch, tmp_path)
-    c = TestClient(m.app)
-    common = c.get("/static/common.js").text
-    assert "window.sitePath = function" in common
-    assert "url.origin !== location.origin" in common
-    for page in ("login.js", "signup.js"):
-        js = c.get(f"/static/{page}").text
-        assert 'start.searchParams.set("next", next)' in js
-        assert "window.sitePath(" in js
-        if page == "login.js":
-            assert "window.sitePath(safeNext(" in js
+    """TC-LOGIN-12: `next` goes through safeNext then sitePath (frontend/src/public/auth.tsx,
+    shell/services.ts), which resolve the path against this origin, so "//evil.example" and
+    "/\\evil.example" are both refused. auth.test.tsx runs them on such values."""
+    root = Path(__file__).resolve().parents[1] / "frontend" / "src"
+    auth = (root / "public" / "auth.tsx").read_text(encoding="utf-8")
+    services = (root / "shell" / "services.ts").read_text(encoding="utf-8")
+    assert "export function sitePath" in services and "url.origin !== location.origin" in services
+    assert "sitePath(safeNext(" in auth
+    assert "&next=${encodeURIComponent(next)}" in auth  # Google comes back to the same page
 
 
 def test_tc_login_13_client_validation_and_form_alert_contract(tmp_path, monkeypatch):
@@ -370,15 +353,9 @@ def test_tc_login_13_client_validation_and_form_alert_contract(tmp_path, monkeyp
     assert r.status_code == 200
     html = r.text
 
-    assert "<form" in html
-    assert "novalidate" in html
-    assert 'id="auth-alert"' in html
-    assert 'id="email-error"' in html
-    assert 'id="password-error"' in html
-
-    js_r = c.get("/static/login.js")
-    assert js_r.status_code == 200
-    js = js_r.text
+    assert 'data-screen="login"' in html
+    # The drawn form (novalidate, the alert, the field errors) is checked in auth.test.tsx.
+    js = bundle_text()
     assert "Hãy nhập email." in js
     assert "Hãy nhập một email hợp lệ." in js
     assert "Hãy nhập mật khẩu." in js
@@ -400,15 +377,9 @@ def test_tc_signup_01_page_renders_figma_layout_and_elements(tmp_path, monkeypat
     html = r.text
 
     assert "Đăng ký · SpeakUp" in html
-    assert 'id="email"' in html
-    assert 'id="full-name"' in html
-    assert 'id="password"' in html
-    assert 'id="again"' in html
-    assert 'id="show-password"' in html
-    assert 'id="show-again"' in html
-    assert 'id="b"' in html
-    assert 'id="tb"' in html
-    assert 'href="/login"' in html
+    assert 'data-screen="signup"' in html
+    # D136: the fields and eyes are drawn by React and checked in auth.test.tsx.
+    assert page_json(html, "auth-props")["minLength"] >= 8
 
 
 def test_tc_signup_02_google_oauth_button_on_signup_page(tmp_path, monkeypatch):
@@ -417,10 +388,8 @@ def test_tc_signup_02_google_oauth_button_on_signup_page(tmp_path, monkeypatch):
     c = TestClient(m.app)
     r = c.get("/signup")
     assert r.status_code == 200
-    html = r.text
-
-    assert 'id="google-login"' in html
-    assert "bằng Google" in html
+    assert page_json(r.text, "auth-props")["googleEnabled"] is True
+    assert "Đăng ký bằng Google" in bundle_text()
 
 
 def test_tc_signup_03_google_oauth_button_disabled_when_not_configured(tmp_path, monkeypatch):
@@ -429,10 +398,8 @@ def test_tc_signup_03_google_oauth_button_disabled_when_not_configured(tmp_path,
     c = TestClient(m.app)
     r = c.get("/signup")
     assert r.status_code == 200
-    html = r.text
-
-    assert 'id="google-disabled-btn"' in html
-    assert 'id="google-login"' not in html
+    props = page_json(r.text, "auth-props")
+    assert props["googleEnabled"] is False and props["googleMissingHint"] is True
 
 
 def test_tc_signup_04_valid_registration_creates_student_account(tmp_path, monkeypatch):
@@ -540,16 +507,9 @@ def test_tc_signup_11_client_validation_contract_and_error_messages(tmp_path, mo
     assert r.status_code == 200
     html = r.text
 
-    assert "novalidate" in html
-    assert 'id="auth-alert"' in html
-    assert 'id="email-error"' in html
-    assert 'id="name-error"' in html
-    assert 'id="password-error"' in html
-    assert 'id="again-error"' in html
-
-    js_r = c.get("/static/signup.js")
-    assert js_r.status_code == 200
-    js = js_r.text
+    assert 'data-screen="signup"' in html
+    # The drawn form and its field errors are checked in auth.test.tsx.
+    js = bundle_text()
     assert "Hãy nhập email." in js
     assert "Hãy nhập một email hợp lệ." in js
     assert "Hãy nhập họ và tên." in js
@@ -565,12 +525,9 @@ def test_tc_signup_12_password_show_hide_toggles_contract(tmp_path, monkeypatch)
     c = TestClient(m.app)
     r = c.get("/signup")
     assert r.status_code == 200
-    html = r.text
-
-    assert 'id="show-password"' in html
-    assert 'id="show-again"' in html
-    assert 'aria-label="Hiện mật khẩu"' in html
-    assert 'aria-label="Hiện mật khẩu nhập lại"' in html
+    # Each eye is labelled with what it shows; auth.test.tsx finds both by their names.
+    js = bundle_text()
+    assert "mật khẩu nhập lại" in js
 
 
 def test_tc_signup_13_enlarged_brand_logo_styling_contract(tmp_path, monkeypatch):
@@ -578,13 +535,11 @@ def test_tc_signup_13_enlarged_brand_logo_styling_contract(tmp_path, monkeypatch
     m = make_test_app(monkeypatch, tmp_path)
     c = TestClient(m.app)
 
-    # Check template markup
+    # The screens draw the mark in the brand link (auth.test.tsx checks the drawn page).
     for path in ("/login", "/signup"):
-        r = c.get(path)
-        assert r.status_code == 200
-        assert "auth-figma-brand" in r.text
-        assert "brand-mark" in r.text
-        assert "mascot-casing" in r.text
+        assert c.get(path).status_code == 200
+    js = bundle_text()
+    assert "auth-figma-brand" in js and "brand-mark" in js and "mascot-casing" in js
 
     # Check CSS styling
     css_r = c.get("/static/style.css")

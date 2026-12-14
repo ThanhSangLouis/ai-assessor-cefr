@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from dbutil import email_of, store
 from fastapi.testclient import TestClient
+from react_bundle import boot, bundle_text, page_json
 
 from aicefr.auth import google
 from aicefr.storage.auth_repository import Role
@@ -173,8 +174,9 @@ def test_the_sidebar_draws_the_chosen_avatar(m):
     c = login_as(m, "GV-01", "teacher")
     c.patch("/api/v1/me/profile", json={"avatar_icon": "plane", "avatar_color": "travel"})
     page = c.get("/teach/review").text
-    assert 'class="avatar avatar-travel"' in page
-    assert "#i-plane" in page
+    # D136: the shell draws the avatar (Shell.tsx) from the boot data.
+    account = boot(page)["account"]
+    assert account["avatarColor"] == "travel" and account["avatarIcon"] == "plane"
 
 
 def test_the_account_page_is_one_page_and_only_a_student_has_the_data_part(m):
@@ -225,14 +227,14 @@ def test_a_person_uploads_a_photo_and_only_they_get_it_back(m):
     assert "private" in back.headers["cache-control"]
     # Every page draws it in the sidebar; the account page is handed the version
     # too, for the profile card React draws.
-    assert f'src="/api/v1/me/avatar?v={version}"' in c.get("/practice").text
+    assert boot(c.get("/practice").text)["account"]["avatarImage"] == version
     account_page = c.get("/account").text
-    assert f'src="/api/v1/me/avatar?v={version}"' in account_page
+    assert boot(account_page)["account"]["avatarImage"] == version
     assert f'"avatarImage": "{version}"' in account_page
     # Somebody else asks the same address and gets their own: nothing.
     other = login_as(m, "SV-002")
     assert other.get(f"/api/v1/me/avatar?v={version}").status_code == 404
-    assert "/api/v1/me/avatar" not in other.get("/practice").text
+    assert boot(other.get("/practice").text)["account"]["avatarImage"] is None
     assert TestClient(m.app).get("/api/v1/me/avatar").status_code == 401
     assert audit(m, "account.profile")[0].detail == "avatar_image"
 
@@ -247,7 +249,7 @@ def test_a_person_uploads_a_photo_and_only_they_get_it_back(m):
     assert repo.get(account_id)["avatar_image"] is None
     assert repo.col("avatar").count_documents({"account_id": account_id}) == 0
     assert c.get("/api/v1/me/avatar").status_code == 404
-    assert "/api/v1/me/avatar" not in c.get("/practice").text
+    assert boot(c.get("/practice").text)["account"]["avatarImage"] is None
 
 
 def test_an_avatar_is_a_small_picture_and_nothing_else(m):
@@ -361,7 +363,7 @@ def test_google_is_off_until_configured(tmp_path, monkeypatch):
 
 def test_start_sends_the_browser_to_google_with_state_nonce_and_pkce(m):
     client = TestClient(m.app)
-    assert 'id="google-login"' in client.get("/login").text
+    assert page_json(client.get("/login").text, "auth-props")["googleEnabled"] is True
     r, flow = start(client)
     target = urlparse(r.headers["location"])
     assert f"{target.scheme}://{target.netloc}{target.path}" == google.AUTH_ENDPOINT
@@ -427,11 +429,14 @@ def test_an_unlinked_google_account_signs_up_as_a_student(m, monkeypatch):
 
 
 def test_the_login_page_offers_sign_up_only_when_it_is_on(tmp_path, monkeypatch):
+    # D136: Login.tsx words the Google button from these two flags.
     on = make_app(monkeypatch, tmp_path)
-    assert "đăng ký bằng Google" in TestClient(on.app).get("/login").text
+    props = page_json(TestClient(on.app).get("/login").text, "auth-props")
+    assert props["googleEnabled"] is True and props["googleSignup"] is True
     off = make_app(monkeypatch, tmp_path, signup=False)
-    page = TestClient(off.app).get("/login").text
-    assert "đăng ký bằng Google" not in page and 'id="google-login"' in page
+    props = page_json(TestClient(off.app).get("/login").text, "auth-props")
+    assert props["googleEnabled"] is True and props["googleSignup"] is False
+    assert "Đăng nhập hoặc đăng ký bằng Google" in bundle_text()
 
 
 def test_with_sign_up_off_an_unlinked_google_account_cannot_sign_in_or_create_one(

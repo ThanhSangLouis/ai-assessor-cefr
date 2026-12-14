@@ -1,12 +1,8 @@
-"""Presentation-layer setup: Jinja2 templates and static files.
+"""Presentation-layer setup: the static files and their versioned URLs.
 
-Three screens used to live as inline HTML strings inside the Python code,
-206 lines of them, with quotes escaped by hand inside onclick attributes.
-Nothing linted them, nothing tested them, and fixing one spot broke another.
-Splitting them into templates and static files means every piece now lives in
-a file of its own proper format.
-
-See decision QD-05 in docs/plan/QUYET_DINH.md.
+The pages themselves are drawn by React (D136); api/page.py writes the one short
+document each of them starts from. See decision QD-05 in docs/plan/QUYET_DINH.md
+for why no HTML lives in Python strings beyond that document.
 """
 
 from __future__ import annotations
@@ -14,13 +10,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
 PACKAGE_DIR = Path(__file__).parent
-TEMPLATE_DIR = PACKAGE_DIR / "templates"
 STATIC_DIR = PACKAGE_DIR / "static"
-
-templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
 
 
 def asset(path: str) -> str:
@@ -42,19 +34,6 @@ def asset(path: str) -> str:
     except OSError:
         return f"/static/{path}"
     return f"/static/{path}?v={stamp}"
-
-
-templates.env.globals["asset"] = asset
-
-
-# D053: the metered channel shows learners their runs; a school deployment does not.
-def _metered() -> bool:
-    from aicefr.config import get_settings
-
-    return get_settings().metering_enabled
-
-
-templates.env.globals["metered"] = _metered
 
 
 def mount_static(app) -> None:

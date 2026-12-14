@@ -101,14 +101,19 @@ def paid_data(**changes) -> dict:
 
 
 def test_order_ids_and_payos_order_codes_turn_into_each_other():
-    for order in (ORDER, "DL261107000000", "DL991231FFFFFF"):
+    # GT, NG: a monthly plan and a plan upgrade (D114). Before D135 payOS refused both
+    # (a 500 on buying a plan); only the sandbox had ever carried them.
+    plans = ("GT261214F96D7A", "GT991231FFFFFF", "NG261214BC62DF", "NG991231FFFFFF")
+    for order in (ORDER, "DL261107000000", "DL991231FFFFFF", *plans):
         code = order_code(order)
         assert isinstance(code, int) and 0 < code < 2**53  # an integer JavaScript keeps exactly
         assert order_id_of(code) == order and order_id_of(str(code)) == order
     for wrong in ("DH2610070A1B2C", "DL2611070a1b2c", "DL26110788C3E", ""):
         with pytest.raises(ValueError):
             order_code(wrong)
-    for wrong in ("abc", "-5", "1.5", "²", 10**16, None):
+    same_day = {order_code(f"{p}261107000000") for p in ("DL", "GT", "NG")}
+    assert len(same_day) == 3
+    for wrong in ("abc", "-5", "1.5", "²", 10**16, 3 * 10**6 * 16**6, None):
         assert order_id_of(wrong) == ""
 
 
@@ -248,7 +253,7 @@ def test_every_call_names_this_system_so_cloudflare_lets_it_through(monkeypatch)
 def settings(**changes) -> Settings:
     base = replace(
         Settings(),
-        payment_gateways=("payos", "sandbox"),
+        payment_gateways=("payos",),
         payments_live=False,
         payos_client_id=CLIENT,
         payos_api_key=API_KEY,
@@ -258,16 +263,17 @@ def settings(**changes) -> Settings:
 
 
 def test_payos_moves_real_money_so_it_runs_only_when_switched_on():
-    gateways, problems = registry.build_gateways(settings(), lambda: b"bi-mat")
+    """D135: payOS is the only gateway; there is no test gateway to fall back on."""
+    gateways, problems = registry.build_gateways(settings())
 
-    assert list(gateways) == ["sandbox"]
+    assert gateways == {}
     assert any("payOS" in p and "AICEFR_PAYMENTS_LIVE" in p for p in problems)
-    gateways, problems = registry.build_gateways(settings(payments_live=True), lambda: b"bi-mat")
+    gateways, problems = registry.build_gateways(settings(payments_live=True))
     assert list(gateways) == ["payos"] and gateways["payos"].live
     assert gateways["payos"].note == ""  # no test card: every link is real money
-    assert any("Cổng thử đã tắt" in p for p in problems)
+    assert problems == []
     gateways, problems = registry.build_gateways(
-        settings(payments_live=True, payos_checksum_key=""), lambda: b"bi-mat"
+        settings(payments_live=True, payos_checksum_key="")
     )
     assert "payos" not in gateways
     assert any("AICEFR_PAYOS_CHECKSUM_KEY" in p for p in problems)

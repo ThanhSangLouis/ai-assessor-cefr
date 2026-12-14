@@ -184,7 +184,7 @@ function Contact({ me, loading = false }: { me: MyAccount; loading?: boolean }) 
       setPassword("");
       paintShellName(d.full_name ?? body.full_name);
       notify("Đã lưu họ tên và email.", "ok");
-      // The shell's "add an email" banner (base.html) goes once there is one.
+      // The shell's "add an email" banner (shell/Shell.tsx) goes once there is one.
       if (d.email ?? body.email) {
         const banner = document.getElementById("contact-missing");
         if (banner) banner.hidden = true;

@@ -209,10 +209,9 @@ class ResponseStore(Protocol):
 class PaymentGateway(Protocol):
     """Where a run pack is paid for (D035, D075).
 
-    Two adapters: `SandboxGateway`, a page inside the app where no money moves
-    and whose result is signed into an address; `PayosGateway` (D095), whose
-    page is opened through its API, read back on return and whose webhook
-    comes signed (VNPay and MoMo were removed in D075, Stripe in D097). A
+    One adapter: `PayosGateway` (D095), whose page is opened through its API,
+    read back on return and whose webhook comes signed (VNPay and MoMo were
+    removed in D075, Stripe in D097, the in-app sandbox in D135). A
     deployment may offer several at once and the buyer picks one per order. Another gateway
     is one more adapter: the order, the runs it buys and the checks on the
     result do not change.

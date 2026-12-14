@@ -269,7 +269,7 @@ body:has(.roadmap-page)::before { display: none; }
 }
 .rm-link:hover { text-decoration: underline; }
 
-/* Selects, native or enhanced (common.js), look the same. */
+/* Selects, native or enhanced (shell/services.ts), look the same. */
 .roadmap-page select,
 .roadmap-page .c-dropdown-trigger,
 .roadmap-page button.c-dropdown-trigger {

@@ -5,30 +5,27 @@ Three audiences, three kinds of route:
 * the buyer: the run packs on sale and their own orders, and an order with the
   gateway picked (`/api/v1/me/credit-...`);
 * the buyer's browser coming back from the gateway: the return page, which
-  applies the result it stands for -- signed into the address (the sandbox)
-  or read back from the gateway (payOS) -- and says what happened, and the
-  receipt;
-* the gateway's own server: the notification address, POST for payOS's
-  webhook and GET for the sandbox. No session there: the signature is the
-  only credential, and the answer is in the shape each gateway expects;
+  applies the result read back from the gateway (payOS) and says what
+  happened, and the receipt;
+* the gateway's own server: the notification address, payOS's webhook. No
+  session there: the signature is the only credential, and the answer is in
+  the shape the gateway expects.
 
-and the sandbox gateway's page, which stands in for a real gateway's page when
-no money should move. D075: the institution's plans and licences are gone;
-nothing here sells them.
+D075: the institution's plans and licences are gone; nothing here sells them.
+D135: the in-app sandbox gateway is gone; payOS is the only gateway.
 
 Wired once at start-up through `configure`, like the other routers.
 """
 
 from __future__ import annotations
 
-import hmac
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -39,8 +36,7 @@ from aicefr.api.deps import (
     optional_account,
     require_login,
 )
-from aicefr.api.web import templates
-from aicefr.billing.gateways import SandboxGateway
+from aicefr.api.page import page, student_root
 from aicefr.billing.order_state import CLOSED_UNPAID, state_of
 from aicefr.billing.payments import Ack, GatewayError, Incoming, OrderStatus
 from aicefr.billing.service import (
@@ -63,11 +59,6 @@ def _vnd(amount: int) -> str:
     return f"{int(amount):,}".replace(",", ".") + " đ"
 
 
-def _dmy(iso: str | None) -> str:
-    """2026-10-07 -> 07/10/2026."""
-    return "-".join(reversed((iso or "")[:10].split("-"))).replace("-", "/") if iso else "—"
-
-
 def _when(iso: str | None) -> str:
     """A stored UTC moment as Vietnam time: 2026-10-06T20:05:00+00:00 -> 07/10/2026 03:05."""
     if not iso:
@@ -75,9 +66,40 @@ def _when(iso: str | None) -> str:
     return datetime.fromisoformat(iso).astimezone(LOCAL_TZ).strftime("%d/%m/%Y %H:%M")
 
 
-templates.env.filters["vnd"] = _vnd
-templates.env.filters["dmy"] = _dmy
-templates.env.filters["vn_time"] = _when
+def _result_page(request: Request, context: dict):
+    """SCRUM-174, D033, D035: the page the gateway sends the browser back to.
+
+    The route has applied the result the gateway vouched for; React draws the
+    order's state (frontend/src/student/billing/PaymentResult.tsx) from these props.
+    """
+    order = context["order"]
+    props = {
+        "state": context["state"],
+        "gateway": context["gateway"],
+        "signedIn": context["account"] is not None,
+        "supportEmail": context["support_email"] or None,
+        "order": None
+        if not order
+        else {
+            "orderId": order["order_id"],
+            "amount": _vnd(order["amount_vnd"]) if order.get("amount_vnd") is not None else "",
+            "runs": order.get("runs") or 0,
+            "credited": order.get("credited") or False,
+            "orderType": order.get("order_type") or None,
+            "gatewayTitle": order.get("gateway_title") or "",
+            "settledAt": _when(order.get("settled_at")),
+        },
+    }
+    return page(
+        request,
+        title="Kết quả thanh toán · SpeakUp",
+        account=context["account"],
+        nav="credits",
+        entry="student",
+        root=student_root("result"),
+        props={"result-props": props},
+        styles=["billing_result.css"],
+    )
 
 
 @dataclass
@@ -360,27 +382,25 @@ def _notified(gw, message: Incoming) -> Response:
     return _answer(gw.acknowledge(what))
 
 
-@router.api_route("/api/v1/billing/notify/{gateway}", methods=["GET", "POST"], tags=["billing"])
+@router.post("/api/v1/billing/notify/{gateway}", tags=["billing"])
 async def billing_notify(gateway: str, request: Request) -> Response:
     """The gateway's server reports a result. The signature is the only credential.
 
-    POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
-    adapter reads the part its gateway signs, and answers the way it expects.
+    payOS's webhook (D095); the adapter reads the part its gateway signs, and
+    answers the way it expects.
     """
     gw = _gateway_or_404(gateway)
-    body = b""
-    if request.method == "POST":
-        # Refused before it is held in memory: by what the sender declares,
-        # then by what actually arrives.
-        declared = request.headers.get("content-length", "")
-        if declared.isdigit() and int(declared) > NOTIFY_MAX_BYTES:
+    # Refused before it is held in memory: by what the sender declares, then by
+    # what actually arrives.
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > NOTIFY_MAX_BYTES:
+        return Response(status_code=413)
+    received = bytearray()
+    async for chunk in request.stream():
+        received += chunk
+        if len(received) > NOTIFY_MAX_BYTES:
             return Response(status_code=413)
-        received = bytearray()
-        async for chunk in request.stream():
-            received += chunk
-            if len(received) > NOTIFY_MAX_BYTES:
-                return Response(status_code=413)
-        body = bytes(received)
+    body = bytes(received)
     message = Incoming(
         query=dict(request.query_params),
         headers={k.lower(): v for k, v in request.headers.items()},
@@ -407,7 +427,6 @@ def billing_return(
     context: dict = {
         "account": account,
         "nav_here": "credits",
-        "test": not gw.live,
         "gateway": gw.title,
         "order": None,
         "message": "",
@@ -415,7 +434,7 @@ def billing_return(
     }
     if query.get("left") == "1":
         context["state"] = "left"
-        return templates.TemplateResponse(request, "billing_result.html", context)
+        return _result_page(request, context)
     reference = gw.return_reference(query)
     if reference is not None:
         known = billing.store.order_by_checkout(reference)
@@ -423,24 +442,24 @@ def billing_return(
             # Not a checkout of ours: the gateway is not asked about it, so a
             # stranger cannot spend this system's allowance of calls to payOS.
             context["state"] = "invalid"
-            return templates.TemplateResponse(request, "billing_result.html", context)
+            return _result_page(request, context)
         if state_of(known["status"]).final:
             # Settled already: the page says so from the database, and nobody
             # replaying this address makes the system call the gateway again.
             context.update(state=known["status"], order=billing.order_view(known))
-            return templates.TemplateResponse(request, "billing_result.html", context)
+            return _result_page(request, context)
     try:
         result = gw.verify_return(query)
     except GatewayError:
         logger.warning("billing: could not confirm a return with %s", gw.name)
         context["state"] = "unconfirmed"
-        return templates.TemplateResponse(request, "billing_result.html", context)
+        return _result_page(request, context)
     except Exception:  # noqa: BLE001 - an address from outside; whatever breaks, it is not signed
         logger.warning("billing: unreadable return to %s", gw.name, exc_info=True)
         result = None
     if result is None:
         context["state"] = "invalid"
-        return templates.TemplateResponse(request, "billing_result.html", context)
+        return _result_page(request, context)
     what = billing.settle(result, "return", gw.name)
     order = billing.store.order(result.order_id) if what not in ("not_found", "amount") else None
     if order is None and what != "amount" and result.outcome in CLOSED_UNPAID:
@@ -459,67 +478,7 @@ def billing_return(
             order=billing.order_view(order),
             message=result.message,
         )
-    return templates.TemplateResponse(request, "billing_result.html", context)
-
-
-# ================================================================= sandbox gateway
-
-
-def _sandbox_order(order_id: str, token: str) -> tuple[SandboxGateway, dict]:
-    billing = _billing()
-    gw = billing.gateway("sandbox")
-    order = billing.store.order(order_id) if billing.enabled else None
-    if not isinstance(gw, SandboxGateway) or order is None:
-        raise HTTPException(404, "không có đơn này")
-    if not hmac.compare_digest(gw.token(order_id, order["amount_vnd"]), token):
-        raise HTTPException(404, "không có đơn này")
-    return gw, order
-
-
-@router.get("/billing/sandbox/{order_id}", response_class=HTMLResponse, tags=["web"])
-def sandbox_page(
-    order_id: str,
-    request: Request,
-    t: str = "",
-    account: Account | None = Depends(optional_account),
-):
-    """The sandbox gateway's payment page: the order, and the outcome to simulate.
-
-    The token is the gate, not the session: a signed-in buyer sees the usual
-    header, a visitor with the link sees the guest header.
-    """
-    _gw, order = _sandbox_order(order_id, t)
-    billing = _billing()
-    return templates.TemplateResponse(
-        request,
-        "billing_sandbox.html",
-        {
-            "account": account,
-            "nav_here": "credits",
-            "order": billing.order_view(order),
-            "token": t,
-            "payable": state_of(order["status"]).settleable,
-        },
-    )
-
-
-@router.post("/billing/sandbox/{order_id}/pay", tags=["web"])
-def sandbox_pay(order_id: str, t: str = Form(""), outcome: str = Form("")):
-    """Simulate the payer's choice, the way a gateway reports it.
-
-    First the notification, as a real gateway's server sends it, then the
-    browser goes back to the return page with the same signed result: both
-    paths are exercised, and the second changes nothing.
-    """
-    gw, order = _sandbox_order(order_id, t)
-    if outcome not in ("paid", "failed", "cancelled"):
-        raise HTTPException(422, "kết quả thử không hợp lệ")
-    billing = _billing()
-    params = gw.result(order_id, order["amount_vnd"], outcome, billing.now())
-    result = gw.verify(params)
-    if result is not None:
-        billing.settle(result, "notify", gw.name)
-    return RedirectResponse("/billing/return/sandbox?" + urlencode(params), status_code=303)
+    return _result_page(request, context)
 
 
 # ================================================================= receipt
@@ -540,14 +499,28 @@ def billing_receipt(
     buyer = order["buyer_id"] == account.account_id
     if account.role is not Role.ADMIN and not buyer:
         raise HTTPException(403, "biên nhận này của người mua khác")
-    return templates.TemplateResponse(
+    # SCRUM-175, D033: a receipt to print or save as PDF on A4, not a VAT invoice.
+    view = billing.order_view(order)
+    props = {
+        "orderId": view["order_id"],
+        "amount": _vnd(view["amount_vnd"]),
+        "planName": view["plan_name"],
+        "runs": view["runs"],
+        "gatewayTitle": view["gateway_title"],
+        "createdAt": _when(view["created_at"]),
+        "settledAt": _when(view["settled_at"]),
+        "transactionCode": view["bank_transaction_code"] or None,
+        "buyerName": account.display_name,
+        "supportEmail": get_settings().support_email or None,
+        "admin": account.role is Role.ADMIN,
+    }
+    return page(
         request,
-        "billing_receipt.html",
-        {
-            "account": account,
-            "nav_here": "credits",
-            "order": billing.order_view(order),
-            "test": not billing.order_view(order)["live"],
-            "support_email": get_settings().support_email,
-        },
+        title=f"Biên nhận {view['order_id']} · SpeakUp",
+        account=account,
+        nav="credits",
+        entry="student",
+        root=student_root("receipt"),
+        props={"receipt-props": props},
+        styles=["billing_receipt.css"],
     )

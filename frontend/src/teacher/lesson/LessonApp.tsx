@@ -5,7 +5,7 @@
 // the text on screen. Students keep the last published version until "Xuất bản".
 // Media (model audio, a picture) is uploaded per step; the draft is saved first so
 // the server checks the audio against the text the teacher is looking at. The ids and
-// classes are those of the Jinja page, which the stylesheet and the E2E tests read.
+// classes are those of the old Jinja page, which the stylesheet and the E2E tests read.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { localTime } from "../../lib/format";
 import { notify } from "../../lib/shell";

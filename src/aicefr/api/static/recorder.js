@@ -11,7 +11,7 @@
 // It does nothing once a recording is waiting to be heard, so a second press
 // can neither throw that recording away nor submit it.
 //
-// Markup: templates/_recorder.html. A page calls `window.setUpRecorder` once and
+// Markup: frontend/src/student/Recorder.tsx. A page calls `window.setUpRecorder` once and
 // keeps the returned controller.
 (function () {
   const $ = (id) => document.getElementById(id);

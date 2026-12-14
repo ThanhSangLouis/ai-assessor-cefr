@@ -10,7 +10,6 @@ import { illustrationLayouts, resultLayouts, type Box } from "./resultLayout";
 /** What the server hands the page as one JSON block (billing/payment_result props). */
 export interface ResultProps {
   state: string;
-  test: boolean;
   gateway: string;
   signedIn: boolean;
   supportEmail: string | null;
@@ -93,11 +92,7 @@ export function PaymentResult({ props }: { props: ResultProps }) {
           <span>Lượt của tôi</span>
         </a>
 
-        {props.test ? (
-          <p className="pr-notice" id="notice">
-            Môi trường thử{props.gateway ? ` · ${props.gateway}` : ""} · Không có tiền thật
-          </p>
-        ) : paid && !props.signedIn ? (
+        {paid && !props.signedIn ? (
           <p className="pr-notice" id="notice">
             Phiên đã hết · Đăng nhập để xem biên nhận
           </p>

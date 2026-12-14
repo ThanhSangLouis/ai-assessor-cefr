@@ -24,7 +24,6 @@ export function Packs({
   onOrder: (attempt: Attempt) => void;
   onRetry: () => void;
 }) {
-  const test = gateways.length > 0 && gateways.every((g) => !g.live);
   const locked = pending !== null;
   const cheapest = packs.length ? Math.min(...packs.map((p) => p.per_run_vnd)) : 0;
   const best = (p: Pack) => packs.length > 1 && p.per_run_vnd === cheapest;
@@ -38,8 +37,8 @@ export function Packs({
         <div>
           <h2 id="packs-h">Mua thêm lượt</h2>
         </div>
-        <span className={`cr-pill${test ? " test" : ""}`} id="packs-note">
-          {test ? "Môi trường thử" : "Không hết hạn"}
+        <span className="cr-pill" id="packs-note">
+          Không hết hạn
         </span>
       </div>
 

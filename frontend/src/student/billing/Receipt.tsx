@@ -5,8 +5,6 @@ import { Icon } from "../../ui/Icon";
 
 export interface ReceiptProps {
   orderId: string;
-  /** A sandbox payment: it says it has no value. */
-  test: boolean;
   amount: string;
   planName: string;
   runs: number;
@@ -60,11 +58,6 @@ export function ReceiptScreen({ props: p }: { props: ReceiptProps }) {
                 Đã thanh toán
               </span>
             </header>
-            {p.test && (
-              <p className="receipt-sandbox" id="sandbox">
-                Môi trường thử · Không có giá trị thanh toán
-              </p>
-            )}
 
             <div className="receipt-total">
               <div>
@@ -129,7 +122,6 @@ export function ReceiptScreen({ props: p }: { props: ReceiptProps }) {
                   </dt>
                   <dd>
                     {p.gatewayTitle}
-                    {p.test && " · thử"}
                   </dd>
                 </div>
                 <div className="receipt-fact">
@@ -161,7 +153,6 @@ export function ReceiptScreen({ props: p }: { props: ReceiptProps }) {
                 <Icon name="info" />
                 Biên nhận điện tử, không phải hoá đơn giá trị gia tăng.
               </p>
-              {p.test && <p id="print-sandbox">Thanh toán ở môi trường thử, không có giá trị thanh toán.</p>}
             </div>
           </article>
 

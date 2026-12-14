@@ -1,10 +1,11 @@
 """Every page of the product, drawn by the web service (D043).
 
-A page is a template plus what the template must quote: who is signed in (from
-the gateway), and the limits in force -- QC thresholds, upload size, the model's
-band thresholds -- asked of the assessment service, so that a page never shows
-one number while the machine applies another. The data on a page is fetched by
-its script from the service that owns it.
+A page is one short document (api/page.py) a React screen draws into, plus what
+the screen must quote: who is signed in (from the gateway), and the limits in
+force -- QC thresholds, upload size, the model's band thresholds -- asked of the
+assessment service, so that a page never shows one number while the machine
+applies another. The data on a page is fetched by its screen from the service
+that owns it (D136: no server-side templates).
 """
 
 from __future__ import annotations
@@ -16,7 +17,8 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from aicefr.api.deps import ROLE_HOME, optional_account
-from aicefr.api.web import STATIC_DIR, templates
+from aicefr.api.page import page, public_root, student_root, teacher_root
+from aicefr.api.web import STATIC_DIR
 from aicefr.auth import google, passwords
 from aicefr.config import Settings
 from aicefr.notify.email import sender_from
@@ -56,10 +58,27 @@ def _limits() -> dict:
     return svc().peers.assessment.page_limits()
 
 
-def _page(request: Request, template: str, account: Account | None, nav: str, **extra):
-    return templates.TemplateResponse(
-        request, template, {"account": account, "nav_here": nav, **extra}
-    )
+def _student(request: Request, title: str, account: Account | None, nav: str, screen: str,
+             styles=(), scripts=(), props=None, after: str = "", **data):  # fmt: skip
+    return page(request, title=f"{title} · SpeakUp", account=account, nav=nav, entry="student",
+                root=student_root(screen, **data), styles=styles, scripts=scripts, props=props,
+                after=after)  # fmt: skip
+
+
+def _teacher(request: Request, title: str, account: Account | None, nav: str, screen: str,
+             scripts=(), **data):  # fmt: skip
+    return page(request, title=f"{title} · SpeakUp", account=account, nav=nav, entry="teacher",
+                root=teacher_root(screen, **data), scripts=scripts)  # fmt: skip
+
+
+def _role(account: Account | None) -> str:
+    return account.role.value if account else ""
+
+
+# The shared stylesheets of the result and practice screens (the approved design).
+RESULTS = "results_stage.css"
+PRACTICE = ("results_stage.css", "practice_stage.css")
+VOICE = ("recorder.js", "shadow.js")
 
 
 def _login_gate(request: Request, account: Account | None) -> RedirectResponse | None:
@@ -161,22 +180,30 @@ def page_home(request: Request, account: Account | None = Depends(optional_accou
     """
     lim = _limits()
     if account is None:
-        return _page(
+        return page(
             request,
-            "landing.html",
-            None,
-            "home",
-            min_duration_s=lim["min_duration_s"],
-            max_duration_s=lim["max_duration_s"],
-            max_size_mib=lim["max_size_mib"],
+            title="SpeakUp · Luyện nói có lộ trình, tiến bộ có bằng chứng",
+            account=None,
+            nav="home",
+            entry="public",
+            root=public_root(
+                "landing",
+                min_duration_s=int(lim["min_duration_s"]),
+                max_duration_s=int(lim["max_duration_s"]),
+                max_size_mib=lim["max_size_mib"],
+            ),
+            styles=["landing.css"],
         )
     if account.role in (Role.TEACHER, Role.ADMIN):
         return RedirectResponse(ROLE_HOME[account.role], status_code=303)
-    return _page(
+    return _student(
         request,
-        "submit.html",
+        "Nộp bài nói",
         account,
         "submit",
+        "submit",
+        styles=["student_stage.css", "submit.css"],
+        scripts=["recorder.js"],
         prep_seconds=lim["prep_seconds"],
         min_duration_s=lim["min_duration_s"],
         max_duration_s=lim["max_duration_s"],
@@ -192,23 +219,43 @@ def page_login(request: Request):
     `?google=<code>` says why a Google round trip came back here; only known
     codes are shown, as fixed sentences.
     """
-    return templates.TemplateResponse(
+    settings = svc().settings
+    return _auth_page(
         request,
-        "login.html",
+        "Đăng nhập",
+        "login",
         {
-            "nav_here": "login",
-            "google_enabled": svc().settings.google_enabled,
-            "google_signup": svc().settings.google_signup,
-            # Outside production, say why the Google button is missing: a
-            # teammate without the keys took it for a broken feature.
-            "google_missing_hint": not svc().settings.is_production,
-            "self_signup": svc().settings.self_signup,
-            "google_error": google.MESSAGES.get(request.query_params.get("google", "")),
+            **_google(settings),
+            "selfSignup": settings.self_signup,
+            "googleError": google.MESSAGES.get(request.query_params.get("google", "")),
         },
     )
 
 
-def _signed_out_page(request: Request, account: Account | None, template: str):
+def _google(settings: Settings) -> dict:
+    return {
+        "googleEnabled": settings.google_enabled,
+        "googleSignup": settings.google_signup,
+        # Outside production, say why the Google button is missing: a
+        # teammate without the keys took it for a broken feature.
+        "googleMissingHint": not settings.is_production,
+    }
+
+
+def _auth_page(request: Request, title: str, screen: str, props: dict):
+    """Sign-in, sign-up and a forgotten password: a visitor's page, its props as JSON."""
+    return page(
+        request,
+        title=f"{title} · SpeakUp",
+        account=None,
+        nav="login",
+        entry="public",
+        root=public_root(screen),
+        props={"auth-props": props},
+    )
+
+
+def _signed_out_page(request: Request, account: Account | None, title: str, screen: str):
     """Sign-up and a forgotten password are for somebody signed out; a signed-in
     person goes to the start page of their role. Off with AICEFR_SELF_SIGNUP=0."""
     settings = svc().settings
@@ -216,17 +263,15 @@ def _signed_out_page(request: Request, account: Account | None, template: str):
         return RedirectResponse("/login", status_code=303)
     if account is not None:
         return RedirectResponse(ROLE_HOME.get(account.role, "/"), status_code=303)
-    return templates.TemplateResponse(
+    return _auth_page(
         request,
-        template,
+        title,
+        screen,
         {
-            "nav_here": "login",
-            "min_length": passwords.MIN_LENGTH,
-            "google_enabled": settings.google_enabled,
-            "google_signup": settings.google_signup,
-            "google_missing_hint": not settings.is_production,
+            **_google(settings),
+            "minLength": passwords.MIN_LENGTH,
             # D079: a forgotten password by a code sent to the email, when email is on.
-            "email_on": sender_from(settings) is not None,
+            "emailOn": sender_from(settings) is not None,
         },
     )
 
@@ -234,13 +279,13 @@ def _signed_out_page(request: Request, account: Account | None, template: str):
 @router.get("/signup", response_class=HTMLResponse, tags=["web"])
 def page_signup(request: Request, account: Account | None = Depends(optional_account)):
     """A student opens an account with a password (D065)."""
-    return _signed_out_page(request, account, "signup.html")
+    return _signed_out_page(request, account, "Đăng ký", "signup")
 
 
 @router.get("/forgot-password", response_class=HTMLResponse, tags=["web"])
 def page_forgot(request: Request, account: Account | None = Depends(optional_account)):
     """A forgotten password: a code by email (D079); with email off, whom to ask."""
-    return _signed_out_page(request, account, "forgot.html")
+    return _signed_out_page(request, account, "Quên mật khẩu", "forgot")
 
 
 @router.get("/bands", response_class=HTMLResponse, tags=["web"])
@@ -259,13 +304,15 @@ def page_bands(request: Request, account: Account | None = Depends(optional_acco
          "high": None if hi == float("inf") else hi}
         for b, lo, hi in band_spans(lim["band_thresholds"])
     ]  # fmt: skip
-    return _page(
+    return page(
         request,
-        "bands.html",
-        account,
-        "bands",
-        rows=page_rows(),
-        spans=spans,
+        title="Thang band · SpeakUp",
+        account=account,
+        nav="bands",
+        entry="public",
+        root=public_root("bands"),
+        props={"bands-props": {"rows": page_rows(), "spans": spans}},
+        styles=["bands.css"],
     )
 
 
@@ -275,14 +322,22 @@ def page_payment_terms(request: Request, account: Account | None = Depends(optio
     from aicefr.billing.payments import PENDING_MINUTES
     from aicefr.config import get_settings
 
-    return _page(
+    settings = get_settings()
+    terms = {
+        "role": account.role.value if account else None,
+        "supportEmail": settings.support_email or None,
+        "pendingMinutes": PENDING_MINUTES,
+        "passageRuns": f"{settings.price_passage_runs:g}",
+        "admin": account is not None and account.role is Role.ADMIN,
+    }
+    return _student(
         request,
-        "payment_terms.html",
+        "Điều khoản mua lượt",
         account,
         "credits",
-        support_email=get_settings().support_email,
-        pending_minutes=PENDING_MINUTES,
-        passage_runs=f"{get_settings().price_passage_runs:g}",
+        "terms",
+        styles=["billing_terms.css"],
+        props={"terms-props": terms},
     )
 
 
@@ -295,19 +350,18 @@ def page_usability(
     """Where a participant of the usability test agrees and begins (SCRUM-209, TC2.7).
 
     Reached only from the link the team sends; no menu leads here. The tasks then
-    show in a panel on every page while the browser takes part (base.html).
+    show in a panel on every page while the browser takes part (the shell).
     """
     from aicefr.research.usability import STUDENT, tasks_of
 
     round_no = min(max(round, 1), 9)
-    return _page(
+    return page(
         request,
-        "usability.html",
-        account,
-        "usability",
-        round_no=round_no,
-        task_count=len(tasks_of(STUDENT)),
-        minutes=15,
+        title="Thực nghiệm · SpeakUp",
+        account=account,
+        nav="usability",
+        entry="public",
+        root=public_root("usability", round=round_no, tasks=len(tasks_of(STUDENT)), minutes=15),
     )
 
 
@@ -329,21 +383,39 @@ def page_account(request: Request, account: Account | None = Depends(optional_ac
         return RedirectResponse("/login?next=/account", status_code=303)
     code = request.query_params.get("google", "")
     google_note = "Đã liên kết tài khoản Google." if code == "linked" else google.MESSAGES.get(code)
-    return _page(
+    role = account.role.value
+    props = {
+        "role": role,
+        "roleName": ACCOUNT_ROLE_NAMES.get(role, role),
+        "displayName": account.display_name,
+        "fullName": account.full_name,
+        "avatarIcon": account.avatar_icon,
+        "avatarColor": account.avatar_color,
+        # On a temporary password the photo's address is refused (D028).
+        "avatarImage": None if account.must_change_password else account.avatar_image,
+        "firstTime": account.must_change_password,
+        "minLength": passwords.MIN_LENGTH,
+        "home": ROLE_HOME.get(account.role, "/"),
+        "googleEnabled": svc().settings.google_enabled,
+        "googleNote": google_note,
+        "googleOk": code == "linked",
+        "avatarIcons": list(AVATAR_ICONS),
+        "avatarColors": list(AVATAR_COLORS),
+    }
+    return _student(
         request,
-        "account.html",
+        "Tài khoản",
         account,
         "account",
-        min_length=passwords.MIN_LENGTH,
-        home=ROLE_HOME.get(account.role, "/"),
-        google_enabled=svc().settings.google_enabled,
-        google_note=google_note,
-        google_ok=code == "linked",
-        avatar_icons=AVATAR_ICONS,
-        avatar_colors=AVATAR_COLORS,
-        daily_goals=DAILY_GOALS,
+        "account",
+        styles=[RESULTS, "account_stage.css"],
+        props={"account-props": props},
+        role=role,
     )
 
+
+# The role as the account page names it (SCRUM-172).
+ACCOUNT_ROLE_NAMES = {"student": "Sinh viên", "teacher": "Giảng viên", "admin": "Quản trị viên"}
 
 # ================================================================= students
 
@@ -353,7 +425,9 @@ def page_my_responses(request: Request, account: Account | None = Depends(option
     """A student's own submission history. FR-04."""
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(request, "my_responses.html", account, "mine")
+    return _student(
+        request, "Bài của tôi", account, "mine", "my-responses", styles=[RESULTS, "list_filter.css"]
+    )
 
 
 @router.get("/responses/{response_id}/progress", response_class=HTMLResponse, tags=["web"])
@@ -363,7 +437,14 @@ def page_progress(
     """Processing progress screen. FR-05."""
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(request, "progress.html", account, _response_nav(account), response_id=response_id)
+    return _student(
+        request,
+        f"Đang xử lý {response_id}",
+        account,
+        _response_nav(account),
+        "progress",
+        response_id=response_id,
+    )
 
 
 @router.get("/my-progress", response_class=HTMLResponse, tags=["web"])
@@ -371,7 +452,18 @@ def page_my_progress(request: Request, account: Account | None = Depends(optiona
     """A student's own results over time. FR-27: "am I getting better", not "what happened"."""
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(request, "my_progress.html", account, "progress")
+    # The page printed: a one-page summary React draws in place of the screen's
+    # cards. It stays a child of <main>: the print sheet hides every other child.
+    return _student(
+        request,
+        "Tiến độ của tôi",
+        account,
+        "progress",
+        "my-progress",
+        styles=[RESULTS, "list_filter.css"],
+        after='<section class="print-report" id="print-report" aria-hidden="true"></section>',
+        name=account.display_name,
+    )
 
 
 @router.get("/my-assignments", response_class=HTMLResponse, tags=["web"])
@@ -387,7 +479,14 @@ def page_my_classes(request: Request, account: Account | None = Depends(optional
         return gate
     if account.role is not Role.STUDENT:
         return RedirectResponse("/teach/classes", status_code=303)
-    return _page(request, "my_classes.html", account, "my_classes")
+    return _student(
+        request,
+        "Lớp của tôi",
+        account,
+        "my_classes",
+        "my-classes",
+        styles=[RESULTS, "classes_stage.css"],
+    )
 
 
 @router.get("/teach/classes", response_class=HTMLResponse, tags=["web"])
@@ -395,7 +494,9 @@ def page_classes(request: Request, account: Account | None = Depends(optional_ac
     """A teacher's classes and what each has been set (D054)."""
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(request, "classes.html", account, "classes", class_id="")
+    return _teacher(
+        request, "Lớp học", account, "classes", "classes", class_id="", role=_role(account)
+    )
 
 
 @router.get("/teach/classes/{class_id}", response_class=HTMLResponse, tags=["web"])
@@ -404,7 +505,9 @@ def page_class(
 ):
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(request, "classes.html", account, "classes", class_id=class_id)
+    return _teacher(
+        request, "Lớp học", account, "classes", "classes", class_id=class_id, role=_role(account)
+    )
 
 
 @router.get("/credits", response_class=HTMLResponse, tags=["web"])
@@ -412,7 +515,14 @@ def page_credits(request: Request, account: Account | None = Depends(optional_ac
     """A learner's runs: what is left, what each recording cost, and the packs on sale (D053)."""
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(request, "credits.html", account, "credits")
+    return _student(
+        request,
+        "Lượt của tôi",
+        account,
+        "credits",
+        "credits",
+        styles=["credits_stage.css", "list_filter.css"],
+    )
 
 
 @router.get("/practice", response_class=HTMLResponse, tags=["web"])
@@ -423,7 +533,15 @@ def page_practice(request: Request, account: Account | None = Depends(optional_a
     """
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(request, "practice_path.html", account, "practice", daily_goals=DAILY_GOALS)
+    return _student(
+        request,
+        "Lộ trình học",
+        account,
+        "practice",
+        "path",
+        styles=["practice_path.css", "band_plan.css", "practice_adventure.css"],
+        goals=",".join(str(g) for g in DAILY_GOALS),
+    )
 
 
 @router.get("/practice/review", response_class=HTMLResponse, tags=["web"])
@@ -431,7 +549,21 @@ def page_practice_review(request: Request, account: Account | None = Depends(opt
     """Today's spaced review (D025, M15). Declared before /practice/{task_id}."""
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(request, "lesson.html", account, "practice", mode="review", lesson_id="")
+    return _student(
+        request,
+        "Ôn tập hôm nay",
+        account,
+        "practice",
+        "lesson",
+        styles=LESSON_STYLES,
+        scripts=["recorder.js"],
+        mode="review",
+        lesson_id="",
+        max_size_mib=_limits()["max_size_mib"],
+    )
+
+
+LESSON_STYLES = ("student_stage.css", "lesson_stage.css")
 
 
 @router.get("/practice/lessons/{lesson_id}", response_class=HTMLResponse, tags=["web"])
@@ -450,16 +582,17 @@ def page_lesson(
         return gate
     lim = _limits()
     teacher_preview = account is not None and account.is_staff
-    return _page(
+    return _student(
         request,
-        "lesson.html",
+        "Bài học",
         account,
         "teach" if teacher_preview else "practice",
+        "lesson",
+        styles=LESSON_STYLES,
+        scripts=["recorder.js"],
         mode="preview" if teacher_preview else "lesson",
         lesson_id=lesson_id,
         max_size_mib=lim["max_size_mib"],
-        sample_rate_hz=lim["sample_rate_hz"],
-        min_duration_s=lim["min_duration_s"],
     )
 
 
@@ -468,7 +601,7 @@ def page_phrases(request: Request, account: Account | None = Depends(optional_ac
     """The phrase book: phrases of the upgraded answers, a few due each day (D070)."""
     if account is None:
         return RedirectResponse("/login?next=/practice/phrases", status_code=303)
-    return _page(request, "phrases.html", account, "practice")
+    return _student(request, "Sổ cụm từ", account, "practice", "phrases", scripts=["shadow.js"])
 
 
 @router.get("/responses/{response_id}/retell", response_class=HTMLResponse, tags=["web"])
@@ -479,13 +612,15 @@ def page_retell(
     if account is None:
         return RedirectResponse(f"/login?next={quote(request.url.path)}", status_code=303)
     lim = _limits()
-    return _page(
+    return _student(
         request,
-        "retell.html",
+        "Nói lại đề này",
         account,
         "mine",
+        "retell",
+        styles=PRACTICE,
+        scripts=VOICE,
         response_id=response_id,
-        min_duration_s=lim["min_duration_s"],
         max_size_mib=lim["max_size_mib"],
         sample_rate_hz=lim["sample_rate_hz"],
     )
@@ -499,11 +634,14 @@ def page_drill(
     if (gate := _login_gate(request, account)) is not None:
         return gate
     lim = _limits()
-    return _page(
+    return _student(
         request,
-        "drill.html",
+        "Luyện lại từ",
         account,
         "mine",
+        "drill",
+        styles=PRACTICE,
+        scripts=VOICE,
         response_id=response_id,
         max_size_mib=lim["max_size_mib"],
         sample_rate_hz=lim["sample_rate_hz"],
@@ -516,11 +654,14 @@ def page_passage(request: Request, account: Account | None = Depends(optional_ac
     if (gate := _login_gate(request, account)) is not None:
         return gate
     lim = _limits()
-    return _page(
+    return _student(
         request,
-        "passage.html",
+        "Đọc đoạn văn",
         account,
         "progress",
+        "passage",
+        styles=PRACTICE,
+        scripts=VOICE,
         max_size_mib=lim["max_size_mib"],
         sample_rate_hz=lim["sample_rate_hz"],
     )
@@ -544,15 +685,20 @@ def page_report(
     if (gate := _login_gate(request, account)) is not None:
         return gate
     lim = _limits()
-    return _page(
+    # SCRUM-195: no response id in the tab title; staff read it in the page head.
+    return _student(
         request,
-        "report.html",
+        "Báo cáo bài nói",
         account,
         _response_nav(account),
+        "report",
+        styles=["report_stage.css"],
+        scripts=["shadow.js"],
         response_id=response_id,
-        min_duration_s=lim["min_duration_s"],
-        max_duration_s=lim["max_duration_s"],
-        max_size_mib=lim["max_size_mib"],
+        role=_role(account),
+        min_seconds=int(lim["min_duration_s"]),
+        max_seconds=int(lim["max_duration_s"]),
+        max_mib=lim["max_size_mib"],
     )
 
 
@@ -642,7 +788,15 @@ ADMIN_TABS = ("accounts", "orders", "ai", "models", "config", "erasure", "usabil
 @router.get("/admin/usability", response_class=HTMLResponse, include_in_schema=False)
 def page_admin(request: Request, account: Account | None = Depends(optional_account)):
     """Administration screen, one page for its tabs. FR-08, FR-35, FR-36; SCRUM-209."""
-    return _admin_gate(request, account) or _page(request, "admin.html", account, "admin")
+    return _admin_gate(request, account) or page(
+        request,
+        title="Quản trị · SpeakUp",
+        account=account,
+        nav="admin",
+        entry="admin",
+        root=("admin-root", {}),
+        styles=["app/admin.css"],
+    )
 
 
 @router.get("/admin/ops", include_in_schema=False)
@@ -656,7 +810,7 @@ def page_cohort_stats(request: Request, account: Account | None = Depends(option
     """Class-level statistics for teachers. FR-29."""
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(request, "cohort_stats.html", account, "stats")
+    return _teacher(request, "Thống kê lớp", account, "stats", "stats", role=_role(account))
 
 
 @router.get("/teach/review/{response_id}", response_class=HTMLResponse, tags=["web"])
@@ -666,14 +820,22 @@ def page_review_one(
     """Single-response review screen, two-column layout. FR-30, FR-31."""
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(request, "review_one.html", account, "queue", response_id=response_id)
+    return _teacher(
+        request,
+        "Duyệt bài nói",
+        account,
+        "queue",
+        "review-one",
+        response_id=response_id,
+        role=_role(account),
+    )
 
 
 @router.get("/teach/review", response_class=HTMLResponse, tags=["web"])
 def page_queue(request: Request, account: Account | None = Depends(optional_account)):
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(request, "queue.html", account, "queue")
+    return _teacher(request, "Hàng đợi duyệt", account, "queue", "queue", role=_role(account))
 
 
 @router.get("/rate", include_in_schema=False)
@@ -691,7 +853,7 @@ def page_teach_tasks(request: Request, account: Account | None = Depends(optiona
         return gate
     if account.role is Role.STUDENT:
         return RedirectResponse(ROLE_HOME[account.role], status_code=303)
-    return _page(request, "teach_tasks.html", account, "tasks")
+    return _teacher(request, "Đề đánh giá", account, "tasks", "tasks")
 
 
 @router.get("/teach", response_class=HTMLResponse, tags=["web"])
@@ -699,7 +861,7 @@ def page_teach(request: Request, account: Account | None = Depends(optional_acco
     """Teachers author paths, units and lessons (D025, M16)."""
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(request, "teach_paths.html", account, "teach")
+    return _teacher(request, "Lộ trình luyện", account, "teach", "paths")
 
 
 @router.get("/teach/insights", include_in_schema=False)
@@ -716,11 +878,13 @@ def page_teach_lesson(
     """The lesson builder (D025, M17)."""
     if (gate := _login_gate(request, account)) is not None:
         return gate
-    return _page(
+    return _teacher(
         request,
-        "teach_lesson.html",
+        "Soạn bài học",
         account,
         "teach",
+        "lesson",
+        scripts=["recorder.js"],
         lesson_id=lesson_id,
-        max_size_mib=_limits()["max_size_mib"],
+        max_size_mib=_limits()["max_size_mib"] or 25,
     )

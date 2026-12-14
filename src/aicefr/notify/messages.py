@@ -266,8 +266,6 @@ def payment_email(to: str, name: str, order: dict, site: str) -> Email:
             f"Mã đơn: {order_id}",
         ]
         link = ("Mở trang Lượt của tôi", f"{site}/credits") if site else None
-    if not order.get("live"):
-        lines.append("Đây là môi trường thử: không có tiền thật nào được chuyển.")
     lines.append("Nếu bạn không thực hiện giao dịch này, hãy báo ngay cho quản trị viên.")
     text = "\n\n".join(lines) + (f"\n\n{link[0]}: {link[1]}" if link else "") + f"\n\n{BRAND}"
     return Email(to=to, subject=subject, text=text, html=_payment_html(name, order, site, link))
@@ -321,12 +319,6 @@ def _payment_html(name: str, order: dict, site: str, link: tuple[str, str] | Non
     else:
         body = _muted("Không có lượt nào bị trừ hay được cộng.") + _muted(
             "Bạn có thể đặt lại gói bất cứ lúc nào."
-        )
-    if not order.get("live"):
-        body += (
-            '<div style="margin-top:16px;padding:8px 12px;border-radius:999px;'
-            'background:#fff1d6;color:#b26a00;font-size:12px;font-weight:600;display:inline-block">'
-            "Môi trường thử: không có tiền thật nào được chuyển</div>"
         )
     rows = [
         ("Số tiền", f"<b>{escape(amount)}</b>"),

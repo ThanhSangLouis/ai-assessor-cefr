@@ -54,9 +54,14 @@ API = "https://api-merchant.payos.vn"
 # A link outlives the order's wait by a minute: a payment that still arrives is
 # honoured (payments.PENDING_MINUTES), one after the link expired cannot happen.
 LINK_MINUTES = PENDING_MINUTES + 1
-ORDER_ID = re.compile(r"DL(\d{6})([0-9A-F]{6})")
+ORDER_ID = re.compile(r"(DL|GT|NG)(\d{6})([0-9A-F]{6})")
 LINK_ID = re.compile(r"[0-9a-f]{32}")
 HEX6 = 16**6
+# The three kinds of order (service.py): a run pack `DL`, a monthly plan `GT` and a
+# plan upgrade `NG` (D114). Each kind gets its own block of 10**6 days in the
+# integer, so the integer says which kind it is; the largest stays below 2**53.
+PREFIXES = ("DL", "GT", "NG")
+KIND_DAYS = 10**6
 # What a link's status means for the order. Anything else (PENDING,
 # PROCESSING, UNDERPAID) is no final word yet.
 STATUSES = {
@@ -80,11 +85,13 @@ STATUS_ERRORS = {
 
 
 def order_code(order_id: str) -> int:
-    """payOS's integer for an order id `DLyymmddXXXXXX`; ValueError for any other id."""
+    """payOS's integer for an order id `DLyymmddXXXXXX` (or `GT…`, `NG…`);
+    ValueError for any other id."""
     found = ORDER_ID.fullmatch(order_id)
     if found is None:
         raise ValueError(f"mã đơn {order_id!r} không đổi được sang mã số của payOS")
-    return int(found[1]) * HEX6 + int(found[2], 16)
+    day = int(found[2]) + PREFIXES.index(found[1]) * KIND_DAYS
+    return day * HEX6 + int(found[3], 16)
 
 
 def order_id_of(code: object) -> str:
@@ -93,9 +100,10 @@ def order_id_of(code: object) -> str:
     if not digits(text) or len(text) > 15:
         return ""
     day, number = divmod(int(text), HEX6)
-    if day >= 10**6:
+    kind, day = divmod(day, KIND_DAYS)
+    if kind >= len(PREFIXES):
         return ""
-    return f"DL{day:06d}{number:06X}"
+    return f"{PREFIXES[kind]}{day:06d}{number:06X}"
 
 
 def sign(fields: Mapping[str, object], key: bytes) -> str:

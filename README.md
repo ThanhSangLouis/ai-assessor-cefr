@@ -126,7 +126,7 @@ Với bài độc thoại, tiêu chí Interaction luôn để trống vì không
 | --- | --- | --- |
 | `core` | Tài khoản, phiên, Google OAuth PKCE, bài nộp và đánh giá, duyệt bài, lộ trình, tính lượt NetID IDPoint, thanh toán | MongoDB `aicefr`, `aicefr_learning`, `aicefr_metering` |
 | `speech` | Xử lý âm thanh độc lập, nhận việc qua Redis BullMQ, trả kết quả qua Redis Streams | Không giữ khoá hay dữ liệu người dùng |
-| `web` | Giao diện Jinja2, tệp tĩnh, BFF gọi `core` qua HTTP nội bộ | Không có |
+| `web` | Trang HTML khung cho React, tệp tĩnh, BFF gọi `core` qua HTTP nội bộ | Không có |
 
 Chi tiết: [SDD](docs/sdd/SDD.md) · [sơ đồ triển khai](docs/sdd/images/06_deployment.png)
 
@@ -137,7 +137,7 @@ Chi tiết: [SDD](docs/sdd/SDD.md) · [sơ đồ triển khai](docs/sdd/images/0
 | Backend | Python 3.12, FastAPI, Pydantic, Uvicorn |
 | Giọng nói | Whisper (`mlx-whisper` trên Apple Silicon, `faster-whisper` nơi khác), Silero VAD, Ridge regression, conformal prediction |
 | Dữ liệu | MongoDB 7 (pymongo), Redis 7 (BullMQ, Streams), S3 tương thích (MinIO) |
-| Giao diện | Jinja2, JavaScript thuần, CSS tự viết, font tự host (Roboto, Poppins), PWA và thông báo đẩy |
+| Giao diện | React + TypeScript (Vite), CSS tự viết, font tự host (Roboto, Poppins), PWA và thông báo đẩy (D136: không còn template phía máy chủ) |
 | Tích hợp | Google OAuth PKCE, payOS (VietQR), Resend (email), Gemini (AI viết lại) |
 | Hạ tầng | Docker Compose, Caddy, Nginx, AWS EC2, Prometheus, Grafana |
 | Chất lượng | pytest, Playwright, Ruff, Trivy, quét lộ khoá bí mật |
@@ -260,7 +260,8 @@ src/aicefr/
 ├── billing/ metering/
 │                   cổng thanh toán, bảng giá và quy đổi lượt
 ├── storage/        kho MongoDB
-└── api/            templates Jinja2 và static (JS, CSS, ảnh)
+└── api/            khung trang (page.py) và static (bundle React, CSS, ảnh)
+frontend/           mã React + TypeScript, build ra src/aicefr/api/static/app/
 tests/              kiểm thử đơn vị, tích hợp, e2e
 docs/               SRS, SDD, kế hoạch, minh chứng, sơ đồ
 deploy/             Caddy, Nginx gateway, MongoDB, giám sát, script máy chủ

@@ -304,7 +304,7 @@ function PronunciationCard() {
           <SkeletonList rows={2} />
         </div>
       ) : (
-        // D039: the list the class page shows too, built once in common.js.
+        // D039: the list the class page shows too, built once in shell/services.ts.
         <div className="rs-detail-body" id="pronunciation-body" dangerouslySetInnerHTML={{ __html: pronunciationHtml(q.data) }} />
       )}
     </section>

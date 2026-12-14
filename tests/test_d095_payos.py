@@ -30,7 +30,7 @@ PAYOS = {
     "AICEFR_BILLING": "on",
     "AICEFR_METERING": "on",
     "AICEFR_CREDIT_PACKS": PACKS,
-    "AICEFR_PAYMENT_GATEWAYS": "payos,sandbox",
+    "AICEFR_PAYMENT_GATEWAYS": "payos",
     "AICEFR_PAYMENTS_LIVE": "on",
     "AICEFR_PAYOS_CLIENT_ID": CLIENT,
     "AICEFR_PAYOS_API_KEY": API_KEY,
@@ -80,6 +80,22 @@ class FakePayos:
         self.links[link_id] = link | {"amountPaid": link["amount"]}
         query = {"code": "00", "id": link_id, "cancel": "false", "status": "PAID"}
         return f"{link['returnUrl']}?{urlencode(query | {'orderCode': link['orderCode']})}"
+
+    def close(self, link_id: str, status: str) -> str:
+        """The link ends unpaid (CANCELLED or FAILED); where payOS then sends the browser."""
+        link = self.links[link_id] = self.links[link_id] | {"status": status}
+        query = {"code": "00", "id": link_id, "cancel": str(status == "CANCELLED").lower()}
+        query |= {"status": status, "orderCode": link["orderCode"]}
+        return f"{link['returnUrl']}?{urlencode(query)}"
+
+    def finish(self, link_id: str, outcome: str) -> str:
+        """What the payer did on payOS's page: "paid", "failed" or "cancelled"."""
+        if outcome == "paid":
+            return self.pay(link_id)
+        return self.close(link_id, {"failed": "FAILED", "cancelled": "CANCELLED"}[outcome])
+
+    def last_link(self) -> str:
+        return list(self.links)[-1]
 
 
 @pytest.fixture
@@ -196,6 +212,6 @@ def test_payos_is_offered_only_when_real_money_is_switched_on(tmp_path, monkeypa
 
     on_sale = buyer.get("/api/v1/me/credit-packs").json()
 
-    assert [g["name"] for g in on_sale["gateways"]] == ["sandbox"]
+    assert on_sale["gateways"] == []  # D135: no test gateway to fall back on
     refused = buyer.post("/api/v1/me/credit-orders", json=BODY)
     assert refused.status_code in (400, 422) and wallet(buyer) == 0

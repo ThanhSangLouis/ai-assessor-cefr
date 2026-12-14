@@ -162,7 +162,6 @@ main:has(> #student-root[data-screen="receipt"]) { max-width: none; padding: 0; 
   font-weight: 800;
   white-space: nowrap;
 }
-.receipt-page .receipt-sandbox { margin: -12px 0 6px; color: var(--rc-accent); font-weight: 750; font-size: 12px; }
 .receipt-total {
   position: relative;
   display: flex;
@@ -216,7 +215,7 @@ main:has(> #student-root[data-screen="receipt"]) { max-width: none; padding: 0; 
 .receipt-note { margin-top: 13px; padding-top: 10px; border-top: 1px solid var(--rc-line); color: var(--rc-muted); font-size: 13px; }
 .receipt-note p { display: flex; align-items: flex-start; gap: 7px; }
 .receipt-note .icon { margin-top: 2px; }
-.receipt-print-heading, #print-sandbox { display: none; }
+.receipt-print-heading { display: none; }
 .receipt-support { padding: 0; overflow: hidden; }
 .receipt-support-copy { padding: 16px 18px; min-height: 221px; border-bottom: 1px solid var(--rc-line); }
 .receipt-support-copy .receipt-tile { width: 33px; height: 33px; font-size: 18px; }
@@ -248,7 +247,6 @@ main:has(> #student-root[data-screen="receipt"]) { max-width: none; padding: 0; 
   .receipt-order-icon { display: none; }
   .receipt-order-id strong { font-size: 14px; }
   .receipt-paid { padding: 6px 9px; font-size: 12px; }
-  .receipt-page .receipt-sandbox { margin-top: -24px; min-height: 17px; }
   .receipt-total { padding-inline: 16px; }
   .receipt-total strong { font-size: clamp(28px,8.7vw,35px); }
   .receipt-total img { width: min(49%,148px); }
@@ -314,7 +312,6 @@ main:has(> #student-root[data-screen="receipt"]) { max-width: none; padding: 0; 
   .receipt-order-id span, #line-title, #transaction-title { display: none !important; }
   .receipt-order-id strong { color: #251d1b; font-size: 17px; }
   .receipt-paid { z-index: 1; grid-row: 1; grid-column: 2; justify-self: end; background: transparent; padding-inline: 0; color: #251d1b; }
-  .receipt-page .receipt-sandbox { margin: 6px 0 0; color: #251d1b; }
   .receipt-total { margin-top: 29px; padding: 0; min-height: 0; background: transparent; border-radius: 0; }
   .receipt-total span { color: #504541; font-weight: 400; }
   .receipt-total strong { color: #251d1b; font-size: 32px; }
@@ -329,5 +326,4 @@ main:has(> #student-root[data-screen="receipt"]) { max-width: none; padding: 0; 
   .receipt-fact dt { color: #504541; }
   .receipt-fact dd { color: #251d1b; }
   .receipt-note { margin-top: 18px; border-color: #a39d9b; color: #493f3b; }
-  #print-sandbox:not([hidden]) { display: block; margin-top: 5px; }
 }

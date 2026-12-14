@@ -1,5 +1,5 @@
-// The page shell around a React screen is still base.html: header, staff rail and
-// the toast region come from common.js, which also raises toasts for live events.
+// The frame around a React screen is the shell's (D136, shell/Shell.tsx): header, rail and
+// the toast region; shell/services.ts sets window.toast and raises toasts for live events.
 // A React screen sends its toasts to the same region so the two never stack apart.
 
 type Tone = "ok" | "error" | "info" | "warn";
@@ -29,7 +29,7 @@ export function notifyLink(message: string, link: { href: string; label: string 
 const SPRITE = "/static/icons.svg";
 
 /**
- * The icon sprite's URL, versioned by base.html on <body data-icons>. Only a path of
+ * The icon sprite's URL, versioned by the page builder (api/page.py) on <body data-icons>. Only a path of
  * this site is taken (one leading "/", plain path and query characters): the value
  * is read from the page, so it never becomes a scheme or another host.
  */

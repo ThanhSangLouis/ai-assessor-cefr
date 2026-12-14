@@ -785,23 +785,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Billing Notify
-         * @description The gateway's server reports a result. The signature is the only credential.
-         *
-         *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
-         *     adapter reads the part its gateway signs, and answers the way it expects.
-         */
-        get: operations["billing_notify_api_v1_billing_notify__gateway__get"];
+        get?: never;
         put?: never;
         /**
          * Billing Notify
          * @description The gateway's server reports a result. The signature is the only credential.
          *
-         *     POST for payOS's webhook, GET for the sandbox (D097: one real gateway); each
-         *     adapter reads the part its gateway signs, and answers the way it expects.
+         *     payOS's webhook (D095); the adapter reads the part its gateway signs, and
+         *     answers the way it expects.
          */
-        post: operations["billing_notify_api_v1_billing_notify__gateway__get"];
+        post: operations["billing_notify_api_v1_billing_notify__gateway__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -828,53 +821,6 @@ export interface paths {
         get: operations["billing_return_billing_return__gateway__get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/billing/sandbox/{order_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Sandbox Page
-         * @description The sandbox gateway's payment page: the order, and the outcome to simulate.
-         *
-         *     The token is the gate, not the session: a signed-in buyer sees the usual
-         *     header, a visitor with the link sees the guest header.
-         */
-        get: operations["sandbox_page_billing_sandbox__order_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/billing/sandbox/{order_id}/pay": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sandbox Pay
-         * @description Simulate the payer's choice, the way a gateway reports it.
-         *
-         *     First the notification, as a real gateway's server sends it, then the
-         *     browser goes back to the return page with the same signed result: both
-         *     paths are exercised, and the second changes nothing.
-         */
-        post: operations["sandbox_pay_billing_sandbox__order_id__pay_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3818,19 +3764,6 @@ export interface components {
              */
             round: number;
         };
-        /** Body_sandbox_pay_billing_sandbox__order_id__pay_post */
-        Body_sandbox_pay_billing_sandbox__order_id__pay_post: {
-            /**
-             * T
-             * @default
-             */
-            t: string;
-            /**
-             * Outcome
-             * @default
-             */
-            outcome: string;
-        };
         /** Body_submit_response_api_v1_responses_post */
         Body_submit_response_api_v1_responses_post: {
             /** Audio */
@@ -5880,38 +5813,7 @@ export interface operations {
             };
         };
     };
-    billing_notify_api_v1_billing_notify__gateway__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                gateway: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    billing_notify_api_v1_billing_notify__gateway__get: {
+    billing_notify_api_v1_billing_notify__gateway__post: {
         parameters: {
             query?: never;
             header?: never;
@@ -5960,74 +5862,6 @@ export interface operations {
                 };
                 content: {
                     "text/html": string;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sandbox_page_billing_sandbox__order_id__get: {
-        parameters: {
-            query?: {
-                t?: string;
-            };
-            header?: never;
-            path: {
-                order_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/html": string;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sandbox_pay_billing_sandbox__order_id__pay_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                order_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/x-www-form-urlencoded": components["schemas"]["Body_sandbox_pay_billing_sandbox__order_id__pay_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

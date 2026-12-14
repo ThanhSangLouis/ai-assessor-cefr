@@ -26,7 +26,7 @@ CLIENT, API_KEY, CHECKSUM = "client-thu-123", "api-key-thu-456", "checksum-thu-7
 def settings(**changes) -> Settings:
     base = replace(
         Settings(),
-        payment_gateways=("sandbox",),
+        payment_gateways=("payos",),
         payments_live=False,
         payos_client_id="",
         payos_api_key="",
@@ -36,32 +36,31 @@ def settings(**changes) -> Settings:
 
 
 def build(**changes):
-    return registry.build_gateways(settings(**changes), lambda: b"bi-mat-cong-thu")
+    return registry.build_gateways(settings(**changes))
 
 
 def test_the_registry_builds_what_the_settings_ask_for(monkeypatch):
     # The list as written in .env: a blank line means the default, not "none".
     monkeypatch.setenv("AICEFR_PAYMENT_GATEWAYS", "  ")
-    assert Settings().payment_gateways == ("sandbox",)
-    monkeypatch.setenv("AICEFR_PAYMENT_GATEWAYS", " payOS , sandbox,,")
-    assert Settings().payment_gateways == ("payos", "sandbox")
+    assert Settings().payment_gateways == ("payos",)
+    monkeypatch.setenv("AICEFR_PAYMENT_GATEWAYS", " payOS ,,")
+    assert Settings().payment_gateways == ("payos",)
 
-    gateways, problems = build(payment_gateways=("sandbox",))
-
-    assert list(gateways) == ["sandbox"] and problems == []
     # Nothing set but the names: each one missing says what is missing; D075
-    # removed VNPay and MoMo, D097 Stripe, which are now names like any unknown one.
-    gateways, problems = build(payment_gateways=("payos", "stripe", "momo", "vnpay", "payos"))
+    # removed VNPay and MoMo, D097 Stripe, D135 the sandbox, which are now names
+    # like any unknown one.
+    names = ("payos", "stripe", "momo", "vnpay", "sandbox", "payos")
+    gateways, problems = build(payment_gateways=names)
     assert gateways == {}
     assert any("AICEFR_PAYOS_CLIENT_ID" in p for p in problems)
-    for gone in ("stripe", "momo", "vnpay"):
+    for gone in ("stripe", "momo", "vnpay", "sandbox"):
         assert any(gone in p for p in problems), gone
-    assert len(problems) == 4  # the second "payos" is not reported twice
+    assert len(problems) == 5  # the second "payos" is not reported twice
 
 
 def test_real_money_is_never_a_default():
     live = dict(
-        payment_gateways=("sandbox", "payos"),
+        payment_gateways=("payos",),
         payos_client_id=CLIENT,
         payos_api_key=API_KEY,
         payos_checksum_key=CHECKSUM,
@@ -69,14 +68,10 @@ def test_real_money_is_never_a_default():
 
     gateways, problems = build(**live)
 
-    assert list(gateways) == ["sandbox"]
+    assert gateways == {}
     assert any("AICEFR_PAYMENTS_LIVE" in p for p in problems)
-    # Switched on, the live gateway runs and the sandbox goes: next to a
-    # gateway that takes real money no test environment runs, or anyone could
-    # buy real runs on the sandbox's page.
     gateways, problems = build(payments_live=True, **live)
-    assert list(gateways) == ["payos"] and gateways["payos"].live
-    assert any("Cổng thử đã tắt" in p for p in problems)
+    assert list(gateways) == ["payos"] and gateways["payos"].live and problems == []
 
 
 def test_a_gateway_call_never_follows_a_redirect():

@@ -106,9 +106,9 @@ def test_login_redirect_stays_on_this_site() -> None:
     """`?next=` used to accept any URL, including another host. It now goes through
     sitePath, which resolves the path against this origin: "//evil.example" and
     "/\\evil.example" (read by browsers as "//evil.example") are both refused (D092)."""
-    common = pathlib.Path("src/aicefr/api/static/common.js").read_text(encoding="utf-8")
-    assert "url.origin !== location.origin" in common
-    source = pathlib.Path("src/aicefr/api/static/login.js").read_text(encoding="utf-8")
+    shell = pathlib.Path("frontend/src/shell/services.ts").read_text(encoding="utf-8")
+    assert "url.origin !== location.origin" in shell
+    source = pathlib.Path("frontend/src/public/Login.tsx").read_text(encoding="utf-8")
     assert "location.assign(location.origin + path)" in source
 
 
@@ -142,64 +142,8 @@ def test_the_sign_in_detour_keeps_the_whole_path_in_next(app, path) -> None:
     assert query == {"next": [path]}
 
 
-# SEC-04: startsWith alone let through "/\evil", a tab or a newline, which the
-# browser's URL parser still reads as another origin.
-NEXT_CASES = [
-    ("/practice", "/practice"),
-    ("/practice?x=1#top", "/practice?x=1#top"),
-    ("/my-progress?q=a%20b", "/my-progress?q=a%20b"),
-    ("https://evil.example/", None),
-    ("http://localhost:8000.evil.example/", None),
-    ("//evil.example", None),
-    ("/\\evil.example", None),
-    ("\\/evil.example", None),
-    ("\\\\evil.example", None),
-    ("/%5Cevil.example", None),
-    ("/%2F%2Fevil.example", None),
-    ("/%2f/evil.example", None),
-    ("/\t/evil.example", None),
-    ("/\n/evil.example", None),
-    ("/\r/evil.example", None),
-    ("/%09/evil.example", None),
-    ("/ /evil.example", None),
-    ("/\x00/evil.example", None),
-    ("javascript:alert(1)", None),
-    ("JavaScript:alert(1)", None),
-    ("data:text/html,x", None),
-    ("", None),
-    (None, None),
-]
-
-
-@pytest.mark.integration
-def test_login_next_is_resolved_against_this_origin() -> None:
-    """SEC-04: `safeNext` in login.js keeps only paths of this origin."""
-    import json
-    import re
-    import shutil
-
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("node is not installed here")
-    source = pathlib.Path("src/aicefr/api/static/login.js").read_text(encoding="utf-8")
-    found = re.search(r"^function safeNext\(.*?^}$", source, re.S | re.M)
-    assert found, "login.js must define a pure function safeNext(value, origin)"
-    script = (
-        found.group(0)
-        + "\nconst cases = JSON.parse(process.argv[1]);"
-        + "\nprocess.stdout.write(JSON.stringify("
-        + "cases.map(([v]) => safeNext(v, 'http://localhost:8000'))));"
-    )
-    out = subprocess.run(
-        [node, "-e", script, json.dumps(NEXT_CASES)],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=30,
-    )
-    got = json.loads(out.stdout)
-    for (value, want), have in zip(NEXT_CASES, got, strict=True):
-        assert have == want, f"safeNext({value!r}) = {have!r}, expected {want!r}"
+# SEC-04: the table of `?next=` values that must be refused ("/\\evil", a tab, a
+# newline...) runs against `safeNext` in frontend/src/public/auth.test.tsx (D136).
 
 
 # ---------------------------------------------------------------- uploads
@@ -359,7 +303,7 @@ def test_health_details_require_a_session(app) -> None:
 
 @pytest.mark.unit
 def test_runtime_assets_are_declared_as_package_data() -> None:
-    """Templates and static files must ship in the wheel.
+    """Static files and the React bundle must ship in the wheel.
 
     They are not .py files, so setuptools leaves them out unless told. An
     editable install hides this completely: it points at the source tree. The
@@ -368,7 +312,7 @@ def test_runtime_assets_are_declared_as_package_data() -> None:
     with "Directory ... does not exist".
     """
     config = pathlib.Path("pyproject.toml").read_text(encoding="utf-8")
-    for pattern in ("api/templates/*.html", "api/static/*.js"):
+    for pattern in ("api/static/*.js", "api/static/app/*.js"):
         assert pattern in config, f"thiếu {pattern} trong package-data"
     # The scoring artifacts are the opposite: corpus statistics that must never
     # ship (W7-S01). They are read from AICEFR_MODEL_DIR at run time.
@@ -376,8 +320,8 @@ def test_runtime_assets_are_declared_as_package_data() -> None:
 
 
 @pytest.mark.unit
-def test_every_template_and_static_file_ships_in_the_wheel() -> None:
-    """Each file under api/static and api/templates matches a package-data glob.
+def test_every_static_file_ships_in_the_wheel() -> None:
+    """Each file under api/static matches a package-data glob (no templates since D136).
 
     Checking a few patterns by name missed the roadmap's art (D093): it lives
     in a folder of its own, nothing declared it, and production served 404s
@@ -392,7 +336,7 @@ def test_every_template_and_static_file_ships_in_the_wheel() -> None:
         shipped.update(package.glob(pattern))
     left_out = [
         str(path.relative_to(package))
-        for folder in ("api/static", "api/templates")
+        for folder in ("api/static",)
         for path in sorted((package / folder).rglob("*"))
         if path.is_file() and not path.name.startswith(".") and path not in shipped
     ]

@@ -13,7 +13,6 @@ from dbutil import email_of
 from fastapi.testclient import TestClient
 
 from aicefr.api.main import app
-from aicefr.api.web import TEMPLATE_DIR
 from aicefr.qc import audio_qc
 
 pytestmark = pytest.mark.integration
@@ -64,8 +63,15 @@ def test_no_page_repeats_the_disclaimer_line(url: str) -> None:
     assert "Band A1–C2 là gì?</a>" not in t
 
 
-@pytest.mark.parametrize("path", sorted(Path(TEMPLATE_DIR).glob("*.html")))
-def test_templates_contain_no_forbidden_phrases(path: Path) -> None:
+FRONTEND = Path(__file__).resolve().parents[1] / "frontend" / "src"
+# D136: every page is drawn by React; the words a reader sees live in these files.
+SCREENS = sorted(
+    p for p in FRONTEND.rglob("*.ts*") if ".test." not in p.name and p.suffix in (".ts", ".tsx")
+)
+
+
+@pytest.mark.parametrize("path", SCREENS, ids=lambda p: p.relative_to(FRONTEND).as_posix())
+def test_screens_contain_no_forbidden_phrases(path: Path) -> None:
     content = path.read_text(encoding="utf-8").lower()
     for phrase in FORBIDDEN_PHRASES:
         assert phrase.lower() not in content, f"{path.name} contains forbidden phrase {phrase!r}"
@@ -104,7 +110,7 @@ def test_displayed_thresholds_match_qc_module() -> None:
 
 
 def test_static_files_are_served() -> None:
-    for path in ("/static/style.css", "/static/common.js", "/static/shadow.js"):
+    for path in ("/static/style.css", "/static/app/shell.js", "/static/shadow.js"):
         assert client.get(path).status_code == 200
 
 
@@ -160,11 +166,10 @@ def test_trang_nop_bai_danh_dau_muc_dieu_huong_dang_xem() -> None:
     """`aria-current` is how a screen reader answers "where am I".
 
     Without it the navigation is a row of identical links whose only cue is a
-    colour a screen reader cannot see. Checked here on the one page whose nav
-    item is visible to a signed-out visitor; the signed-in pages are covered in
-    tests/test_progress_and_stats.py, where there is an account to sign in as.
+    colour a screen reader cannot see. The shell draws the mark (D136) from the
+    item the server names in its boot data; shell/nav.test.ts checks the marking.
     """
-    assert 'aria-current="page"' in client.get("/").text
+    assert '"nav": "home"' in client.get("/").text
 
 
 def test_khong_con_tieu_de_h3_mo_coi_trong_trang_thai_rong() -> None:
@@ -193,7 +198,8 @@ def test_tep_tinh_deu_mang_phien_ban_de_khong_dung_ban_cu_trong_cache() -> None:
     """
     # The sign-in page: the one page every visitor loads, with a script of its own.
     body = client.get("/login").text
-    assert "/static/login.js?v=" in body
+    assert "/static/app/shell.js?v=" in body
+    assert "/static/app/public.js?v=" in body
     assert "/static/style.css?v=" in body
 
 
@@ -215,14 +221,12 @@ def test_moi_ma_ly_do_deu_co_ten_tieng_viet_tren_man_duyet() -> None:
 
     from aicefr.contracts import ReasonCode
 
-    # The names live in common.js (window.ui.REASON_NAMES), shared by the queue
-    # and the review screen since the 2026-10 interface redesign.
-    js = (
-        Path(__file__).resolve().parents[1] / "src" / "aicefr" / "api" / "static" / "common.js"
-    ).read_text(encoding="utf-8")
+    # The names live in the shell (window.ui.reasonName, D136), shared by the
+    # queue and the review screen.
+    js = (FRONTEND / "shell" / "services.ts").read_text(encoding="utf-8")
     named = set(re.findall(r'^\s*([A-Z_]+):\s*"', js, re.M))
     missing = sorted(r.value for r in ReasonCode if r.value not in named)
-    assert not missing, f"common.js chưa đặt tên tiếng Việt cho: {missing}"
+    assert not missing, f"services.ts chưa đặt tên tiếng Việt cho: {missing}"
 
 
 def test_kieu_in_khong_an_toan_bo_nut() -> None:
@@ -248,5 +252,7 @@ def test_login_page_says_why_google_is_missing_outside_production() -> None:
     """Without the Google keys the button is hidden; on a developer's machine the
     page says why, so a missing key is not taken for a broken feature."""
     t = client.get("/login").text
-    assert 'id="google-off"' in t
-    assert "AICEFR_GOOGLE_CLIENT_ID" in t
+    assert '"googleMissingHint": true' in t
+    assert "AICEFR_GOOGLE_CLIENT_ID" in (FRONTEND / "public" / "auth.tsx").read_text(
+        encoding="utf-8"
+    )

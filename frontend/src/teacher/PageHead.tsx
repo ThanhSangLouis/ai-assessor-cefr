@@ -11,7 +11,7 @@ interface PageHeadProps {
   row?: boolean;
 }
 
-/** The title block every teacher page opens with (`.page-head`, as the Jinja pages wrote it). */
+/** The title block every teacher page opens with (`.page-head`, as the old Jinja pages wrote it). */
 export function PageHead({ icon, title, lede, tools, row }: PageHeadProps) {
   const copy = (
     <>
