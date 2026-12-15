@@ -5,6 +5,7 @@
 export type LessonStatus = "completed" | "started" | "new" | "locked" | "unavailable";
 
 export interface LessonItem {
+  criterion?: string | null;
   lesson_id: string;
   title: string;
   summary?: string | null;
@@ -14,6 +15,7 @@ export interface LessonItem {
 }
 
 export interface Unit {
+  criterion?: string | null;
   band?: string | null;
   topic?: string | null;
   lessons: LessonItem[];

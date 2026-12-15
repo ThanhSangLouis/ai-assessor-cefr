@@ -89,7 +89,8 @@
 /* SCRUM-195: the words of the answer, named by band. Neutral chips: a word is
    not a warning. */
 .word-chip {
-  padding: 2px 10px; border: 1px solid var(--border); border-radius: var(--r-pill);
+  display: inline-flex; align-items: center; box-sizing: border-box; min-height: 28px; padding: 0 10px; line-height: 1;
+  border: 1px solid var(--border); border-radius: var(--r-pill);
   background: var(--bg-elevated); font-size: var(--t-sm);
 }
 .vocab-panel { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
@@ -105,15 +106,19 @@
 .vocab-why { margin: 0 0 var(--sp-3); font-size: var(--t-sm); }
 /* D125: from the words of the answer to the AI rewrite that adds higher ones. */
 .vocab-words b { min-width: 3.4rem; white-space: nowrap; }
-.vocab-more { font-size: var(--t-sm); color: var(--fg-muted); }
+.vocab-more {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 2px 6px;
+  font-size: var(--t-sm); color: var(--fg-muted); white-space: nowrap;
+}
 /* A band's row: the band, how many words, and the words in one column of their
    own, so a second line of words starts under the first. The words past the
    first dozen open in the same run. */
-.vocab-words li:has(> .vocab-chips) { display: grid; grid-template-columns: 3.4rem 3.6rem minmax(0, 1fr); align-items: baseline; }
+.vocab-words li:has(> .vocab-chips) { display: grid; grid-template-columns: 3.4rem 3.6rem minmax(0, 1fr); align-items: center; }
 .vocab-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .vocab-rest:not([hidden]) { display: contents; }
 .vocab-toggle {
-  min-height: 28px; padding: 2px 6px; border: 0; border-radius: var(--r-pill); background: none;
+  display: inline-flex; align-items: center; box-sizing: border-box; min-height: 28px; margin: 0; padding: 0 8px; line-height: 1;
+  border: 0; border-radius: var(--r-pill); background: none;
   font: inherit; font-size: var(--t-sm); color: var(--brand); cursor: pointer;
 }
 .vocab-toggle:hover { text-decoration: underline; }
@@ -260,3 +265,370 @@ button.ref-chip:hover { border-color: var(--brand); background: var(--brand-soft
   .ref-chip .icon, .evidence-time .icon { display: none; }
 }
 .report #report-summary .score-panel ~ .notice { margin-top: var(--sp-3); }
+
+/* Student coaching comes before the learner's longer-term level. */
+.report .report-feedback {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin-block: 20px;
+}
+.report-feedback > section {
+  --accent: var(--student-orange, #ff5722);
+  padding: clamp(16px, 2vw, 24px);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 17%, transparent);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.report .report-feedback .report-strengths { --accent: var(--st-green, #198754); }
+.report .report-feedback .focus { margin: 0; }
+.report .report-feedback h3 {
+  display: flex; align-items: center; gap: 9px;
+  margin: 0 0 12px; font-size: 17px; font-weight: 650;
+}
+.report-feedback h3 .icon { color: var(--accent); }
+.report .report-feedback p { margin: 8px 0 0; line-height: 1.6; }
+.report .report-feedback .comment-list { margin: 0; }
+.report .report-feedback .comment, .report .report-feedback .priority {
+  display: block; padding: 0; border: none; background: none;
+}
+.report .report-feedback .comment-mark { display: none; }
+.report .report-feedback .comment-list + .priority {
+  border-top: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  padding-top: 12px; margin-top: 12px;
+}
+.report .report-feedback .ref-chip {
+  display: inline-flex; gap: 5px; align-items: center; margin-top: 6px;
+  min-height: 34px; padding: 5px 10px; border-radius: 10px;
+  font: 600 13px/1.4 var(--student-font, sans-serif); box-shadow: none;
+}
+.report .report-feedback .ref-chip:hover { background: var(--student-orange, #ff5722); color: #171b2d; }
+.report .next-step + .level-strip { margin-top: 20px; }
+@media print { .report-feedback button.ref-chip { display: none; } }
+
+.report .student-score-note { font-size: 14px; margin: 4px 0 0; }
+@media print { .report .student-score-note { display: none; } }
+
+.report #report-evidence:has([role="status"]) .word { cursor: text; }
+
+/* Student report */
+.student-report .result-scene {
+  --wash: #f5faff;
+  --landscape: var(--day);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 320px) 1fr;
+  align-items: center;
+  gap: clamp(20px, 5vw, 76px);
+  background: linear-gradient(90deg, var(--wash), color-mix(in srgb, var(--wash) 87%, transparent) 48%, transparent 88%), var(--landscape) center / cover;
+  border-radius: 16px;
+  padding: 24px 4%;
+  min-height: 154px;
+}
+[data-theme="dark"] .student-report .result-scene { --wash: #152039; --landscape: var(--night); }
+
+.student-report .result-grade > div { display: flex; align-items: baseline; gap: 8px; }
+.student-report .result-grade { font-weight: 600; }
+.student-report .result-grade .score { color: var(--student-orange,#ff5722); font-size: clamp(40px,5vw,64px); line-height: 1.2; }
+.student-report .result-band { display: flex; gap: 10px; align-items: center; }
+.student-report .result-band .band-place { margin: 0; font-weight: 600; }
+.student-report .result-level .band-track-fill { opacity: .75; }
+[data-theme="dark"] .student-report .result-level .band-track-ends { color: #d4dfef; }
+[data-theme="dark"] .student-report .sb-player { --st-line: #46516a; }
+.student-report .result-level small { display: block; margin-top: 6px; }
+.student-report .result-level :is(.band-track,.band-track-ends) { width: 100%; }
+.student-report .report-feedback strong[lang] { font-weight: 700; color: var(--accent); }
+.student-report .sb-player { display: grid; grid-template-columns: 46px minmax(0,1fr); column-gap: 16px; align-items: center; }
+.student-report .sb-player audio:not([controls]) { display: none; }
+.student-report .sb-player audio[controls] { grid-column: 1/-1; width: 100%; }
+.student-report .sb-player .sb-play { grid-row: 1/3; width: 46px; height: 46px; border-radius: 50%; background: var(--student-orange,#ff5722); color: white; padding: 0; display: grid; place-items: center; border: 0; }
+.student-report .sb-play svg { width: 20px; }
+/* The play button sits on the same centre line as the track (the track is the 32px row above the times). */
+.student-report .sb-player { grid-template-rows: auto auto; align-items: start; }
+.student-report .sb-player .sb-play { grid-row: 1 / 3; align-self: start; margin-top: calc((32px - 46px) / 2); }
+.student-report .sb-times { display: flex; justify-content: space-between; padding-inline: 8px; font-variant-numeric: tabular-nums; font-size: 13px; }
+.student-report .sb-player input {
+  --thumb-size: 16px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(to right, var(--student-orange) var(--played), var(--st-line, #dce3ed) var(--played)) center / calc(100% - var(--thumb-size)) 5px no-repeat;
+  border: none;
+  accent-color: var(--student-orange);
+  cursor: pointer;
+}
+.student-report .sb-player input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  border-radius: 50%;
+  background: var(--student-orange);
+}
+.student-report .sb-player input::-moz-range-track { background: transparent; }
+.student-report .sb-player input::-moz-range-thumb {
+  border: none;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
+  border-radius: 50%;
+  background: var(--student-orange);
+}
+
+.student-report .transcript { text-align: left; }
+.student-report .word.ngo { border-bottom: none; background: #ff57221a; text-decoration: underline dashed #ff5722; text-underline-offset: 4px; }
+.student-report .word.speaking { color: #171b2d; background: #ff784d; }
+.report-vocab { margin-top: 20px; }
+.report-vocab summary { font-weight: 600; cursor: pointer; }
+.report .coach-changes { padding: 0; list-style: none; }
+.report .coach-changes li { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 16px 0; }
+.report .coach-changes li > div { padding: 16px; border-radius: 14px; background: #8394ad12; }
+.report .coach-changes li > div + div { background: #22b77912; }
+.report .coach-changes li > .muted { grid-column: 1/-1; }
+.report .coach-changes small { display: flex; align-items: center; gap: 10px; min-height: 32px; font-weight: 600; }
+@media (max-width: 700px) {
+  .student-report .result-scene { grid-template-columns: minmax(0,1fr); gap: 6px; padding: 16px; }
+  .student-report .result-grade { display: flex; flex-direction: column; font-size: 14px; }
+  .student-report .result-level { max-width: 72%; }
+
+  .student-report .result-band { font-size: 13px; }
+  .report .coach-changes li { grid-template-columns: 1fr; }
+}
+@media print {
+  .student-report .result-scene { display: block; background: none; padding: 0; }
+  .student-report .summit, .student-report .sb-player { display: none; }
+}
+
+.student-report .sticky-player { margin: -6px 0 0; padding: 6px 0 14px; border-radius: 0; }
+.student-report .transcript .word { padding-inline: 1px; }
+.student-report .legend .swatch { background: #ff57221a; border-color: #ff5722; }
+.student-report .report-feedback p { text-wrap: pretty; }
+.student-report .report-feedback .ref-chip { display: flex; width: fit-content; margin: 10px 0 0; }
+[data-theme="dark"] .student-report .report-feedback .report-strengths { --accent: #61d7a2; }
+[data-theme="dark"] .student-report .report-feedback .focus { --accent: #ff906d; }
+#student-root[data-screen="report"][data-role="student" i] .page-head {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px;
+}
+#student-root[data-screen="report"][data-role="student" i] .page-tools { width: auto; margin: 0; }
+#student-root[data-screen="report"][data-role="student" i] #print-report { min-height: 38px; background: var(--bg-elevated); }
+#student-root[data-screen="report"][data-role="student" i] #print-report:hover { background: var(--student-orange); color: #171b2d; }
+@media (max-width: 700px) {
+  #student-root[data-screen="report"][data-role="student" i] .page-head > * { flex: none; min-width: 0; }
+  #student-root[data-screen="report"][data-role="student" i] .page-head h1 { margin: 0; }
+  .student-report #coach-upgrade-h { display: block; }
+  .student-report #coach-upgrade-h .muted { display: block; font-weight: 400; margin-top: 4px; }
+  .student-report .result-level small { font-size: 12px; }
+
+}
+
+/* The current companion stands on its own CEFR step. */
+.student-report #report-summary { container-type: inline-size; }
+.student-report .result-scene {
+  overflow: hidden;
+  grid-template-columns: 40%;
+  gap: 10px;
+  padding: 24px 4%;
+  min-height: clamp(248px, 24cqw, 312px);
+  background: linear-gradient(100deg,var(--wash) 2%,color-mix(in srgb,var(--wash) 90%,transparent) 27%,transparent 61%),var(--landscape) center 53% / cover;
+  border-radius: 22px;
+  isolation: isolate;
+}
+.student-report .result-grade { align-self: end; }
+.student-report .result-level { align-self: start; max-width: 300px; }
+.student-report .result-grade .score { font-size: clamp(52px,6.8cqw,84px); letter-spacing: -.045em; }
+.student-report .result-grade > div { gap: 12px; }
+.student-report .result-grade > div span { opacity: .72; font-size: 20px; }
+.student-report .result-scene .score-band { font-size: 18px; padding: 4px 12px; }
+
+.student-report .result-scene {
+  background: linear-gradient(100deg,var(--wash) 0%,color-mix(in srgb,var(--wash) 85%,transparent) 26%, transparent 60%),var(--landscape) center 57% / cover;
+  min-height: clamp(280px,29cqw,350px);
+  padding-inline: 6%;
+  align-content: center;
+}
+.student-report .summit {
+  position: absolute; bottom: 0; right: 5%; height: 100%; width: min(54%, 712px);
+  display: flex; gap: 1%; align-items: end; justify-content: center;
+  container-type: inline-size;
+}
+.summit-step {
+  --rim: #a8eeff;
+  --face: linear-gradient(115deg,#72cbff 0%,#367cd4 44%,#1b4f99 100%);
+  --top: linear-gradient(165deg,#5cbdff,#bcefff 65%,#fff);
+  position: relative; width: 14%; height: calc(16% + var(--rank) * 4.6% + var(--lift, 0px));
+  background: var(--face); color: white;
+  border-inline: 1px solid #aeeaff99;
+  border-radius: 6px 6px 0 0;
+  box-shadow: inset 0 4px 0 var(--rim), inset 3px 0 6px #ffffff40, inset -4px 0 8px #08207033,0 6px 16px #05174380;
+  text-align: center; font-size: clamp(13px,3.2cqw,24px); font-weight: 800;
+  text-shadow: 0 2px 4px #12346666; padding-top: min(1.6cqw,12px);
+}
+.summit-step::before {
+  content: ""; position: absolute; left: -1px; right: -1px; bottom: calc(100% - 5px);
+  height: 3.2cqw; background: var(--top); border-radius: 5px;
+  clip-path: polygon(15% 0,85% 0,100% 80%,98% 100%,2% 100%,0 80%);
+  border-bottom: 3px solid var(--rim);
+}
+.summit-step::after {
+  content: ""; position: absolute; inset: 6px 0 0;
+  background: linear-gradient(120deg,#ffffff30 24%,transparent 24% 38%,#ffffff12 38% 48%,transparent 48%),
+    linear-gradient(90deg,transparent 88%,#0003 88%);
+}
+.summit-step[data-current="true"] {
+  --rim: #fff3ac;
+  --top: radial-gradient(ellipse,#ffa40a,#fff6ad 65%);
+  --face: linear-gradient(115deg,#ffb219,#ffe477 42%,#ffae0d 78%,#f87a11);
+  width: 19%; z-index: 1; color: #632800; text-shadow: 0 1px #ffeb98;
+  box-shadow: inset 0 5px #fff3af,inset 0 0 0 2px #ffca49,0 0 24px #ffb31caa;
+}
+.summit-star {
+  position: absolute; width: 142%; aspect-ratio: 1; bottom: calc(100% - .6cqw); left: -21%;
+  background: radial-gradient(ellipse,#fff7bc 10%,#ffbe3880 45%,transparent 71%);
+}
+.summit-star img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px #10174766); }
+.summit-star i { position: absolute; color: #fff7bf; font-size: 5cqw; font-style: normal; text-shadow: 0 0 8px orange; left: -7%; top: 18%; }
+.summit-star i:nth-of-type(2) { left: 87%; top: 1%; font-size: 4cqw; }
+.summit-star i:last-child { left: 95%; top: 53%; font-size: 3cqw; }
+@media (prefers-reduced-motion: no-preference) {
+  .summit i { animation: summit-glint 2.8s ease-in-out infinite alternate; }
+  .summit i:last-child { animation-delay: -2s; }
+  @keyframes summit-glint { from { transform: scale(.65); opacity: .6; } to { transform: scale(1.12); } }
+}
+.student-report .report-feedback > section { background: transparent; border: none; padding: 10px 12px; }
+.student-report .report-feedback h3 .icon { box-sizing: content-box; padding: 8px; background: color-mix(in srgb,var(--accent) 10%,transparent); border-radius: 12px; }
+.student-report .report-feedback { margin-bottom: 0; }
+@container (max-width: 820px) {
+  .student-report .summit { width: 51%; height: 92%; }
+}
+@container (max-width: 580px) {
+  .student-report .result-scene {
+    grid-template-columns: auto 1fr; gap: 14px; align-items: center;
+    padding: 16px 5% clamp(158px,47cqw,234px); min-height: 0;
+    background: linear-gradient(var(--wash),color-mix(in srgb,var(--wash) 88%,transparent) 24%,transparent 60%),var(--landscape) 73% center / cover;
+  }
+  .student-report .result-grade, .student-report .result-level { align-self: center; max-width: none; }
+  .student-report .result-grade .score { font-size: clamp(32px,10cqw,54px); }
+  .student-report .result-grade > div { gap: 4px; }
+  .student-report .result-grade > div span { font-size: 14px; }
+  .student-report .result-level small { display: none; }
+  .student-report .result-band { gap: 6px; font-size: 12px; }
+  .student-report .result-scene .score-band { font-size: 14px; padding: 4px 7px; }
+
+  .student-report .report-feedback > section { padding: 4px; }
+}
+@media print {
+  .student-report .result-scene { display: block; padding: 0; background: none; min-height: 0; }
+}
+
+/* A luminous voice trail leads from the score to the companion. */
+@media screen {
+  [data-theme="dark"] .student-report .result-scene {
+    color: #fff;
+    background: radial-gradient(ellipse at 56% 0%,#16e2dc55,transparent 46%),
+      linear-gradient(100deg,#101d4a 2%,#102961ed 23%,#0a428794 48%,#19235a20 78%),var(--night) center 48% / cover;
+  }
+  :root:not([data-theme="dark"]) .student-report .result-scene::before {
+    filter: saturate(1.6) brightness(.85);
+    opacity: .75;
+  }
+  .student-report .result-scene::before {
+    content: ""; position: absolute; inset: 0 0 0 24%; z-index: -1;
+    background: url("art/adventure/voice-trail.svg") center / 100% 100% no-repeat;
+  }
+  [data-theme="dark"] .student-report .result-grade .score { color: white; text-shadow: 0 3px 0 #587dc6,0 8px 28px #73dfff55; }
+  [data-theme="dark"] .student-report .result-scene :is(.band-place,.band-track-ends,small) { color: #e6f4ff; }
+  .student-report .result-scene .band-track { background: #829dc052; border: none; }
+  .student-report .result-scene .band-track-fill { opacity: 1; background: linear-gradient(90deg,#ff5722,#ffbd50); }
+  .student-report .result-scene .band-track-mark { background: #ffac38; border-color: white; box-shadow: 0 0 12px #ffc75c; }
+  .student-report .result-scene .score-band { background: #ffca60; color: #402007; }
+  .student-report .report-feedback > section:only-child { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+  .student-report .report-feedback > section:only-child :is(h3,p) { margin: 0; }
+  @container (max-width: 980px) {
+    .student-report .summit { right: 4%; }
+    .student-report .result-scene::before { left: 34%; }
+  }
+  @container (max-width: 580px) {
+    .student-report .summit { height: clamp(158px,47cqw,234px); right: 5%; width: 90%; }
+    [data-theme="dark"] .student-report .result-scene { background: linear-gradient(#102654 2%,#123576bb 34%,#19235a14 80%),var(--night) center / cover; }
+    .student-report .result-scene::before { inset: 30% -10% 0 -20%; }
+  }
+}
+
+/* Grow from the base so the pointer stays over the same step. */
+.summit-star { pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  .summit-step:hover {
+    filter: brightness(1.1) saturate(1.28) drop-shadow(0 0 7px var(--rim));
+  }
+  .summit-step:hover span { position: relative; z-index: 1; text-shadow: 0 1px 4px #18306e; }
+  .summit-step[data-current="true"]:hover span { text-shadow: 0 1px 3px #fff; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .summit-step { transition: height .24s cubic-bezier(.2,.8,.3,1), filter .2s ease; }
+  .summit-step:hover { --lift: clamp(6px, 1.6cqw, 11px); }
+  .summit-step[data-current="true"]:hover { --lift: 5px; }
+}
+
+.student-report .speech-stats {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(165px,45%),1fr));
+  gap: 12px; list-style: none; margin: 16px 0 0; padding: 0;
+}
+.student-report .speech-stats li {
+  display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: center;
+  padding: 12px 16px; border-radius: 14px; background: #819ac510;
+}
+.speech-stats .fact-mark { grid-row: span 2; color: var(--student-orange); }
+.speech-stats b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.speech-stats span:last-child { font-size: 13px; color: var(--fg-muted); }
+.student-report .report-feedback > section:only-child { display: block; }
+.student-report .report-feedback > section > p,
+.student-report .report-feedback li.comment {
+  position: relative; padding-left: 18px; line-height: 1.55; margin: 10px 0 0;
+}
+.student-report .report-feedback > section > p::before,
+.student-report .report-feedback li.comment::before {
+  position: absolute; content: ""; width: 6px; height: 6px; background: var(--accent);
+  border-radius: 50%; left: 1px; top: .6em;
+}
+.student-report .report-feedback .comment-list + .priority { border: none; padding-top: 0; }
+.student-report :is(.speech-script,.speech-rewrite,.report-vocab) > summary {
+  padding: 12px 0; cursor: pointer; font-weight: 600;
+}
+.student-report summary::marker { color: var(--student-orange); }
+.student-report .report-vocab { margin-top: 8px; }
+@container (max-width: 580px) {
+  .student-report .speech-stats { gap: 8px; }
+  .student-report .speech-stats li { padding: 10px; gap: 0 6px; }
+  .student-report .speech-stats .fact-mark { width: 24px; height: 24px; }
+  .student-report .speech-stats span:last-child { font-size: 12px; }
+}
+
+/* Cần luyện trước: each point is a block with its own dot on the first line, not a flex row. */
+.student-report .report-feedback .priority {
+  display: block; position: relative; padding: 0 0 0 18px; margin: 10px 0 0; line-height: 1.55;
+}
+.student-report .report-feedback .priority::before {
+  position: absolute; content: ""; width: 6px; height: 6px; background: var(--accent);
+  border-radius: 50%; left: 1px; top: calc(.775em - 3px);
+}
+.student-report .report-feedback li.comment::before { top: calc(.775em - 3px); }
+/* The item's text starts at its top (the paragraph's own 8px top margin is dropped), and the first item
+   sits on the same first line as the strengths column beside it. */
+.student-report .report-feedback li.comment > div > p { margin-top: 0; }
+.student-report .report-feedback .focus li.comment:first-child { margin-top: 3px; }
+
+/* The orange words' drill is a link in the sentence above the transcript, not a button. */
+.student-report .drill-callout .drill-link {
+  color: var(--student-orange); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+.student-report .drill-callout .drill-link:hover { text-decoration-thickness: 2px; }
+.student-report .transcript-toolbar .drill-callout { margin: 0; }
+
+/* Each section's points start under the heading's first letter, not under its icon:
+   the section's own padding, the heading icon and the gap after it (46px). */
+.student-report .report-feedback > section { --fb-indent: 46px; }
+.student-report .report-feedback > section > p,
+.student-report .report-feedback > section > p.priority,
+.student-report .report-feedback li.comment { margin-left: var(--fb-indent); }

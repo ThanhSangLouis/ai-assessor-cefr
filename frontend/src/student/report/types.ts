@@ -41,6 +41,7 @@ export interface Evidence {
   criterion: string;
   kind: string;
   start_s: number | null;
+  end_s?: number | null;
   snippet?: string | null;
   note: string;
 }
@@ -178,6 +179,8 @@ export interface Limits {
 
 /** What every section of the report reads from the page: who is looking, which response, how to seek the player. */
 export interface Shared {
+  audioUnavailable?: boolean;
+  onAudioError?: () => void;
   id: string;
   isStudent: boolean;
   limits: Limits;

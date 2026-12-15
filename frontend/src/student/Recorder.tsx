@@ -83,8 +83,17 @@ function playbackTime(seconds: number) {
   return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
 }
 
-export function AnswerPlayer({ source }: { source?: string }) {
-  const audio = useRef<HTMLAudioElement>(null);
+function seekAudio(element: HTMLAudioElement | null, seconds: number) {
+  if (element) element.currentTime = seconds;
+}
+
+export function AnswerPlayer({ source, player, onError }: {
+  source?: string;
+  player?: React.RefObject<HTMLAudioElement | null>;
+  onError?: () => void;
+}) {
+  const local = useRef<HTMLAudioElement>(null);
+  const audio = player ?? local;
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -93,7 +102,7 @@ export function AnswerPlayer({ source }: { source?: string }) {
   const playButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!native && document.activeElement === audio.current) playButton.current?.focus({ preventScroll: true });
-  }, [native]);
+  }, [native, audio]);
   const toggle = () => {
     const player = audio.current;
     if (!player) return;
@@ -105,7 +114,8 @@ export function AnswerPlayer({ source }: { source?: string }) {
     <div className="sb-player">
       <audio
         ref={audio}
-        id={source ? "attempt-audio" : "rec-preview"}
+        id={player ? "phat" : source ? "attempt-audio" : "rec-preview"}
+        onError={onError}
         src={source}
         aria-label="Nghe lại bài nói"
         controls={native}
@@ -133,7 +143,7 @@ export function AnswerPlayer({ source }: { source?: string }) {
             style={{ "--played": (100 * position / duration) + "%" } as CSSProperties}
             aria-valuetext={playbackTime(position) + " / " + playbackTime(duration)}
             onChange={e => {
-              if (audio.current) audio.current.currentTime = e.currentTarget.valueAsNumber;
+              seekAudio(audio.current, e.currentTarget.valueAsNumber);
               setPosition(e.currentTarget.valueAsNumber);
             }} />
           <div className="sb-times"><span>{playbackTime(position)}</span><span>{playbackTime(duration)}</span></div>

@@ -10,7 +10,7 @@
 //
 // Printing is the export path: the browser turns this page into a PDF with the print stylesheet, after
 // opening every folded section (a closed one would print as a single line).
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { notify, notifyLink } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
@@ -20,7 +20,7 @@ import { EvidenceCard } from "./Evidence";
 import { GuidedListening } from "./Replay";
 import { EMPTY_ASSESSMENT, taskOf } from "./model";
 import { useOwnList, useReport } from "./queries";
-import { Summary } from "./Summary";
+import { LevelStrip, NextStep, Summary } from "./Summary";
 import { CoachCard } from "./Words";
 import type { Limits, ReportData, Shared } from "./types";
 
@@ -30,7 +30,10 @@ export function ReportScreen({ responseId, role, limits }: { responseId: string;
   const staff = !isStudent;
   const report = useReport(responseId);
   const own = useOwnList(isStudent);
+  const [missingAudio, setMissingAudio] = useState<string>();
   const player = useRef<HTMLAudioElement>(null);
+  const clearStop = useRef<(() => void) | null>(null);
+  useEffect(() => () => clearStop.current?.(), [responseId]);
   const root = useRef<HTMLDivElement>(null);
   const openedForPrint = useRef<HTMLDetailsElement[]>([]);
 
@@ -86,21 +89,35 @@ export function ReportScreen({ responseId, role, limits }: { responseId: string;
   const seek = (seconds: number, end?: number) => {
     const audio = player.current;
     if (!audio) return;
+    clearStop.current?.();
     audio.currentTime = seconds;
     if (end !== undefined) {
       const stop = () => {
         if (audio.currentTime >= end) {
           audio.pause();
-          audio.removeEventListener("timeupdate", stop);
+          clearStop.current?.();
         }
       };
+      const clear = () => {
+        audio.removeEventListener("timeupdate", stop);
+        audio.removeEventListener("pause", clear);
+        audio.removeEventListener("seeked", arm);
+        audio.removeEventListener("seeking", clear);
+        clearStop.current = null;
+      };
+      clearStop.current = clear;
       audio.addEventListener("timeupdate", stop);
+      audio.addEventListener("pause", clear);
+      const arm = () => audio.addEventListener("seeking", clear);
+      audio.addEventListener("seeked", arm, { once: true });
     }
-    void audio.play();
+    void audio.play().catch(() => notify("Chưa phát được bản ghi. Hãy thử lại.", "error"));
   };
 
   const shared: Shared = {
     id: responseId,
+    audioUnavailable: missingAudio === responseId,
+    onAudioError: () => setMissingAudio(responseId),
     isStudent,
     limits,
     taskId: taskOf(own.data, responseId),
@@ -147,7 +164,7 @@ export function ReportScreen({ responseId, role, limits }: { responseId: string;
           )}
         </div>
       </div>
-      <div className="report" id="evidence" ref={root} data-response-id={responseId}>
+      <div className={isStudent ? "report student-report" : "report"} id="evidence" ref={root} data-response-id={responseId}>
         {body}
       </div>
     </>
@@ -180,10 +197,18 @@ function Report({
   return (
     <>
       <Summary data={data} s={s} />
-      <CoachCard vocabulary={a.vocabulary} s={s} />
+      {staff && <CoachCard vocabulary={a.vocabulary} s={s} />}
       {staff && <CommentsCard a={a} s={s} />}
       <EvidenceCard data={data} a={a} s={s} player={player} />
-      <GuidedListening s={s} />
+      {s.isStudent && data.status === "COMPLETED" && a.overall_score != null && <CoachCard vocabulary={a.vocabulary} transcript={data.speech_recognition} s={s} />}
+      {!s.audioUnavailable && <GuidedListening s={s} />}
+      {s.isStudent && (
+        <section className="card result-actions">
+          <h2>Luyện tập tiếp theo</h2>
+          <NextStep a={a} s={s} ready={data.status === "COMPLETED" && a.overall_score != null} />
+          {data.status === "COMPLETED" && a.overall_score != null && <LevelStrip />}
+        </section>
+      )}
       {staff && <DetailCard data={data} a={a} open={false} />}
     </>
   );
