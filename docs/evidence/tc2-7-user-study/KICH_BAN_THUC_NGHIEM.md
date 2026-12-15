@@ -16,7 +16,7 @@
 6. Xong hết thì điền **phiếu SUS** 10 câu và hai câu mở ngay trong khung.
 7. Người tham gia có thể bấm **Dừng** bất cứ lúc nào; những gì đã ghi vẫn giữ.
 
-Chỉ sinh viên tham gia. Lý do: rubric cần 10 người của nhóm người dùng mục tiêu; 2–3 giảng viên cho số liệu quá ít để kết luận.
+Chỉ sinh viên tham gia.
 
 **Người tham gia: 30 sinh viên, hai nhóm khác nhau.**
 
@@ -29,13 +29,24 @@ Chỉ sinh viên tham gia. Lý do: rubric cần 10 người của nhóm người
 
 Vòng 2 không dùng lại người của vòng 1: người đã có tài khoản và đã vào lớp thì hệ thống bỏ qua S1, S2, nên vòng 2 chỉ còn 4 việc, không so được với 6 việc của vòng 1; người làm lần hai đã quen đường, kết quả tốt lên nhờ quen chứ không nhờ bản sửa.
 
-Hai nhóm giống nhau về thành phần: xếp danh sách người đồng ý theo năm học và ngành, rồi chia xen kẽ A, B, A, B. Mỗi nhóm có **ít nhất một nửa là người ngoài lớp** (khoá dưới, khoa khác, trường khác, người đang ôn thi chứng chỉ tiếng Anh). Báo cáo chỉ có mã `P01`, `P02`…; bảng nối mã với người thật do nhóm giữ riêng, không đưa lên Git.
+Hai nhóm giống nhau về thành phần: xếp danh sách người đồng ý theo năm học và ngành, rồi chia xen kẽ A, B, A, B. Mỗi nhóm có **ít nhất một nửa là người ngoài lớp** (khoá dưới, khoa khác, trường khác, người đang ôn thi chứng chỉ tiếng Anh). Báo cáo chỉ có mã `P01`, `P02`…; bảng nối mã với người thật do nhóm giữ riêng, không đưa lên Git. Danh sách ẩn danh đưa vào báo cáo có các cột:
 
-**Nhóm làm gì trong lúc chạy:** không ai chỉ cách bấm. Người tham gia hỏi "bấm ở đâu" thì trả lời "Bạn cứ làm như bạn nghĩ, hoặc bấm Gợi ý". Lỗi kỹ thuật (không thu được âm, trang lỗi) được giúp sửa nhưng ghi vào biên bản, tách riêng với lỗi do giao diện khó hiểu. Mỗi khung giờ không quá 6–7 người để máy chấm không nghẽn.
+| Mã | Vòng | Năm học | Ngành, nơi học | Cùng lớp với nhóm? | Tự đánh giá tiếng Anh |
+| --- | --- | --- | --- | --- | --- |
+| P01 | 1 | Năm 3 | CNTT, HCMUTE | Không | B1 |
 
-**Quan sát trực tiếp 2 người mỗi vòng** qua Google Meet: người tham gia chia sẻ màn hình, vừa làm vừa nói to điều mình đang nghĩ; người quan sát tắt mic, chỉ ghi chép, không nhắc; ghi hình nếu người tham gia đồng ý. Hai người này vẫn dùng link thực nghiệm nên số liệu của họ vẫn được tính. Band giảng viên duyệt trên bài của người tham gia vẫn được đọc để so với band của mô hình (mục 4).
+(Dòng trên là ví dụ.)
+
+**Nhóm làm gì trong lúc chạy:** không ai chỉ cách bấm. Người tham gia hỏi "bấm ở đâu" thì trả lời "Bạn cứ làm như bạn nghĩ, hoặc bấm Gợi ý". Lỗi kỹ thuật (không thu được âm, trang lỗi) được giúp sửa nhưng ghi vào biên bản, tách riêng với lỗi do giao diện khó hiểu. Mỗi khung giờ không quá 6–7 người để máy chấm không nghẽn. Mỗi tối mở Quản trị → Thực nghiệm, ghi số người đã làm, số người bỏ ngang và sự cố hệ thống nếu có.
+
+**Quan sát trực tiếp 2 người mỗi vòng** qua Google Meet: người tham gia chia sẻ màn hình, vừa làm vừa nói to điều mình đang nghĩ; người quan sát tắt mic, chỉ ghi chép, không nhắc; ghi hình nếu người tham gia đồng ý. Hai người này vẫn dùng link thực nghiệm nên số liệu của họ vẫn được tính.
 
 **Chuẩn bị:** một lớp thực nghiệm đang bật mã vào lớp (Giảng viên → Lớp học → bật mã). Không cần tạo tài khoản trước: người mới tự đăng ký (việc S1). Khi bật thu phí, 3 lượt miễn phí chỉ mở sau khi xác minh email (D101), nên dặn người tham gia xác minh email ngay sau khi đăng ký; chưa xác minh thì S3 không nộp được. Người đã có tài khoản và đã ở trong lớp thì S1, S2 không tính.
+
+**Tin nhắn gửi người tham gia** (Zalo, Messenger hoặc email; thay chỗ trong ngoặc vuông trước khi gửi):
+- **Tin 1, lời mời** (gửi tối 14/12): nhóm làm đồ án SpeakUp, nhờ dùng thử khoảng 15–20 phút trên máy của mình, vào một khung giờ tự chọn (9h, 14h hoặc 20h) trong các ngày 15–19/12 hoặc 22–23/12; nhóm kiểm tra phần mềm, không kiểm tra người làm; người tham gia được gán mã ẩn danh, báo cáo không có tên hay email. Đồng ý thì nhắn lại "OK" kèm ngày và khung giờ, năm học, ngành và trường.
+- **Tin 2, hướng dẫn** (gửi đúng khung giờ đã hẹn): link `https://speakup.fit/usability?round=[1 hoặc 2]` và mã lớp. Chuẩn bị: máy tính hoặc laptop với Chrome hoặc Edge, không dùng điện thoại; có micro và chỗ yên tĩnh; mở sẵn hộp thư email để bấm link xác minh sau khi tạo tài khoản; dành 20 phút liền, làm một mình. Cách làm: tích đồng ý, bấm Bắt đầu, làm theo khung ở góc màn hình; kẹt thì bấm Gợi ý, Bỏ qua hoặc Dừng; cuối buổi có 10 câu hỏi ngắn và 2 câu góp ý, đọc kỹ từng câu. Không đóng tab giữa chừng; lỡ đóng thì mở lại đúng link trên cùng trình duyệt.
+- **Tin 3, cảm ơn** (sau khi làm xong): báo mã `P..` của người tham gia; muốn xoá dữ liệu thì chỉ cần báo mã này.
 
 ## 2. Các việc và cách hệ thống nhận ra đã xong
 
@@ -61,7 +72,7 @@ Quản trị → **Thực nghiệm** (`/admin/usability`), lọc theo vòng:
 | Tỷ lệ tự hoàn thành | Việc xong không mở gợi ý, trong 2× thời gian chuẩn / số việc đã kết thúc | ≥ 90 % |
 | Hoàn thành tính cả trợ giúp | Như trên, tính cả việc có mở gợi ý | So sánh |
 | Thời gian | Trung vị từng việc | So với thời gian chuẩn |
-| Lỗi | Số lần trả lời sai câu hỏi band, trung bình mỗi việc | Càng thấp càng tốt |
+| Lỗi | Số lần chọn sai band ở S4 (trang quản trị hiện trung bình mỗi việc) | Càng thấp càng tốt |
 | SUS | Thang 0–100, công thức Brooke (1996) | ≥ 80 |
 
 Với SUS, báo cả trung bình, trung vị và số phiếu. Quy tắc loại phiếu (nếu có) ghi vào biên bản **trước** vòng 1, không loại phiếu thấp sau khi đã thấy điểm.
@@ -70,15 +81,7 @@ Việc bị bỏ dở (người tham gia đóng trình duyệt giữa chừng) *
 
 Ba tệp CSV cho báo cáo (nút trên trang): từng việc, phiếu SUS, bài nộp. Cột xem ở [`mau-ghi-chep.csv`](mau-ghi-chep.csv) và [`mau-sus.csv`](mau-sus.csv). Báo cáo và CSV chỉ có mã ẩn danh `P01`, `P02`…, không có tên hay email.
 
-## 4. Mô hình chấm trên bài của người tham gia
-
-Cùng trang, phần "Mô hình chấm trên bài của người tham gia":
-- thời gian chấm mỗi bài (từ lúc nộp tới lúc có band), trung vị và lâu nhất;
-- ô "Trùng band giảng viên" chỉ có số khi giảng viên duyệt bài của người tham gia; đợt này chỉ có sinh viên nên ô này không dùng.
-
-Phần này là **dữ kiện bổ sung** cho báo cáo, không phải chỉ số TC2.7 và không thay đánh giá độ chính xác của mô hình (thuộc kế hoạch thu dữ liệu riêng, [KE_HOACH_KHAO_SAT.md](../../plan/KE_HOACH_KHAO_SAT.md)). Bài của người tham gia không dùng để huấn luyện mô hình.
-
-## 5. Phiếu SUS
+## 4. Phiếu SUS
 
 10 câu chuẩn (Brooke, 1996), bản tiếng Việt, mỗi câu 1 (rất không đồng ý) đến 5 (rất đồng ý):
 
@@ -97,7 +100,7 @@ Phần này là **dữ kiện bổ sung** cho báo cáo, không phải chỉ s�
 
 Hai câu mở: "Điều gì khiến bạn khó chịu nhất?", "Bạn muốn sửa gì đầu tiên?".
 
-## 6. Đồng thuận
+## 5. Đồng thuận
 
 Trang `/usability` hiển thị và người tham gia tích đồng ý trước khi bắt đầu (lưu thời điểm đồng ý cùng phiên):
 - buổi này đánh giá phần mềm, không đánh giá người tham gia;
@@ -105,11 +108,11 @@ Trang `/usability` hiển thị và người tham gia tích đồng ý trước 
 - bài nói được chấm và lưu như mọi bài khác, không dùng để huấn luyện mô hình;
 - dừng được bất cứ lúc nào; muốn xoá dữ liệu thì báo nhóm (xoá tài khoản xoá luôn các phiên thực nghiệm).
 
-## 7. Sau mỗi vòng: cải tiến
+## 6. Sau mỗi vòng: cải tiến
 
 Mỗi vấn đề rút ra từ số liệu và góp ý ghi vào [`cai-tien.md`](cai-tien.md): vấn đề, mã người gặp, số người gặp, mức độ, thay đổi đã làm, PR, kết quả đo lại ở vòng sau. Phản hồi không sửa cũng ghi, kèm lý do. So trước/sau bằng bảng "Kết quả theo vòng" (vòng 1 cạnh vòng 2).
 
-## 8. Lịch
+## 7. Lịch
 
 Lịch chốt ngày 14/12/2026, theo báo cáo cuối kỳ.
 
@@ -123,3 +126,21 @@ Lịch chốt ngày 14/12/2026, theo báo cáo cuối kỳ.
 Đích mỗi vòng: ít nhất 10 người làm xong, tự làm xong ≥ 90 %, SUS ≥ 80. Bản sửa phải lên production trong ngày 21/12; nếu chậm, vòng 2 dồn vào 23/12, nên nhóm B phải hẹn giờ chắc chắn.
 
 **Biên bản mỗi vòng** (đưa vào Phụ lục H của báo cáo): thời gian, hình thức (tự làm từ xa), bản phần mềm đã phát hành, mã lớp; danh sách ẩn danh; bảng kết quả và ba tệp CSV lấy từ trang quản trị; ghi chép quan sát trực tiếp và góp ý, gom theo vấn đề; sự cố hệ thống trong vòng.
+
+## 8. Rủi ro và việc cần chốt
+
+| Rủi ro | Ảnh hưởng | Cách xử lý |
+| --- | --- | --- |
+| Phát hành chậm (PR cần CI xanh và 1 lượt duyệt) | Vòng 2 dồn vào 23/12, sát mốc 24/12 | Hẹn trước người duyệt cho tối 14/12 và ngày 21/12 |
+| Tài khoản mới chưa có lượt, hoặc chưa xác minh email | S3 hỏng dù giao diện không có lỗi | Khi bật thu phí, 3 lượt miễn phí chỉ mở sau khi xác minh email: kiểm production có bật thu phí không, chạy thử bằng một tài khoản mới tinh, dặn xác minh email ngay sau khi đăng ký (Tin 2) |
+| Máy chấm nghẽn khi nhiều người nộp cùng lúc | S4 quá giờ dù người dùng làm đúng | Chia khung giờ, mỗi khung không quá 6–7 người |
+| Người đã nhận lời nhưng không làm | Không đủ 10 người mỗi vòng | Mời 18 người mỗi vòng, nhắc lúc 17h |
+| Chỉ có 2 ngày để sửa (20–21/12) | SUS có thể tăng ít | Chỉ sửa chỗ nhỏ, ghi rõ thời gian sửa trong báo cáo |
+
+Chủ dự án cần chốt (trong kế hoạch ngày 14/12 các mục này chưa đánh dấu đã chốt):
+- Vòng 1 chạy giao diện nào: phát hành bản React (#248) kèm bản sửa lời, hay giữ giao diện cũ (55d6c89). Giữ giao diện cũ thì không phát hành bản React tới hết vòng 2; các sửa ngày 20–21/12 đi bằng nhánh `hotfix`.
+- Có cộng lượt cho thành viên lớp thực nghiệm không, để người tình nguyện không phải tự trả lượt.
+- Ai duyệt hai PR phát hành (tối 14/12 và ngày 21/12).
+- Quy tắc loại phiếu SUS, nếu có.
+
+Đã chốt ngày 14/12: lịch theo báo cáo cuối kỳ (vòng 1 15–19/12, sửa 20–21/12, vòng 2 22–23/12).
