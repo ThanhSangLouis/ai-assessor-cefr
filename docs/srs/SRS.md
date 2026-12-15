@@ -18,7 +18,7 @@
 | Đơn vị suy luận | Một bài nói, tức một file audio |
 | Kho mã nguồn | `github.com/ThanhSangLouis/ai-assessor-cefr` |
 
-**Tóm tắt cho người đọc nhanh.** Tài liệu này đặc tả **82 yêu cầu chức năng**, **18 yêu cầu phi chức năng**, **39 quy tắc nghiệp vụ** (mục 2.6) và **23 use case**, mỗi yêu cầu đều có tiêu chí chấp nhận dạng Given/When/Then có thể kiểm chứng bằng kiểm thử tự động. Hệ thống nhận một file audio do sinh viên thu, chạy kiểm tra chất lượng, nhận dạng tiếng nói, trích đặc trưng, chấm sơ bộ theo CEFR kèm bằng chứng truy vết được, và chuyển những bài không chắc chắn cho giảng viên duyệt. Hệ thống **không cấp chứng chỉ** và **không thay thế quyết định của giảng viên**.
+**Tóm tắt cho người đọc nhanh.** Tài liệu này đặc tả **108 yêu cầu chức năng** (FR-01 đến FR-106, thêm FR-21a và FR-27a; 10 mục đã gỡ, giữ làm lịch sử), **18 yêu cầu phi chức năng**, **39 quy tắc nghiệp vụ** (mục 2.6) và **41 use case** (7 đã gỡ), mỗi yêu cầu đều có tiêu chí chấp nhận dạng Given/When/Then có thể kiểm chứng bằng kiểm thử tự động. Hệ thống nhận một file audio do sinh viên thu, chạy kiểm tra chất lượng, nhận dạng tiếng nói, trích đặc trưng, chấm sơ bộ theo CEFR kèm bằng chứng truy vết được, và chuyển những bài không chắc chắn cho giảng viên duyệt. Hệ thống **không cấp chứng chỉ** và **không thay thế quyết định của giảng viên**.
 
 ## Lịch sử phiên bản
 
