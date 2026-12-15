@@ -4,7 +4,7 @@
 
 | Evidence ID | Loại | Nguồn | Trạng thái |
 | --- | --- | --- | --- |
-| W4-N5-PREP-001 | Instrument v1.0 | [Khảo sát và phỏng vấn](W4-N5-khao-sat-phong-van.md) | `PREPARED`, chưa có phản hồi |
+| W4-N5-PREP-001 | Instrument v1.1 (v1.0 ngày 12/10, v1.1 ngày 15/12) | [Khảo sát và phỏng vấn](W4-N5-khao-sat-phong-van.md) | `PREPARED`, chưa có phản hồi |
 | W4-N5-PREP-002 | Schema/data template | [JSON](W4-N5-data-template.json) | Danh sách phản hồi rỗng |
 
 ## Record cho bằng chứng thực tế
