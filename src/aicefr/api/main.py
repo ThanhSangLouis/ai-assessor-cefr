@@ -24,7 +24,7 @@ from aicefr.api.middleware import (
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
-from aicefr.api.web import mount_static, templates
+from aicefr.api.web import mount_static
 from aicefr.config import get_settings
 from aicefr.infra.queues import InlineJobQueue, InProcessJobQueue
 from aicefr.observability import render_metrics, setup_logging
@@ -90,8 +90,6 @@ app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(LoginRateLimitMiddleware)
 app.add_middleware(RequestContextMiddleware)
 mount_static(app)
-# The administrator's account menu links to /docs only where the docs are served.
-templates.env.globals["api_docs"] = app.docs_url is not None
 
 for key in ("auth_repo", "callers", "plans"):
     setattr(app.state, key, core_parts.state[key])

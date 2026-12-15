@@ -1,7 +1,7 @@
 # ruff: noqa: F811
 """SCRUM-212: the student's lists in a real browser, a page at a time, filtered by day.
 
-"Lượt của tôi" (runs spent, drawn by credits.js) and "Bài của tôi" (responses, the
+"Lượt dùng của tôi" (runs spent, drawn by credits.js) and "Bài của tôi" (responses, the
 React screen): ten rows a page, Trang sau / Trang trước, and the periods Tất cả,
 Hôm nay, Tuần này, Tháng này, Tuỳ chọn. Rows are written to the server's own
 database: twelve today and one on 1 November 2026.

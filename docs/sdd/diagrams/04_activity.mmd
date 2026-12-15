@@ -1,59 +1,26 @@
-%% SDD - So do 04: Activity diagram - vong doi mot bai noi
-%% Khop may trang thai that: QUEUED -> RUNNING -> COMPLETED / REVIEW_REQUIRED / REJECTED / FAILED
-%% Ba muc QC: PASS / REVIEW / REJECT (aicefr/qc/audio_qc.py). Chi tiet ma ly do xem enum ReasonCode muc 4.0.
-%% Ban 1.34: giu luot truoc khi nhan (D049, D106), cham o dich vu speech qua Redis (D050),
-%% band A1..C2 (D076), tinh luot theo ket qua (D107).
+%% SDD - So do 04: Activity diagram - vong doi mot bai noi.
+%% Ve theo ma nguon nhanh production (SCRUM-225), khong theo tai lieu cu. Tep da doc:
+%% services/core/assessment/responses_api.py (nop bai),
+%% services/speech/worker.py (giải mã), pipeline.py (chấm), review/router.py (chuyển giảng viên),
+%% services/core/assessment/scoring.py (gửi việc, lưu kết quả, chốt lượt, quét quá hạn),
+%% review_api.py + storage/repository.py apply_review (giảng viên duyệt hoặc đóng bài).
+%%{init: {"flowchart": {"rankSpacing": 30, "nodeSpacing": 26, "wrappingWidth": 340}}}%%
 flowchart TD
-    A0(["Nhận POST /api/v1/responses"]) --> A1["Kiểm tra phiên đăng nhập, task_id<br/>và kích thước tối đa 25 MiB"]
-    A1 --> D1{"Hợp lệ?"}
-    D1 -- Không --> E1["401 · 422 đề bài không tồn tại · 413 AUDIO_TOO_LARGE"]
-
-    D1 -- Có --> A2["sniff(head): đoán định dạng từ byte đầu,<br/>không tin tên tệp"]
-    A2 --> D2{"Nhận ra định dạng?"}
-    D2 -- Không --> E2["415 · không nhận ra định dạng audio"]
-
-    D2 -- Có --> D2a{"Giữ được 1 lượt?<br/>MeteringFacade.hold"}
-    D2a -- Không --> E1b["402 · hết lượt, mời mua thêm"]
-    D2a -- Có --> A3["Lưu báo cáo status QUEUED, trả 202 Accepted ngay;<br/>gửi việc speech.score qua Redis, speech báo RUNNING"]
-    A3 --> A3b["Dịch vụ speech: FirstMatchDecoder.decode<br/>SoundFileDecoder hoặc FfmpegDecoder"]
-    A3b --> D2b{"Giải mã được?"}
-    D2b -- Không --> E2b["status FAILED · AUDIO_UNSUPPORTED"]
-
-    D2b -- Có --> A4["AudioQualityChecker.check:<br/>duration, silence, clipping, SNR"]
-    A4 --> D3{"QcStatus?"}
-    D3 -- REJECT --> E3["status REJECTED · không gọi ASR"]
-    D3 -- "REVIEW (giữ cờ)" --> A5["VoiceActivityDetector.segments<br/>trim_to_speech cắt im lặng hai đầu"]
-    D3 -- PASS --> A5
-
-    A5 --> A5b["AsrEngine.transcribe<br/>kèm mốc thời gian từng từ"]
-    A5b --> D4{"ASR trả kết quả?"}
-    D4 -- AsrError --> E4["status FAILED · ASR_FAILED"]
-    D4 -- "Bản chép rỗng" --> E5["status REVIEW_REQUIRED · ASR_EMPTY_TRANSCRIPT"]
-
-    D4 -- "Có bản chép" --> A6["detect_repetition: cắt vòng lặp token,<br/>gắn ASR_HALLUCINATION nếu có"]
-    A6 --> A6b["FeatureExtractor 19 đặc trưng · Scorer.score"]
-    A6b --> D5{"Chấm được?"}
-    D5 -- ModelNotFoundError --> E6["status REVIEW_REQUIRED · MODEL_VERSION_MISSING"]
-    D5 -- "Ngoài phân bố huấn luyện" --> E6b["status REVIEW_REQUIRED · SCORE_OUT_OF_DISTRIBUTION"]
-
-    D5 -- Có --> A7["Quy điểm 0-6 về band A1 … C2 · EvidenceBuilder sinh bằng chứng ·<br/>so phiên bản ASR/VAD với trained_with · ReviewRouter gắn cờ"]
-    A7 --> D6{"Có cờ REVIEW nào<br/>kể cả cờ QC?"}
-    D6 -- Không --> Z1(["status COMPLETED<br/>teacher_verified false"])
-    D6 -- Có --> Z3(["status REVIEW_REQUIRED<br/>vào hàng đợi giảng viên"])
-
-    E5 --> Z3
-    E6 --> Z3
-    E6b --> Z3
-    Z3 --> A8["Giảng viên khóa bài, duyệt hoặc sửa điểm;<br/>Repository.apply_review ghi audit_log, teacher_verified true"]
-
-    Z9["scoring.settle_charge: có kết quả thì trừ 1 lượt,<br/>FAILED hay REJECTED thì trả lượt; báo trực tiếp qua SSE và Web Push"]
-    E2b --> Z9
-    E3 --> Z9
-    E4 --> Z9
-    Z1 --> Z9
-    Z3 --> Z9
-    E1 --> Z4(["Trả báo cáo kèm mã lý do qua<br/>GET /api/v1/responses/{id}"])
-    E1b --> Z4
-    E2 --> Z4
-    Z9 --> Z4
-    A8 --> Z4
+  A(["Học viên nộp bài nói"]) --> B{"Hợp lệ,<br/>còn lượt?"}
+  B -- "không" --> E["core trả lỗi ngay: 401, 422 đề không tồn tại,<br/>413 quá 25 MiB, 415 không phải audio, 402 hết lượt"]
+  B -- "có" --> C["core lưu bài QUEUED, gửi việc chấm cho speech qua Redis,<br/>trả 202 (gửi không được: FAILED, trả 503)"]
+  C --> D{"speech giải<br/>mã được?"}
+  D -- "có" --> Q{"QC: độ dài, im lặng,<br/>clipping, SNR?"}
+  Q -- "PASS hoặc REVIEW" --> V["Cắt im lặng hai đầu (VAD), chép lời (Whisper)"]
+  V --> W{"Chép<br/>lời?"}
+  W -- "có bản chép" --> S["Trích đặc trưng, chấm bằng mô hình ghép (bài dài chấm theo đoạn rồi gộp);<br/>gắn cờ lạc đề, chép đề, từ vựng dưới bậc, ngoài phân bố, chép lời kém tin cậy"]
+  S --> R{"Cần<br/>người?"}
+  D -- "không" --> FAIL["FAILED (cả khi chấm quá hạn)"]
+  W -- "lỗi nhận dạng" --> FAIL
+  Q -- "REJECT" --> REJ["REJECTED, kèm lý do"]
+  W -- "rỗng hoặc<br/>không phải tiếng Anh" --> RV
+  S -- "thiếu tệp<br/>mô hình" --> RV
+  R -- "không" --> OK["COMPLETED"]
+  R -- "có cờ, hoặc QC là REVIEW" --> RV["REVIEW_REQUIRED"]
+  OK & RV & REJ & FAIL --> SET["core lưu kết quả; bài có điểm thì thu lượt, còn lại trả lượt;<br/>báo học viên qua SSE, Web Push"]
+  RV --> T["Giảng viên giữ hoặc sửa band kèm lý do: COMPLETED,<br/>teacher_verified = true; bài không chấm được thì đóng: REJECTED"]

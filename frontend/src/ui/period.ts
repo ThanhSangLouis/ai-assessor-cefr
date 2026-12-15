@@ -1,6 +1,6 @@
 // SCRUM-212: the days a student's list is filtered to. "Tuần này" starts on Monday,
 // "Tháng này" on the 1st, both end today; days are Vietnamese, as the server counts
-// them (api/period.py). static/list_filter.js holds the same rules for credits.js.
+// them (api/period.py).
 import { addDays, rangeProblem, today, type Range } from "./range";
 
 export type Period = "all" | "day" | "week" | "month" | "custom";

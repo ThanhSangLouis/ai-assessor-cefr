@@ -13,15 +13,21 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from react_bundle import bundle_text, page_json
 from test_billing import boot
 
 from aicefr.notify import reminders
 from aicefr.notify.email import outbox
 from aicefr.notify.messages import code_email, reminder_email, unsubscribe_token
 from aicefr.services.core.identity import email_api
+
+FORGOT = (
+    Path(__file__).resolve().parents[1] / "frontend" / "src" / "public" / "Forgot.tsx"
+).read_text(encoding="utf-8")
 
 # Test passwords, written as words so a secret scanner does not take them for keys.
 PASSWORD = "-".join(["mot", "cau", "dai", "de", "nho", "123"])
@@ -139,13 +145,16 @@ def test_with_email_off_the_page_names_whom_to_ask(tmp_path, monkeypatch):
     refused = anon.post("/api/v1/auth/forgot/email", json={"email": EMAIL})
     assert refused.status_code == 503 and "mật khẩu tạm" in refused.json()["detail"]
     page = anon.get("/forgot-password").text
-    assert 'id="fe"' not in page and "mật khẩu tạm" in page and "khôi phục" not in page
+    # D136: the screen draws the form only when the server says email is on.
+    assert page_json(page, "auth-props")["emailOn"] is False
+    assert "mật khẩu tạm" in bundle_text() and "khôi phục" not in FORGOT
 
 
 @pytest.mark.integration
 def test_the_forgot_page_offers_the_email_code_first(m):
     page = TestClient(m.app).get("/forgot-password").text
-    assert 'id="fe"' in page and "khôi phục" not in page
+    assert page_json(page, "auth-props")["emailOn"] is True
+    assert 'id="fe"' in FORGOT and "khôi phục" not in FORGOT
 
 
 class Learning:

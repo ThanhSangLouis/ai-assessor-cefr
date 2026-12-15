@@ -1,76 +1,63 @@
-%% SDD - So do 03: Sequence diagram nop mot bai noi va nhan ket qua
-%% Ve lai ban 1.34 (D109) theo luong that sau D044, D049, D050, D086, D088, D106:
-%% core nhan bai, giu truoc 1 luot, gui viec qua Redis toi dich vu speech; speech
-%% bao lai qua hang assessment.scoring; core luu, tinh luot, bao truc tiep cho
-%% trinh duyet (SSE) va may cua nguoi hoc (Web Push).
-%% Ten lop, ten ham, ten hang doi, endpoint va trang thai giu nguyen tieng Anh nhu ma nguon.
+%% SDD - So do 03: Sequence diagram nop mot bai noi va nhan ket qua.
+%% Ve theo ma nguon nhanh production (SCRUM-225). Tep da doc:
+%% services/core/assessment/responses_api.py (submit_response), scoring.py (dispatch,
+%% on_scoring, settle_charge, sweep_overdue), live_api.py, Redis/BullMQ o giua core va speech, review_api.py,
+%% services/speech/worker.py (SpeechWorker.score, _score), pipeline.py, services/core/metering/facade.py.
+%% Ten ham, ten hang doi, endpoint va trang thai giu nguyen tieng Anh nhu ma nguon.
 sequenceDiagram
     autonumber
     actor SV as Sinh viên
-    participant UI as Web UI
     participant API as core · responses_api
     participant MET as core · MeteringFacade
     participant REPO as core · Repository
-    participant BUS as Redis · BullMQ
-    participant SP as speech · ResponseProcessor
-    participant SC as core · scoring.on_scoring
-    participant LIVE as core · Live (SSE, Web Push)
+    participant SP as speech · SpeechWorker
+    participant SC as core · scoring, live_api
     actor GV as Giảng viên
 
-    SV->>UI: Ghi âm theo đề của band rồi bấm Nộp bài
-    UI->>API: POST /api/v1/responses (audio, task_id)
-    Note over API: account_id lấy từ phiên qua gateway, form không có trường định danh
-    API->>API: sniff(head) · giới hạn 25 MiB · kiểm tra task_id
-
-    alt Không nhận ra định dạng audio
-        API-->>UI: 415 kèm hướng dẫn ghi âm lại
-    else Nhận được tệp
-        API->>MET: hold(account_id, "assessment", key=response_id)
-        alt Hết lượt (D049, D106)
-            MET-->>API: lời từ chối
-            API-->>UI: 402 · mời mua thêm lượt ở trang Lượt của tôi
-        else Giữ được 1 lượt
-            API->>REPO: save(Response, status QUEUED)
-            API->>BUS: send("speech.score", audio_key, task, qc, model)
-            API-->>UI: 202 Accepted (response_id, QUEUED)
-            UI->>LIVE: GET /api/v1/me/events (luồng SSE giữ mở)
-            UI-->>SV: Trang tiến trình
-
-            BUS->>SP: việc chấm (ưu tiên 1)
-            SP-->>BUS: status RUNNING
-            BUS->>SC: assessment.scoring
-            SC->>REPO: mark_running(response_id)
-            SP->>SP: giải mã ffmpeg · QC · VAD cắt im lặng · Whisper chép lời<br/>trích đặc trưng · chấm 0–6 và band · ReviewRouter
-            Note over SP: Không giữ khoá, không đọc DB: mọi thứ cần đều nằm trong việc gửi tới
-
-            alt Lỗi giải mã hoặc nhận dạng
-                SP-->>BUS: failed (AUDIO_UNSUPPORTED / ASR_FAILED)
-                BUS->>SC: assessment.scoring
+    SV->>API: POST /api/v1/responses (audio, task_id)
+    Note over API: kiểm phiên 401, đề 422,<br/>cỡ tệp 413, định dạng 415
+    API->>MET: hold(account_id, "assessment", key=response_id)
+    alt Hết lượt
+        MET-->>API: từ chối
+        API-->>SV: 402 · mời mua thêm lượt
+    else Giữ được lượt
+        API->>REPO: save(Response, QUEUED)
+        API-)SP: dispatch: việc speech.score qua Redis
+        alt Gửi không được
+            API->>REPO: set_status(FAILED, PROCESSING_INTERRUPTED)
+            API->>MET: settle (trả lượt)
+            API-->>SV: 503
+        else Đã gửi
+            API-->>SV: 202 Accepted (response_id, QUEUED)
+            SV->>SC: GET /api/v1/me/events (SSE giữ mở)
+            SP--)SC: RUNNING (hàng assessment.scoring)
+            SC->>REPO: mark_running
+            SP->>SP: giải mã, QC, VAD, Whisper,<br/>đặc trưng, chấm, ReviewRouter
+            alt Giải mã lỗi hoặc pipeline văng lỗi
+                SP--)SC: failed (AUDIO_UNSUPPORTED,<br/>quá ngân sách giải mã, PROCESSING_INTERRUPTED)
                 SC->>REPO: set_status(FAILED)
             else Có báo cáo
-                SP-->>BUS: report (COMPLETED, REVIEW_REQUIRED hoặc REJECTED)
-                BUS->>SC: assessment.scoring
+                SP--)SC: report (COMPLETED, REVIEW_REQUIRED,<br/>REJECTED, FAILED · ASR_FAILED)
                 SC->>REPO: save(report, must_exist)
             end
-            SC->>MET: settle(key, result, seconds)
-            Note over MET: Có kết quả thì trừ 1 lượt (đã gồm AI viết lại bài đó, D107),<br/>lỗi hay bị từ chối vì chất lượng thì trả lượt
-            SC->>LIVE: response_finished(response_id)
-            LIVE-->>UI: sự kiện response.finished (SSE)
-            LIVE-->>SV: thông báo đẩy trên máy đã cài (D088)
-            UI->>API: GET /api/v1/responses/{response_id}
-            API-->>UI: 200 · band, điểm, bằng chứng, trạng thái duyệt
-            UI-->>SV: Trang báo cáo
+            SC->>MET: settle_charge: có điểm thì thu lượt,<br/>còn lại trả lượt
+            SC-->>SV: response_finished: SSE, Web Push
+            SV->>API: GET /api/v1/responses/{response_id}
+            API-->>SV: band, điểm, bằng chứng, trạng thái duyệt
         end
     end
+    Note over REPO,SC: sweep_overdue mỗi 30 giây: RUNNING quá hạn<br/>hoặc QUEUED quá 6 lần hạn thành FAILED, trả lượt
 
-    opt status REVIEW_REQUIRED · bài của sinh viên trong lớp đang chạy (D071, D108, D109)
-        LIVE-->>GV: hàng đợi đổi (SSE), số trên thanh bên tăng
+    opt REVIEW_REQUIRED · sinh viên trong lớp của giảng viên
         GV->>API: GET /api/v1/review/queue
-        API->>REPO: queue của học viên trong lớp mình
-        GV->>API: POST /api/v1/review/{response_id}/lock
-        API->>REPO: lock_response · 409 nếu người khác đang giữ
-        GV->>API: POST /api/v1/review/{response_id} (giữ hoặc sửa band, lý do)
-        API->>REPO: apply_review · ghi audit_log
-        API->>LIVE: review_done(response_id)
-        LIVE-->>SV: "Giảng viên đã xác nhận" (SSE và thông báo đẩy)
+        GV->>API: POST .../review/{id}/lock (409 nếu người khác giữ)
+        alt Giữ hoặc sửa band
+            GV->>API: POST .../review/{id} (band, lý do)
+            API->>REPO: apply_review: COMPLETED,<br/>teacher_verified = true, ghi quyết định
+        else Không chấm được
+            GV->>API: POST .../review/{id}/close (lý do)
+            API->>REPO: REJECTED
+        end
+        API->>SC: review_done
+        SC-->>SV: "Giảng viên đã xác nhận" (SSE, Web Push)
     end

@@ -81,7 +81,6 @@ PLANS = [
         "D075",
         ROOT / "docs" / "test" / "TEST_PLAN_D075.md",
         {
-            "TC-TL-U": ROOT / "tests" / "test_billing_unit.py",
             "TC-TL-I": ROOT / "tests" / "test_billing.py",
             "TC-TL-A": ROOT / "tests" / "test_d075_lesson_draft.py",
             "TC-TL-E": ROOT / "tests" / "e2e" / "test_billing_e2e.py",

@@ -4,7 +4,8 @@
 import { ApiError } from "../../api/client";
 import { Icon } from "../../ui/Icon";
 import { worldOf } from "./model";
-import { Companion, Hero, Session } from "./Session";
+import { Companion } from "../Companion";
+import { Hero, Session } from "./Session";
 import { EmptyReview } from "./Summary";
 import { useLesson, useReview } from "./queries";
 import type { Mode, Step } from "./types";

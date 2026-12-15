@@ -25,6 +25,7 @@ from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
     PASSWORD,
     browser,
     context,
+    grant_microphone,
     live_server,
     login,
     wait_until,
@@ -45,7 +46,7 @@ def fresh_context(browser, live_server):
         locale="vi-VN",
         service_workers="block",  # D088
     )
-    ctx.grant_permissions(["microphone"], origin=live_server.base_url)
+    grant_microphone(ctx, live_server.base_url)
     ctx.set_default_timeout(15_000)
     return ctx
 
@@ -91,7 +92,8 @@ def test_an_administrator_hands_out_an_account_and_its_first_login_sets_a_passwo
         page.goto("/teach/review")
         page.wait_for_url(lambda url: urlparse(url).path == "/account")
 
-        page.get_by_label("Mật khẩu hiện tại").fill(temporary)
+        # The email form on this page has a similar label; aim at the password field.
+        page.locator("#pw-current").fill(temporary)
         page.get_by_label("Mật khẩu mới", exact=True).fill(NEW_PASSWORD)
         expect(page.locator('#pw-rules [data-rule="length"]')).to_have_class("met")
         page.get_by_role("button", name="Đổi mật khẩu").click()
@@ -114,13 +116,13 @@ def test_thirty_seconds_of_preparation_then_the_answer_is_recorded(context, live
     expect(prep).to_be_visible()
     expect(page.locator("#prep-left")).to_have_text("30")
 
-    page.get_by_role("button", name="Chuẩn bị", exact=True).click()
+    page.get_by_role("button", name="Ghi âm sau 30 giây", exact=True).click()
     wait_until(page, "Number(document.getElementById('prep-left').textContent) < 30")
     expect(prep).to_have_attribute("data-state", "running")
     page.get_by_role("button", name="Huỷ").click()
     expect(page.locator("#prep-left")).to_have_text("30")
 
-    page.get_by_role("button", name="Chuẩn bị", exact=True).click()
+    page.get_by_role("button", name="Ghi âm sau 30 giây", exact=True).click()
     page.get_by_role("button", name="Nói ngay").click()
     expect(page.locator("#rec")).to_have_attribute("data-state", "recording")
     expect(prep).to_have_attribute("data-state", "ready")

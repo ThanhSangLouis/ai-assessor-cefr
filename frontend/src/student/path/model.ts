@@ -28,6 +28,7 @@ export const NUDGE_KIND: Record<string, string> = {
   reviews: "Ôn tập",
   goal: "Mục tiêu hôm nay",
   credits: "Lượt chấm",
+  classes: "Lời mời vào lớp",
 };
 
 /** The scenery of each band: its adventure's name and world (practice_adventure.js). */
@@ -60,7 +61,7 @@ export const topicName = (u?: Unit): string => (u?.topic && TOPICS[u.topic]?.[0]
 /** A lesson takes about a minute a step, two at least. */
 export const minutes = (l: { steps?: number }): string => `${Math.max(2, Number(l.steps) || 0)} phút`;
 
-/** The date as the page writes it, dd/mm/yyyy (common.js dmy). */
+/** The date as the page writes it, dd/mm/yyyy (the old common.js dmy). */
 export const dmy = (iso: string): string => String(iso).slice(0, 10).split("-").reverse().join("/");
 
 /** Lessons of the path by id, with their unit. */

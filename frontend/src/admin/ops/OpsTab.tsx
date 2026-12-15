@@ -7,7 +7,7 @@ import { ROLE_NAMES, ROLES } from "../accounts/rules";
 import { Gauge } from "../coach/CoachTab";
 import { ALL_ORDERS, keys, useAccounts, useOrders } from "../queries";
 
-// The same words as common.js STATUS_NAMES, which every other screen uses.
+// The same words as shell/services.ts STATUS_NAMES, which every other screen uses.
 const STATUS_NAMES: Record<string, string> = {
   QUEUED: "Đang chờ xử lý",
   RUNNING: "Đang chấm",

@@ -2,7 +2,7 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **204 thao tác**, trong đó **169** dưới `/api/` và 35 trang HTML hoặc đường dẫn khác.
+Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
@@ -12,11 +12,11 @@ Tổng: **204 thao tác**, trong đó **169** dưới `/api/` và 35 trang HTML 
 | `auth` | 23 |
 | `usability` | 8 |
 | `me` | 4 |
-| `billing` | 2 |
+| `billing` | 1 |
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 171 |
+| `core` | 168 |
 | `web` | 33 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
@@ -58,7 +58,6 @@ Tổng: **204 thao tác**, trong đó **169** dưới `/api/` và 35 trang HTML 
 | POST | `/api/v1/auth/login` | auth | core | Login |
 | POST | `/api/v1/auth/logout` | auth | core | Logout |
 | POST | `/api/v1/auth/signup` | auth | core | Signup |
-| GET | `/api/v1/billing/notify/{gateway}` | billing | core | Billing Notify |
 | POST | `/api/v1/billing/notify/{gateway}` | billing | core | Billing Notify |
 | GET | `/api/v1/classes` | teacher | core | List Classes |
 | POST | `/api/v1/classes` | teacher | core | Create Class |
@@ -196,8 +195,6 @@ Tổng: **204 thao tác**, trong đó **169** dưới `/api/` và 35 trang HTML 
 | GET | `/bands` | web | web | Page Bands |
 | GET | `/billing/orders/{order_id}/receipt` | web | core | Billing Receipt |
 | GET | `/billing/return/{gateway}` | web | core | Billing Return |
-| GET | `/billing/sandbox/{order_id}` | web | core | Sandbox Page |
-| POST | `/billing/sandbox/{order_id}/pay` | web | core | Sandbox Pay |
 | GET | `/credits` | web | web | Page Credits |
 | GET | `/forgot-password` | web | web | Page Forgot |
 | GET | `/login` | web | web | Page Login |

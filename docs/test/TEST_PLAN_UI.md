@@ -23,7 +23,7 @@ và `tests/test_web.py`; đợt này sửa hai ca ở đó cho khớp cách làm
   từ chính các template thay cho danh sách viết tay, nên ngưỡng QC truyền qua
   `data-min-seconds` cũng được kiểm.
 - `test_moi_ma_ly_do_deu_co_ten_tieng_viet_tren_man_duyet` nay đọc tên lý do ở
-  `common.js` (`window.ui.REASON_NAMES`), nơi hàng đợi và trang duyệt dùng chung.
+  `frontend/src/shell/services.ts` (`REASON_NAMES`, trước D136 là `common.js`), nơi hàng đợi và trang duyệt dùng chung.
 
 ## 2. Ca kiểm thử
 

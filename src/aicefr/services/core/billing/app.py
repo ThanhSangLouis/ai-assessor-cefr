@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import logging
 import threading
-import uuid
 
 from aicefr.billing.registry import build_gateways
 from aicefr.billing.service import BillingService
@@ -39,12 +38,7 @@ def _accounts_like(accounts: list[dict], text: str) -> list[str]:
 def build(settings: Settings, peers: Peers, bus: MessageBus) -> Parts:
     store = BillingRepository(settings.store("core"))
     audit_log = AuditLog(settings.store("core"), "billing")
-
-    def sandbox_secret() -> bytes:
-        """The sandbox signs with a secret of this deployment, made once and kept."""
-        return bytes.fromhex(store.setting_once("sandbox_secret", uuid.uuid4().hex))
-
-    gateways, problems = build_gateways(settings, sandbox_secret)
+    gateways, problems = build_gateways(settings)
     for problem in problems:
         logger.warning("billing: %s", problem)
     service = BillingService(

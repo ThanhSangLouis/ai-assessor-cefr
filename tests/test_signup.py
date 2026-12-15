@@ -11,11 +11,18 @@ from __future__ import annotations
 
 import importlib
 import itertools
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from react_bundle import page_json
 
 from aicefr.storage.auth_repository import Role
+
+# D136: the login screen is drawn by React (signin.test.tsx draws it).
+LOGIN = (
+    Path(__file__).resolve().parents[1] / "frontend" / "src" / "public" / "Login.tsx"
+).read_text(encoding="utf-8")
 
 pytestmark = pytest.mark.integration
 
@@ -164,7 +171,8 @@ def test_migration_12_removes_the_stored_codes(tmp_path) -> None:
 
 def test_the_login_page_leads_to_sign_up_and_a_forgotten_password(m) -> None:
     page = TestClient(m.app).get("/login").text
-    assert 'href="/signup"' in page and 'href="/forgot-password"' in page
+    assert page_json(page, "auth-props")["selfSignup"] is True
+    assert 'href="/signup"' in LOGIN and 'href="/forgot-password"' in LOGIN
 
 
 @pytest.mark.parametrize("path", ["/signup", "/forgot-password"])
@@ -181,9 +189,7 @@ def test_sign_up_and_forgot_pages_are_for_the_signed_out(m, path: str) -> None:
 def test_the_login_page_puts_both_links_inside_the_form_card(m) -> None:
     """Both links sit in the sign-in card, after its heading, not above the page (D092:
     the sign-up link is under the heading, "forgot password" beside the password)."""
-    page = TestClient(m.app).get("/login").text
-    heading = page.index('id="login-h"')
-    card_end = page.index("</section>", heading)
+    heading = LOGIN.index('id="login-h"')
+    card_end = LOGIN.index("</section>", heading)
     for link in ('id="signup-link"', 'id="forgot-link"'):
-        assert heading < page.index(link) < card_end
-    assert page.count("auth-help") == 1
+        assert heading < LOGIN.index(link) < card_end

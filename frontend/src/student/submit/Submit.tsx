@@ -1,7 +1,9 @@
+import { Companion } from "../Companion";
 // The submission screen (D093), after the "Từng bước tự tin" mockup: one thing at a time --
 // choose a task, then prepare and speak, then listen back and send. The header shows the
 // world of the task's band, as the roadmap does. Recording and upload live in recorder.js
 // (shared with the practice screens); this screen owns the steps around it. See SPEC_WEB M2, FR-39.
+import { StudentBanner } from "../StudentBanner";
 import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../../api/client";
@@ -11,9 +13,29 @@ import { num } from "../billing/model";
 import type { RecorderControl } from "../legacy";
 import { Recorder } from "../Recorder";
 import type { Bands } from "../types";
-import { isTakeReady, longTakeNote, mascotOf, openingBand, runsLeft, type Task, uploadHint, windowOf, worldOf } from "./model";
+import { isTakeReady, longTakeNote, openingBand, runsLeft, type Task, uploadHint, windowOf, worldOf } from "./model";
 import { useSubmitResponse } from "./useSubmitResponse";
 import { TaskPicker } from "./TaskPicker";
+
+function SpeakingPrompt({ text }: { text: string }) {
+  // Keep the original wording, including any further questions in the follow-up.
+  const split = text.search(/[?.]\s+(?=\p{Lu})/u);
+  const question = split < 0 ? text : text.slice(0, split + 1);
+  const instruction = split < 0 ? "" : text.slice(split + 1).trimStart();
+  return (
+    <div className="prompt-text">
+      <h2 className="prompt-question" tabIndex={-1} aria-describedby={instruction ? "prompt-instruction" : undefined}>
+        {question}
+      </h2>
+      {instruction && (
+        <>
+          {" "}
+          <p id="prompt-instruction">{instruction}</p>
+        </>
+      )}
+    </div>
+  );
+}
 
 export interface SubmitLimits {
   prepSeconds: number;
@@ -91,6 +113,21 @@ export function SubmitScreen({ limits }: { limits: SubmitLimits }) {
   const scorableMax = health.data?.scorable_duration_s?.accepted_high ? Number(health.data.scorable_duration_s.accepted_high) : null;
   const reviewing = isTakeReady(recState) && shownPhase !== "choose";
 
+  const locked = ["recording", "submitting", "submitted"].includes(recState);
+  const step = shownPhase === "choose" ? 1 : reviewing ? 3 : 2;
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    const target = document.querySelector<HTMLElement>(step === 1 ? ".task-band-chip.on input" : step === 2 ? ".prompt-question" : "#rec-preview");
+    target?.focus({ preventScroll: true });
+    if (step === 3 && window.matchMedia("(max-width: 900px)").matches) {
+      document.querySelector(".sb-console")?.scrollIntoView({ block: "center" });
+    } else {
+      document.querySelector(".sb-steps")?.scrollIntoView({ block: "start" });
+    }
+  }, [step]);
+
   // Once the server has answered (or failed to), the preparation may start only where recording in the page works.
   useEffect(() => {
     if (health.data || health.isError) setPrepAllowed(recorderRef.current?.canRecordLive() ?? false);
@@ -156,13 +193,18 @@ export function SubmitScreen({ limits }: { limits: SubmitLimits }) {
   }
 
   function backToTasks() {
-    if (recState === "recording") return;
+    if (locked) return;
     if (recState === "review" && !window.confirm("Bỏ bản ghi này để chọn đề khác?")) return;
+    if (reviewing) recorderRef.current?.reset();
     if (running) stopPrep("Đã quay lại chọn đề.");
     setPhase("choose");
   }
 
   async function handleSubmit(audio: Blob, name: string) {
+    if (audio.size > Number(limits.maxSizeMib) * 1024 * 1024) {
+      notify(`Tệp vượt quá ${limits.maxSizeMib} MiB. Hãy chọn tệp nhỏ hơn.`, "error", true);
+      return;
+    }
     if (!chosen || submit.isPending || submit.isSuccess) return;
     const body = new FormData();
     body.append("task_id", chosen.task_id);
@@ -182,73 +224,62 @@ export function SubmitScreen({ limits }: { limits: SubmitLimits }) {
   const chooseSection = (body: ReactNode) => (
     <section className="st-card sb-choose" id="sb-choose" aria-labelledby="task-h" hidden={shownPhase !== "choose"}>
       <div className="st-card-top">
-        <h2 id="task-h">Bạn muốn kể điều gì?</h2>
+        <h2 id="task-h">Chọn đề bài</h2>
       </div>
       {body}
-      <div className="sb-go-row">
-        <button type="button" className="sb-go" id="sb-go" disabled={!chosen} onClick={() => setPhase("speak")}>
-          Nói về đề này <Icon name="arrow-right" />
-        </button>
-      </div>
     </section>
   );
 
   return (
-    <div className="st-page sb-page" id="sb-page" data-world={world.info.world} data-phase={shownPhase}>
-      <header className="st-hero" aria-labelledby="sb-h">
-        <div className="st-hero-copy">
-          <p className="st-place">
-            <b id="sb-band">{world.band}</b>
-            <span id="sb-world">{world.info.name}</span>
-          </p>
-          <h1 id="sb-h">Mỗi lần cất lời, thêm một lần tự tin.</h1>
-          <p className="st-hero-lede">Chọn một đề, kể câu chuyện của bạn.</p>
-          <p className="st-meta">
-            <span>
-              <Icon name="hourglass" /> Chuẩn bị {prepSeconds} giây
-            </span>
-            <span>
-              <Icon name="mic" />{" "}
-              <span id="sb-window-text">{chosen ? `Nói ${windowOf(chosen)}` : "Nói theo thời lượng của đề"}</span>
-            </span>
-          </p>
-        </div>
-        <div className="st-companion" aria-hidden="true">
-          <p className="st-say" id="sb-say">
-            {world.info.say}
-          </p>
-          <img id="sb-mascot" src={mascotOf(world.info.world)} alt="" width={210} height={210} />
-        </div>
-      </header>
-
-      <nav className="st-steps sb-steps" aria-label="Các bước nộp bài">
-        <button
-          type="button"
-          className={`st-step stepper-step${shownPhase === "choose" ? " is-active" : " is-done"}`}
-          id="step-nav-1"
-          data-phase-go="choose"
-          onClick={backToTasks}
-        >
-          <span className="st-step-num stepper-badge" id="step-badge-1">
-            {shownPhase === "choose" ? "1" : <Icon name="check" />}
-          </span>
-          <span>Chọn đề</span>
-        </button>
-        <span id="step-div-1" hidden />
-        <div className={`st-step stepper-step${shownPhase === "choose" ? "" : reviewing ? " is-done" : " is-active"}`} id="step-nav-2">
-          <span className="st-step-num stepper-badge" id="step-badge-2">
-            {reviewing ? <Icon name="check" /> : "2"}
-          </span>
-          <span>Chuẩn bị &amp; nói</span>
-        </div>
-        <span id="step-div-2" hidden={!reviewing} className={reviewing ? "is-active" : undefined} />
-        <div className={`st-step stepper-step${reviewing ? " is-active" : ""}`} id="step-nav-3">
-          <span className="st-step-num stepper-badge" id="step-badge-3">
-            3
-          </span>
-          <span>Nghe lại &amp; nộp</span>
-        </div>
+    <div className="st-page sb-page st-banner-page" id="sb-page" data-world={world.info.world} data-phase={shownPhase}>
+      <nav className="sb-steps" aria-label="Các bước nộp bài">
+        {["Chọn đề", "Chuẩn bị & nói", "Nghe lại & nộp"].map((label, index) => {
+          const number = index + 1;
+          const done = step > number;
+          const content = (
+            <>
+              <span className="sb-marker" aria-hidden="true">{done ? <Icon name="check" /> : number}</span>
+              <span>{label}</span>
+            </>
+          );
+          const id = `step-nav-${number}`;
+          return (
+            <div className="sb-milestone" key={id} data-done={done}>
+              {index === 0 && done && !locked ? (
+                <button id={id} type="button" className="sb-step" onClick={backToTasks}>
+                  {content}
+                </button>
+              ) : (
+                <span id={id} className="sb-step" aria-current={step === number ? "step" : undefined}>
+                  {content}
+                </span>
+              )}
+            </div>
+          );
+        })}
       </nav>
+
+      {step === 1 ? (
+        <StudentBanner
+          world={world}
+          prefix="sb"
+          title={<>Thử thách nói <span>tiếng Anh</span></>}
+          lede={
+            world.band.startsWith("A")
+              ? "Chọn một chủ đề và nói về những điều quen thuộc."
+              : world.band.startsWith("B")
+                ? "Chia sẻ trải nghiệm và trình bày suy nghĩ của bạn."
+                : "Phân tích chủ đề và bảo vệ quan điểm của bạn."
+          }
+        >
+          <p className="st-meta">
+            {prepAllowed && <span><Icon name="hourglass" /> Chuẩn bị {prepSeconds} giây</span>}
+            {chosen && <span><Icon name="mic" /> Nói {windowOf(chosen)}</span>}
+          </p>
+        </StudentBanner>
+      ) : (
+        <h1 className="sb-session-title">Bài nói của bạn</h1>
+      )}
 
       <form id="f" className="sb-stage" data-prep-seconds={prepSeconds}>
         {tasks.isPending || bands.isPending ? (
@@ -259,8 +290,11 @@ export function SubmitScreen({ limits }: { limits: SubmitLimits }) {
           )
         ) : tasks.isError ? (
           chooseSection(
-            <div id="task-list">
-              <p className="error">Không tải được danh sách đề bài.</p>
+            <div id="task-list" className="sb-retry" role="alert">
+              <p>Không tải được danh sách đề bài.</p>
+              <button type="button" className="st-link-button" onClick={() => void tasks.refetch()} disabled={tasks.isFetching}>
+                <Icon name="refresh" /> Thử lại
+              </button>
             </div>,
           )
         ) : !allTasks.length ? (
@@ -290,84 +324,84 @@ export function SubmitScreen({ limits }: { limits: SubmitLimits }) {
           />
         )}
 
-        <section className="st-card sb-speak" id="sb-speak" aria-labelledby="rec-h" hidden={shownPhase !== "speak"}>
-          <div className="st-card-top">
-            <span className="st-kind">
-              <Icon name="target" /> Đề của bạn
-            </span>
-            <button type="button" className="st-link-button" id="sb-change" data-phase-go="choose" onClick={backToTasks}>
-              <Icon name="list" /> Đổi đề
-            </button>
-          </div>
-          <h2 id="rec-h" className="visually-hidden">
-            Ghi âm, nghe lại, nộp
-          </h2>
-          <div className="sb-prompt" id="chosen-prompt" aria-live="polite">
-            {chosen && (
+        <section className="st-card sb-speak" id="sb-speak" aria-label="Ghi âm, nghe lại, nộp" hidden={shownPhase !== "speak"}>
+          <div className="sb-scene">
+            {shownPhase === "speak" && chosen && (
               <>
-                <div className="prompt-header-row">
-                  <span className="prompt-band-badge">{chosen.band ? `Đề ${chosen.band}` : chosen.title || "Đề bài"}</span>
-                  <span className="prompt-time">{windowOf(chosen)}</span>
-                </div>
-                <h3 className="prompt-question prompt-text" tabIndex={-1}>
-                  {chosen.prompt_text}
-                </h3>
-                {price && (
-                  <p className="muted small" id="price-note">
-                    Chấm bài này: <b>{num(price.runs)} lượt</b>, đã gồm AI viết lại bài, chỉ trừ khi có kết quả; bạn còn {num(runsLeft(price))} lượt.{" "}
-                    <a href="/credits">Lượt của tôi</a>
-                    {price.free_locked && (
-                      <>
-                        {" "}
-                        · <a href="/account#email-card">Xác minh email để nhận lượt miễn phí</a>
-                      </>
+                <div className="sb-prompt" id="chosen-prompt" aria-live="polite">
+                  <div className="prompt-header-row">
+                    <span className="sb-level">{world.band}</span>
+                    <span>{world.info.name}</span>
+                    {!locked && !running && (
+                      <button type="button" className="st-link-button" id="sb-change" onClick={backToTasks}>
+                        <Icon name="refresh" /> Đổi đề
+                      </button>
                     )}
-                  </p>
-                )}
+                  </div>
+                  <SpeakingPrompt text={chosen.prompt_text} />
+                  {price && (reviewing || (!locked && !running && runsLeft(price) < price.runs)) && (
+                    <p className="muted small" id="price-note">
+                      {runsLeft(price) < price.runs ? (
+                        <>Cần {num(price.runs)} lượt để chấm bài. <a href="/credits">Xem lượt của tôi</a></>
+                      ) : (
+                        <>Chỉ trừ <b>{num(price.runs)} lượt</b> khi có kết quả, gồm cả bản viết lại của AI.{" "}
+                          <a href="/credits">Còn {num(runsLeft(price))} lượt</a>
+                        </>
+                      )}
+                      {price.free_locked && (
+                        <>
+                          {" "}
+                          · <a href="/account#contact">Xác minh email để nhận lượt miễn phí</a>
+                        </>
+                      )}
+                    </p>
+                  )}
+                </div>
+                <Companion prefix="sb" world={world.info.world} say={world.info.say} />
               </>
             )}
           </div>
 
-          <div className="prep sb-prep" id="prep" data-state={running ? "running" : "ready"} hidden={!prepVisible}>
-            <div className="sb-prep-ring" id="prep-ring" aria-hidden="true" style={{ "--p": String(1 - countdown.left / prepSeconds) } as CSSProperties}>
-              <span id="prep-left">{countdown.left}</span>
+          <p className="visually-hidden" id="prep-status" role="status">{prepMessage}</p>
+          <div className="sb-console">
+            <div className="sb-console-title">
+              <h2>{reviewing ? "Nghe lại bài nói" : "Câu trả lời của bạn"}</h2>
+              {chosen && !reviewing && <span><Icon name="hourglass" /> {windowOf(chosen)}</span>}
             </div>
-            <div className="sb-prep-text">
-              <p className="sb-prep-title" id="prep-title">
-                {running ? "Đang chuẩn bị câu trả lời..." : "Chuẩn bị câu trả lời (tùy chọn)"}
-              </p>
-              <p className="sb-prep-sub" id="prep-hint">
-                {running ? "Đọc đề, nghĩ ý chính và ví dụ. Hết giờ, máy tự bắt đầu ghi âm." : `${prepSeconds} giây suy nghĩ trước khi nói.`}
-              </p>
-            </div>
-            <div className="sb-prep-actions">
-              <button type="button" className="st-link-button" id="prep-start" hidden={running} onClick={startPrep}>
-                <Icon name="hourglass" /> Chuẩn bị
-              </button>
-              <button type="button" className="st-link-button" id="prep-skip" hidden={!running} onClick={finishPrep}>
-                <Icon name="mic" /> Nói ngay
-              </button>
-              <button type="button" className="link-button" id="prep-cancel" hidden={!running} onClick={() => stopPrep("Đã huỷ thời gian chuẩn bị.")}>
-                Huỷ
-              </button>
-            </div>
-            <p className="visually-hidden" id="prep-status" role="status" aria-live="polite">
-              {prepMessage}
-            </p>
+            <Recorder
+              preparation={
+                <div className="sb-prep" id="prep" data-state={running ? "running" : "ready"} hidden={!prepVisible}>
+                  <button type="button" className="st-link-button" id="prep-start" hidden={running} onClick={startPrep}>
+                    <Icon name="hourglass" /> Ghi âm sau {prepSeconds} giây
+                  </button>
+                  <div className="sb-countdown" hidden={!running}>
+                    <div className="sb-prep-ring" aria-hidden="true" style={{ "--p": String(1 - countdown.left / prepSeconds) } as CSSProperties}>
+                      <span id="prep-left">{countdown.left}</span>
+                    </div>
+                    <p>Hết giờ sẽ tự động ghi âm.</p>
+                    <div className="sb-prep-actions">
+                      <button type="button" className="st-link-button" id="prep-skip" onClick={finishPrep}>
+                        <Icon name="mic" /> Nói ngay
+                      </button>
+                      <button type="button" className="link-button" id="prep-cancel" onClick={() => stopPrep("Đã huỷ thời gian chuẩn bị.")}>
+                        Huỷ
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+              submitLabel="Nộp bài và chấm"
+              hint={uploadHint(limits.minDurationS, limits.maxDurationS, limits.maxSizeMib)}
+              floorSeconds={limits.minDurationS}
+              minSeconds={chosen?.min_seconds ?? 20}
+              maxSeconds={chosen?.max_seconds ?? 300}
+              enabled={health.isError ? false : health.data ? !!health.data.recording_enabled : undefined}
+              onSubmit={handleSubmit}
+              onChange={onRecorderState}
+              onTake={(take) => longTakeNote(take.seconds, scorableMax)}
+              controlRef={recorderRef}
+            />
           </div>
-
-          <Recorder
-            submitLabel="Nộp bài và chấm"
-            hint={uploadHint(limits.minDurationS, limits.maxDurationS, limits.maxSizeMib, limits.sampleRateHz)}
-            floorSeconds={limits.minDurationS}
-            minSeconds={chosen?.min_seconds ?? 20}
-            maxSeconds={chosen?.max_seconds ?? 300}
-            enabled={health.isError ? false : health.data ? !!health.data.recording_enabled : undefined}
-            onSubmit={handleSubmit}
-            onChange={onRecorderState}
-            onTake={(take) => longTakeNote(take.seconds, scorableMax)}
-            controlRef={recorderRef}
-          />
         </section>
         <input type="hidden" id="task_id" name="task_id" value={chosen?.task_id ?? ""} />
       </form>

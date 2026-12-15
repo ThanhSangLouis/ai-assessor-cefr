@@ -38,6 +38,7 @@ from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
     _free_port,
     browser,
     e2e_store,
+    grant_microphone,
     login,
     write_wav,
 )
@@ -115,7 +116,7 @@ def live_server(tmp_path_factory) -> Iterator[LiveServer]:
 @pytest.fixture
 def context(browser, live_server):
     ctx = browser.new_context(base_url=live_server.base_url, locale="vi-VN")
-    ctx.grant_permissions(["microphone"], origin=live_server.base_url)
+    grant_microphone(ctx, live_server.base_url)
     ctx.set_default_timeout(20_000)
     yield ctx
     ctx.close()
@@ -201,7 +202,8 @@ def test_read_aloud_step_marks_words_and_moves_on(student, live_server):
     answer(student, live_server)
     # D078: no "simulated" notice for learners, whichever recogniser runs.
     expect(student.locator("#step-feedback .notice-danger")).to_have_count(0)
-    expect(student.locator(".verdict")).to_have_text("Đạt bước này.")
+    expect(student.locator(".verdict")).to_have_text("Bạn đã đạt yêu cầu!")
+    student.locator(".ls-analysis summary").click()
     expect(student.locator("#step-feedback .w.heard")).not_to_have_count(0)
     expect(student.locator("#step-feedback .w.missed")).to_have_count(0)
     expect(student.locator(".step-rail li").first).to_have_class(re.compile(r"\bpassed\b"))
@@ -213,15 +215,24 @@ def test_free_step_runs_in_shrinking_rounds_and_compares_them(student, live_serv
     student.goto(f"/practice/lessons/{LESSON}")
     open_step(student, "Nói tự do")
     # D113: an A2 lesson talks in two rounds, 40 then 30 seconds.
-    expect(student.locator(".round-pills li.now")).to_have_text("Lượt 1 · 40 giây")
+    expect(student.locator(".round-pills li.now .round-label")).to_have_text("Lượt 1")
+    expect(student.locator(".round-pills li.now strong")).to_have_text("40 giây")
+    expect(student.locator("#duration-scale-max")).to_have_text("40s")
     answer(student, live_server)
-    student.get_by_role("button", name="Lượt 2 · 30 giây").click()
-    expect(student.locator(".round-pills li.now")).to_have_text("Lượt 2 · 30 giây")
+    student.get_by_role("button", name="Tiếp tục lượt 2 · 30 giây").click()
+    expect(student.locator(".round-pills li.now .round-label")).to_have_text("Lượt 2")
+    expect(student.locator(".round-pills li.now strong")).to_have_text("30 giây")
+    expect(student.locator("#duration-scale-max")).to_have_text("30s")
+    student.locator("#sb-file-mode").click()
+    expect(student.locator("#dropzone")).to_be_visible()
     answer(student, live_server, "short-10s.wav")
+    student.locator(".ls-analysis summary").click()
     expect(student.locator("#step-feedback")).to_contain_text("So với lượt 1")
     expect(student.locator("#step-feedback .change-list li").first).to_contain_text(
         "Số từ mỗi phút"
     )
+    student.locator("#finish").click()
+    expect(student.locator("#lesson-summary")).to_be_visible()
 
 
 def test_completing_a_lesson_marks_it_done_on_the_path(student, live_server):
@@ -296,8 +307,10 @@ def test_phone_layout_of_the_path_and_a_lesson_has_no_sideways_scroll(context, l
         if path == "/practice":
             expect(page.locator("main")).to_have_css("padding-left", "14px")
         assert page.evaluate("document.scrollingElement.scrollWidth <= window.innerWidth"), path
+    # Phones lay the steps out in two columns (lesson_stage.css, rail container under 450px).
     rail = page.locator(".step-rail ol")
-    assert rail.evaluate("n => getComputedStyle(n).display") == "flex"
+    assert rail.evaluate("n => getComputedStyle(n).display") == "grid"
+    assert rail.evaluate("n => getComputedStyle(n).gridTemplateColumns.split(' ').length") == 2
 
 
 # ---------------------------------------------------------------- teacher

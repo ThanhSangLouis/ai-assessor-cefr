@@ -97,7 +97,7 @@ class LessonRunner:
             return self._unmeasured(
                 step,
                 [ReasonCode.ASR_EMPTY_TRANSCRIPT],
-                "Máy chưa nghe thấy tiếng nói. Nói gần micro hơn rồi ghi lại.",
+                "Chưa nghe rõ lời nói. Hãy thử nói gần micrô hơn.",
             )
         trimmed, offset_s = trim_to_speech(pcm, sr, segments)
         try:
@@ -107,7 +107,7 @@ class LessonRunner:
         except AsrError as e:
             logger.warning("recogniser failed on a lesson step: %s", e)
             return self._unmeasured(
-                step, [ReasonCode.ASR_FAILED], "Máy nhận dạng gặp lỗi. Thử ghi lại sau ít giây."
+                step, [ReasonCode.ASR_FAILED], "Chưa xử lý được âm thanh. Hãy thử lại sau vài giây."
             )
 
         if asr.is_foreign(self.lid_min_prob):

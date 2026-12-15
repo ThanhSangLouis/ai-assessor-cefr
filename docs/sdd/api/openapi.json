@@ -1689,52 +1689,13 @@
    }
   },
   "/api/v1/billing/notify/{gateway}": {
-   "get": {
-    "tags": [
-     "billing"
-    ],
-    "summary": "Billing Notify",
-    "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
-    "parameters": [
-     {
-      "name": "gateway",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Gateway"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {}
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   },
    "post": {
     "tags": [
      "billing"
     ],
     "summary": "Billing Notify",
-    "description": "The gateway's server reports a result. The signature is the only credential.\n\nPOST for payOS's webhook, GET for the sandbox (D097: one real gateway); each\nadapter reads the part its gateway signs, and answers the way it expects.",
-    "operationId": "billing_notify_api_v1_billing_notify__gateway__get",
+    "description": "The gateway's server reports a result. The signature is the only credential.\n\npayOS's webhook (D095); the adapter reads the part its gateway signs, and\nanswers the way it expects.",
+    "operationId": "billing_notify_post",
     "parameters": [
      {
       "name": "gateway",
@@ -1795,109 +1756,6 @@
         "schema": {
          "type": "string"
         }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/billing/sandbox/{order_id}": {
-   "get": {
-    "tags": [
-     "web"
-    ],
-    "summary": "Sandbox Page",
-    "description": "The sandbox gateway's payment page: the order, and the outcome to simulate.\n\nThe token is the gate, not the session: a signed-in buyer sees the usual\nheader, a visitor with the link sees the guest header.",
-    "operationId": "sandbox_page_billing_sandbox__order_id__get",
-    "parameters": [
-     {
-      "name": "order_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Order Id"
-      }
-     },
-     {
-      "name": "t",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "type": "string",
-       "default": "",
-       "title": "T"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/billing/sandbox/{order_id}/pay": {
-   "post": {
-    "tags": [
-     "web"
-    ],
-    "summary": "Sandbox Pay",
-    "description": "Simulate the payer's choice, the way a gateway reports it.\n\nFirst the notification, as a real gateway's server sends it, then the\nbrowser goes back to the return page with the same signed result: both\npaths are exercised, and the second changes nothing.",
-    "operationId": "sandbox_pay_billing_sandbox__order_id__pay_post",
-    "parameters": [
-     {
-      "name": "order_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Order Id"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/x-www-form-urlencoded": {
-       "schema": {
-        "$ref": "#/components/schemas/Body_sandbox_pay_billing_sandbox__order_id__pay_post"
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {}
        }
       }
      },
@@ -7471,7 +7329,7 @@
      "web"
     ],
     "summary": "Page Usability",
-    "description": "Where a participant of the usability test agrees and begins (SCRUM-209, TC2.7).\n\nReached only from the link the team sends; no menu leads here. The tasks then\nshow in a panel on every page while the browser takes part (base.html).",
+    "description": "Where a participant of the usability test agrees and begins (SCRUM-209, TC2.7).\n\nReached only from the link the team sends; no menu leads here. The tasks then\nshow in a panel on every page while the browser takes part (the shell).",
     "operationId": "page_usability_usability_get",
     "parameters": [
      {
@@ -8486,22 +8344,6 @@
      "audio"
     ],
     "title": "Body_retell_round_api_v1_learn_retell__response_id__rounds_post"
-   },
-   "Body_sandbox_pay_billing_sandbox__order_id__pay_post": {
-    "properties": {
-     "t": {
-      "type": "string",
-      "title": "T",
-      "default": ""
-     },
-     "outcome": {
-      "type": "string",
-      "title": "Outcome",
-      "default": ""
-     }
-    },
-    "type": "object",
-    "title": "Body_sandbox_pay_billing_sandbox__order_id__pay_post"
    },
    "Body_submit_response_api_v1_responses_post": {
     "properties": {

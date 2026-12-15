@@ -53,16 +53,6 @@ def test_reconcile_leaves_an_unpaid_link_waiting(payos):  # noqa: F811
     assert [e["event_type"] for e in app.billing.store.events(order["order_id"])] == ["created"]
 
 
-def test_reconcile_skips_a_gateway_that_cannot_be_asked(m):  # noqa: F811
-    """TC-PG-I03: the sandbox has no link to read back: its orders wait as they were."""
-    buyer = login_as(m, "SV-001")
-    r = buyer.post("/api/v1/me/credit-orders", json={"runs": 10})
-    assert r.status_code == 200, r.text
-
-    assert m.billing.reconcile() == []
-    assert m.billing.store.order(r.json()["order"]["order_id"])["status"] == "pending"
-
-
 def test_too_many_waiting_orders_are_refused(payos):  # noqa: F811
     """TC-PG-I04: the sixth order nobody paid within ten minutes opens no link: 429."""
     app, fake = payos

@@ -11,15 +11,8 @@ import type { Bands, Health, ResultRow, Task } from "./types";
 
 // ---------------------------------------------------------------- world (D093)
 
-/** Which world a band belongs to, as on the roadmap (the retired student_stage.js). */
-const WORLDS: Record<string, string> = {
-  A1: "forest",
-  A2: "volcano",
-  B1: "snow",
-  B2: "river",
-  C1: "desert",
-  C2: "flowers",
-};
+import { StudentBanner } from "./StudentBanner";
+import { worldOf } from "./submit/model";
 
 const isLearner = () => document.body.classList.contains("role-student");
 
@@ -28,7 +21,7 @@ const isLearner = () => document.body.classList.contains("role-student");
  * latest assessment put them, else A1. Staff (who open /account) stay in A1: the
  * band path is a learner's (STUDENT_ONLY) and would only answer 403.
  */
-function useWorld(): string {
+function useWorld() {
   const { data } = useQuery({
     queryKey: ["learn", "bands"],
     queryFn: () => api.get("/api/v1/learn/bands") as Promise<Bands>,
@@ -36,7 +29,7 @@ function useWorld(): string {
     retry: false,
   });
   const band = data?.plan?.goal?.band_from || data?.suggested_from || "A1";
-  return WORLDS[band] ?? "forest";
+  return worldOf(band);
 }
 
 // The charts are drawn in their own units and scale with the card; their labels
@@ -66,22 +59,19 @@ export function StagePage({ className = "", children }: { className?: string; ch
     };
   }, []);
   return (
-    <div ref={ref} className={`rs-page ${className}`.trim()} id="rs-page" data-world={world}>
+    <div ref={ref} className={`rs-page ${className}`.trim()} id="rs-page" data-world={world.info.world}>
       {children}
     </div>
   );
 }
 
-/** The banner: an optional eyebrow, the h1, an optional sentence. */
-export function Hero({ eyebrow, title, lede }: { eyebrow?: string; title: string; lede?: string }) {
+/** Match the submission banner while keeping each screen's own instructions. */
+export function Hero({ title, lede, accent }: { title: string; lede: string; accent?: string }) {
+  const world = useWorld();
   return (
-    <header className="rs-hero">
-      <div className="rs-hero-copy">
-        {eyebrow && <span className="pr-eyebrow">{eyebrow}</span>}
-        <h1>{title}</h1>
-        {lede && <p>{lede}</p>}
-      </div>
-    </header>
+    <div className={accent ? "st-page st-banner-page" : "st-page"} data-world={world.info.world}>
+      <StudentBanner world={world} prefix="rs" title={accent ? <><span>{accent}</span> {title}</> : title} lede={lede} />
+    </div>
   );
 }
 

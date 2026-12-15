@@ -1,4 +1,4 @@
-// What the teacher screens name the same way the learner screens do (common.js
+// What the teacher screens name the same way the learner screens do (the old common.js
 // window.ui): bands, topics, criteria and the stage of each kind of lesson step.
 // Written once here so a screen never reads them off `window`.
 
@@ -22,7 +22,7 @@ export const TOPICS: Record<string, [string, string]> = {
   society: ["Xã hội", "news"],
 };
 
-/** The criterion a unit or a lesson practises, as a short name (common.js PRACTICE_NAMES). */
+/** The criterion a unit or a lesson practises, as a short name (the old common.js PRACTICE_NAMES). */
 export const PRACTICE_NAMES: Record<string, string> = {
   fluency: "Độ trôi chảy",
   coherence: "Mạch lạc",

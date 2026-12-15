@@ -19,11 +19,7 @@ def build(settings: Settings, peers: Peers, bus: MessageBus) -> Parts:
 
 
 def create_app():
-    from aicefr.api.web import templates
     from aicefr.services.runtime import standalone
 
     settings = get_settings()
-    app = standalone("web", build, settings, static=True)
-    # The administrator's account menu links to /docs only where docs are served.
-    templates.env.globals["api_docs"] = not settings.is_production
-    return app
+    return standalone("web", build, settings, static=True)

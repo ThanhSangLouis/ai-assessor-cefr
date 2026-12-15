@@ -52,7 +52,7 @@ from aicefr.encoding import b64url_decode
 from aicefr.encoding import b64url_encode as _b64
 
 AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
-TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
+TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"  # noqa: S105 - a URL, not a secret
 ISSUERS = frozenset({"https://accounts.google.com", "accounts.google.com"})
 PROVIDER = "google"
 SCOPE = "openid email profile"
@@ -145,7 +145,7 @@ def safe_next(path: str | None) -> str:
     SEC-04: a browser drops tab and newline from a URL and reads a backslash
     as "/", so "/\\t/evil.example" or "/\\evil.example" leave the site. Those
     characters are refused written plainly, and once percent-decoded too.
-    The same rule is `safeNext` in static/login.js.
+    The same rule is `safeNext` in frontend/src/public/signin.tsx.
     """
     if not path or not path.startswith("/") or path.startswith("//"):
         return ""
@@ -221,14 +221,14 @@ def authorization_url(config: GoogleConfig, flow: Flow, redirect_uri: str) -> st
 
 def _post_form(url: str, fields: dict[str, str]) -> dict:
     body = urllib.parse.urlencode(fields).encode("ascii")
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 - url is TOKEN_ENDPOINT, fixed https
         url,
         data=body,
         method="POST",
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
     # Only ever called with TOKEN_ENDPOINT, a fixed https URL.
-    with urllib.request.urlopen(request, timeout=10) as response:
+    with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - see above
         return json.loads(response.read().decode("utf-8"))
 
 

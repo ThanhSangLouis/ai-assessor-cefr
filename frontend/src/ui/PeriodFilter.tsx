@@ -1,5 +1,5 @@
 // SCRUM-212: the time filter over a student's list and the pager under it. Same
-// markup and classes as static/list_filter.js (styled by static/list_filter.css).
+// markup and classes the old static/list_filter.js drew (styled by static/list_filter.css).
 import { useId, useState } from "react";
 import { Icon } from "./Icon";
 import { PERIODS, periodProblem, periodRange, type DayRange, type Period } from "./period";

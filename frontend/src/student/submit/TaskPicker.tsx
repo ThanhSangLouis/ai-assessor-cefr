@@ -1,5 +1,5 @@
-// "Bạn muốn kể điều gì?" (D076, D093): the prompts of one band, three at a time, drawn at
-// random; "Đổi bộ đề" draws three others. The first prompt shown is the one chosen, so the
+// "Chọn đề bài" (D076, D093): the prompts of one band, five at a time, drawn at
+// random; "Đổi bộ đề" draws a new set. The first prompt shown is the one chosen, so the
 // page always has a task to record. A radio group: the arrow keys move and a screen reader
 // says which prompt is selected.
 import { useEffect, useRef, useState } from "react";
@@ -30,6 +30,7 @@ export function TaskPicker({
   // Drawn once per band (the parent gives each band its own picker); "Đổi bộ đề" redraws.
   const [shown, setShown] = useState<Task[]>(() => pickShown(pool, pinned));
   const first = shown[0];
+  const differentDurations = new Set(shown.map(windowOf)).size > 1;
 
   // The latest chooser, read when a new set is drawn. Kept out of the effect's dependencies
   // so that choosing a prompt never makes the first one of the set chosen again.
@@ -46,12 +47,13 @@ export function TaskPicker({
   return (
     <section className="st-card sb-choose" id="sb-choose" aria-labelledby="task-h" hidden={hidden}>
       <div className="st-card-top">
-        <h2 id="task-h">Bạn muốn kể điều gì?</h2>
+        <h2 id="task-h">Chọn đề bài</h2>
         <button
           type="button"
           className="st-link-button"
           id="task-shuffle"
-          aria-label="Đổi sang bộ 3 đề khác cùng band"
+          disabled={pool.length <= SHOWN}
+          aria-label="Đổi bộ đề cùng cấp độ"
           onClick={() => setShown(pickShown(pool, undefined))}
         >
           <Icon name="refresh" /> Đổi bộ đề
@@ -59,7 +61,7 @@ export function TaskPicker({
       </div>
       <div id="task-list" aria-live="polite">
         <div className="task-band-bar">
-          <div className="task-bands" role="radiogroup" aria-label="Band của đề">
+          <div className="task-bands" role="radiogroup" aria-label="Cấp độ đề bài">
             {bands.map((b) => (
               <label key={b} className={`task-band-chip${b === band ? " on" : ""}`}>
                 <input type="radio" name="task-band" value={b} checked={b === band} onChange={() => onBand(b)} />
@@ -73,9 +75,7 @@ export function TaskPicker({
             <label key={t.task_id} className={`task${chosenId === t.task_id ? " chosen" : ""}`}>
               <input type="radio" name="task-choice" value={t.task_id} checked={chosenId === t.task_id} onChange={() => onChoose(t)} />
               <div className="task-card-main">
-                <div className="task-top-meta">
-                  <span className="task-meta">{windowOf(t)}</span>
-                </div>
+                {differentDurations && <span className="task-meta">{windowOf(t)}</span>}
                 <p className="task-prompt">{t.prompt_text}</p>
               </div>
               <div className="task-card-indicator" aria-hidden="true">

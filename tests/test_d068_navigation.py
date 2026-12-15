@@ -10,10 +10,12 @@ entry was removed, SCRUM-182), and the two measurements made for the study
 from __future__ import annotations
 
 import importlib
+from pathlib import Path
 
 import pytest
 from dbutil import email_of
 from fastapi.testclient import TestClient
+from react_bundle import boot
 
 from aicefr.storage.auth_repository import Role
 
@@ -37,8 +39,15 @@ def login_as(m, name: str, role: str = "student") -> TestClient:
     return c
 
 
-def sidebar(page: str) -> str:
-    return page.split('class="site-nav')[1].split("</nav>")[0]
+# D136: the sidebar is drawn by the shell from the role and the nav item in the page's
+# boot data; shell/nav.test.ts checks the items and which one is marked.
+NAV = (Path(__file__).resolve().parents[1] / "frontend" / "src" / "shell" / "nav.ts").read_text(
+    encoding="utf-8"
+)
+
+
+def nav_of(page: str) -> str:
+    return boot(page)["nav"]
 
 
 @pytest.mark.integration
@@ -46,9 +55,9 @@ def test_a_student_has_one_results_entry_for_history_and_progress(m):
     student = login_as(m, "SV-N01")
     for url, screen in (("/my-progress", "my-progress"), ("/my-responses", "my-responses")):
         page = student.get(url).text
-        nav = sidebar(page)
-        assert "Kết quả" in nav and "Tiến độ" not in nav and "Bài của tôi" not in nav
-        assert nav.count('aria-current="page"') == 1
+        # One sidebar item stands for both pages, so both mark it.
+        assert nav_of(page) in ("mine", "progress")
+        assert 'label: "Kết quả", here: ["mine", "progress"]' in NAV
         # The two tabs between them are drawn by React (SCRUM-156); the browser test
         # test_student_screens_e2e checks which one is current.
         assert f'data-screen="{screen}"' in page
@@ -58,9 +67,9 @@ def test_a_student_has_one_results_entry_for_history_and_progress(m):
 def test_the_teacher_menu_has_no_blind_rating(m):
     # D078: the blind rating is gone.
     teacher = login_as(m, "GV-N03", "teacher")
-    nav = sidebar(teacher.get("/teach/review").text)
-    assert 'href="/rate"' not in nav
-    assert "Thống kê" in nav and "Thống kê lớp" not in nav
+    assert nav_of(teacher.get("/teach/review").text) == "queue"
+    assert 'href: "/rate"' not in NAV
+    assert 'label: "Thống kê"' in NAV and "Thống kê lớp" not in NAV
 
 
 @pytest.mark.integration
@@ -81,7 +90,7 @@ def test_the_study_measurements_are_for_administrators_only(m):
     # SCRUM-182: the path insights screen is gone, so "Thống kê" is one page with no sub-tabs.
     for c in (teacher, admin):
         stats = c.get("/teach/stats").text
-        assert 'href="/teach/stats" aria-current="page"' in stats  # sidebar: Thống kê
+        assert nav_of(stats) == "stats"  # sidebar: Thống kê
         assert "/teach/insights" not in stats
         assert 'class="subnav"' not in stats
 

@@ -1,0 +1,1 @@
+var e=e=>JSON.parse(document.getElementById(e)?.textContent??`{}`);export{e as t};

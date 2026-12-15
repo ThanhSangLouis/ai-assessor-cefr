@@ -1,5 +1,5 @@
 %% SDD - So do 09: lop cua phan he thanh toan va cac mau thiet ke (D035, D095-D099)
-%% Adapter + Strategy: PaymentGateway; Template Method: SignedRedirect;
+%% Adapter + Strategy: PaymentGateway (D135: payOS la cong duy nhat);
 %% Factory: build_gateways; Observer: billing.order_settled; State: OrderState (D098);
 %% Repository; DI: Transport.
 classDiagram
@@ -14,18 +14,6 @@ classDiagram
         +verify_return(query) PaymentResult
         +verify_notification(message, now) PaymentResult
         +acknowledge(what) Ack
-    }
-    class SignedRedirect {
-        <<abstract>>
-        +verify(params)* PaymentResult
-        +verify_return(query) PaymentResult
-        +verify_notification(message, now) PaymentResult
-    }
-    class SandboxGateway {
-        -secret: bytes
-        +token(order_id, amount_vnd) str
-        +result(order_id, amount_vnd, outcome, now) dict
-        +verify(params) PaymentResult
     }
     class PayosGateway {
         -headers: dict
@@ -43,7 +31,7 @@ classDiagram
     }
     class GatewayRegistry {
         <<factory>>
-        +build_gateways(settings, sandbox_secret) dict
+        +build_gateways(settings) dict
     }
     class BillingService {
         -gateways: Map~str, PaymentGateway~
@@ -109,8 +97,6 @@ classDiagram
         +send(email)
     }
 
-    PaymentGateway <|.. SignedRedirect
-    SignedRedirect <|-- SandboxGateway
     PaymentGateway <|.. PayosGateway
     PayosGateway o-- Transport : send
     GatewayRegistry ..> PaymentGateway : tạo

@@ -3,7 +3,7 @@
 // and the sign-in email with its verification (D071, D079), the study reminder and
 // this device's notifications (D079, D088), and the display of this browser.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
 import { push } from "../legacy";
@@ -34,6 +34,44 @@ const COLOR_NAMES: Record<string, string> = {
   daily: "xanh ngọc", education: "xanh mực", travel: "xanh trời", career: "tím", food: "cam", health: "hồng đỏ",
   technology: "chàm", environment: "xanh lá", people: "nâu đất", society: "xám xanh",
 };
+
+function AvatarChoices({ props, icon, color, handlePick }: {
+  props: AccountProps;
+  icon: string;
+  color: string | null;
+  handlePick: (icon: string, color: string | null) => void;
+}) {
+  return (
+    <>
+        <fieldset className="ac-picker">
+          <legend className="visually-hidden">Chọn biểu tượng</legend>
+          <div className="icon-picker" id="icon-picker">
+            {props.avatarIcons.map((name) => (
+              <label key={name} className="pick" title={ICON_NAMES[name] ?? name}>
+                <input type="radio" name="avatar-icon" value={name} checked={icon === name} onChange={() => handlePick(name, color)} />
+                <span className="pick-face">
+                  <Icon name={name} />
+                </span>
+                <span className="visually-hidden">Biểu tượng {ICON_NAMES[name] ?? name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="ac-picker">
+          <legend className="visually-hidden">Chọn màu</legend>
+          <div className="color-picker" id="color-picker">
+            {props.avatarColors.map((name) => (
+              <label key={name} className={`pick swatch avatar-${name}`} title={COLOR_NAMES[name] ?? name}>
+                <input type="radio" name="avatar-color" value={name} checked={color === name} onChange={() => handlePick(icon, name)} />
+                <span className="pick-face" aria-hidden="true" />
+                <span className="visually-hidden">Màu {COLOR_NAMES[name] ?? name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+    </>
+  );
+}
 
 // ---------------------------------------------------------------- avatar
 // A photo saves when it is picked, an icon or a colour when it is chosen: there is
@@ -129,32 +167,7 @@ function Avatar({ props, me }: { props: AccountProps; me: MyAccount | undefined 
           <Icon name="chevron-right" />
           <span>Dùng biểu tượng và màu</span>
         </summary>
-        <fieldset className="ac-picker">
-          <legend className="visually-hidden">Chọn biểu tượng</legend>
-          <div className="icon-picker" id="icon-picker">
-            {props.avatarIcons.map((name) => (
-              <label key={name} className="pick" title={ICON_NAMES[name] ?? name}>
-                <input type="radio" name="avatar-icon" value={name} checked={icon === name} onChange={() => handlePick(name, color)} />
-                <span className="pick-face">
-                  <Icon name={name} />
-                </span>
-                <span className="visually-hidden">Biểu tượng {ICON_NAMES[name] ?? name}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="ac-picker">
-          <legend className="visually-hidden">Chọn màu</legend>
-          <div className="color-picker" id="color-picker">
-            {props.avatarColors.map((name) => (
-              <label key={name} className={`pick swatch avatar-${name}`} title={COLOR_NAMES[name] ?? name}>
-                <input type="radio" name="avatar-color" value={name} checked={color === name} onChange={() => handlePick(icon, name)} />
-                <span className="pick-face" aria-hidden="true" />
-                <span className="visually-hidden">Màu {COLOR_NAMES[name] ?? name}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <AvatarChoices props={props} icon={icon} color={color} handlePick={handlePick} />
       </details>
     </>
   );
@@ -169,11 +182,15 @@ function Contact({ me, loading = false }: { me: MyAccount; loading?: boolean }) 
   const [email, setEmail] = useState(me.email || "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const moving = !!me.email && email.trim().toLowerCase() !== me.email;
+  const moving = !!me.email && email.trim().toLowerCase() !== me.email.toLowerCase();
+
+  const changed = name.trim() !== (me.full_name ?? "") || email.trim().toLowerCase() !== (me.email ?? "").toLowerCase();
+  const valid = !!name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && (!moving || !!password);
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setError("");
+    if (!valid || !changed || save.isPending) return;
     const body: { full_name: string; email: string; current_password?: string } = { full_name: name.trim(), email: email.trim() };
     if (moving) body.current_password = password;
     try {
@@ -184,7 +201,7 @@ function Contact({ me, loading = false }: { me: MyAccount; loading?: boolean }) 
       setPassword("");
       paintShellName(d.full_name ?? body.full_name);
       notify("Đã lưu họ tên và email.", "ok");
-      // The shell's "add an email" banner (base.html) goes once there is one.
+      // The shell's "add an email" banner (shell/Shell.tsx) goes once there is one.
       if (d.email ?? body.email) {
         const banner = document.getElementById("contact-missing");
         if (banner) banner.hidden = true;
@@ -223,7 +240,7 @@ function Contact({ me, loading = false }: { me: MyAccount; loading?: boolean }) 
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <p className="ac-hint" id="contact-email-state">
+          <p className="ac-hint" hidden={moving || !!me.email_verified} id="contact-email-state">
             {state}
           </p>
         </div>
@@ -233,7 +250,7 @@ function Contact({ me, loading = false }: { me: MyAccount; loading?: boolean }) 
         </div>
       </div>
       <div className="ac-actions">
-        <button type="submit" className="rs-primary" id="contact-save" disabled={loading || save.isPending}>
+        <button type="submit" className="rs-primary" id="contact-save" disabled={loading || save.isPending || !changed || !valid}>
           Lưu thay đổi
         </button>
       </div>
@@ -295,8 +312,8 @@ function VerifyEmail({ d }: { d: MyEmail | undefined }) {
 export function ProfileCard({ props, me }: { props: AccountProps; me: MyAccount | undefined }) {
   const { data: email } = useMyEmail(true);
   return (
-    <Section id="contact" titleId="contact-h" icon="user" title="Hồ sơ">
-      <Avatar props={props} me={me} />
+    <Section id="contact" titleId="contact-h" icon="user" title={props.role === "student" ? "Thông tin cá nhân" : "Hồ sơ"}>
+      {props.role !== "student" && <Avatar props={props} me={me} />}
       {/* Disabled until the account has loaded, so nothing typed is overwritten by
           it; then drawn once and kept in step by its own save. */}
       {me ? <Contact key="ready" me={me} /> : <Contact key="loading" me={{}} loading />}
@@ -434,5 +451,142 @@ export function RemindCard() {
       </p>
       <PushRow current={pushState} />
     </Section>
+  );
+}
+
+type Portrait = { icon: string; color: string | null; image: string | null };
+
+export function StudentIdentity({ props, me }: { props: AccountProps; me?: MyAccount }) {
+  const [portrait, setPortrait] = useState<Portrait>({
+    icon: props.avatarIcon || "user", color: props.avatarColor, image: props.avatarImage,
+  });
+  const [editing, setEditing] = useState(false);
+  return (
+    <header className="ac-identity">
+      <button type="button" id="avatar-edit" aria-label="Chỉnh sửa ảnh đại diện" onClick={() => setEditing(true)}>
+        <span className={`avatar-lg avatar-${portrait.color || "none"}`} id="avatar-preview">
+          {portrait.image ? <img src={avatarUrl(portrait.image)} alt="" /> : <Icon name={portrait.icon} />}
+        </span>
+        <Icon name="pencil" />
+      </button>
+      <div className="ac-identity-copy">
+        <h2 id="ac-name">{me?.full_name || props.fullName || me?.email || props.displayName}</h2>
+        <div className="ac-meta">
+          <span id="ac-role">{props.roleName}</span>
+          {me?.email_verified && <span className="ac-verified"><Icon name="check-circle" /> Email đã xác minh</span>}
+        </div>
+        {me?.full_name && <p>{me.email}</p>}
+      </div>
+      <img className="ac-bunny" src="/static/art/bunny-student.webp" width={128} height={128} alt="" />
+      {editing && <PortraitEditor props={props} original={portrait} onSave={setPortrait} onClose={() => setEditing(false)} />}
+    </header>
+  );
+}
+
+function PortraitEditor({ props, original, onSave, onClose }: {
+  props: AccountProps;
+  original: Portrait;
+  onSave: (portrait: Portrait) => void;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const save = useSaveAvatar();
+  const upload = useUploadAvatar();
+  const remove = useRemoveAvatar();
+  const [draft, setDraft] = useState(original);
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
+  const [icons, setIcons] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState("");
+  const busy = reading || save.isPending || upload.isPending || remove.isPending;
+  const changed = draft.icon !== original.icon || draft.color !== original.color;
+  const preview = icons ? null : photo?.url || (original.image && avatarUrl(original.image));
+
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+
+  async function pick(e: ChangeEvent<HTMLInputElement>) {
+    const selected = e.target.files?.[0];
+    e.target.value = "";
+    if (!selected) return;
+    setError("");
+    setPhoto(null);
+    if (selected.size > AVATAR_SOURCE_LIMIT) {
+      setError("Ảnh quá lớn. Hãy chọn ảnh dưới 15 MB.");
+      return;
+    }
+    setReading(true);
+    try {
+      const blob = await squareJpeg(selected);
+      if (!blob) throw new Error();
+      const url = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      setPhoto({ blob, url });
+    } catch {
+      setError("Không đọc được ảnh này. Hãy chọn ảnh PNG, JPG hoặc WebP.");
+    } finally {
+      setReading(false);
+    }
+  }
+
+  async function commit() {
+    if (busy) return;
+    setError("");
+    try {
+      let result = original;
+      if (icons) {
+        if (changed) await save.mutateAsync({ avatar_icon: draft.icon, avatar_color: draft.color ?? undefined });
+        if (original.image) await remove.mutateAsync();
+        result = { ...draft, image: null };
+      } else if (photo) {
+        const data = await upload.mutateAsync(photo.blob);
+        result = { ...original, image: data.avatar_image };
+      }
+      onSave(result);
+      paintShellAvatar(result.icon, result.color, result.image);
+      dialog.current?.close();
+      notify("Đã lưu ảnh đại diện.", "ok");
+    } catch (err) {
+      setError(messageOf(err, "Không lưu được ảnh đại diện."));
+    }
+  }
+
+  return (
+    <dialog ref={dialog} className="sheet ac-modal ac-editor" aria-labelledby="avatar-title" onClose={onClose}
+      onCancel={(event) => { if (busy) event.preventDefault(); }}>
+      <h2 id="avatar-title">Chỉnh sửa ảnh đại diện</h2>
+      <span className={`avatar-lg avatar-${(icons ? draft : original).color || "none"}`}>
+        {preview ? <img src={preview} alt="Ảnh xem trước" /> : <Icon name={icons ? draft.icon : original.icon} />}
+      </span>
+      <div className="ac-modes">
+        <button type="button" disabled={busy} aria-pressed={!icons} onClick={() => { setIcons(false); setError(""); }}>Tải ảnh lên</button>
+        <button type="button" disabled={busy} aria-pressed={icons} onClick={() => { setIcons(true); setError(""); }}>Chọn biểu tượng</button>
+      </div>
+      <div className="ac-upload" hidden={icons}>
+        <input ref={file} type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp" hidden onChange={pick} />
+        <button type="button" className="rs-ghost" id="avatar-upload" disabled={busy} onClick={() => file.current?.click()}>
+          <Icon name="upload" /> Chọn ảnh
+        </button>
+        {original.image && <button type="button" className="rs-ghost" id="avatar-remove" disabled={busy}
+          onClick={() => { setIcons(true); setDraft(original); setError(""); }}>Xóa ảnh</button>}
+        <p>PNG, JPG hoặc WebP · Tối đa 15 MB</p>
+      </div>
+      <div id="avatar-icons" hidden={!icons}>
+        <AvatarChoices props={props} icon={draft.icon} color={draft.color} handlePick={(icon, color) => setDraft({ icon, color, image: null })} />
+        {original.image && <p>Lưu biểu tượng sẽ thay ảnh hiện tại.</p>}
+      </div>
+      {error && <p role="alert" className="error">{error}</p>}
+      <div className="ac-actions">
+        <button type="button" className="rs-ghost" disabled={busy} onClick={() => dialog.current?.close()}>Hủy</button>
+        <button type="button" className="rs-primary" id="avatar-save" onClick={commit}
+          disabled={busy || (icons ? !original.image && !changed : !photo)}>Lưu thay đổi</button>
+      </div>
+    </dialog>
   );
 }
