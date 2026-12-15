@@ -64,7 +64,7 @@ function ScoreBlock({ data, a, isStudent }: { data: ReportData; a: Assessment; i
       </>
     );
   }
-  // After a review the teacher's band is the result; the 0-6 number stays as the reference it
+  // After a review the teacher's band is the result; the 1-6 number stays as the reference it
   // was decided against, not as a second headline.
   const verified = !!a.teacher_verified && !!a.overall_band;
   const band = a.overall_band ?? "";
@@ -128,7 +128,7 @@ function ScoreBlock({ data, a, isStudent }: { data: ReportData; a: Assessment; i
           ) : (
             <>
               <span className="score">{a.overall_score.toFixed(2)}</span>
-              <span className="score-scale">trên thang 0 – 6</span>
+              <span className="score-scale">trên thang 1 – 6</span>
             </>
           )}
         </div>

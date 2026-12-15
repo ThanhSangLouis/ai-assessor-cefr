@@ -306,7 +306,7 @@ FIELD_PURPOSES: dict[str, str] = {
     "task_id": "Đề bài đã nói, để so sánh các bài cùng đề.",
     "status": "Trạng thái xử lý của bài.",
     "created_at": "Thời điểm nộp, dùng để áp chính sách lưu trữ 12 tháng.",
-    "overall_score": "Điểm ước lượng của hệ thống trên thang 0-6.",
+    "overall_score": "Điểm ước lượng của hệ thống trên thang 1-6.",
     "overall_band": "Band ước lượng A1–C2. Không phải chứng chỉ.",
     "teacher_verified": "Giảng viên đã xác nhận kết quả này hay chưa.",
     "model_version": "Phiên bản mô hình đã chấm bài, để truy lại khi kết quả bị nghi ngờ.",

@@ -1,6 +1,6 @@
-"""From a 0-6 score to a CEFR band, A1 to C2 (D059).
+"""From a 1-6 score to a CEFR band, A1 to C2 (D059).
 
-The scorer has ONE output, an overall estimate on the 0-6 scale of the
+The scorer has ONE output, an overall estimate on the 1-6 scale of the
 training labels. Six bands need five boundaries on that scale. The two the
 model was fitted around (A2/B1, B1/B2) come from its artifact -- the
 calibrated variant (D052) moves them -- and the other three continue the same

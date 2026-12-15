@@ -490,7 +490,7 @@ class Priority(BaseModel):
     feature_name: str = Field(validation_alias=AliasChoices("feature_name", "feature"))
     text: str
     # How far this measurement drags the predicted score down, in points on the
-    # 0-6 scale. Kept so a teacher can see WHY this was picked over another.
+    # 1-6 scale. Kept so a teacher can see WHY this was picked over another.
     impact: float
 
 

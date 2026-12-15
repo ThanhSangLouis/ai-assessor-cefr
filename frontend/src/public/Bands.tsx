@@ -53,7 +53,7 @@ export function Bands({ props }: { props: BandsProps }) {
           </span>
           Band A1 đến C2 nghĩa là gì
         </h1>
-        <p className="bands-lede">Máy cho một điểm 0–6, rồi xếp vào một band. Giảng viên là người chốt.</p>
+        <p className="bands-lede">Máy cho một điểm 1–6, rồi xếp vào một band. Giảng viên là người chốt.</p>
       </header>
 
       <section className="bands-scale" aria-labelledby="scale-h">

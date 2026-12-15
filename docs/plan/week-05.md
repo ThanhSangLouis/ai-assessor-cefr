@@ -333,7 +333,7 @@ Việc phải làm:
 2. Admin tạo batch từ response của người học có research consent; lưu seed; hai rater/response; thứ tự shuffle riêng.
 3. Blind page không lộ alias, response ID, AI score, report, reviewer khác hoặc metadata có thể suy danh tính.
 4. Người đã xem machine result của response không được nhận assignment mù cho response đó.
-5. Phiếu gồm 5 tiêu chí, overall 0–6 bước 0.5, band, một dòng rationale hoặc unrateable reason; submit một lần.
+5. Phiếu gồm 5 tiêu chí, overall 1–6 bước 0.5, band, một dòng rationale hoặc unrateable reason; submit một lần.
 6. Adjudication khi chênh overall ≥1.0, lệch band hoặc chỉ một bên unrateable; adjudicator không phải hai rater cũ.
 7. Report agreement trình human-human trước machine-human; bootstrap theo speaker; CSV pseudonymous.
 8. Thêm CLI/tool tái tạo report từ batch ID và seed.

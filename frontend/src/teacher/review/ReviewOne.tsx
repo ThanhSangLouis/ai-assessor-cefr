@@ -424,7 +424,7 @@ function MachineScore({ d, seek }: MachineScoreProps) {
         <>
           <div className="score-panel" data-band={a.overall_band ?? ""}>
             <div className="score-figure">
-              <span className="score">{a.overall_score.toFixed(2)}</span> <span className="score-scale">trên thang 0 – 6</span>
+              <span className="score">{a.overall_score.toFixed(2)}</span> <span className="score-scale">trên thang 1 – 6</span>
             </div>
             <div className="score-meta">
               <span className="score-band">{a.overall_band}</span>

@@ -19,7 +19,7 @@ from itertools import combinations
 class Run:
     """One run of the pipeline on one recording."""
 
-    score: float | None  # overall 0-6; None when the run was not scored
+    score: float | None  # overall 1-6; None when the run was not scored
     band: str | None
     hallucination: bool = False  # the repetition detector cut a loop out
 

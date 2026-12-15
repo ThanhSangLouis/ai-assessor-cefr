@@ -11,7 +11,7 @@
 - **M12-FR-001:** admin tạo batch từ assessment có audio, trạng thái phù hợp và active research consent; seed lưu; đúng hai rater khác nhau/response, thứ tự riêng.
 - **M12-FR-002:** rater blind không thấy identity, response ID public, machine output, reviewer khác hoặc metadata suy danh tính qua mọi route.
 - **M12-FR-003:** ai đã xem machine result không được giao/tiếp tục blind assignment của response đó; void sheet được giao lại an toàn.
-- **M12-FR-004:** sheet gồm năm tiêu chí + overall 0–6 bước 0.5 + band + rationale, hoặc unrateable reason; submit một lần.
+- **M12-FR-004:** sheet gồm năm tiêu chí + overall 1–6 bước 0.5 + band + rationale, hoặc unrateable reason; submit một lần.
 - **M12-FR-005:** adjudication khi lệch overall ≥1.0, lệch band hoặc một bên unrateable; adjudicator không phải rater cũ và vẫn blind.
 - **M12-FR-006:** report human-human trước machine-human, reference = mean hai rater hoặc median ba khi adjudicated; bootstrap theo speaker.
 - **M12-FR-007:** CSV dùng pseudonym nghiên cứu, re-check consent khi report/export; erasure xóa rating link cá nhân theo policy.

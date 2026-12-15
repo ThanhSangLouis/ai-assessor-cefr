@@ -12,7 +12,7 @@ three honest sentences beats one with four where the fourth is decoration.
 **Priorities come from the model's own arithmetic, not from an opinion.** The
 scorer is linear: the predicted score is `intercept + Σ coef_i · z_i`. So the
 measurement dragging a response down the most is simply the one with the most
-negative `coef_i · z_i`, expressed in points on the 0-6 scale. That number is
+negative `coef_i · z_i`, expressed in points on the 1-6 scale. That number is
 shown to the teacher. Nothing here invents a pedagogical theory -- it reports
 which measurement the model itself weighted against this speaker.
 
@@ -240,7 +240,7 @@ class CommentBuilder:
         """At most two things to practise, ranked by what the model penalised.
 
         `contributions` comes from the scorer through the port, in points on the
-        0-6 scale; negative means the measurement cost the speaker points.
+        1-6 scale; negative means the measurement cost the speaker points.
 
         Returns nothing when confidence is low: advice derived from a
         measurement the system does not trust is worse than silence, because

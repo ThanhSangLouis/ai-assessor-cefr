@@ -425,7 +425,7 @@ trỏ được tới `evidenceId` của một bằng chứng có thật, và có
 được trích dẫn đều tồn tại**. Bỏ cơ chế này đi thì phần nhận xét tụt xuống thành
 văn bản trôi chảy mà không ai kiểm được — thứ dễ sinh ra nhất và vô dụng nhất.
 
-`Priority.impact = 0.21` là **mức kéo điểm xuống tính bằng điểm trên thang 0–6**.
+`Priority.impact = 0.21` là **mức kéo điểm xuống tính bằng điểm trên thang 1–6**.
 Nên câu hỏi *"vì sao khuyên luyện cái này trước cái kia"* có câu trả lời bằng số.
 
 ### Bước 8 — `Review`: giảng viên vào cuộc
