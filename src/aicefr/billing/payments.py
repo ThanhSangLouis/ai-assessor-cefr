@@ -74,7 +74,7 @@ class Checkout:
     """Where to send the payer's browser, and the gateway's own id for the payment, if any."""
 
     url: str
-    reference: str = ""  # payOS's payment link id; empty for the sandbox
+    reference: str = ""  # payOS's payment link id
 
 
 @dataclass(frozen=True)

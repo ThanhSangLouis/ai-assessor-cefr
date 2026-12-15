@@ -89,7 +89,7 @@ export const KIND_GROUPS: [string, Kind[]][] = [
   ["Tự do", ["free"]],
 ];
 
-/** One copy with the learner's path and lesson screens (common.js STEP_ICONS). */
+/** One copy with the learner's path and lesson screens (the old common.js STEP_ICONS). */
 export const KIND_ICON: Record<Kind, string> = {
   read_aloud: "book-open",
   repeat: "headphones",
@@ -102,7 +102,7 @@ export const KIND_ICON: Record<Kind, string> = {
   free: "chat",
 };
 
-/** The stage of each kind, as lessons/model.py STAGE_OF (common.js STEP_STAGES). */
+/** The stage of each kind, as lessons/model.py STAGE_OF (the old common.js STEP_STAGES). */
 const STAGE_OF: Record<Kind, Stage> = {
   read_aloud: "model",
   repeat: "model",

@@ -271,11 +271,11 @@ class FfmpegDecoder:
             dst = Path(d) / "out.wav"
             src.write_bytes(data)
             try:
-                subprocess.run(
+                subprocess.run(  # noqa: S603 - fixed argv list, no shell; input goes by pipe
                     # -vn drops any video track a browser may have attached;
                     # -ac 1 mixes to mono; -ar sets the sample rate; -t and -fs
                     # cap how much audio and how many bytes may come out.
-                    [
+                    [  # noqa: S607 - ffmpeg resolved from PATH inside our own image
                         "ffmpeg",
                         "-hide_banner",
                         "-loglevel",

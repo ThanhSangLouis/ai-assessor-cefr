@@ -268,6 +268,22 @@ def _first_missed(marks: list[WordMark]) -> str | None:
 # ---------------------------------------------------------------- shared signals
 
 
+def _duration_goal(span: float, threshold: float) -> list[Signal]:
+    if threshold <= 0:
+        return []
+    return [
+        Signal(
+            key="time_used",
+            label="Thời gian nói",
+            value=round(span, 2),
+            target=round(threshold, 2),
+            unit="giây",
+            met=span >= threshold,
+            text=f"Bạn nói {_num(span)} giây, cần ít nhất {_num(threshold)} giây.",
+        )
+    ]
+
+
 def _timing_signals(segments: Sequence[tuple[float, float]], words: int) -> list[Signal]:
     span = speaking_span(segments)
     gaps = pauses(segments)
@@ -360,9 +376,7 @@ class StepChecker:
                 **base,
                 passed=False,
                 measured=False,
-                tip=(
-                    "Máy chưa nghe thấy lời nói nào. Kiểm tra micro, nói gần micro hơn rồi ghi lại."
-                ),
+                tip=("Chưa nghe rõ lời nói. Kiểm tra micrô rồi thử ghi âm ở nơi yên tĩnh."),
                 reasons=[ReasonCode.ASR_EMPTY_TRANSCRIPT],
             )
         handler = {
@@ -391,12 +405,12 @@ class StepChecker:
         signals = [
             Signal(
                 key="coverage",
-                label="Số từ máy nghe ra",
+                label="Từ khớp với bài đọc",
                 value=round(ratio, 3),
                 unit="%",
                 target=target,
                 met=passed,
-                text=f"Máy nghe ra {ok}/{total} từ ({round(ratio * 100)}%)",
+                text=f"Khớp {ok}/{total} từ ({round(ratio * 100)}%)",
             ),
             *_timing_signals(segments, ok),
         ]
@@ -406,7 +420,7 @@ class StepChecker:
             signals.append(
                 Signal(
                     key="hints",
-                    label="Từ gợi ý máy nghe ra",
+                    label="Từ gợi ý đã đọc",
                     value=len(found),
                     target=len(step.hint_words),
                     met=not missing,
@@ -417,21 +431,21 @@ class StepChecker:
         if not passed and first:
             verb = (
                 "Nghe lại câu mẫu rồi nhắc lại"
-                if step.kind is StepKind.REPEAT
+                if step.kind is StepKind.REPEAT and step.model_audio
                 else "Đọc lại câu có từ"
             )
-            tip = f"{verb} «{first}»: máy chưa nghe ra đoạn này. Đọc chậm và rõ từng từ."
+            tip = f"{verb} «{first}». Thử đọc chậm hơn để nghe rõ từng từ."
         elif not passed:
             tip = "Đọc lại cả đoạn, rõ và đều hơn."
         else:
             longest = pauses(segments)[0][1] if pauses(segments) else 0.0
             if first:
                 # Passed, but a word was not heard: the one thing to fix is that word.
-                tip = f"Đạt. Máy chưa nghe ra «{first}»: đọc lại câu có từ này, rõ từng từ."
+                tip = f"Thử đọc lại câu có từ «{first}». Nói chậm hơn để từ này nghe rõ hơn."
             elif longest >= 2.0:
-                tip = f"Máy nghe ra đủ ý. Đọc lại liền mạch hơn: có chỗ ngừng {_num(longest)} giây."
+                tip = f"Có chỗ bạn dừng {_num(longest)} giây. Thử đọc liền từng cụm từ."
             else:
-                tip = "Tốt. Lần sau chú ý nhịp và ngữ điệu ở câu dài nhất."
+                tip = "Thử ngắt hơi ở dấu phẩy và hạ giọng ở cuối câu kể."
         return StepResult(
             **base,
             passed=passed,
@@ -458,17 +472,17 @@ class StepChecker:
         signals = [
             Signal(
                 key="content",
-                label="Từ mang nghĩa máy nghe ra",
+                label="Từ chính khớp với câu mẫu",
                 value=round(ratio, 3),
                 unit="%",
                 target=target,
                 met=passed,
-                text=f"Máy nghe ra {ok}/{total} từ mang nghĩa ({round(ratio * 100)}%)",
+                text=f"Khớp {ok}/{total} từ chính ({round(ratio * 100)}%)",
             ),
             *_timing_signals(segments, len(said)),
         ]
         if passed:
-            tip = "Bạn nhớ được ý chính của câu. Khác biệt ở a, the, of chỉ để tham khảo."
+            tip = "Thử nói lại cả câu mà không nhìn chữ. Chú ý cả những từ ngắn như “a” và “the”."
         else:
             shown = "», «".join(missed[:2]) if missed else ""
             tip = (
@@ -500,26 +514,23 @@ class StepChecker:
             ),
             Signal(
                 key="coverage",
-                label="Phần còn lại máy nghe ra",
+                label="Từ ngoài chỗ trống",
                 value=round(ok / total, 3) if total else None,
                 unit="%",
-                text=f"Phần còn lại: máy nghe ra {ok}/{total} từ" if total else "",
+                text=f"Phần còn lại khớp {ok}/{total} từ" if total else "",
             ),
         ]
         wrong = next((g for g in gaps if g.status in (GapStatus.DISTRACTOR, GapStatus.OTHER)), None)
         empty = next((g for g in gaps if g.status is GapStatus.MISSING), None)
-        if passed:
-            tip = "Bạn chọn đúng từ cho các chỗ trống. Đọc lại một lần cho trôi chảy."
+        if n and correct == n:
+            tip = "Thử đọc lại cả câu liền mạch, không dừng ở các từ vừa điền."
         elif wrong is not None:
             tip = (
-                f"Chỗ trống {wrong.index + 1}: máy nghe «{wrong.said}». "
+                f"Chỗ trống {wrong.index + 1} nghe giống «{wrong.said}». "
                 "Đọc lại câu đó và chọn từ khác trong ngân hàng từ."
             )
         elif empty is not None:
-            tip = (
-                f"Chỗ trống {empty.index + 1}: máy chưa nghe ra từ nào. "
-                "Đọc cả câu, kể cả từ bạn chọn."
-            )
+            tip = f"Chỗ trống {empty.index + 1} chưa nghe rõ. Đọc cả câu, kể cả từ bạn chọn."
         else:
             tip = "Đọc lại đoạn văn, điền từ vào từng chỗ trống."
         return StepResult(**base, passed=passed, words=marks, gaps=gaps, signals=signals, tip=tip)
@@ -559,7 +570,7 @@ class StepChecker:
         elif not enough_words:
             tip = f"Nói thành câu đầy đủ hơn, ít nhất {need_words} từ, đừng chỉ đọc các từ khóa."
         else:
-            tip = "Tốt. Thử nói thêm một câu nữa với cùng các từ, theo cách khác."
+            tip = "Thử nói thêm một câu nữa với cùng các từ, theo cách khác."
         return StepResult(
             **base, passed=passed, found=found, missing=missing, signals=signals, tip=tip
         )
@@ -603,7 +614,7 @@ class StepChecker:
         elif not enough:
             tip = f"Nói thêm sau khung câu: ít nhất {need_words} từ, có lý do hoặc ví dụ."
         else:
-            tip = "Tốt. Thử thêm một lý do bắt đầu bằng because."
+            tip = "Thử giải thích lý do bằng một câu có “because”."
         return StepResult(
             **base, passed=passed, found=found, missing=missing, signals=signals, tip=tip
         )
@@ -638,6 +649,7 @@ class StepChecker:
                 met=len(found) >= need,
                 text=f"Dùng {len(found)}/{len(step.hint_words)} từ gợi ý",
             ),
+            *_duration_goal(span, time_need),
             *_timing_signals(segments, len(said)),
             Signal(
                 key="distinct",
@@ -647,13 +659,21 @@ class StepChecker:
             ),
         ]
         if recited:
-            tip = "Đừng chỉ đọc danh sách từ: nói thành câu về những gì bạn thấy."
+            signals.append(
+                Signal(
+                    key="description",
+                    label="Mô tả bằng câu",
+                    met=False,
+                    text="Bản ghi nghe giống một danh sách từ hơn là lời tả tranh.",
+                )
+            )
+            tip = "Thử tả tranh bằng một câu bắt đầu với “I can see …”."
         elif len(found) < need and missing:
             tip = f"Tả thêm một chi tiết có từ «{missing[0]}»."
         elif not long_enough:
-            tip = f"Nói dài hơn: mới {_num(span)} giây, cần khoảng {step.min_seconds} giây."
+            tip = "Tả thêm một chi tiết trong tranh. Thử bắt đầu bằng “In the background, …”."
         else:
-            tip = "Tốt. Lần sau thêm một câu nói cảm nghĩ của bạn về bức tranh."
+            tip = "Thử thêm một câu nói cảm nghĩ của bạn về bức tranh."
         return StepResult(
             **base, passed=passed, found=found, missing=missing, signals=signals, tip=tip
         )
@@ -696,6 +716,7 @@ class StepChecker:
                 met=n == 0 or in_order >= need,
                 text=f"Dùng {in_order}/{n} từ nối đúng thứ tự",
             ),
+            *_duration_goal(span, time_need),
             *_timing_signals(segments, len(said)),
         ]
         if step.keywords:
@@ -709,11 +730,13 @@ class StepChecker:
                 )
             )
         if missing_groups and in_order < need:
-            tip = f"Dùng từ nối «{missing_groups[0]}» để chuyển sang ý tiếp theo của dàn ý."
+            tip = f"Thử dùng «{missing_groups[0]}» ở đầu ý tương ứng trong dàn ý."
+        elif in_order < need:
+            tip = "Thử nói lại từng ý, dùng các từ nối theo thứ tự gợi ý."
         elif not long_enough:
-            tip = f"Nói dài hơn: mới {_num(span)} giây, cần khoảng {step.min_seconds} giây."
+            tip = "Chọn một ý và thêm ví dụ bắt đầu bằng “For example, …”."
         else:
-            tip = "Bài nói đi đúng dàn ý. Lần sau thêm một ví dụ cho ý thứ hai."
+            tip = "Nghe lại và kiểm tra xem bạn đã giải thích từng ý bằng một ví dụ chưa."
         return StepResult(
             **base,
             passed=passed,
@@ -740,9 +763,9 @@ class StepChecker:
             Signal(
                 key="time_used",
                 label="Thời gian dùng",
-                value=round(span, 1),
+                value=round(span, 2),
                 unit="giây",
-                target=round(need, 1),
+                target=round(need, 2),
                 met=long_enough,
                 text=f"Nói {_num(span)}/{limit} giây",
             ),
@@ -781,17 +804,19 @@ class StepChecker:
                     )
                 )
         passed = long_enough and (missions_ok or step.strictness is Strictness.EASY)
-        if r < len(limits) and limits[r] < limit:
+        if not long_enough:
+            tip = "Thử thêm một ví dụ cho ý vừa nói, bắt đầu bằng “For example, …”."
+        elif not missions_ok and not passed:
+            tip = "Chọn một mục tiêu chưa đạt và thử lại với cùng chủ đề."
+        elif r < len(limits) and limits[r] < limit:
             tip = (
                 f"Lượt {r + 1} ngắn hơn: nói lại cùng nội dung trong {limits[r]} giây, "
                 "nhanh và ít ngừng hơn."
             )
         elif r < len(limits):
             tip = f"Lượt {r + 1} cùng thời gian: giữ ý chính và thêm một ví dụ hay một ý phản biện."
-        elif not long_enough:
-            tip = f"Bạn nói {_num(span)} giây. Lần sau cố nói hết khoảng {limit} giây."
         else:
-            tip = "Xong bài nói tự do. Nghe lại lượt cuối và so với lượt đầu."
+            tip = "Nghe lại và kiểm tra xem bạn đã nêu đủ các ý chính chưa."
         return StepResult(**base, passed=passed, signals=signals, tip=tip)
 
 
@@ -806,22 +831,19 @@ def compare_rounds(first: StepResult, latest: StepResult) -> list[str]:
         return next((s.value for s in result.signals if s.key == key), None)
 
     out: list[str] = []
-    for key, label, unit, higher_is_better in (
-        ("wpm", "Số từ mỗi phút", "", True),
-        ("longest_pause", "Quãng ngừng dài nhất", " giây", False),
-        ("pauses_per_min", "Quãng ngừng trên 1 giây mỗi phút", "", False),
+    for key, label, unit in (
+        ("wpm", "Số từ mỗi phút", ""),
+        ("longest_pause", "Quãng ngừng dài nhất", " giây"),
+        ("pauses_per_min", "Quãng ngừng trên 1 giây mỗi phút", ""),
     ):
         a, b = value(first, key), value(latest, key)
         if a is None or b is None or a == b:
             continue
         shown = (lambda x: str(round(x))) if key == "wpm" else _num
         verb = "tăng" if b > a else "giảm"
-        better = (b > a) == higher_is_better
         out.append(
             f"{label} {verb} từ {shown(a)}{unit} còn {shown(b)}{unit}"
             if b < a
             else f"{label} {verb} từ {shown(a)}{unit} lên {shown(b)}{unit}"
         )
-        if better:
-            out[-1] += ", tốt hơn lượt đầu"
     return out

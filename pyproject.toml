@@ -15,7 +15,6 @@ dependencies = [
   # Template engine cua tang trinh bay. Truoc day HTML nam trong chuoi Python
   # nen khong can khai bao; tu QD-05 thi can. Bai hoc tu loi L2: goi nao ma
   # can thi phai khai bao, chay duoc tren may minh khong phai bang chung.
-  "jinja2>=3.1",
   # Bam mat khau. NFR-07 quy dinh bcrypt cost >= 12, tieu chi kiem thu la hash
   # mang tien to $2b$12$.
   "bcrypt>=4.1",
@@ -82,7 +81,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 # Files that are NOT Python but are required at runtime. Without this the wheel
-# contains only .py files: templates and static assets go missing, and the app
+# contains only .py files: the static assets go missing, and the app
 # dies on startup with "Directory ... does not exist". The scoring artifact
 # would go missing too, which fails later and more quietly -- at the first
 # submission rather than at boot.
@@ -94,7 +93,6 @@ where = ["src"]
 aicefr = [
   # D127: the word list of the vocabulary ceiling, from tools/build_cefr_words.py.
   "scoring/data/*.csv",
-  "api/templates/*.html",
   "api/static/*.css",
   "api/static/*.js",
   # The icon sprite (D027) and the favicons.
@@ -109,6 +107,7 @@ aicefr = [
   # The ground's art (D037), drawn by tools/make_art.py.
   "api/static/art/*.svg",
   "api/static/art/*.png",
+  "api/static/art/*.webp",
   # The roadmap's worlds, scenes and mascots (D093), from tools/build_adventure_*.py.
   "api/static/art/adventure/*.svg",
   "api/static/art/adventure/*.png",
@@ -133,7 +132,10 @@ aicefr = [
 line-length = 100
 target-version = "py310"
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = ["E", "F", "I", "UP", "B", "S"]
+# S = flake8-bandit, the static security scan that replaced CodeQL (D132). It runs on
+# the shipped code only: tests and dev scripts use asserts, temp files and subprocess
+# on purpose, and none of them reach production.
 
 [tool.ruff.lint.isort]
 # Pinned so every ruff version sorts the package the same way: without it,
@@ -153,6 +155,9 @@ extend-immutable-calls = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+"tools/**" = ["S"]
+"scripts/**" = ["S"]
 # The UI and lesson E2E modules import their fixtures from test_practice_e2e.py
 # (a conftest.py there would shadow tests/conftest.py, see that module's
 # docstring); pytest then passes them in as parameters of the same name, which

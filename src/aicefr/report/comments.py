@@ -12,7 +12,7 @@ three honest sentences beats one with four where the fourth is decoration.
 **Priorities come from the model's own arithmetic, not from an opinion.** The
 scorer is linear: the predicted score is `intercept + Σ coef_i · z_i`. So the
 measurement dragging a response down the most is simply the one with the most
-negative `coef_i · z_i`, expressed in points on the 0-6 scale. That number is
+negative `coef_i · z_i`, expressed in points on the 1-6 scale. That number is
 shown to the teacher. Nothing here invents a pedagogical theory -- it reports
 which measurement the model itself weighted against this speaker.
 
@@ -62,52 +62,48 @@ class Advice:
 # rather than producing two priorities that mean the same thing.
 ADVICE: dict[str, Advice] = {
     "vad_pause_per_min": Advice(
-        "Giảm số lần ngừng giữa chừng: chuẩn bị ý trước khi bấm ghi âm, và khi bí từ"
-        " thì nói tiếp bằng từ đơn giản hơn thay vì dừng lại tìm từ đúng.",
+        "Trước khi nói lại, ghi ra hai ý chính. Dùng “Another reason is …” để chuyển ý khi bí từ.",
         Criterion.FLUENCY,
     ),
     "vad_long_pause_ratio": Advice(
-        "Cắt bớt những quãng lặng dài: thà nói một câu ngắn gọn còn hơn im lặng vài giây giữa câu.",
+        "Nghe lại chỗ bạn dừng lâu. Thử chia câu đó thành hai câu ngắn rồi nói lại.",
         Criterion.FLUENCY,
     ),
     "vad_silence_ratio": Advice(
-        "Tăng thời gian thực sự nói trong bài: hiện phần lớn thời lượng là im lặng.",
+        "Thử chuẩn bị câu mở đầu trước khi ghi âm. Nói xong ý đầu, thêm một ví dụ.",
         Criterion.FLUENCY,
     ),
     "words_per_sec": Advice(
-        "Nói liền mạch hơn một chút. Không cần nói nhanh, chỉ cần bớt kéo dài"
-        " từng từ và bớt ngập ngừng giữa các cụm từ.",
+        "Thử nói lại từng cụm ngắn, ngắt hơi ở cuối mỗi ý. Giữ tốc độ bạn thấy thoải mái.",
         Criterion.FLUENCY,
     ),
     "vad_articulation_rate": Advice(
-        "Phát âm gọn hơn trong từng đoạn nói, tránh kéo dài nguyên âm cuối từ.",
+        "Chọn một câu dài, nghe lại rồi nói theo từng cụm. Chú ý đọc rõ từng từ.",
         Criterion.PHONOLOGY,
     ),
     "n_words": Advice(
-        "Nói dài hơn và triển khai ý: mỗi bài nên đủ 40–60 giây, có mở đầu,"
-        " một hai ý chính kèm ví dụ, rồi kết.",
+        "Thêm một lý do với “because …”, rồi kể một ví dụ bắt đầu bằng “For example, …”.",
         Criterion.COHERENCE,
     ),
     "ttr": Advice(
-        "Dùng nhiều từ khác nhau hơn: hiện bài lặp lại một nhóm từ nhỏ."
-        " Thử thay vài từ lặp bằng từ đồng nghĩa.",
+        "Chọn một từ bạn dùng nhiều lần. Thử diễn đạt lại một câu bằng từ khác cùng nghĩa.",
         Criterion.RANGE,
     ),
     "log_uniq": Advice(
-        "Mở rộng vốn từ dùng trong bài, đặc biệt là động từ và tính từ.",
+        "Thử thêm một chi tiết cụ thể. Ví dụ, thay “I like it” bằng “I enjoy reading it”.",
         Criterion.RANGE,
     ),
     "mean_word_len": Advice(
-        "Thử dùng thêm từ dài và cụ thể hơn thay cho từ chung chung như good, thing, very.",
+        "Chọn từ sát nghĩa hơn. Khi tả một cuốn sách hay, thử “an engaging book” "
+        "thay cho “a good book”.",
         Criterion.RANGE,
     ),
     "asr_conf_mean": Advice(
-        "Phát âm rõ hơn và thu ở nơi yên tĩnh: nhiều từ trong bài nghe không rõ,"
-        " nên cả người nghe lẫn máy đều phải đoán.",
+        "Nghe lại những từ được đánh dấu. Nếu có tiếng ồn, thử ghi âm ở nơi yên tĩnh hơn.",
         Criterion.PHONOLOGY,
     ),
     "asr_conf_geo": Advice(
-        "Chú ý những từ bị nuốt âm cuối — đó là chỗ người nghe mất dấu nhất.",
+        "Nghe lại những từ được đánh dấu. Nếu có tiếng ồn, thử ghi âm ở nơi yên tĩnh hơn.",
         Criterion.PHONOLOGY,
     ),
 }
@@ -150,25 +146,21 @@ class CommentBuilder:
             out.append(
                 Comment(
                     criterion=Criterion.FLUENCY,
-                    text=(
-                        f"Bài có khoảng {pauses:.0f} lần ngừng mỗi phút; những chỗ ngừng dài"
-                        " nhất được đánh dấu trong bằng chứng bên dưới."
-                    ),
+                    text="Nghe lại chỗ ngừng. Thử nói liền các từ trong cùng một cụm ý.",
                     evidence_refs=pause_refs,
                 )
             )
 
         lex_refs = _refs(evidence, EvidenceKind.LEXICAL)
         ttr = features.value_of("ttr")
-        if ttr is not None and lex_refs:
+        total = features.value_of("n_words")
+        if ttr is not None and total and lex_refs:
             out.append(
                 Comment(
                     criterion=Criterion.RANGE,
                     text=(
-                        # SCRUM-195: the same measurement, said the way a
-                        # learner counts it. A ratio of 0.52 means nothing to them.
-                        f"Cứ 100 từ bạn nói thì có khoảng {ttr * 100:.0f} từ khác nhau."
-                        " Dùng thêm từ mới thay cho từ đã nói để bài bớt lặp."
+                        f"Bạn dùng khoảng {ttr * total:.0f} từ khác nhau trong {total:.0f} từ."
+                        " Hãy xem lại những từ lặp để tìm cách diễn đạt khác khi cần."
                     ),
                     evidence_refs=lex_refs,
                 )
@@ -202,10 +194,7 @@ class CommentBuilder:
                 Comment(
                     criterion=Criterion.COHERENCE,
                     text=(
-                        "Từ nối cho người nghe biết các ý liên quan với nhau thế nào. Thử thêm"
-                        ' những kiểu bạn chưa dùng, như "for example" để minh hoạ,'
-                        ' "however" để nêu ý trái lại, "as a result" để nói hệ quả.'
-                        " Máy chỉ đếm từ nối, không biết bạn dùng có đúng ý hay không."
+                        "Dùng “for example” để nêu ví dụ. Dùng “however” khi hai ý trái ngược nhau."
                     ),
                     evidence_refs=conn_refs,
                 )
@@ -251,7 +240,7 @@ class CommentBuilder:
         """At most two things to practise, ranked by what the model penalised.
 
         `contributions` comes from the scorer through the port, in points on the
-        0-6 scale; negative means the measurement cost the speaker points.
+        1-6 scale; negative means the measurement cost the speaker points.
 
         Returns nothing when confidence is low: advice derived from a
         measurement the system does not trust is worse than silence, because

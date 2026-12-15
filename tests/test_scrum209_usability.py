@@ -12,6 +12,8 @@ from __future__ import annotations
 import pytest
 from dbutil import email_of
 from fastapi.testclient import TestClient
+from react_bundle import boot as shell_boot
+from react_bundle import bundle_text
 from test_billing import boot
 from test_lessons_integration import PASSWORD, scored
 from test_lessons_integration import account_id as account_of
@@ -260,11 +262,13 @@ def test_who_may_take_part_and_who_reads_the_results(m):
 @pytest.mark.integration
 def test_the_start_page_and_the_panel_are_served(m):
     page = TestClient(m.app).get("/usability?round=2")
-    assert page.status_code == 200 and "vòng 2" in page.text and "usability.js" in page.text
+    assert page.status_code == 200 and 'data-screen="usability"' in page.text
+    assert 'data-round="2"' in page.text and "Thực nghiệm · vòng" in bundle_text()
+    # D136: the shell draws the task panel when the boot data says so.
     student = login_as(m, "SV-500")
-    assert "usability.js" not in student.get("/practice").text
+    assert shell_boot(student.get("/practice").text)["usability"] is False
     start(student)
-    assert "usability.js" in student.get("/practice").text
+    assert shell_boot(student.get("/practice").text)["usability"] is True
     admin = login_as(m, "QT-02", "admin")
     assert admin.get("/admin/usability").status_code == 200
 

@@ -27,7 +27,7 @@ from test_lessons_e2e import (  # noqa: E402, F401  (fixtures are used by name)
     student,
     teacher_page,
 )
-from test_practice_e2e import login  # noqa: E402
+from test_practice_e2e import login, skipped_view_transition  # noqa: E402
 
 pytestmark = pytest.mark.e2e
 
@@ -39,7 +39,7 @@ def watch(page: Page) -> list[str]:
     # screen's doing (base.html's page change), so it is not counted.
     page.on(
         "pageerror",
-        lambda e: "ViewTransition" in str(e) or problems.append(f"pageerror: {e}"),
+        lambda e: skipped_view_transition(str(e)) or problems.append(f"pageerror: {e}"),
     )
     page.on(
         "response",
@@ -279,8 +279,10 @@ def test_an_empty_queue_says_so_and_next_review_stays_off(browser, live_server):
         )
         page.goto("/teach/review")
         expect(page.get_by_role("heading", name="Hàng đợi trống")).to_be_visible()
-        # aria-disabled keeps the link focusable, so Playwright needs force to click it.
-        page.get_by_role("link", name="Duyệt bài tiếp theo").click(force=True)
+        # aria-disabled makes Playwright refuse a normal click. A forced click goes by
+        # coordinates without waiting for the layout to settle and missed on Firefox in CI;
+        # a click event sent to the link itself does not depend on where it is drawn.
+        page.get_by_role("link", name="Duyệt bài tiếp theo").dispatch_event("click")
         expect(toast(page)).to_contain_text("Không còn bài nào")
         assert page.url.endswith("/teach/review")
     finally:

@@ -104,7 +104,7 @@ export function Retell({ responseId, hint }: { responseId: string; hint: string 
   return (
     <StagePage className="pr-page">
       <BackLink href={`/responses/${responseId}`} text="Báo cáo bài nói" />
-      <Hero eyebrow="Cùng nhau luyện nói" title="Nói lại đề này" lede="Ba lượt cùng một đề, mỗi lượt ít thời gian hơn." />
+      <Hero title="Nói lại đề này" lede="Ba lượt cùng một đề, mỗi lượt ít thời gian hơn." />
       {q.isError ? (
         <div id="retell">
           <div className="card">

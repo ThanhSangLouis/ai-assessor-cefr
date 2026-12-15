@@ -66,9 +66,9 @@ cần sửa gì. Giảng viên thì không đủ thời gian nghe từng bài. S
       Chọn đề theo band, có thời gian chuẩn bị rồi ghi âm ngay trên máy tính hay điện thoại, không cần cài đặt. Có thể tải file lên nếu micro gặp sự cố.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/readme/report.webp" alt="Báo cáo bài nói: điểm 5.37 trên thang 0 đến 6, band C1, khoảng tin cậy 90 phần trăm và việc cần làm để lên band tiếp theo">
+      <img src="docs/assets/readme/report.webp" alt="Báo cáo bài nói: điểm 5.37 trên thang 1 đến 6, band C1, khoảng tin cậy 90 phần trăm và việc cần làm để lên band tiếp theo">
       <h3>Báo cáo có bằng chứng</h3>
-      Điểm trên thang 0–6, một band CEFR, việc cần làm để lên band tiếp theo. Bấm vào một từ để nghe lại đúng chỗ đó trong bản ghi.
+      Điểm trên thang 1–6, một band CEFR, việc cần làm để lên band tiếp theo. Bấm vào một từ để nghe lại đúng chỗ đó trong bản ghi.
     </td>
   </tr>
   <tr>
@@ -108,7 +108,7 @@ cần sửa gì. Giảng viên thì không đủ thời gian nghe từng bài. S
 flowchart TB
     subgraph SP ["Dịch vụ speech chấm một bản ghi 40–60 giây"]
         direction LR
-        A["Kiểm chất lượng<br/>độ dài, âm lượng"] --> B["VAD<br/>tách tiếng nói"] --> C["Whisper<br/>chép lời từng từ"] --> D["Đặc trưng<br/>tốc độ, ngập ngừng,<br/>từ vựng, từ nối"] --> E["Ridge scorer<br/>điểm 0–6, band"] --> F["Trust layer<br/>khoảng tin cậy 90%"]
+        A["Kiểm chất lượng<br/>độ dài, âm lượng"] --> B["VAD<br/>tách tiếng nói"] --> C["Whisper<br/>chép lời từng từ"] --> D["Đặc trưng<br/>tốc độ, ngập ngừng,<br/>từ vựng, từ nối"] --> E["Ridge scorer<br/>điểm 1–6, band"] --> F["Trust layer<br/>khoảng tin cậy 90%"]
     end
     SP --> G{"Đủ chắc chắn?"}
     G -->|có| H(["Báo cáo cho người học"])
@@ -126,7 +126,7 @@ Với bài độc thoại, tiêu chí Interaction luôn để trống vì không
 | --- | --- | --- |
 | `core` | Tài khoản, phiên, Google OAuth PKCE, bài nộp và đánh giá, duyệt bài, lộ trình, tính lượt NetID IDPoint, thanh toán | MongoDB `aicefr`, `aicefr_learning`, `aicefr_metering` |
 | `speech` | Xử lý âm thanh độc lập, nhận việc qua Redis BullMQ, trả kết quả qua Redis Streams | Không giữ khoá hay dữ liệu người dùng |
-| `web` | Giao diện Jinja2, tệp tĩnh, BFF gọi `core` qua HTTP nội bộ | Không có |
+| `web` | Trang HTML khung cho React, tệp tĩnh, BFF gọi `core` qua HTTP nội bộ | Không có |
 
 Chi tiết: [SDD](docs/sdd/SDD.md) · [sơ đồ triển khai](docs/sdd/images/06_deployment.png)
 
@@ -137,7 +137,7 @@ Chi tiết: [SDD](docs/sdd/SDD.md) · [sơ đồ triển khai](docs/sdd/images/0
 | Backend | Python 3.12, FastAPI, Pydantic, Uvicorn |
 | Giọng nói | Whisper (`mlx-whisper` trên Apple Silicon, `faster-whisper` nơi khác), Silero VAD, Ridge regression, conformal prediction |
 | Dữ liệu | MongoDB 7 (pymongo), Redis 7 (BullMQ, Streams), S3 tương thích (MinIO) |
-| Giao diện | Jinja2, JavaScript thuần, CSS tự viết, font tự host (Roboto, Poppins), PWA và thông báo đẩy |
+| Giao diện | React + TypeScript (Vite), CSS tự viết, font tự host (Roboto, Poppins), PWA và thông báo đẩy (D136: không còn template phía máy chủ) |
 | Tích hợp | Google OAuth PKCE, payOS (VietQR), Resend (email), Gemini (AI viết lại) |
 | Hạ tầng | Docker Compose, Caddy, Nginx, AWS EC2, Prometheus, Grafana |
 | Chất lượng | pytest, Playwright, Ruff, Trivy, quét lộ khoá bí mật |
@@ -260,7 +260,8 @@ src/aicefr/
 ├── billing/ metering/
 │                   cổng thanh toán, bảng giá và quy đổi lượt
 ├── storage/        kho MongoDB
-└── api/            templates Jinja2 và static (JS, CSS, ảnh)
+└── api/            khung trang (page.py) và static (bundle React, CSS, ảnh)
+frontend/           mã React + TypeScript, build ra src/aicefr/api/static/app/
 tests/              kiểm thử đơn vị, tích hợp, e2e
 docs/               SRS, SDD, kế hoạch, minh chứng, sơ đồ
 deploy/             Caddy, Nginx gateway, MongoDB, giám sát, script máy chủ

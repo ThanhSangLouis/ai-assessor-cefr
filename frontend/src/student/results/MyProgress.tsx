@@ -304,7 +304,7 @@ function PronunciationCard() {
           <SkeletonList rows={2} />
         </div>
       ) : (
-        // D039: the list the class page shows too, built once in common.js.
+        // D039: the list the class page shows too, built once in shell/services.ts.
         <div className="rs-detail-body" id="pronunciation-body" dangerouslySetInnerHTML={{ __html: pronunciationHtml(q.data) }} />
       )}
     </section>
@@ -447,8 +447,8 @@ export function MyProgress({ name }: { name: string }) {
   return (
     <>
       <StagePage>
+        <Hero accent="Tiến độ" title="của tôi" lede="Theo dõi điểm số và thành tích qua từng bài nói." />
         <ResultsNav current="progress" />
-        <Hero title="Tiến độ của tôi" />
         <div className="rs-actions">
           <button type="button" className="rs-ghost" id="print-progress" onClick={() => window.print()}>
             <Icon name="printer" />

@@ -56,9 +56,7 @@ def test_the_roadmap_draws_its_greeting_and_its_column_without_script_errors(con
 def test_the_submit_page_draws_its_screen_without_script_errors(context, live_server):
     page, errors = open_student_page(context, live_server, "/")
     expect(page.locator("#sb-page")).to_be_visible()
-    expect(
-        page.get_by_role("heading", name="Mỗi lần cất lời, thêm một lần tự tin.")
-    ).to_be_visible()
+    expect(page.get_by_role("heading", name="Thử thách nói tiếng Anh")).to_be_visible()
     expect(page.locator("#sb-choose")).to_be_visible()
     assert errors == []
 
@@ -85,4 +83,69 @@ def test_the_lesson_page_says_when_a_lesson_is_not_there(context, live_server):
     page, errors = open_student_page(context, live_server, "/practice/lessons/NOPE-404")
     expect(page.get_by_role("heading", name="Không mở được bài học này")).to_be_visible()
     expect(page.get_by_role("link", name="Quay lại lộ trình")).to_be_visible()
+    assert errors == []
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_student_pages_share_roadmap_gutter_and_heading(context, live_server, width):
+    page, errors = open_student_page(context, live_server, "/practice")
+    page.set_viewport_size({"width": width, "height": 900})
+
+    def metrics():
+        title = page.locator("#student-root h1").first
+        expect(title).to_be_visible()
+        return title.evaluate(
+            """h => {
+                const style = getComputedStyle(h);
+                const root = document.getElementById('student-root');
+                const content = root.querySelector('.roadmap-page, .st-page, .rs-page, .cr-page')
+                    || root;
+                // Size and weight are not compared: banner screens set their own h1 scale.
+                return [content.getBoundingClientRect().left, style.fontFamily];
+            }"""
+        )
+
+    reference = metrics()
+    for path in (
+        "/",
+        "/my-progress",
+        "/my-responses",
+        "/my-classes",
+        "/account",
+        "/practice/phrases",
+        "/practice/passage",
+    ):
+        page.goto(path)
+        assert metrics() == reference, path
+        if path in ("/", "/my-progress", "/my-responses", "/my-classes", "/practice/passage"):
+            banner = page.locator("header.st-hero")
+            expect(banner.locator(".st-place b")).to_be_visible()
+            expect(banner.locator(".st-companion img")).to_be_visible()
+            assert banner.evaluate(
+                "h => getComputedStyle(h, '::before').backgroundImage.includes('/adventure/')"
+            ), path
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), path
+    assert errors == []
+
+
+def test_banner_greets_once_per_screen_and_replays_on_interaction(context, live_server):
+    page, errors = open_student_page(context, live_server, "/my-progress")
+    bubble = page.locator(".st-say")
+    mascot = page.locator(".st-mascot")
+    expect(bubble).to_be_visible()
+    text = bubble.bounding_box()
+    art = mascot.bounding_box()
+    assert text and art and text["x"] + text["width"] < art["x"]
+    expect(bubble).to_be_hidden(timeout=6000)
+    mascot.hover()
+    expect(bubble).to_be_visible()
+    page.mouse.move(1, 1)
+    expect(bubble).to_be_hidden()
+    mascot.click()
+    expect(mascot.locator("img")).to_have_css("animation-name", "rm-hop", timeout=500)
+    page.goto("/my-classes")
+    expect(bubble).to_be_visible()
+    page.goto("/my-progress")
+    expect(mascot).to_be_visible()
+    expect(bubble).to_be_hidden()
     assert errors == []

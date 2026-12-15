@@ -633,7 +633,7 @@ CLASSES = [
             "- source: LicenseSource",
         ],
     ),
-    # payOS and the sandbox implement this one port (D097 removed Stripe).
+    # payOS implements this one port (D097 removed Stripe, D135 the sandbox).
     (
         "Gateway",
         "«interface»" + BR + "PaymentGateway",

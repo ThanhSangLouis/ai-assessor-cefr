@@ -103,7 +103,7 @@ class QcStatus(str, Enum):
     the SRS requires.
     """
 
-    PASS = "PASS"
+    PASS = "PASS"  # noqa: S105 - a QC status, not a password
     REVIEW = "REVIEW"
     REJECT = "REJECT"
 
@@ -225,6 +225,12 @@ class Word(BaseModel):
         return self.prob is not None and self.prob < LOW_WORD_PROB
 
 
+# DF-O1: Whisper small read 58 of 876 S&I dev answers (all English) as another
+# language, none as Vietnamese; re-run 14/12/2026, 57 of those 58 guesses were
+# below 0.97 while Vietnamese speech scored 0.98-1.0.
+OTHER_LANGUAGE_MIN_PROB = 0.97
+
+
 class Transcript(BaseModel):
     """What the speaker said, as text plus one `Word` per word.
 
@@ -251,12 +257,16 @@ class Transcript(BaseModel):
     def is_foreign(self, min_probability: float) -> bool:
         """Confidently not English (D022). A recogniser forced into English
         "translates" Vietnamese speech into English text; scoring that text
-        scores an answer nobody gave."""
-        return (
-            self.language is not None
-            and self.language != "en"
-            and (self.language_probability or 0.0) >= min_probability
-        )
+        scores an answer nobody gave.
+
+        Vietnamese, what a student here speaks instead of English, is caught at
+        `min_probability`. Any other language needs near certainty: on S&I dev every
+        such guess was Whisper misreading a learner's accent as Japanese, Latin,
+        Spanish... (DF-O1), never a real answer in that language."""
+        if self.language is None or self.language == "en":
+            return False
+        floor = min_probability if self.language == "vi" else OTHER_LANGUAGE_MIN_PROB
+        return (self.language_probability or 0.0) >= max(min_probability, floor)
 
     def cut_at(self, index: int) -> Transcript:
         """The words before `index`, and the text they make: what is left once
@@ -377,7 +387,8 @@ class FeatureSet(BaseModel):
             f = self.feature(name)
             if f is None or not f.is_computable:
                 raise ValueError(f"dac trung {name!r} khong tinh duoc -- khong dung de cham diem")
-            assert f.value is not None  # `is_computable` vua bao dam dieu nay
+            if f.value is None:  # `is_computable` vua bao dam dieu nay; giu kiem tra ca khi chay -O
+                raise ValueError(f"dac trung {name!r} khong co gia tri")
             out.append(f.value)
         return out
 
@@ -479,7 +490,7 @@ class Priority(BaseModel):
     feature_name: str = Field(validation_alias=AliasChoices("feature_name", "feature"))
     text: str
     # How far this measurement drags the predicted score down, in points on the
-    # 0-6 scale. Kept so a teacher can see WHY this was picked over another.
+    # 1-6 scale. Kept so a teacher can see WHY this was picked over another.
     impact: float
 
 

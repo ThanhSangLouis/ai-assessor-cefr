@@ -15,6 +15,14 @@ import pytest
 
 pytest.importorskip("playwright.sync_api")
 
+from test_practice_e2e import BROWSER  # noqa: E402
+
+if BROWSER != "chromium":
+    # Push is handed in through Chromium's DevTools protocol (see above).
+    pytest.skip(
+        "the service-worker and push tests drive Chromium's DevTools", allow_module_level=True
+    )
+
 from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
     live_server,
     login,

@@ -715,6 +715,11 @@
   
   .pr-back { top: 1.65%; min-width: 116px; }
   .pr-back::before { inset-block: 8px; }
+  /* On the narrowest phones the back link and the environment notice share one row:
+     keep the link short enough that it ends before the notice starts. */
+  @media (max-width: 420px) {
+    .pr-back { padding-inline: 9px; gap: 4px; }
+  }
   .pr-page:is([data-state="pending"],[data-state="unconfirmed"]) .pr-title { font-size: clamp(20px,7.25cqw,31px); }
   .pr-page:is([data-state="pending"],[data-state="unconfirmed"]) .pr-title span { white-space: nowrap; }
   .pr-page[data-state="paid"] .pr-actions { margin-left: auto; margin-bottom: .1em; }

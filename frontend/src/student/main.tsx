@@ -1,11 +1,11 @@
 // The student screens in React (SCRUM-156..161 moved over from the page scripts,
-// after D115 did the admin page). One entry for these screens: each template gives a
+// after D115 did the admin page). One entry for these screens: the server gives a
 // <div id="student-root" data-screen="…"> and this file mounts that screen, its code
 // loaded on demand so a page downloads only its own.
 //
-// The page shell stays base.html (header, rail, toasts, the login and role check in
+// The frame is the shell's (shell/Shell.tsx, D136: header, rail, toasts, the login and role check in
 // pages.py); the stylesheets stay those of the approved design (results_stage.css,
-// practice_stage.css, classes_stage.css, account_stage.css), linked by the template.
+// practice_stage.css, classes_stage.css, account_stage.css), linked by pages.py.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";

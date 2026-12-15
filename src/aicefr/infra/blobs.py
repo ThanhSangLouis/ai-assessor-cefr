@@ -165,7 +165,8 @@ def key_of(audio_path: str | None) -> str | None:
     """
     if not audio_path:
         return None
-    return Path(audio_path).name
+    # Older local reports can be read in Linux containers after a Windows import.
+    return Path(audio_path.replace("\\", "/")).name
 
 
 def blob_store(settings) -> LocalBlobStore | S3BlobStore:

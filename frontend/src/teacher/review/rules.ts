@@ -2,7 +2,7 @@
 // drawing so each is tested on its own. Moved from static/review_one.js (SCRUM-202).
 import type { ReviewAssessment, ReviewEvidence, ReviewResponse, ReviewWindow } from "../types";
 
-/** The CEFR qualitative aspects, as the report and the review screen name them (common.js CRITERION_NAMES). */
+/** The CEFR qualitative aspects, as the report and the review screen name them (the old common.js CRITERION_NAMES). */
 export const CRITERION_NAMES: Record<string, string> = {
   fluency: "Độ trôi chảy",
   coherence: "Độ mạch lạc",

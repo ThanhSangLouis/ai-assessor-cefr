@@ -17,7 +17,7 @@ Hai task được seed trong local demo để sinh viên và giám khảo thấy
 
 ## 2. Rubric cho giám khảo
 
-Mỗi bài được hai giám khảo chấm độc lập. Mỗi tiêu chí có điểm `0–6`, bước `0,5`, kèm một dòng lý do. Điểm tổng `0–6` là nhận định tổng thể, không phải trung bình số học của năm tiêu chí. Dùng mô tả A2/B1/B2 làm mốc; chọn nửa điểm khi bài nằm giữa hai mốc. Chọn band tổng thể riêng theo mô tả CEFR, không tự suy ra band từ điểm số. Nếu toàn bài không thể chấm, chọn `Không chấm được` và nêu lý do.
+Mỗi bài được hai giám khảo chấm độc lập. Mỗi tiêu chí có điểm `1–6`, bước `0,5`, kèm một dòng lý do. Điểm tổng `1–6` là nhận định tổng thể, không phải trung bình số học của năm tiêu chí. Dùng mô tả A2/B1/B2 làm mốc; chọn nửa điểm khi bài nằm giữa hai mốc. Chọn band tổng thể riêng theo mô tả CEFR, không tự suy ra band từ điểm số. Nếu toàn bài không thể chấm, chọn `Không chấm được` và nêu lý do.
 
 | Tiêu chí | A2 | B1 | B2 |
 |---|---|---|---|

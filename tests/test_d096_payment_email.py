@@ -2,8 +2,9 @@
 
 The billing service publishes `billing.order_settled` on the bus once per order
 that ends paid or failed; the identity service, where the addresses are, emails
-the buyer. Payments go through the sandbox gateway, the way `test_billing.py`
-pays; emails land in the in-memory outbox (`AICEFR_EMAIL_PROVIDER=outbox`).
+the buyer. Payments go through payOS behind the fake server of
+`test_d095_payos.py` (D135: the only gateway); emails land in the in-memory
+outbox (`AICEFR_EMAIL_PROVIDER=outbox`).
 
 Test case ids (TC-PE-Ixx) are listed in `docs/test/TEST_PLAN_D096.md`;
 tests named after an acceptance criterion carry the name given in SRS FR-101.
@@ -16,12 +17,12 @@ import re
 import threading
 import time
 import uuid
-from urllib.parse import parse_qs, urlparse
 
 import pytest
 from dbutil import email_of
 from fastapi.testclient import TestClient
-from test_billing import PACKS, boot
+from test_billing import boot
+from test_d095_payos import PAYOS, FakePayos, path_of
 from test_lessons_integration import login_as
 
 from aicefr.contracts import ORDER_SETTLED
@@ -32,19 +33,22 @@ from aicefr.notify.messages import payment_email
 PASSWORD = "-".join(["mot", "cau", "dai", "de", "nho", "123"])
 EMAIL = "nguoi.mua@example.edu.vn"
 SITE = "https://speakup.example.vn"
-PAYMENTS = {
-    "AICEFR_BILLING": "on",
-    "AICEFR_METERING": "on",
-    "AICEFR_CREDIT_PACKS": PACKS,  # 10 runs for 49,000 dong
+PAYMENTS = PAYOS | {  # 10 runs for 49,000 dong
     "AICEFR_EMAIL_PROVIDER": "outbox",
     "AICEFR_PUBLIC_URL": SITE,
 }
 
 
+def shop(tmp_path, monkeypatch, **env):
+    m = boot(tmp_path, monkeypatch, **(PAYMENTS | env))
+    m.fake = m.billing.gateways["payos"]._send = FakePayos()
+    return m
+
+
 @pytest.fixture
 def m(tmp_path, monkeypatch):
     outbox().sent.clear()
-    return boot(tmp_path, monkeypatch, **PAYMENTS)
+    return shop(tmp_path, monkeypatch)
 
 
 def verified_buyer(m) -> TestClient:
@@ -60,31 +64,28 @@ def verified_buyer(m) -> TestClient:
     return c
 
 
-def pay(buyer, outcome: str) -> str:
-    """Order 10 runs through the sandbox and pick the outcome on its page; the order id."""
-    placed = buyer.post("/api/v1/me/credit-orders", json={"runs": 10}).json()
-    url = urlparse(placed["checkout_url"])
-    token = parse_qs(url.query)["t"][0]
-    order_id = placed["order"]["order_id"]
-    page = buyer.post(f"/billing/sandbox/{order_id}/pay", data={"t": token, "outcome": outcome})
+def pay(m, buyer, outcome: str) -> str:
+    """Order 10 runs through payOS, do `outcome` on its page and come back; the order id."""
+    placed = buyer.post("/api/v1/me/credit-orders", json={"runs": 10, "gateway": "payos"}).json()
+    page = buyer.get(path_of(m.fake.finish(m.fake.last_link(), outcome)))
     assert page.status_code == 200
-    return order_id
+    return placed["order"]["order_id"]
 
 
 @pytest.mark.integration
 def test_a_paid_order_emails_its_buyer_a_receipt_once(m):
     buyer = verified_buyer(m)
 
-    order_id = pay(buyer, "paid")
+    order_id = pay(m, buyer, "paid")
 
     [email] = outbox().sent
     assert email.to == EMAIL
     assert email.subject == f"Đã thanh toán gói 10 lượt · {order_id}"
-    for words in ("Chào Trần Bình", "49.000 đ", "Cổng thử", "đã được cộng vào ví", order_id):
+    for words in ("Chào Trần Bình", "49.000 đ", "payOS", "đã được cộng vào ví", order_id):
         assert words in email.text, words
     assert f"{SITE}/billing/orders/{order_id}/receipt" in email.text
     assert f'href="{SITE}/billing/orders/{order_id}/receipt"' in email.html
-    assert "môi trường thử" in email.text  # the sandbox moves no money, and says so
+    assert "môi trường thử" not in email.text  # D135: every payment is real money
     # The browser's return and the gateway's notification both report it; the
     # order is settled once, so the buyer hears it once.
     buyer.get(f"/billing/orders/{order_id}/receipt")
@@ -96,7 +97,7 @@ def test_a_paid_order_emails_its_buyer_a_receipt_once(m):
 def test_a_failed_payment_says_so_and_nothing_was_taken(m):
     buyer = verified_buyer(m)
 
-    order_id = pay(buyer, "failed")
+    order_id = pay(m, buyer, "failed")
 
     [email] = outbox().sent
     assert email.subject == f"Thanh toán chưa thành công · {order_id}"
@@ -108,7 +109,7 @@ def test_a_failed_payment_says_so_and_nothing_was_taken(m):
 @pytest.mark.integration
 def test_only_a_verified_address_hears_and_a_cancel_says_nothing(m):
     buyer = verified_buyer(m)
-    pay(buyer, "cancelled")  # the buyer left on purpose: nothing to tell
+    pay(m, buyer, "cancelled")  # the buyer left on purpose: nothing to tell
     assert outbox().sent == []
     # An address never verified: no email, and the payment itself goes through untouched.
     plain = TestClient(m.app)
@@ -118,7 +119,7 @@ def test_only_a_verified_address_hears_and_a_cancel_says_nothing(m):
     )
     assert r.status_code == 200, r.text
     outbox().sent.clear()  # the verification code, never used
-    pay(plain, "paid")
+    pay(m, plain, "paid")
     assert outbox().sent == []
     assert plain.get("/api/v1/me/credits").json()["wallet_runs"] == 10
 
@@ -126,7 +127,7 @@ def test_only_a_verified_address_hears_and_a_cancel_says_nothing(m):
 @pytest.mark.integration
 def test_a_second_delivery_of_the_event_sends_no_second_email(m):
     buyer = verified_buyer(m)
-    order_id = pay(buyer, "paid")
+    order_id = pay(m, buyer, "paid")
     account_id = buyer.get("/api/v1/me").json()["account_id"]
     order = m.billing_store.order(order_id)
     payload = {
@@ -135,9 +136,9 @@ def test_a_second_delivery_of_the_event_sends_no_second_email(m):
         "status": "paid",
         "runs": 10,
         "amount_vnd": 49_000,
-        "gateway_title": "Cổng thử",
+        "gateway_title": "payOS",
         "bank_transaction_code": order["bank_transaction_code"],
-        "live": False,
+        "live": True,
         "settled_at": order["settled_at"],
     }
 
@@ -174,10 +175,10 @@ def test_the_payment_email_says_what_was_bought_and_nothing_secret():
 @pytest.mark.integration
 def test_with_email_off_a_payment_still_settles(tmp_path, monkeypatch):
     outbox().sent.clear()
-    m = boot(tmp_path, monkeypatch, **(PAYMENTS | {"AICEFR_EMAIL_PROVIDER": "off"}))
+    m = shop(tmp_path, monkeypatch, AICEFR_EMAIL_PROVIDER="off")
     buyer = login_as(m, "SV-001")
 
-    order_id = pay(buyer, "paid")
+    order_id = pay(m, buyer, "paid")
 
     assert m.billing_store.order(order_id)["status"] == "paid"
     assert buyer.get("/api/v1/me/credits").json()["wallet_runs"] == 10

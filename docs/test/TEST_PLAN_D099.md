@@ -44,7 +44,7 @@
 | TC-PG-U03 | `test_look_up_reads_a_link_back_by_its_id` | FR-102 | GET `/v2/payment-requests/{id}`; đọc ra mã đơn, đã trả, mã link; id không đúng dạng thì `None`, không gọi |
 | TC-PG-I01 | `test_reconcile_credits_a_payment_nobody_reported` | AC-102.1 | Lần đầu trả về mã đơn, lần hai rỗng; ví +10; có sự kiện `reconcile` và `credited` |
 | TC-PG-I02 | `test_reconcile_leaves_an_unpaid_link_waiting` | AC-102.2 | Đơn vẫn `pending`; sự kiện chỉ có `created` |
-| TC-PG-I03 | `test_reconcile_skips_a_gateway_that_cannot_be_asked` | FR-102 | Đơn cổng thử vẫn `pending`, đối soát trả rỗng |
+| TC-PG-I03 | (bỏ ở D135: không còn cổng thử) | FR-102 | — |
 | TC-PG-I04 | `test_too_many_waiting_orders_are_refused` | AC-102.3 | Đơn thứ sáu 429 "mở nhiều đơn" (D131: đơn bị đơn mới thay cũng tính); payOS giả chỉ có năm link; người khác đặt được |
 | TC-PG-I05 | `test_a_paid_order_frees_its_place` | FR-102 | Năm đơn chờ, trả một đơn, đặt thêm được |
 | TC-PG-I06 | `test_the_administrator_sees_every_order_and_the_money_of_each_day` | AC-102.4 | D131: danh sách chỉ có đơn đã trả, người mua `SV-001`, `{paid: 1, pending: 1}`, 14 ngày với hôm nay 1 đơn 49.000 đ; sự kiện `created`, `return`; đơn đang chờ vẫn đọc được sự kiện theo mã |

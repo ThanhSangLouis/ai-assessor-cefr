@@ -10,11 +10,11 @@ const task = (id: string, band: string | null): Task => ({
 });
 
 describe("pickShown", () => {
-  const pool = ["a", "b", "c", "d", "e"].map((id) => task(id, "A1"));
+  const pool = ["a", "b", "c", "d", "e", "f"].map((id) => task(id, "A1"));
 
-  it("shows three prompts of the band", () => {
+  it("shows five prompts of the band", () => {
     const shown = pickShown(pool, undefined, () => 0.5);
-    expect(shown).toHaveLength(SHOWN);
+    expect(shown).toHaveLength(5);
     expect(new Set(shown.map((t) => t.task_id)).size).toBe(SHOWN);
   });
 
@@ -25,7 +25,7 @@ describe("pickShown", () => {
     expect(shown).toHaveLength(SHOWN);
   });
 
-  it("shows whatever a band has when it has fewer than three", () => {
+  it("shows whatever a band has when it has fewer than five", () => {
     expect(pickShown(pool.slice(0, 2), undefined)).toHaveLength(2);
   });
 });
@@ -101,8 +101,8 @@ describe("take states", () => {
 
 describe("hints and balances", () => {
   it("writes the upload hint from the server's limits", () => {
-    expect(uploadHint(20, 120, 25, 16000)).toBe(
-      "Định dạng wav, flac, mp3, m4a hoặc webm, dài từ 20 đến 120 giây, tối đa 25 MiB. Máy chủ chuyển về 16 kHz một kênh.",
+    expect(uploadHint(20, 120, 25)).toBe(
+      "WAV, FLAC, MP3, M4A, WebM · 20 đến 120 giây · Tối đa 25 MiB",
     );
   });
 

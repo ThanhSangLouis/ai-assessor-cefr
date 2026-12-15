@@ -293,11 +293,7 @@ export function MyClasses() {
   return (
     <>
       <StagePage className="cl-page">
-        <Hero title="Lớp của tôi" lede="Giảng viên của lớp xem và duyệt được bài nói của bạn." />
-        <p className="cl-consent">
-          <Icon name="shield" />
-          <span>Giảng viên của lớp xem và duyệt được bài nói của bạn.</span>
-        </p>
+        <Hero accent="Lớp" title="của tôi" lede="Giảng viên của lớp xem và duyệt được bài nói của bạn." />
         <div id="cl-body">
           <section className="rs-card" id="invites-card" aria-labelledby="invites-h" hidden={!invitations.length}>
             <div className="cl-head">

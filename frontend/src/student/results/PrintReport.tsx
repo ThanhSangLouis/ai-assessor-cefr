@@ -53,7 +53,7 @@ function Summary({ d, titles }: { d: Progress; titles: Record<string, string> })
         {cell("Giảng viên xác nhận", `${d.verified_count || 0}/${rows.length}`, "bài; còn lại là điểm máy")}
       </dl>
       <TrendChart rows={rows} limits={d.band_thresholds ?? {}} />
-      {/* Already in its scroll box, so common.js wrapTables leaves it alone. */}
+      {/* Already in its scroll box, so shell/services.ts wrapTables leaves it alone. */}
       <div className="table-scroll" tabIndex={0} role="region" aria-label="Bảng dữ liệu, cuộn ngang để xem hết">
         <table className="pr-table">
           <thead>

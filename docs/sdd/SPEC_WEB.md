@@ -360,7 +360,7 @@ Bốn tab:
 Thêm 14/09/2026. Khác M4 ở câu hỏi nó trả lời: M4 nói về **một bài**, màn này nói
 về **một người theo thời gian**.
 
-- Biểu đồ đường trên thang 0–6 **cố định** — co trục theo dữ liệu là cách dễ nhất
+- Biểu đồ đường trên thang 1–6 **cố định** — co trục theo dữ liệu là cách dễ nhất
   để biến dao động 0,2 điểm thành một ngọn núi.
 - Điểm giảng viên đã xác nhận và điểm máy ước lượng vẽ khác nhau (chấm đặc / chấm
   rỗng), kèm chú giải. Gộp chung sẽ khiến một con số chưa ai kiểm tra trông như
@@ -783,7 +783,7 @@ Chủ dự án yêu cầu "làm tiếp các thứ như streak, thành tựu ... 
 Chủ dự án yêu cầu "phải có thanh toán để làm thêm luồng payment", rồi "tìm ra cách upgrade xứng đáng" và hỏi "chỗ" là gì. Trả lời bằng một thang gói mà mỗi bậc thêm thứ nhìn thấy được, viết bằng chữ của trường: "số sinh viên" thay cho "chỗ". Chỉ chạy khi bật thu phí (`AICEFR_BILLING`); sinh viên không thấy gì của đợt này (BR-29, FR-W7).
 
 - **Tab "Gói dịch vụ"** (M23, trang Quản trị): biểu ngữ cổng thử ("không có tiền thật"), ân hạn hay vừa về Miễn phí; thẻ **Gói đang dùng** (tên gói, tổ chức, hiệu lực, còn lại, số sinh viên, ba công cụ có dấu tích hoặc ổ khoá) cạnh thẻ **Mức đang dùng** (thanh sinh viên đang có tài khoản trên số cho phép; thanh bài đánh giá của tháng trên số dự kiến, bỏ người đồng thuận nghiên cứu, cảnh báo ở 80% và 100% mà không chặn ai); **bảng so sánh** Miễn phí, Chuẩn (nhãn "Phổ biến"), Nâng cao — dòng có ở mọi gói, dòng mỗi bậc thêm, số sinh viên, số bài dự kiến, hỗ trợ — cột đang dùng tô nền, nút "Chọn gói …" hay "Gia hạn" chọn sẵn gói ở biểu mẫu dưới; **Nâng cấp hoặc gia hạn**: hai thẻ gói, số sinh viên, thời hạn 6 hoặc 12 tháng (giảm 15%), báo giá tự cập nhật (loại, thời hạn, giá, giảm, phần trừ của gói cũ, số phải trả), nút "Thanh toán … đ"; **Đơn hàng** với trạng thái và liên kết biên nhận; **Tổ chức và hợp đồng**: tên tổ chức, ô dán mã giấy phép.
-- **Trang cổng thử** (`/billing/sandbox/{mã đơn}`): đứng thay trang của cổng thật, ghi to "Môi trường thử"; số tiền lớn, mã đơn, nội dung, thời hạn, bên mua; ba nút "Thanh toán thành công", "Thanh toán không thành công", "Huỷ giao dịch".
+- ~~**Trang cổng thử**~~ *(gỡ bởi D135)* (`/billing/sandbox/{mã đơn}`): đứng thay trang của cổng thật, ghi to "Môi trường thử"; số tiền lớn, mã đơn, nội dung, thời hạn, bên mua; ba nút "Thanh toán thành công", "Thanh toán không thành công", "Huỷ giao dịch".
 - **Trang kết quả** (`/billing/return/{cổng}`): thành công (gói, số sinh viên, thời hạn, có hiệu lực ngay hay khi gói đang dùng kết thúc, mã giao dịch, nút biên nhận); không thành công hoặc huỷ (gói không đổi); không xác nhận được (chữ ký sai, sai số tiền) kèm lời dặn liên hệ khi đã bị trừ tiền.
 - **Biên nhận** (`/billing/orders/{mã đơn}/receipt`): bên bán, bên mua, dòng gói, giảm theo năm, phần trừ, đã thanh toán, cổng, mã giao dịch; nút "In hoặc lưu PDF"; ghi rõ không phải hoá đơn giá trị gia tăng.
 - **Nơi giảng viên làm việc**: trang soạn lộ trình báo gói đang dùng chưa có soạn bài riêng và khoá nút "Tạo lộ trình"; trang thống kê luyện tập nói gói nào mở thống kê thay vì "không có quyền".
@@ -827,7 +827,7 @@ Chủ dự án muốn giao diện có hình và chuyển động, "thiết kế 
   - `tools/make_art.py` vẽ ra ba tệp từ cùng một hình học:
     - `static/art/hills.svg` khoảng 8,7 KB;
     - `static/art/contours.svg` khoảng 8,5 KB;
-    - `templates/_art.html` khoảng 14 KB, là cảnh nhúng thẳng vào trang để stylesheet tô màu và vẽ từng đường.
+    - `frontend/src/public/terraces.ts` (trước D136 là `templates/_art.html`) khoảng 14 KB, là cảnh nhúng thẳng vào trang để stylesheet tô màu và vẽ từng đường.
   - Script cho ra kết quả giống hệt nhau đến từng byte mỗi lần chạy. Có test kiểm tra rằng tệp đã commit đúng bằng tệp script vẽ ra.
 
 ### Đợt 17 — Bằng chứng học tập: phát âm, thực nghiệm phản hồi, thời gian giảng viên, tiến bộ đáng tin (D039–D042) — **xong**

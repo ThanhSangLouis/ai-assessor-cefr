@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from test_billing import PACKS, boot
+from test_d095_payos import PAYOS, FakePayos
 from test_lessons_integration import login_as
 
 from aicefr.billing.order_state import (
@@ -73,9 +74,8 @@ def test_the_state_diagram_draws_exactly_the_moves_the_code_allows():
 
 @pytest.mark.integration
 def test_the_store_moves_an_order_once_whatever_arrives_after(tmp_path, monkeypatch):
-    m = boot(
-        tmp_path, monkeypatch, AICEFR_BILLING="on", AICEFR_METERING="on", AICEFR_CREDIT_PACKS=PACKS
-    )
+    m = boot(tmp_path, monkeypatch, **(PAYOS | {"AICEFR_CREDIT_PACKS": PACKS}))
+    m.billing.gateways["payos"]._send = FakePayos()
     buyer = login_as(m, "SV-001")
     order_id = buyer.post("/api/v1/me/credit-orders", json={"runs": 10}).json()["order"]["order_id"]
     store = m.billing_store

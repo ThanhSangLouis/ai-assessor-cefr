@@ -130,7 +130,7 @@ còn nghĩa gì.
 
 ### 6.2. Đào tạo giám khảo
 
-1. Đọc thang chấm (phụ lục B): 5 tiêu chí, thang 0–6, mô tả từng mức.
+1. Đọc thang chấm (phụ lục B): 5 tiêu chí, thang 1–6, mô tả từng mức.
 2. Chấm **10 bài mẫu chuẩn** đã có điểm đồng thuận từ trước, thảo luận từng chỗ
    lệch.
 3. Chỉ bắt đầu chấm thật khi đạt **kappa có trọng số ≥ 0,70** trên bộ mẫu đó.
@@ -141,12 +141,12 @@ còn nghĩa gì.
 | Chỉ số | Ngưỡng chấp nhận | Ghi chú |
 |---|---|---|
 | Kappa có trọng số bậc hai (band) | **≥ 0,70** | dưới ngưỡng thì dữ liệu không dùng để kết luận được |
-| ICC(2,1) trên điểm 0–6 | **≥ 0,75** | đo mức đồng thuận tuyệt đối, không chỉ thứ hạng |
+| ICC(2,1) trên điểm 1–6 | **≥ 0,75** | đo mức đồng thuận tuyệt đối, không chỉ thứ hạng |
 | Tỷ lệ trùng khớp tuyệt đối về band | báo cáo, không đặt ngưỡng | để hội đồng tự đọc |
 
 ### 6.4. Phân xử
 
-Bài nào hai giám khảo lệch **≥ 1,0 điểm trên thang 0–6** hoặc **lệch band** thì
+Bài nào hai giám khảo lệch **≥ 1,0 điểm trên thang 1–6** hoặc **lệch band** thì
 chuyển giám khảo thứ ba. Điểm cuối là **trung vị của ba** điểm, không phải trung
 bình — trung vị không bị một người chấm lệch kéo đi.
 
@@ -163,8 +163,8 @@ ba giám khảo. Ghi rõ bài nào thuộc loại nào khi báo cáo.
 
 | Chỉ số | Tính trên | Báo cáo kèm |
 |---|---|---|
-| PCC | điểm tổng 0–6 | khoảng tin cậy 95% bootstrap **theo người nói**, không theo bài |
-| RMSE | điểm tổng 0–6 | khoảng tin cậy 95% |
+| PCC | điểm tổng 1–6 | khoảng tin cậy 95% bootstrap **theo người nói**, không theo bài |
+| RMSE | điểm tổng 1–6 | khoảng tin cậy 95% |
 | QWK | band A2/B1/B2 | ma trận nhầm lẫn 3×3 đầy đủ |
 | Độ chính xác band **từng band** | riêng A2, B1, B2 | recall và precision mỗi band |
 
@@ -308,7 +308,7 @@ lợi học tập.
 ## Phụ lục B — Phiếu chấm của giám khảo
 
 Chấm độc lập từng bài theo năm tiêu chí `Range`, `Accuracy`, `Fluency`,
-`Coherence`, `Phonology`. Mỗi tiêu chí dùng thang **0–6, bước 0,5**; chọn nửa
+`Coherence`, `Phonology`. Mỗi tiêu chí dùng thang **1–6, bước 0,5**; chọn nửa
 điểm khi bài nằm giữa hai mốc và ghi một dòng dẫn chứng/lý do. Các mô tả dưới
 đây là anchor cho A2/B1/B2, không phải quy tắc quy đổi điểm cứng.
 
@@ -320,7 +320,7 @@ Chấm độc lập từng bài theo năm tiêu chí `Range`, `Accuracy`, `Fluen
 | Coherence | Nối từ/câu bằng từ nối phổ biến; trình bày như các ý đơn giản. | Nối các ý ngắn thành chuỗi tuyến tính dễ theo dõi. | Dùng phương tiện liên kết để phát triển và hỗ trợ ý rõ ràng. |
 | Phonology | Nhìn chung hiểu được; đôi lúc cần lặp, ảnh hưởng stress/rhythm/intonation có thể tăng effort. | Nhìn chung intelligible; ảnh hưởng L1 còn nghe thấy nhưng không cản trở thông điệp. | Âm rõ; stress/intonation hỗ trợ thông điệp; accent ít ảnh hưởng intelligibility. |
 
-Ghi riêng điểm tổng thể `0–6` và band `A2/B1/B2` theo nhận định CEFR của cả
+Ghi riêng điểm tổng thể `1–6` và band `A2/B1/B2` theo nhận định CEFR của cả
 bài; **không lấy trung bình số học của năm tiêu chí và không tự suy band từ
 điểm tổng**. Ghi một dòng lý do cho điểm tổng. Với bài độc thoại, không chấm
 `Interaction`: để `null` với `insufficient_evidence`. Nếu không thể chấm toàn

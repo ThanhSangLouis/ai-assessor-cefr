@@ -27,18 +27,15 @@ Tài liệu này liệt kê các mẫu thiết kế **đang có trong mã**, m�
 
 ## 2. Mẫu theo phần của hệ thống
 
-### 2.1. Thanh toán: Adapter, Strategy, Factory, Template Method
+### 2.1. Thanh toán: Adapter, Strategy, Factory
 
 `PaymentGateway` (`ports.py`) là cổng chung. Mỗi nhà cung cấp là một **Adapter** dịch giao thức riêng của họ sang cùng một giao diện: `checkout`, `verify_return`, `verify_notification`, `acknowledge`.
 
-- `PayosGateway` (D095): link VietQR, chữ ký HMAC trên `data` xếp theo tên.
-- `SandboxGateway`: trang thử trong ứng dụng.
+- `PayosGateway` (D095): link VietQR, chữ ký HMAC trên `data` xếp theo tên. Từ D135 là bộ chuyển đổi duy nhất (cổng thử trong ứng dụng và lớp cha `SignedRedirect` của nó đã gỡ).
 
-Người mua chọn cổng cho từng đơn: đó là **Strategy**. `BillingService` không biết mình đang nói chuyện với payOS hay cổng thử; luật chốt đơn (`settle`) viết một lần cho mọi cổng.
+Đơn ghi tên cổng đã đặt: đó là **Strategy**. `BillingService` không biết mình đang nói chuyện với cổng nào; luật chốt đơn (`settle`) viết một lần cho mọi cổng, nên thêm cổng chỉ là thêm một bộ chuyển đổi.
 
-`registry.build_gateways` là **Factory** dựng các cổng từ cấu hình. Nó cũng là nơi duy nhất giữ hai luật an toàn: cổng tiền thật chỉ chạy khi `AICEFR_PAYMENTS_LIVE` bật, và cổng thử không chạy cạnh cổng tiền thật.
-
-`SignedRedirect` là **Template Method**: lớp cha cố định các bước (trả về và thông báo đều gọi `verify`), lớp con chỉ viết `verify`.
+`registry.build_gateways` là **Factory** dựng các cổng từ cấu hình. Nó cũng là nơi duy nhất giữ luật an toàn: cổng tiền thật chỉ chạy khi `AICEFR_PAYMENTS_LIVE` bật.
 
 ```mermaid
 classDiagram
@@ -52,11 +49,6 @@ classDiagram
         +verify_notification(message, now) PaymentResult
         +acknowledge(what) Ack
     }
-    class SignedRedirect {
-        +verify(params)* PaymentResult
-        +verify_return(query) PaymentResult
-    }
-    class SandboxGateway
     class PayosGateway
     class BillingService {
         +gateways: dict
@@ -66,8 +58,6 @@ classDiagram
     class Registry {
         +build_gateways(settings) dict
     }
-    PaymentGateway <|.. SignedRedirect
-    SignedRedirect <|-- SandboxGateway
     PaymentGateway <|.. PayosGateway
     BillingService o-- PaymentGateway : gateways
     Registry ..> PaymentGateway : tạo

@@ -123,7 +123,7 @@ Web UI  →  FastAPI  →  ResponseProcessor
                           ├─ AsrEngine           (port; WhisperEngine hoặc FakeAsrEngine)
                           ├─ VoiceActivityDetector (port; SileroVad hoặc EnergyVad)
                           ├─ FeatureExtractor    (19 đặc trưng có version)
-                          ├─ Scorer              (port; RidgeScorer → 0–6 → band)
+                          ├─ Scorer              (port; RidgeScorer → 1–6 → band)
                           ├─ EvidenceBuilder     (trích dẫn + mốc thời gian)
                           ├─ ReviewRouter        (cờ chuyển giảng viên)
                           └─ ResponseStore       (port; Repository trên SQLite)
@@ -836,87 +836,78 @@ Ghi ở đây thay vì để hội đồng tự tìm. Chi tiết và số dòng 
 File: `docs/sdd/diagrams/03_sequence.mmd`
 
 ```mermaid
-%% SDD - So do 03: Sequence diagram nop mot bai noi va nhan ket qua
-%% Ve lai ban 1.34 (D109) theo luong that sau D044, D049, D050, D086, D088, D106:
-%% core nhan bai, giu truoc 1 luot, gui viec qua Redis toi dich vu speech; speech
-%% bao lai qua hang assessment.scoring; core luu, tinh luot, bao truc tiep cho
-%% trinh duyet (SSE) va may cua nguoi hoc (Web Push).
-%% Ten lop, ten ham, ten hang doi, endpoint va trang thai giu nguyen tieng Anh nhu ma nguon.
+%% SDD - So do 03: Sequence diagram nop mot bai noi va nhan ket qua.
+%% Ve theo ma nguon nhanh production (SCRUM-225). Tep da doc:
+%% services/core/assessment/responses_api.py (submit_response), scoring.py (dispatch,
+%% on_scoring, settle_charge, sweep_overdue), live_api.py, Redis/BullMQ o giua core va speech, review_api.py,
+%% services/speech/worker.py (SpeechWorker.score, _score), pipeline.py, services/core/metering/facade.py.
+%% Ten ham, ten hang doi, endpoint va trang thai giu nguyen tieng Anh nhu ma nguon.
 sequenceDiagram
     autonumber
     actor SV as Sinh viên
-    participant UI as Web UI
     participant API as core · responses_api
     participant MET as core · MeteringFacade
     participant REPO as core · Repository
-    participant BUS as Redis · BullMQ
-    participant SP as speech · ResponseProcessor
-    participant SC as core · scoring.on_scoring
-    participant LIVE as core · Live (SSE, Web Push)
+    participant SP as speech · SpeechWorker
+    participant SC as core · scoring, live_api
     actor GV as Giảng viên
 
-    SV->>UI: Ghi âm theo đề của band rồi bấm Nộp bài
-    UI->>API: POST /api/v1/responses (audio, task_id)
-    Note over API: account_id lấy từ phiên qua gateway, form không có trường định danh
-    API->>API: sniff(head) · giới hạn 25 MiB · kiểm tra task_id
-
-    alt Không nhận ra định dạng audio
-        API-->>UI: 415 kèm hướng dẫn ghi âm lại
-    else Nhận được tệp
-        API->>MET: hold(account_id, "assessment", key=response_id)
-        alt Hết lượt (D049, D106)
-            MET-->>API: lời từ chối
-            API-->>UI: 402 · mời mua thêm lượt ở trang Lượt của tôi
-        else Giữ được 1 lượt
-            API->>REPO: save(Response, status QUEUED)
-            API->>BUS: send("speech.score", audio_key, task, qc, model)
-            API-->>UI: 202 Accepted (response_id, QUEUED)
-            UI->>LIVE: GET /api/v1/me/events (luồng SSE giữ mở)
-            UI-->>SV: Trang tiến trình
-
-            BUS->>SP: việc chấm (ưu tiên 1)
-            SP-->>BUS: status RUNNING
-            BUS->>SC: assessment.scoring
-            SC->>REPO: mark_running(response_id)
-            SP->>SP: giải mã ffmpeg · QC · VAD cắt im lặng · Whisper chép lời<br/>trích đặc trưng · chấm 0–6 và band · ReviewRouter
-            Note over SP: Không giữ khoá, không đọc DB: mọi thứ cần đều nằm trong việc gửi tới
-
-            alt Lỗi giải mã hoặc nhận dạng
-                SP-->>BUS: failed (AUDIO_UNSUPPORTED / ASR_FAILED)
-                BUS->>SC: assessment.scoring
+    SV->>API: POST /api/v1/responses (audio, task_id)
+    Note over API: kiểm phiên 401, đề 422,<br/>cỡ tệp 413, định dạng 415
+    API->>MET: hold(account_id, "assessment", key=response_id)
+    alt Hết lượt
+        MET-->>API: từ chối
+        API-->>SV: 402 · mời mua thêm lượt
+    else Giữ được lượt
+        API->>REPO: save(Response, QUEUED)
+        API-)SP: dispatch: việc speech.score qua Redis
+        alt Gửi không được
+            API->>REPO: set_status(FAILED, PROCESSING_INTERRUPTED)
+            API->>MET: settle (trả lượt)
+            API-->>SV: 503
+        else Đã gửi
+            API-->>SV: 202 Accepted (response_id, QUEUED)
+            SV->>SC: GET /api/v1/me/events (SSE giữ mở)
+            SP--)SC: RUNNING (hàng assessment.scoring)
+            SC->>REPO: mark_running
+            SP->>SP: giải mã, QC, VAD, Whisper,<br/>đặc trưng, chấm, ReviewRouter
+            alt Giải mã lỗi hoặc pipeline văng lỗi
+                SP--)SC: failed (AUDIO_UNSUPPORTED,<br/>quá ngân sách giải mã, PROCESSING_INTERRUPTED)
                 SC->>REPO: set_status(FAILED)
             else Có báo cáo
-                SP-->>BUS: report (COMPLETED, REVIEW_REQUIRED hoặc REJECTED)
-                BUS->>SC: assessment.scoring
+                SP--)SC: report (COMPLETED, REVIEW_REQUIRED,<br/>REJECTED, FAILED · ASR_FAILED)
                 SC->>REPO: save(report, must_exist)
             end
-            SC->>MET: settle(key, result, seconds)
-            Note over MET: Có kết quả thì trừ 1 lượt (đã gồm AI viết lại bài đó, D107),<br/>lỗi hay bị từ chối vì chất lượng thì trả lượt
-            SC->>LIVE: response_finished(response_id)
-            LIVE-->>UI: sự kiện response.finished (SSE)
-            LIVE-->>SV: thông báo đẩy trên máy đã cài (D088)
-            UI->>API: GET /api/v1/responses/{response_id}
-            API-->>UI: 200 · band, điểm, bằng chứng, trạng thái duyệt
-            UI-->>SV: Trang báo cáo
+            SC->>MET: settle_charge: có điểm thì thu lượt,<br/>còn lại trả lượt
+            SC-->>SV: response_finished: SSE, Web Push
+            SV->>API: GET /api/v1/responses/{response_id}
+            API-->>SV: band, điểm, bằng chứng, trạng thái duyệt
         end
     end
+    Note over REPO,SC: sweep_overdue mỗi 30 giây: RUNNING quá hạn<br/>hoặc QUEUED quá 6 lần hạn thành FAILED, trả lượt
 
-    opt status REVIEW_REQUIRED · bài của sinh viên trong lớp đang chạy (D071, D108, D109)
-        LIVE-->>GV: hàng đợi đổi (SSE), số trên thanh bên tăng
+    opt REVIEW_REQUIRED · sinh viên trong lớp của giảng viên
         GV->>API: GET /api/v1/review/queue
-        API->>REPO: queue của học viên trong lớp mình
-        GV->>API: POST /api/v1/review/{response_id}/lock
-        API->>REPO: lock_response · 409 nếu người khác đang giữ
-        GV->>API: POST /api/v1/review/{response_id} (giữ hoặc sửa band, lý do)
-        API->>REPO: apply_review · ghi audit_log
-        API->>LIVE: review_done(response_id)
-        LIVE-->>SV: "Giảng viên đã xác nhận" (SSE và thông báo đẩy)
+        GV->>API: POST .../review/{id}/lock (409 nếu người khác giữ)
+        alt Giữ hoặc sửa band
+            GV->>API: POST .../review/{id} (band, lý do)
+            API->>REPO: apply_review: COMPLETED,<br/>teacher_verified = true, ghi quyết định
+        else Không chấm được
+            GV->>API: POST .../review/{id}/close (lý do)
+            API->>REPO: REJECTED
+        end
+        API->>SC: review_done
+        SC-->>SV: "Giảng viên đã xác nhận" (SSE, Web Push)
     end
 ```
 
 ![Hình 3. Sơ đồ tuần tự](images/03_sequence.png)
 
 *Hình 3. Sơ đồ tuần tự. File nguồn: `diagrams/03_sequence.mmd`*
+
+**Cách đọc.** Trục dọc là thời gian, chảy từ trên xuống. Mũi tên đặc là lời gọi đồng bộ, nét đứt là giá trị trả về, mũi tên hở là thông điệp đi qua Redis. Khối `alt` ngoài cùng tách hết lượt (402) khỏi giữ được lượt. Khối bên trong tách lúc không gửi được việc chấm (`FAILED`, trả lượt, 503) khỏi lúc đã gửi (202). Sau 202, dịch vụ speech báo `RUNNING`, rồi báo `failed` khi giải mã lỗi hay pipeline văng lỗi, hoặc gửi báo cáo. Kết cục nào thì `scoring` cũng chốt lượt và báo trình duyệt qua SSE và Web Push. Ghi chú `sweep_overdue` đóng các bài kẹt quá hạn. Khối `opt` cuối là giảng viên duyệt bài `REVIEW_REQUIRED`: giữ hoặc sửa band kèm lý do thì bài thành `COMPLETED` và `teacher_verified` bật; bài không chấm được thì đóng thành `REJECTED`.
+
+**Ánh xạ sang mã nguồn.** Bước nộp bài là `submit_response` ở `src/aicefr/services/core/assessment/responses_api.py`: kiểm phiên, đề, cỡ tệp, `sniff(head)`, rồi `MeteringFacade.hold` (`src/aicefr/services/core/metering/facade.py`), lưu `QUEUED` và gọi `dispatch`. `dispatch`, `on_scoring`, `settle_charge` và `sweep_overdue` ở `src/aicefr/services/core/assessment/scoring.py`; hàng `speech.score` và hàng báo lại `assessment.scoring` là BullMQ trên Redis (D050). Phía speech, `SpeechWorker.score` và `SpeechWorker._score` ở `src/aicefr/services/speech/worker.py` giải mã bằng `FirstMatchDecoder` (`src/aicefr/audio/decoder.py`) rồi gọi `ResponseProcessor.process` (`src/aicefr/pipeline.py`). Luồng SSE `GET /api/v1/me/events` cùng `response_finished` và `review_done` ở `src/aicefr/services/core/assessment/live_api.py`. Các endpoint duyệt ở `src/aicefr/services/core/assessment/review_api.py`; quyết định được ghi bằng `Repository.apply_review` (`src/aicefr/storage/repository.py`).
 
 ### 3.3b. Sơ đồ tuần tự: sinh viên vào lớp (D109)
 
@@ -997,85 +988,46 @@ sequenceDiagram
 
 *Hình 3b. Sinh viên vào lớp bằng lời mời hoặc mã lớp, kèm email cho sinh viên và giảng viên. File nguồn: `diagrams/11_sequence_vao_lop.mmd`*
 
-**Cách đọc.** Trục dọc là thời gian, chảy từ trên xuống. Mỗi cột là một đối tượng tham gia. Mũi tên đặc là lời gọi đồng bộ, mũi tên nét đứt là giá trị trả về. Số thứ tự do `autonumber` sinh ra giúp hội đồng chỉ đúng bước cần hỏi. Các khối `alt/else` lồng nhau là những điểm rẽ nhánh quan trọng: khối ngoài cùng tách audio không giải mã được khỏi audio giải mã được; bên trong lần lượt là ba mức `QcStatus` (REJECT dừng hẳn, PASS và REVIEW đều chấm tiếp), rồi ASR lỗi / bản chép rỗng / có bản chép, rồi nhánh không nạp được mô hình. Điểm thiết kế cần nhấn: `submit_response` **không** giải mã audio trước khi trả lời — nó chỉ đoán định dạng từ byte đầu tệp, lưu báo cáo ở `QUEUED` và trả `202 Accepted` **ngay**, rồi đẩy việc chấm qua cổng `JobQueue`. Giải mã nằm ở nền vì `ffmpeg` chuyển mã một bản WebM dài mất vài giây, đủ để phá cam kết 202 trong 300 ms; nền chuyển `QUEUED → RUNNING` rồi ghi trạng thái cuối (`COMPLETED`, `REVIEW_REQUIRED`, `REJECTED` hoặc `FAILED`). Vì vậy sinh viên không phải chờ, và khối `loop` cho thấy trang tiến trình hỏi lại bằng `GET /api/v1/responses/{response_id}/status`. Khối `alt` áp chót là nhánh cờ chuyển giảng viên: chỉ sau khi giảng viên gửi quyết định thì `teacher_verified` mới thành `true`.
-
-> **Khác biệt so với mã hiện tại.** Cột `FirstMatchDecoder` là adapter composite hiện thực port `AudioDecoder`; nó được gọi **ở nền, sau khi đã trả 202** (trong `_score_one`), chứ không phải trong tay request handler. Vì vậy tệp không giải mã được cho ra `status FAILED` kèm `AUDIO_UNSUPPORTED` chứ không còn là HTTP 415; 415 nay chỉ dành cho tệp mà `sniff` không nhận ra là audio. Cột `AsrAdapter` cũ nay là port `AsrEngine` với hai adapter `WhisperEngine` và `FakeAsrEngine`; cột `AudioQC` cũ nay là lớp `AudioQualityChecker`; cột `DefaultResponseProcessor` cũ nay là lớp cụ thể `ResponseProcessor`; cột `Repository` là adapter hiện thực port `ResponseStore`. Cột `ArtifactStore` đã bị bỏ khỏi sơ đồ vì **chưa hiện thực**: tệp audio hiện ghi thẳng vào thư mục `uploads/` và chưa tính SHA-256. Hàng đợi Redis và container `worker` riêng vẫn **chưa hiện thực**, nhưng khớp nối đã có: pipeline chạy qua cổng `JobQueue`, hiện dùng adapter `InProcessJobQueue` trong cùng tiến trình (xem `_score_response` trong `api/main.py` và `src/aicefr/infra/queues.py`).
-
-**Ánh xạ sang mã nguồn.** Bước `POST /api/v1/responses` nằm ở hàm `submit_response` trong `src/aicefr/api/main.py`; hàm này ghi tệp raw ra `uploads/` theo từng khối (không đọc cả tệp vào bộ nhớ) rồi dừng lại ở đó. Giải mã qua port `AudioDecoder` — `decoder.decode(bytes, audio_path)` với `decoder = FirstMatchDecoder()` ở `src/aicefr/audio/decoder.py` — và toàn bộ pipeline nằm ở `_score_one`, chạy ở nền sau khi phản hồi 202 đã gửi đi; `_score_one_guarded` bọc ngoài để không lỗi nào thoát vào luồng nền mà bỏ bài kẹt ở `RUNNING`. Lời gọi `process` là `ResponseProcessor.process` tại `src/aicefr/pipeline.py`; các bước bên trong gọi lần lượt `src/aicefr/qc/audio_qc.py` (`AudioQualityChecker`), `src/aicefr/asr/whisper_adapter.py` hoặc `src/aicefr/asr/fake.py` (`AsrEngine`), `src/aicefr/asr/vad.py` (`VoiceActivityDetector`), `src/aicefr/features/extract.py` (`FeatureExtractor`), `src/aicefr/scoring/scorer.py` (`RidgeScorer`), `src/aicefr/report/evidence.py` (`EvidenceBuilder`), `src/aicefr/review/router.py` (`ReviewRouter`). Nhánh duyệt của giảng viên nằm ở các endpoint `/api/v1/review/*` trong `src/aicefr/api/main.py` và ở `Repository.apply_review` (`src/aicefr/storage/repository.py`); lớp dịch vụ `TeacherReviewService` **chưa hiện thực**. Bước cuối `GET /api/v1/responses/{response_id}` cũng ở `src/aicefr/api/main.py`.
-
 ### 3.4. Sơ đồ hoạt động (Activity diagram)
 
 File: `docs/sdd/diagrams/04_activity.mmd`
 
 ```mermaid
-%% SDD - So do 04: Activity diagram - vong doi mot bai noi
-%% Khop may trang thai that: QUEUED -> RUNNING -> COMPLETED / REVIEW_REQUIRED / REJECTED / FAILED
-%% Ba muc QC: PASS / REVIEW / REJECT (aicefr/qc/audio_qc.py). Chi tiet ma ly do xem enum ReasonCode muc 4.0.
-%% Ban 1.34: giu luot truoc khi nhan (D049, D106), cham o dich vu speech qua Redis (D050),
-%% band A1..C2 (D076), tinh luot theo ket qua (D107).
+%% SDD - So do 04: Activity diagram - vong doi mot bai noi.
+%% Ve theo ma nguon nhanh production (SCRUM-225), khong theo tai lieu cu. Tep da doc:
+%% services/core/assessment/responses_api.py (nop bai),
+%% services/speech/worker.py (giải mã), pipeline.py (chấm), review/router.py (chuyển giảng viên),
+%% services/core/assessment/scoring.py (gửi việc, lưu kết quả, chốt lượt, quét quá hạn),
+%% review_api.py + storage/repository.py apply_review (giảng viên duyệt hoặc đóng bài).
+%%{init: {"flowchart": {"rankSpacing": 30, "nodeSpacing": 26, "wrappingWidth": 340}}}%%
 flowchart TD
-    A0(["Nhận POST /api/v1/responses"]) --> A1["Kiểm tra phiên đăng nhập, task_id<br/>và kích thước tối đa 25 MiB"]
-    A1 --> D1{"Hợp lệ?"}
-    D1 -- Không --> E1["401 · 422 đề bài không tồn tại · 413 AUDIO_TOO_LARGE"]
-
-    D1 -- Có --> A2["sniff(head): đoán định dạng từ byte đầu,<br/>không tin tên tệp"]
-    A2 --> D2{"Nhận ra định dạng?"}
-    D2 -- Không --> E2["415 · không nhận ra định dạng audio"]
-
-    D2 -- Có --> D2a{"Giữ được 1 lượt?<br/>MeteringFacade.hold"}
-    D2a -- Không --> E1b["402 · hết lượt, mời mua thêm"]
-    D2a -- Có --> A3["Lưu báo cáo status QUEUED, trả 202 Accepted ngay;<br/>gửi việc speech.score qua Redis, speech báo RUNNING"]
-    A3 --> A3b["Dịch vụ speech: FirstMatchDecoder.decode<br/>SoundFileDecoder hoặc FfmpegDecoder"]
-    A3b --> D2b{"Giải mã được?"}
-    D2b -- Không --> E2b["status FAILED · AUDIO_UNSUPPORTED"]
-
-    D2b -- Có --> A4["AudioQualityChecker.check:<br/>duration, silence, clipping, SNR"]
-    A4 --> D3{"QcStatus?"}
-    D3 -- REJECT --> E3["status REJECTED · không gọi ASR"]
-    D3 -- "REVIEW (giữ cờ)" --> A5["VoiceActivityDetector.segments<br/>trim_to_speech cắt im lặng hai đầu"]
-    D3 -- PASS --> A5
-
-    A5 --> A5b["AsrEngine.transcribe<br/>kèm mốc thời gian từng từ"]
-    A5b --> D4{"ASR trả kết quả?"}
-    D4 -- AsrError --> E4["status FAILED · ASR_FAILED"]
-    D4 -- "Bản chép rỗng" --> E5["status REVIEW_REQUIRED · ASR_EMPTY_TRANSCRIPT"]
-
-    D4 -- "Có bản chép" --> A6["detect_repetition: cắt vòng lặp token,<br/>gắn ASR_HALLUCINATION nếu có"]
-    A6 --> A6b["FeatureExtractor 19 đặc trưng · Scorer.score"]
-    A6b --> D5{"Chấm được?"}
-    D5 -- ModelNotFoundError --> E6["status REVIEW_REQUIRED · MODEL_VERSION_MISSING"]
-    D5 -- "Ngoài phân bố huấn luyện" --> E6b["status REVIEW_REQUIRED · SCORE_OUT_OF_DISTRIBUTION"]
-
-    D5 -- Có --> A7["Quy điểm 0-6 về band A1 … C2 · EvidenceBuilder sinh bằng chứng ·<br/>so phiên bản ASR/VAD với trained_with · ReviewRouter gắn cờ"]
-    A7 --> D6{"Có cờ REVIEW nào<br/>kể cả cờ QC?"}
-    D6 -- Không --> Z1(["status COMPLETED<br/>teacher_verified false"])
-    D6 -- Có --> Z3(["status REVIEW_REQUIRED<br/>vào hàng đợi giảng viên"])
-
-    E5 --> Z3
-    E6 --> Z3
-    E6b --> Z3
-    Z3 --> A8["Giảng viên khóa bài, duyệt hoặc sửa điểm;<br/>Repository.apply_review ghi audit_log, teacher_verified true"]
-
-    Z9["scoring.settle_charge: có kết quả thì trừ 1 lượt,<br/>FAILED hay REJECTED thì trả lượt; báo trực tiếp qua SSE và Web Push"]
-    E2b --> Z9
-    E3 --> Z9
-    E4 --> Z9
-    Z1 --> Z9
-    Z3 --> Z9
-    E1 --> Z4(["Trả báo cáo kèm mã lý do qua<br/>GET /api/v1/responses/{id}"])
-    E1b --> Z4
-    E2 --> Z4
-    Z9 --> Z4
-    A8 --> Z4
+  A(["Học viên nộp bài nói"]) --> B{"Hợp lệ,<br/>còn lượt?"}
+  B -- "không" --> E["core trả lỗi ngay: 401, 422 đề không tồn tại,<br/>413 quá 25 MiB, 415 không phải audio, 402 hết lượt"]
+  B -- "có" --> C["core lưu bài QUEUED, gửi việc chấm cho speech qua Redis,<br/>trả 202 (gửi không được: FAILED, trả 503)"]
+  C --> D{"speech giải<br/>mã được?"}
+  D -- "có" --> Q{"QC: độ dài, im lặng,<br/>clipping, SNR?"}
+  Q -- "PASS hoặc REVIEW" --> V["Cắt im lặng hai đầu (VAD), chép lời (Whisper)"]
+  V --> W{"Chép<br/>lời?"}
+  W -- "có bản chép" --> S["Trích đặc trưng, chấm bằng mô hình ghép (bài dài chấm theo đoạn rồi gộp);<br/>gắn cờ lạc đề, chép đề, từ vựng dưới bậc, ngoài phân bố, chép lời kém tin cậy"]
+  S --> R{"Cần<br/>người?"}
+  D -- "không" --> FAIL["FAILED (cả khi chấm quá hạn)"]
+  W -- "lỗi nhận dạng" --> FAIL
+  Q -- "REJECT" --> REJ["REJECTED, kèm lý do"]
+  W -- "rỗng hoặc<br/>không phải tiếng Anh" --> RV
+  S -- "thiếu tệp<br/>mô hình" --> RV
+  R -- "không" --> OK["COMPLETED"]
+  R -- "có cờ, hoặc QC là REVIEW" --> RV["REVIEW_REQUIRED"]
+  OK & RV & REJ & FAIL --> SET["core lưu kết quả; bài có điểm thì thu lượt, còn lại trả lượt;<br/>báo học viên qua SSE, Web Push"]
+  RV --> T["Giảng viên giữ hoặc sửa band kèm lý do: COMPLETED,<br/>teacher_verified = true; bài không chấm được thì đóng: REJECTED"]
 ```
 
 ![Hình 4. Sơ đồ hoạt động](images/04_activity.png)
 
 *Hình 4. Sơ đồ hoạt động. File nguồn: `diagrams/04_activity.mmd`*
 
-**Cách đọc.** Hình bo tròn là điểm bắt đầu và kết thúc; hình chữ nhật là hoạt động; hình thoi là điểm quyết định với nhãn trên cạnh. Sơ đồ đi đúng theo máy trạng thái thật: `A3` lưu báo cáo ở `QUEUED` và trả `202 Accepted` ngay, `JobQueue` đặt `RUNNING`, và mọi nhánh đều kết thúc ở một trong bốn trạng thái `COMPLETED`, `REVIEW_REQUIRED`, `REJECTED`, `FAILED`. Điểm mấu chốt để phân biệt hai nhóm nhánh: các ô `E1`–`E4` là **nhánh dừng cứng** — pipeline không chạy tiếp, không có điểm, không có transcript giả; còn nhánh `REVIEW` của `D3` và các cờ gắn ở `A7` là **cờ mềm** — chúng không dừng pipeline mà tích lũy vào `ReviewDecision` và chỉ được tổng hợp một lần tại `D6`. Đây chính là lý do `QcResult` phải có **ba** mức: `REJECT` dừng hẳn và **không gọi ASR** (tiết kiệm tính toán, tránh sinh đặc trưng vô nghĩa), `REVIEW` vẫn chấm nhưng bắt buộc qua giảng viên, `PASS` đi thẳng. Gộp mức giữa vào `PASS` sẽ mất đúng lớp cảnh báo đó.
+**Cách đọc.** Hình bo tròn là điểm bắt đầu; hình chữ nhật là hoạt động; hình thoi là điểm quyết định, nhãn nằm trên cạnh. Mỗi ô ghi dịch vụ làm việc đó (`core` hay `speech`). Bài đi qua `QUEUED`, `RUNNING` rồi dừng ở một trong bốn trạng thái `COMPLETED`, `REVIEW_REQUIRED`, `REJECTED`, `FAILED`. Có hai loại nhánh. Nhánh dừng cứng (giải mã lỗi, QC `REJECT`, lỗi nhận dạng) không chấm tiếp và không có điểm. Cờ mềm (QC `REVIEW`, chép lời kém tin cậy, lạc đề, chép đề, từ vựng dưới bậc, ngoài phân bố, chấm theo đoạn) không dừng pipeline; `ReviewRouter` gom chúng một lần ở ô "Cần người?". Bản chép rỗng hoặc không phải tiếng Anh và thiếu tệp mô hình đi thẳng vào `REVIEW_REQUIRED`. Cuối cùng `core` chốt lượt: bài có điểm thì thu, còn lại trả.
 
-**Ánh xạ sang mã nguồn.** `A1` và `D1` là `Depends(require_login)` cùng các kiểm tra kích thước và `task_id` ở đầu hàm `submit_response` — bút danh **không** được kiểm ở đây nữa, vì nó đến từ phiên đăng nhập chứ không từ form; `validate_pseudonym` (`src/aicefr/auth/pseudonyms.py`) chạy lúc tạo tài khoản. `A2` và `D2` là `sniff(head)` ở `src/aicefr/audio/decoder.py`: không nhận ra định dạng thì HTTP 415. `A3` là `repo.save(... Status.QUEUED)` rồi `job_queue.enqueue(_score_response)`, còn `repo.set_status(RUNNING)` và `A3b` `FirstMatchDecoder.decode` nằm ở `_score_one`; `DecodeError` ở đó cho `status FAILED` kèm `AUDIO_UNSUPPORTED`. `A4` và `D3` ở `src/aicefr/qc/audio_qc.py` (`AudioQualityChecker`, enum `QcStatus` ba mức), đọc ngưỡng từ `QcThresholds` trong cùng tệp — **chưa** tách thành `src/config/qc_config.py`. `A5` là `src/aicefr/asr/vad.py` (`SileroVad.segments`) cùng `trim_to_speech` ở `src/aicefr/pipeline.py` — VAD chạy **trước** nhận dạng; `A5b`, `D4` ở `src/aicefr/asr/` (`AsrEngine`, `AsrError`). `A6` là `detect_repetition` ở `src/aicefr/asr/hallucination.py`, `A6b` là `src/aicefr/features/extract.py` và `Scorer.score` ở `src/aicefr/scoring/scorer.py`; `D5` là `ModelNotFoundError` và nhánh ngoài phân bố huấn luyện của cùng tệp đó. `A7` gộp việc quy band và `EvidenceBuilder` (`src/aicefr/report/evidence.py`) với các cờ do `ReviewRouter` gắn; nhánh `BertTextGrader` và bước hợp nhất hai nhánh vẫn **chưa hiện thực**, điểm hiện chỉ được kẹp về `[1.0, 6.0]`. `D6` là `ReviewRouter.route` ở `src/aicefr/review/router.py`. `A8` ở các endpoint `/api/v1/review/*` trong `src/aicefr/api/main.py` và `Repository.apply_review`; lớp `TeacherReviewService` **chưa hiện thực**. Bước dọn workspace tạm trong thiết kế ban đầu đã bỏ khỏi sơ đồ vì **chưa hiện thực**.
+**Ánh xạ sang mã nguồn.** Ô "Hợp lệ, còn lượt?" là phần đầu của `submit_response` (`src/aicefr/services/core/assessment/responses_api.py`): `require_login` (401), đề không tồn tại (422), quá 25 MiB hay quá ngân sách giải mã (413), `sniff(head)` ở `src/aicefr/audio/decoder.py` (415), `MeteringFacade.hold` (402). Lưu `QUEUED`, gửi việc và trả 503 khi gửi lỗi cũng nằm ở đó. Ô "speech giải mã được?" là `SpeechWorker._score` (`src/aicefr/services/speech/worker.py`). Các ô còn lại của dịch vụ speech nằm trong `ResponseProcessor.process` (`src/aicefr/pipeline.py`) theo đúng thứ tự: `AudioQualityChecker` (`src/aicefr/qc/audio_qc.py`), `SileroVad.segments` (`src/aicefr/asr/vad.py`) và `trim_to_speech`, `AsrEngine.transcribe` (`src/aicefr/asr/whisper_adapter.py`), `detect_repetition` (`src/aicefr/asr/hallucination.py`), `FeatureExtractor` (`src/aicefr/features/extract.py`), mô hình chấm do `build_scorer` chọn (`src/aicefr/scoring/factory.py`; mô hình ghép là `DebertaScorer` ở `src/aicefr/scoring/fusion.py`), chấm theo đoạn bằng `plan_windows` (`src/aicefr/scoring/windows.py`), `EvidenceBuilder` (`src/aicefr/report/evidence.py`) và `ReviewRouter.route` (`src/aicefr/review/router.py`). Lưu kết quả và chốt lượt là `on_scoring` và `settle_charge`; bài quá hạn do `sweep_overdue` đóng (`src/aicefr/services/core/assessment/scoring.py`). Giảng viên duyệt hay đóng bài ở `src/aicefr/services/core/assessment/review_api.py` và `Repository.apply_review`.
 
 ### 3.5. Sơ đồ thực thể – quan hệ (ERD)
 
@@ -1089,6 +1041,7 @@ File: `docs/sdd/diagrams/05_erd.mmd`
 %% la chinh cac truong cua response (khong con chuoi JSON).
 %% Duong lien: tham chieu do ma giu (MongoDB khong ep khoa ngoai).
 %% D129: speaking_task (truoc la task), system_setting (truoc la system), ten truong moi.
+%% SCRUM-225: doi chieu contracts.py (Response), classroom_repository.py, audit_repository.py, db.py.
 erDiagram
     account ||--o{ response : "nộp · account_id"
     speaking_task ||--o{ response : "đề bài · task_id"
@@ -1119,7 +1072,7 @@ erDiagram
         object audio_quality "kiểm tra chất lượng âm thanh"
         object speech_recognition "bản chép lời và từng từ"
         object features "các phép đo"
-        object assessment "điểm 0–6, band A1 … C2, tiêu chí, giảng viên đã xác nhận (D104)"
+        object assessment "điểm 1–6, band A1 … C2, tiêu chí, giảng viên đã xác nhận (D104)"
         array reasons "vì sao bị từ chối hay chuyển giảng viên"
         object review_lock "ai đang giữ bài để duyệt, tới lúc nào (D104)"
         array reviews "Review: giảng viên, điểm và band cũ mới, lý do, quyết lúc"
@@ -1129,6 +1082,8 @@ erDiagram
 
     classroom {
         string class_id PK
+        string name
+        string created_at
         array teacher_ids "giảng viên phụ trách, một hay nhiều (D071)"
         array member_ids "mã tài khoản theo thứ tự vào lớp; chỉ vào khi sinh viên tự đồng ý (D109)"
         array invited_ids "giảng viên mời, sinh viên chưa trả lời; chưa cho quyền xem (D109)"
@@ -1141,7 +1096,8 @@ erDiagram
         string actor_id
         string action
         string target_id "trỏ tới nhiều loại thực thể"
-        string service
+        string detail
+        string service "core, billing … ghi bản ghi"
         string created_at
     }
 
@@ -1149,6 +1105,8 @@ erDiagram
         string key PK "theo phần: assessment.*, billing.*, coach_usage.*"
         string value
         string version "chỉ với cấu hình assessment.*"
+        string updated_by
+        string updated_at
     }
 ```
 
@@ -1158,9 +1116,9 @@ erDiagram
 
 #### 3.5a. Định danh, đồng thuận và trạng thái theo tài khoản
 
-Các collection đang chạy (D060, mục 5.3a) được vẽ thành ba hình: hình 5 ở trên (chấm điểm, lớp học và vận hành), hình 5c dưới đây (định danh) và hình 5d (chấm mù và thực nghiệm, mục 3.5b). Tách ba hình để mỗi hình in A4 được (tỷ lệ không quá 2,0). Collection dùng chung chỉ vẽ đầy đủ ở một hình: `account` đầy đủ ở hình 5c, ở hai hình kia chỉ còn khoá chính; `response` đầy đủ ở hình 5, ở hình 5d chỉ còn khoá chính và danh sách người đã xem điểm máy. Lộ trình, bài học, gói dịch vụ và tính lượt vẽ ở `docs/db/erd_core.mmd`.
+Các collection đang chạy (D060, mục 5.3a) của phần chấm điểm và định danh được vẽ thành hai hình: hình 5 ở trên (chấm điểm, lớp học và vận hành) và hình 5c dưới đây (định danh). Tách hai hình để mỗi hình in A4 được. `account` vẽ đầy đủ ở hình 5c, ở hình 5 chỉ còn khoá chính. Lộ trình, bài học, gói dịch vụ và tính lượt vẽ ở `docs/db/erd_core.mmd`.
 
-Từ D060 mỗi aggregate root của sơ đồ lớp là một collection, và phần hợp thành nằm trong document của gốc dưới dạng trường kiểu mảng hoặc document con: trong hình, `array` và `object` là những phần đó. Liên kết Google (`identities`) và mốc "đã xem" (`seen_markers`) nay nằm trong `account`; phiên đăng nhập vẫn là collection riêng `session` vì cần chỉ mục TTL tự xoá phiên hết hạn.
+Từ D060 mỗi aggregate root của sơ đồ lớp là một collection, và phần hợp thành nằm trong document của gốc dưới dạng trường kiểu mảng hoặc document con: trong hình, `array` và `object` là những phần đó. Liên kết Google (`identities`) và mã gửi qua email (`email_codes`) nằm trong `account`. Phiên đăng nhập là collection riêng `session`; ảnh đại diện là collection riêng `avatar`, mỗi tài khoản tối đa một ảnh (SCRUM-172).
 
 File: `docs/sdd/diagrams/05c_erd_identity.mmd`
 
@@ -1170,57 +1128,70 @@ File: `docs/sdd/diagrams/05c_erd_identity.mmd`
 %% Lien ket Google nam trong document cua tai khoan; phien dang
 %% nhap la collection rieng vi can chi muc TTL tu xoa phien het han; trinh
 %% duyet nhan thong bao day (D088) cung rieng, mot tai khoan nhieu trinh duyet.
+%% SCRUM-225: doi chieu auth_repository.py (ACCOUNT_FIELDS, session, avatar) va push_repository.py.
 erDiagram
     account ||--o{ session : "đăng nhập · account_id"
+    account ||--o| avatar : "ảnh đại diện · account_id"
     account ||--o{ push_subscription : "nhận thông báo · account_id"
 
     account {
         string account_id PK
-        string email UK "đăng nhập, viết thường; tài khoản là email (D103)"
-        int email_verified "mã qua email hay Google đã xác minh; cần cho lượt miễn phí (D101)"
-        string full_name "D071: giảng viên lớp thấy"
-        string password_hash "scrypt"
+        string email UK "đăng nhập, viết thường (D103)"
+        int email_verified "cần cho lượt miễn phí (D101)"
+        string full_name
+        string password_hash "bcrypt, cost 12"
         string role "student · teacher · admin"
         int failed_attempts
         string locked_until
+        int disabled
+        int must_change_password
         string created_at
         string last_login_at
         string password_changed_at
-        int disabled
-        int must_change_password "D028"
-        string avatar_icon "D029"
-        string avatar_color "D029"
-        int daily_goal_seconds "D029"
-        array identities "provider, băm subject, liên kết lúc (D029); email Google vào account.email (D071)"
+        string avatar_icon
+        string avatar_color
+        string avatar_image "phiên bản ảnh trong avatar, rỗng là dùng biểu tượng"
+        int daily_goal_seconds
+        array identities "Google: provider, băm subject, liên kết lúc"
         object email_codes "mã gửi qua email, chỉ lưu băm (D079)"
-        int email_reminders "nhắc học qua email (D079)"
-        string reminder_sent_on "ngày đã gửi thư nhắc (D079)"
+        int email_reminders
+        int reminder_hour "giờ gửi thư nhắc"
+        string reminder_sent_on
     }
 
     session {
         string token_hash PK "băm của mã phiên"
         string account_id
+        string created_at
         string expires_at
         string device
         string method "password · google"
     }
 
+    avatar {
+        string account_id PK
+        string content_type "png · jpg · webp, tối đa 256 KB"
+        binary data
+        string version "16 ký tự đầu SHA-256 của ảnh"
+        string updated_at
+    }
+
     push_subscription {
-        string endpoint PK "địa chỉ của dịch vụ push của trình duyệt (D088)"
+        string endpoint PK "dịch vụ push của trình duyệt (D088)"
         string account_id
-        string p256dh "khoá công khai của trình duyệt"
-        string auth "bí mật xác thực của trình duyệt"
+        string p256dh
+        string auth
         string created_at
     }
 ```
 
 ![Hình 5c. Định danh, đồng thuận và trạng thái theo tài khoản](images/05c_erd_identity.png)
 
-*Hình 5c. Tài khoản (liên kết Google và mốc "đã xem" nằm trong tài khoản) và phiên đăng nhập. Nguồn: `diagrams/05c_erd_identity.mmd`*
+*Hình 5c. Tài khoản, phiên đăng nhập, ảnh đại diện và đăng ký nhận thông báo. Nguồn: `diagrams/05c_erd_identity.mmd`*
 
-**Cách đọc.** Ký hiệu chân quạ ở hai đầu quan hệ cho biết bội số: `||` là chính xác một, `o{` là không hoặc nhiều, `o|` là không hoặc một. Quan hệ giữa hai collection là tham chiếu do mã giữ (`account_id`, `task_id`): MongoDB không ép khoá ngoại. Kiểu ghi trong hình là kiểu của document (`string`, `int`, `float`, `bool`, `array`, `object`); thời điểm là chuỗi ISO-8601 UTC. `response` giữ toàn bộ báo cáo ở `report_json`, còn `overall_score`, `overall_band`, `status` là bản sao phẳng để truy vấn mà không phải mở JSON; lịch sử duyệt (`reviews`) nằm cạnh báo cáo chứ không trong nó. Không collection nào có trường họ tên, email hay MSSV; `identities` chỉ giữ băm của mã người dùng Google.
+**Cách đọc.** Ký hiệu chân quạ ở hai đầu quan hệ cho biết bội số: `||` là chính xác một, `o{` là không hoặc nhiều, `o|` là không hoặc một. Quan hệ giữa hai collection là tham chiếu do mã giữ (`account_id`, `task_id`): MongoDB không ép khoá ngoại. Kiểu ghi trong hình là kiểu của document; thời điểm là chuỗi ISO-8601 UTC. Báo cáo chấm nằm ngay trong các trường của `response` (`audio_quality`, `speech_recognition`, `features`, `assessment`, `reasons`); lịch sử duyệt (`reviews`), khoá duyệt (`review_lock`), nhãn nghe lại (`replay_labels`) và bản AI viết lại (`coach_upgrade`) nằm cạnh đó trong cùng document.
 
-**Ánh xạ sang mã nguồn.** Mỗi collection có một lớp miền cùng tên với thực thể trên sơ đồ lớp và một repository: `response` ở `src/aicefr/storage/repository.py` (`Response.reviews: list[Review]`), `task` ở `task_repository.py`, `classroom` ở `classroom_repository.py` (`Classroom`, `Assignment`), `account` và `session` ở `auth_repository.py`, `rating_batch` ở `rating_repository.py` (`RatingBatch`, `Rating`), `study` ở `study_repository.py` (`Study`, `Participant`). Danh sách đầy đủ 19 collection, phần nhúng và khoá ở `docs/db/TU_DIEN_DU_LIEU.md`; dữ liệu của bản trước D060 chuyển sang bằng migration 7 (`src/aicefr/storage/migrations.py`). Lược đồ nghiên cứu đầy đủ — `speaker`, `audio_file`, `qc_result`, `transcript`, `feature_set`, `assessment`, `criterion_score`, `evidence` — **chưa hiện thực**, tách hẳn sang hình 5b.
+**Ánh xạ sang mã nguồn.** `response` có mô hình `Response` ở `src/aicefr/contracts.py` và repository `src/aicefr/storage/repository.py`. `speaking_task` ở `src/aicefr/storage/task_repository.py` (`Task`), `classroom` ở `src/aicefr/storage/classroom_repository.py` (`Classroom`), `audit_log` ở `src/aicefr/storage/audit_repository.py`, `system_setting` ở `src/aicefr/storage/db.py`. `account`, `session` và `avatar` ở `src/aicefr/storage/auth_repository.py` (danh sách trường `ACCOUNT_FIELDS`), `push_subscription` ở `src/aicefr/storage/push_repository.py`. Danh sách đầy đủ collection, phần nhúng và khoá ở `docs/db/TU_DIEN_DU_LIEU.md`.
 
 #### 3.5b. Chấm mù hai người (D030) — đã gỡ
 
@@ -1453,12 +1424,15 @@ File: `docs/sdd/diagrams/06_deployment.mmd`
 %% SDD - Diagram 06: Deployment diagram - production https://speakup.fit (ban 1.34)
 %% Ve dung docker-compose.yml + docker-compose.prod.yml va deploy/Caddyfile: Caddy giu
 %% HTTPS, mot gateway nginx, ba dich vu (core, speech, web), MongoDB, Redis (BullMQ,
-%% Streams), hai volume. Mot may EC2; GitHub Actions deploy qua SSH khi main xanh.
+%% Streams), bon volume. Mot may EC2; .github/workflows/deploy.yml chay khi co push vao
+%% production: SSH, rsync, deploy/vps/deploy.sh, docker compose up --build. Giam sat
+%% (docker-compose.observability.yml) chi bat khi .env may chu co GRAFANA_PASSWORD (SCRUM-210).
+%% SCRUM-225: doi chieu lai voi docker-compose*.yml, deploy.yml, deploy/vps/deploy.sh.
 %% Dich vu ngoai: payOS (thanh toan, D095), Resend (email, D079), Gemini (AI viet
 %% lai va soan bai, D072, D073), Google (dang nhap, D036), Web Push (D088).
 flowchart TB
     U(["Trình duyệt · ứng dụng cài trên máy<br/>sinh viên, giảng viên, quản trị viên"])
-    GH(["GitHub Actions<br/>CI xanh trên main thì SSH vào máy và deploy"])
+    GH(["GitHub Actions · deploy.yml<br/>push vào production thì SSH, rsync, deploy.sh"])
 
     subgraph HOST["AWS EC2 · m7i-flex.large · docker compose (người dùng aicefr)"]
         direction TB
@@ -1467,23 +1441,17 @@ flowchart TB
         CO["core<br/>định danh, đề, bài nộp, duyệt, lớp,<br/>lộ trình band, lượt, thanh toán"]
         WE["web<br/>trang, tệp tĩnh, bundle React (D115), số đếm thanh bên"]
         SP["speech<br/>QC, Whisper, chấm điểm<br/>có ffmpeg, không giữ khoá"]
-        PG[("MongoDB 7.0<br/>database aicefr")]
-        MQ[["Redis · BullMQ và Streams<br/>speech.score, assessment.scoring,<br/>sự kiện thanh toán, lớp học"]]
+        PG[("MongoDB 7.0 · volume mongodata<br/>database aicefr, aicefr_learning, aicefr_metering")]
+        MQ[["Redis 7 · BullMQ và Streams, volume redisdata<br/>speech.score, assessment.scoring,<br/>sự kiện thanh toán, lớp học"]]
         V1[("Volume uploads<br/>bản ghi âm")]
         V2[("Volume models<br/>mô hình Whisper và chấm điểm")]
+        OBS["Prometheus, Grafana, Loki, Alloy<br/>chỉ chạy khi .env có GRAFANA_PASSWORD"]
     end
 
-    subgraph EXT["Dịch vụ ngoài · core gọi qua HTTPS bằng khoá trong .env máy chủ"]
-        direction TB
-        PAY["payOS · tạo link VietQR, đối soát<br/>gửi webhook khi đã trả"]
-        RS["Resend · mail.speakup.fit<br/>mã, nhắc học, biên nhận, lời mời lớp"]
-        LLM["Google Gemini<br/>AI viết lại, soạn bài, đoạn đọc"]
-        GO["Google OAuth · PKCE<br/>đăng nhập bằng Google"]
-        WP["Web Push · VAPID<br/>bật khi đã cài khoá"]
-    end
+    EXT["Dịch vụ ngoài · HTTPS, khoá trong .env máy chủ<br/>payOS (VietQR, webhook đã trả) · Resend (mail.speakup.fit)<br/>Gemini (AI viết lại, soạn bài) · Google OAuth PKCE · Web Push VAPID"]
 
     U -->|"HTTPS"| CA
-    GH -.->|"SSH · docker compose up"| CA
+    GH -.->|"SSH · docker compose up --build"| CA
     CA --> GW
     GW -->|"API + X-Aicefr-Account"| CO
     GW -->|"trang + X-Aicefr-Account"| WE
@@ -1495,7 +1463,8 @@ flowchart TB
     SP -->|"chỉ đọc"| V1
     SP --> V2
     CO -->|"gọi API"| EXT
-    PAY -.->|"webhook đã trả"| CA
+    EXT -.->|"payOS webhook"| CA
+    OBS -.->|"/metrics mọi dịch vụ, log container"| CO
 
     classDef data fill:#f8d7da,stroke:#b02a37,color:#000
     classDef app fill:#d1e7dd,stroke:#0f5132,color:#000
@@ -1503,17 +1472,17 @@ flowchart TB
     classDef ext fill:#fff3cd,stroke:#997404,color:#000
     class PG,V1,V2 data
     class CO,WE,SP app
-    class CA,GW,MQ edge
-    class PAY,RS,LLM,GO,WP ext
+    class CA,GW,MQ,OBS edge
+    class EXT ext
 ```
 
 ![Hình 6. Sơ đồ thành phần và triển khai](images/06_deployment.png)
 
 *Hình 6. Sơ đồ thành phần và triển khai. File nguồn: `diagrams/06_deployment.mmd`*
 
-**Cách đọc.** Sau D044 hệ thống chạy thành ba dịch vụ trong một máy Docker. Chỉ **gateway** (nginx) mở cổng ra ngoài; với mỗi yêu cầu, gateway hỏi `core` ai đang gọi (`/internal/identity/session`) rồi chuyển yêu cầu tới dịch vụ sở hữu đường dẫn — API cho `core`, trang cho `web` — kèm tài khoản trong tiêu đề `X-Aicefr-Account` và khoá gateway `X-Aicefr-Gateway`. `core` giữ mọi bảng trong **một schema PostgreSQL** `core`, với **một vai trò** chỉ có quyền trên schema đó. `web` không có kho dữ liệu: muốn hiển thị gì thì hỏi `core` qua HTTP nội bộ (khoá `X-Aicefr-Internal`). `speech` là nơi duy nhất chạy bộ nhận dạng, không có kho dữ liệu và không giữ khoá nào, nhận việc qua **RabbitMQ**: bài cần chấm (`speech.score`, hàng đợi bền), bước bài học cần đo (`speech.step`) hoặc âm thanh mẫu cần thử (`speech.probe`), và trả kết quả về `assessment.scoring`. Volume `uploads` (màu đỏ: dữ liệu cá nhân) gắn vào `core` để ghi và vào `speech` chỉ để đọc; volume `models` chỉ gắn vào `speech`.
+**Cách đọc.** Sau D044 hệ thống chạy thành ba dịch vụ trên một máy EC2, bằng Docker Compose. Caddy giữ cổng 80/443 và chứng chỉ HTTPS. Sau Caddy là gateway (nginx): với mỗi yêu cầu, gateway hỏi `core` ai đang gọi (`/internal/identity/session`) rồi chuyển tới dịch vụ sở hữu đường dẫn (API cho `core`, trang cho `web`), kèm tài khoản trong `X-Aicefr-Account` và khoá gateway `X-Aicefr-Gateway`. `core` giữ dữ liệu trong ba database MongoDB `aicefr`, `aicefr_learning`, `aicefr_metering`. `web` không có kho dữ liệu, cần gì thì hỏi `core` qua HTTP nội bộ (khoá `X-Aicefr-Internal`). `speech` không đọc database: mọi thứ cần để chấm nằm trong việc gửi qua Redis, bản ghi âm đọc từ volume `uploads`. Bộ giám sát Prometheus, Grafana, Loki, Alloy chỉ chạy khi `.env` trên máy có `GRAFANA_PASSWORD`.
 
-**Ánh xạ sang mã nguồn.** Hình 6 vẽ đúng `docker-compose.yml`, `Dockerfile` (hai ảnh: `service` cho `core` và `web`, `speech` có thêm ffmpeg và faster-whisper), `deploy/gateway/default.conf.template` (sinh từ `src/aicefr/platform/gateway.py` bằng `tools/gen_gateway.py`) và `deploy/postgres/init-services.sh`. Mỗi dịch vụ là một gói ở `src/aicefr/services/`; `services/core/` chứa bốn phần `identity`, `assessment`, `learning`, `billing`, mỗi phần vẫn có facade riêng. Ứng dụng một tiến trình `aicefr.api.main` dựng cả ba dịch vụ trong một tiến trình với cùng mã, dùng cho kiểm thử và cho một máy (mục 4.18). `tools/compose_smoke.py` đi qua gateway của hệ thống đang chạy và kiểm từng điểm, kể cả việc vai trò `core` không tạo được bảng ngoài schema của mình.
+**Ánh xạ sang mã nguồn.** Hình 6 vẽ theo `docker-compose.yml` và `docker-compose.prod.yml` (Caddy, gateway, `core`, `web`, `speech`, MongoDB, Redis, các volume), `docker-compose.observability.yml` (giám sát), `Dockerfile` (ảnh `service` cho `core` và `web`, ảnh `speech` có thêm ffmpeg và faster-whisper), `deploy/gateway/default.conf.template` (sinh từ `src/aicefr/platform/gateway.py` bằng `tools/gen_gateway.py`) và `deploy/mongo/init-core-user.js`. Triển khai do `.github/workflows/deploy.yml` chạy khi có push vào `production`: SSH vào máy, đồng bộ mã, chạy `deploy/vps/deploy.sh`. Mỗi dịch vụ là một gói ở `src/aicefr/services/`; `services/core/` gồm `identity`, `assessment`, `learning`, `billing`, `metering`, mỗi phần có facade riêng.
 
 ---
 
@@ -2105,7 +2074,7 @@ dẫn đều tồn tại.
 
 **Bất biến 2 — ưu tiên đến từ chính số học của mô hình.** Mô hình tuyến tính,
 điểm bằng `intercept + Σ coefᵢ · zᵢ`, nên phép đo kéo điểm xuống nhiều nhất
-đúng là phép đo có `coefᵢ · zᵢ` âm nhất. Con số đó (đơn vị: điểm trên thang 0–6)
+đúng là phép đo có `coefᵢ · zᵢ` âm nhất. Con số đó (đơn vị: điểm trên thang 1–6)
 hiển thị luôn cho giảng viên thấy vì sao chọn đặc trưng này chứ không phải đặc
 trưng khác. Dữ liệu này lấy qua cổng `Scorer.contributions`, **không** đọc tệp
 mô hình — tầng đưa lời khuyên không được biết artifact có hình dạng gì.
@@ -2283,11 +2252,11 @@ sequenceDiagram
 
 **Bất biến 4b — đã xem kết quả của máy là hết mù với bài đó (BR-27; FR-61, FR-62, FR-63).** Bảng `machine_seen (account_id, response_id)` ghi lần đầu một giảng viên hay quản trị viên mở báo cáo (`report`), lịch sử (`history`) hoặc màn duyệt (`review`, lúc nhận khoá) của một bài, qua `_saw` gọi ngay sau `_blind`; sinh viên không bao giờ là giám khảo nên không được ghi. Cùng với tác giả các quyết định duyệt (`review_action.reviewer_id`, đã có từ trước khi bảng này tồn tại), nó trả lời câu hỏi "ai không còn mù với bài này" — biểu thức `_SEEN` trong `rating_repository.py`. Hệ quả: (1) không ai được giao chấm mù hay phân xử bài mà mình đã xem (`seen_by` trong `create_batch` và `add_adjudication`, bỏ qua được đếm ở `skipped_seen`); (2) phiếu đang nợ của người đã xem không nhận điểm nữa — `submit` kiểm `_SEEN` trong cùng giao dịch và ném `SeenMachine` (409), phiếu hiện trạng thái `seen` ("không còn mù"), không tính vào `open_count`, không còn che bài khỏi hàng đợi, và danh sách đợt đếm nó ở `voided`. Đây là thứ đóng lỗ "đóng đợt, xem điểm máy, mở lại đợt": đóng đợt vẫn gỡ chặn để luồng duyệt chạy tiếp, nhưng ai đã xem trong lúc đó thì phiếu của họ không còn được nhận. Danh sách (hàng đợi, danh sách bài) và bản xuất in band hay điểm của nhiều bài mà không phát bản ghi bên cạnh; chúng bị che hay từ chối trong lúc còn nợ phiếu, nhưng không được tính là "đã xem" — tính vào thì gần như mọi bài chờ duyệt sẽ mất hết giám khảo, và nhóm bài máy chuyển giảng viên mà RQ4 cần so sánh sẽ rỗng. Test: `test_a_teacher_who_opened_the_machine_result_is_not_drawn_to_rate_that_response`, `test_a_sheet_goes_void_once_its_rater_has_seen_the_machine_result`, `test_an_adjudicator_who_opened_the_machine_result_is_passed_over`, `test_a_rater_who_has_seen_the_machine_result_never_gets_that_response`.
 
-**Bất biến 5 — phiếu đã nộp là cuối cùng, và không chạm luồng duyệt (FR-62).** `research_rating.assignment_id` là khoá chính, nên lần nộp thứ hai vi phạm ràng buộc và `submit` đổi lỗi đó thành `AlreadyRated` (409); không có lệnh `UPDATE` hay `DELETE` nào trên bảng này. Đợt đã đóng không nhận phiếu (409). `_to_rating` giữ luật phiếu chấm ở phụ lục B của kế hoạch khảo sát: chấm được thì cần điểm tổng, band và đủ năm tiêu chí, mỗi điểm trong 0–6 theo bước 0,5, cùng một dòng lý do từ 3 ký tự (tối đa 300); không chấm được thì cần một lý do trong `broken`, `inaudible`, `off_task` và không được có điểm nào. `Rating.__post_init__` kiểm lại các luật đó ở tầng hàm thuần. `RatingRepository` chỉ **đọc** `response` và `review_action`, nên `teacher_verified` và lịch sử duyệt không đổi vì chấm mù. Test: `test_a_rating_follows_the_rating_sheet_rules`, `test_an_unscorable_recording_is_rated_as_such`, `test_open_sheets_are_counted_in_the_sidebar_and_a_closed_batch_takes_no_more`.
+**Bất biến 5 — phiếu đã nộp là cuối cùng, và không chạm luồng duyệt (FR-62).** `research_rating.assignment_id` là khoá chính, nên lần nộp thứ hai vi phạm ràng buộc và `submit` đổi lỗi đó thành `AlreadyRated` (409); không có lệnh `UPDATE` hay `DELETE` nào trên bảng này. Đợt đã đóng không nhận phiếu (409). `_to_rating` giữ luật phiếu chấm ở phụ lục B của kế hoạch khảo sát: chấm được thì cần điểm tổng, band và đủ năm tiêu chí, mỗi điểm trong 1–6 theo bước 0,5, cùng một dòng lý do từ 3 ký tự (tối đa 300); không chấm được thì cần một lý do trong `broken`, `inaudible`, `off_task` và không được có điểm nào. `Rating.__post_init__` kiểm lại các luật đó ở tầng hàm thuần. `RatingRepository` chỉ **đọc** `response` và `review_action`, nên `teacher_verified` và lịch sử duyệt không đổi vì chấm mù. Test: `test_a_rating_follows_the_rating_sheet_rules`, `test_an_unscorable_recording_is_rated_as_such`, `test_open_sheets_are_counted_in_the_sidebar_and_a_closed_batch_takes_no_more`.
 
 **Bất biến 6 — phân xử theo một luật, và không ai phân xử bài mình đã chấm (FR-63).** `needs_adjudication` trả đúng khi hai điểm tổng lệch từ 1,0 trở lên (có dung sai 1e-9, để 4,1 − 3,1 vẫn tính là 1,0), khi hai band khác nhau, hoặc khi đúng một trong hai người thấy bài không chấm được. `add_adjudication` tạo phiếu `slot` 3 cho mọi bài cần phân xử chưa có người thứ ba, bỏ qua và đếm (`skipped_own`) những bài người phân xử đã chấm ở vai giám khảo chính, và (`skipped_seen`) những bài họ đã xem kết quả của máy, xếp thứ tự riêng tiếp sau các phiếu sẵn có của họ, với hạt giống `seed + 1`. Test: `test_a_disagreement_goes_to_a_third_rater_who_did_not_rate_it`, `test_needs_adjudication`.
 
-**Bất biến 7 — điểm đối chiếu và điểm máy là những thứ đã định nghĩa trước (FR-64).** `reference` làm theo §6.5 của kế hoạch khảo sát: không cần phân xử thì lấy trung bình hai điểm tổng; đã phân xử thì lấy trung vị ba điểm và trung vị thứ bậc của sáu band (A1 < A2 < B1 < B2 < C1 < C2, D059); còn chờ người thứ ba thì là `pending` và bị loại khỏi mọi chỉ số máy–người; hai người cùng thấy không chấm được thì là `unscorable`. Điểm máy là kết quả **trước** mọi quyết định của giảng viên (biểu thức `_MACHINE`, mục 3.5b), và chỉ được nhận khi đủ cả điểm trong 0–6 lẫn một trong sáu band; thiếu thì bài được đếm là không có điểm máy chứ không bị đoán. Test: `test_the_report_puts_humans_first_and_compares_the_machine_before_any_review` — RMSE tính so với điểm của máy, không so với điểm giảng viên đã sửa.
+**Bất biến 7 — điểm đối chiếu và điểm máy là những thứ đã định nghĩa trước (FR-64).** `reference` làm theo §6.5 của kế hoạch khảo sát: không cần phân xử thì lấy trung bình hai điểm tổng; đã phân xử thì lấy trung vị ba điểm và trung vị thứ bậc của sáu band (A1 < A2 < B1 < B2 < C1 < C2, D059); còn chờ người thứ ba thì là `pending` và bị loại khỏi mọi chỉ số máy–người; hai người cùng thấy không chấm được thì là `unscorable`. Điểm máy là kết quả **trước** mọi quyết định của giảng viên (biểu thức `_MACHINE`, mục 3.5b), và chỉ được nhận khi đủ cả điểm trong 1–6 lẫn một trong sáu band; thiếu thì bài được đếm là không có điểm máy chứ không bị đoán. Test: `test_the_report_puts_humans_first_and_compares_the_machine_before_any_review` — RMSE tính so với điểm của máy, không so với điểm giảng viên đã sửa.
 
 **Bất biến 8 — người với người đứng trước máy với người, và mỗi chỉ số nói nó dựa trên bao nhiêu bài (FR-64).** `agreement_report` trả các khoá theo đúng thứ tự `counts`, `human_human`, `machine_human`, `routing`, `notes`, `bootstrap`. Khối người–người gồm kappa trọng số bậc hai trên band, tỷ lệ trùng band, kappa trên điểm tổng làm tròn tới nửa điểm (giữa hai mức thì làm tròn lên), ICC(2,1) khi cùng một cặp chấm mọi bài và ICC(1,1) khi cặp thay đổi, Pearson, chênh lệch tuyệt đối trung bình, Pearson từng tiêu chí, ma trận nhầm lẫn. Khối máy–người gồm Pearson, RMSE, kappa band, ma trận nhầm lẫn, recall và precision từng band, và số bài theo từng loại điểm đối chiếu. Khối `routing` (RQ4) so sai số tuyệt đối trung bình của nhóm bài máy đã chuyển giảng viên với nhóm còn lại. Khoảng tin cậy 95% là bootstrap phân vị lấy mẫu lại **theo người nói** (2000 vòng, hạt giống 20261007), vì hai bài của cùng một sinh viên không độc lập với nhau; dưới ba người nói, hoặc khi quá nửa số vòng cho chỉ số không xác định, thì không có khoảng. Chỉ số không xác định là `None` kèm một dòng giải thích trong `notes`, không bao giờ là NaN hay một số thay chỗ. Màn hình hiện mốc của kế hoạch (`PLAN_TARGETS`: kappa band 0,70, ICC 0,75) cạnh giá trị đo như mốc tham khảo chưa ký, không phải kết luận. Test: `tests/test_agreement.py`, `test_the_command_line_report_gives_the_numbers_of_the_screen`.
 
@@ -2359,6 +2328,8 @@ sequenceDiagram
 5. **Cổng thử không bán thật.** Ai có địa chỉ trang cổng thử thì đánh dấu được đơn đã trả; tab quản trị luôn hiện cảnh báo khi cổng là cổng thử.
 
 ### 4.16. Nhiều cổng thanh toán: Stripe và MoMo — hiện thực FR-71…FR-73 (D035)
+
+> **D135 (14/12/2026):** cổng thử trong ứng dụng đã gỡ (`billing/gateways.py`, trang `/billing/sandbox/…`, thông báo `GET`); payOS là cổng duy nhất, địa chỉ thông báo chỉ nhận `POST`. Kiểm thử dùng máy chủ payOS giả (`tests/test_d095_payos.py`, `tests/e2e/test_billing_e2e.py`). Phần về cổng thử dưới đây là lịch sử.
 
 > **D097 (07/11/2026):** Stripe đã gỡ; payOS (D095, FR-100) là cổng thật duy nhất, cổng thử giữ cho môi trường không có tiền thật. Phần về Stripe và MoMo dưới đây là lịch sử; các bất biến 6–10 vẫn đúng với payOS. Hình 8 nay là luồng payOS, hình 9 là sơ đồ lớp của phân hệ.
 
@@ -2490,7 +2461,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | core | tài khoản, phiên, Google; đề theo band, bài nộp, duyệt, lớp học, cấu hình QC và mô hình; lộ trình, bài học, lượt luyện, ôn tập, thành tựu, phát âm; ví lượt, đơn nạp lượt, cổng thanh toán Stripe | `core` | `services/core` (bốn phần `identity`, `assessment`, `learning`, `billing`) |
 | speech | QC, VAD, nhận dạng, đặc trưng, chấm điểm, đo bước bài học, thử âm thanh mẫu | không có | `services/speech` |
-| web | mọi trang Jinja2, tệp tĩnh (gồm bundle React ở `static/app/`, D115), số đếm thanh bên | không có | `services/web` |
+| web | mọi trang (khung HTML từ `api/page.py`, màn React ở `static/app/`, D115, D136), tệp tĩnh, số đếm thanh bên | không có | `services/web` |
 
 **Giao tiếp.** (1) **Giữa các phần của `core`** vẫn qua *facade* (`facade.py`) của phần sở hữu — trong cùng tiến trình nên là lời gọi hàm thường; ranh giới phần giữ nguyên để có thể tách lại khi cần. (2) **`web` đọc đồng bộ** qua `RemoteFacade`: POST tới `/internal/<phần>/<phương thức>` của `core`, kèm khoá nội bộ `X-Aicefr-Internal`; chỉ phương thức đánh dấu `@exposed` gọi được; không ngoại lệ nào đi qua dây — phương thức có thể từ chối thì trả câu lý do (`plan_refusal`, `seat_refusal`). (3) **RabbitMQ** (`platform/bus.py`): `speech.score` (hàng đợi bền, một worker nhận), `assessment.scoring` (worker báo bắt đầu và kết quả), `speech.step` và `speech.probe` (hỏi–đáp có hạn giờ); sự kiện `consent.changed` vẫn đi qua bus. (4) **Gateway** (`platform/gateway.py`) hỏi `core` ai đang gọi rồi chuyển tiếp với tiêu đề tài khoản và khoá gateway `X-Aicefr-Gateway`; dịch vụ chỉ tin tiêu đề tài khoản khi có khoá đó (`platform/callers.py`), và gateway luôn xoá `X-Aicefr-Internal` do người ngoài gửi.
 
@@ -2627,7 +2598,7 @@ Chi tiết và cơ sở giá: `docs/plan/TINH_GIA_THEO_TOKEN.md`.
 
 **Email thanh toán (D096, FR-101).** `BillingService.settle` phát `billing.order_settled` lên bus một lần khi đơn chốt đã thanh toán hoặc không thành công; dịch vụ định danh nhận, kiểm email đã xác minh, chặn gửi trùng bằng `setting_once`, rồi gửi biên nhận qua bộ gửi D079.
 
-### 4.31. Màn hình React — D115 (đợt 1: trang Quản trị; đợt 2: bảy màn học viên; đợt 3: ba form giảng viên)
+### 4.31. Màn hình React — D115 (đợt 1: trang Quản trị; đợt 2: bảy màn học viên; đợt 3: ba form giảng viên; D136: khung chung và trang công khai)
 
 **Vì sao có mục này.** Giao diện trước đây là template Jinja cộng JavaScript thuần, mỗi trang tự dựng HTML bằng chuỗi. Chủ dự án chọn chuyển dần sang React + TypeScript (30/11/2026), bắt đầu từ trang Quản trị (05/12/2026). Công nghệ: React 19.3 + React Compiler 1.0, TypeScript 6.0, Vite 8, TanStack Query 5 (`frontend/README.md`).
 
@@ -2667,6 +2638,17 @@ Bất biến của đợt 2: id, class và chữ trên màn giữ nguyên như b
 | Dùng chung | `frontend/src/teacher/{catalog.ts,types.ts,support.ts,Dialog.tsx,PageHead.tsx}`, `frontend/src/ui/TableScroll.tsx` | Danh mục band, chủ đề, tiêu chí; hộp thoại `<dialog class="sheet">` chỉ dựng thân khi mở |
 
 Bất biến của đợt 3: id, class và chữ trên màn giữ như bản cũ (`#new-path`, `#path-form`, `#unit-form`, `#lesson-form`, `#compose-dialog`, `#task-dialog`, `.t-path`, `.band-group`…), nên `test_lessons_e2e.py` và `test_learning_plans_e2e.py` kiểm cùng một hợp đồng; không đổi API. Khác bản cũ có chủ đích: hỏi trước bằng hộp xác nhận của ứng dụng (`dialog.confirm-sheet`) thay cho `window.confirm`; mỗi bảng đặt sẵn trong `.table-scroll` (`ui/TableScroll.tsx`), vì `common.js` `wrapTables` bọc mọi `<table>` của trang bằng MutationObserver và làm React không gỡ được nút của chính nó. Bốn tệp `static/{classes,teach_tasks,teach_paths,path_plans}.js` và macro `_plan_goal.html` bị xoá. Test: `tests/e2e/test_teacher_e2e.py` (TC-TF-E01..E09, `TEST_PLAN_D115`).
+
+**D136: khung chung và trang công khai (14/12/2026).** Phần còn lại của giao diện chuyển sang React, template Jinja2 bỏ hẳn. Các bảng đợt 1–3 ở trên nhắc `templates/*.html` và `base.html` là lịch sử: nay mọi trang là khung HTML do `api/page.py` dựng.
+
+| Thành phần | Vị trí | Vai trò |
+| --- | --- | --- |
+| Khung HTML | `src/aicefr/api/page.py` (`page()`, `json_block`, `tour_of`) | Sau khi `services/web/pages.py` kiểm quyền như cũ, trả `<head>` (CSS, CSP), ba vùng `#shell-top`, `#shell-notices`, `#shell-bottom`, gốc màn (`data-screen`) và khối JSON `shell-boot` (vai trò, mục điều hướng, tài khoản, có tính lượt, có hướng dẫn lần đầu, có thực nghiệm) cùng dữ liệu riêng của màn |
+| Khung chung | `frontend/src/shell/` (`Shell.tsx`, `nav.ts`, `Tour.tsx`, `Usability.tsx`, `main.tsx`) | Thanh bên theo vai trò, menu tài khoản, ngăn kéo trên điện thoại, thanh tab, chân trang khách, thông báo thiếu email, hướng dẫn lần đầu (SCRUM-211), bảng thực nghiệm (SCRUM-209); `nav.test.ts` kiểm mục nào hiện cho vai trò nào |
+| Dịch vụ dùng chung | `frontend/src/shell/services.ts` | Thay `common.js`: `window.toast`, `escapeHtml`, `enhanceSelect`, `ui.confirm`, chế độ sáng tối, luồng sự kiện trực tiếp, thông báo đẩy, đăng xuất, bọc bảng cuộn |
+| Trang công khai | `frontend/src/public/` (`Landing.tsx`, `Bands.tsx`, `Login.tsx`, `Signup.tsx`, `Forgot.tsx`, `Usability.tsx`, `signin.tsx`) | Trang giới thiệu, bảng band, đăng nhập, đăng ký, quên mật khẩu, bắt đầu thực nghiệm; `signin.test.tsx` kiểm form và quy tắc `safeNext` (SEC-04) |
+
+Bất biến của D136: chữ, id, class và API như bản Jinja cũ; `recorder.js`, `shadow.js`, `sw.js` giữ là script cổ điển. Đăng nhập, đăng ký nay cần JavaScript.
 
 **Bất biến.** (1) Hành vi giữ như bản JavaScript cũ: hỏi trước thao tác đổi dữ liệu, xoá dữ liệu dùng email lúc xem trước chứ không dùng ô đang gõ, mật khẩu tạm chỉ hiện một lần trên phiếu. (2) Thao tác hàng loạt gọi từng tài khoản một để nhật ký ghi tên từng người. (3) Bản build trong `static/app/` phải khớp mã nguồn: CI build lại và so sánh. (4) Trang chưa chuyển không bị ảnh hưởng: CSS của trang Quản trị gắn dưới `#admin-root`.
 
@@ -2730,7 +2712,7 @@ Khác 5.1 và 5.2 — lược đồ nghiên cứu dự kiến của hình 5b —
 | `rating_batch` (mới, D030) | `batch_id` | — | `seed INTEGER NOT NULL`; `status` mặc định `open`, `set_status` chỉ nhận `open` hoặc `closed`; `created_by` là `account_id`, không ràng buộc FK |
 | `rating_assignment` (mới, D030) | `assignment_id` | `batch_id → rating_batch`, `response_id → response`, cả hai `ON DELETE CASCADE` | `UNIQUE (batch_id, response_id, slot)`, `UNIQUE (batch_id, response_id, rater_id)`; `rater_id` là `account_id`, không ràng buộc FK |
 | `machine_seen` (mới, D030) | (`account_id`, `response_id`) | `response_id → response`, `ON DELETE CASCADE` | ghi lần đầu bằng `INSERT OR IGNORE … SELECT … FROM response`, nên không có dòng cho bài không tồn tại; `via` là `report`, `history` hoặc `review`; `account_id` không ràng buộc FK |
-| `research_rating` (mới, D030) | `assignment_id` | `assignment_id → rating_assignment`, `ON DELETE CASCADE` | khoá chính trùng khoá ngoại: mỗi phiếu tối đa một lần chấm. Thang 0–6 bước 0,5, đủ năm tiêu chí và luật "không chấm được thì không có điểm" giữ ở tầng ứng dụng (`_to_rating`, `Rating`), không bằng `CHECK` |
+| `research_rating` (mới, D030) | `assignment_id` | `assignment_id → rating_assignment`, `ON DELETE CASCADE` | khoá chính trùng khoá ngoại: mỗi phiếu tối đa một lần chấm. Thang 1–6 bước 0,5, đủ năm tiêu chí và luật "không chấm được thì không có điểm" giữ ở tầng ứng dụng (`_to_rating`, `Rating`), không bằng `CHECK` |
 | `achievement` (mới, D032) | (`account_id`, `code`) | — (`account_id` không ràng buộc FK) | `unlocked_at TEXT NOT NULL` (D103 gỡ `seen_at`); ghi bằng `INSERT OR IGNORE` nên một mã chỉ có một ngày đạt; `code` là mã trong `CATALOG`, mã đã bỏ khỏi danh mục vẫn nằm trong bảng nhưng không hiện. Không có cột nào chứa bản ghi, bản chép hay điểm |
 | `billing_license` (mới, D034) | `license_id` | — | `plan`, `seats`, `valid_from`, `valid_to`, `source` (`trial`, `order`, `key`), `order_id`, `value_vnd` (giá trị đã chiết khấu, dùng tính phần trừ khi nâng cấp), `license_key` khi cài từ mã; không xoá dòng nào — giấy phép sau thay giấy phép trước theo ngày bắt đầu và thứ tự cài |
 | `billing_order` (mới, D034; thêm cột D035) | `order_id` | — | `list_vnd`, `discount_vnd`, `gross_vnd`, `credit_vnd`, `amount_vnd`; `status` đổi bằng `UPDATE … WHERE status IN ('pending','expired')` trong cùng giao dịch với lần cài giấy phép; `reference`, `result_code` của cổng; `created_by` là mã tài khoản quản trị; chỉ mục theo `created_at`. D035: `gateway` nhận `none`, `sandbox`, `vnpay`, `stripe`, `momo`; `live INTEGER NOT NULL DEFAULT 0` ghi có tiền thật hay không lúc đặt; `checkout_ref` là mã của cổng cho lần thanh toán (Checkout Session của Stripe), có chỉ mục `idx_billing_order_checkout`; hai cột thêm bằng `ALTER TABLE` cho CSDL cũ |
@@ -2928,7 +2910,6 @@ Ba đường dẫn cũ trả thêm dữ liệu, không đổi hành vi: `GET /ap
 | PATCH | `/api/v1/admin/billing/organization` | Quản trị viên | Tên tổ chức trên giấy phép và biên nhận | 422 |
 | GET, POST | `/api/v1/billing/notify/{gateway}` | Máy chủ của cổng | Thông báo kết quả: IPN của VNPay (GET, trả `RspCode` 00, 01, 02, 04, 97, 99), webhook của Stripe (POST, kiểm `Stripe-Signature`, trả 200, 400 hoặc 500), IPN của MoMo (POST JSON, trả 204); chữ ký là thứ xác thực duy nhất; thông điệp không đọc được trả như sai chữ ký (D035) | 404 cổng không bật, 413 thân quá 256 KiB (xét `Content-Length` rồi số byte đã nhận, trước khi giữ hết) |
 | GET | `/billing/return/{gateway}` | Trình duyệt quay về từ cổng | Áp kết quả cổng xác nhận — có chữ ký trong địa chỉ, hoặc đọc lại từ Stripe nếu mã phiên là của một đơn — và báo trạng thái đơn; `left=1` là người trả rời trang cổng, không đổi gì; chạy cả khi phiên đã hết | 404 cổng không bật |
-| GET, POST | `/billing/sandbox/{order_id}`, `/billing/sandbox/{order_id}/pay` | Người trả, ở cổng thử | Trang cổng thử và lựa chọn kết quả; chỉ mở với mã của đơn | 404 khi không phải cổng thử hoặc sai mã |
 | GET | `/billing/orders/{order_id}/receipt` | Quản trị viên | Biên nhận để in | 303 về đăng nhập, 403, 404 khi chưa thanh toán |
 
 Năm đường dẫn cũ nay xét gói khi bật thu phí: tạo, bật lại, đổi vai trò tài khoản (`accounts_api.py`) trả 409 khi vượt số sinh viên; các thao tác ghi của soạn lộ trình (`lessons_api.py`, phụ thuộc `AUTHORING`), `/api/v1/teach/insights`, `/api/v1/review/stats` và `POST /api/v1/admin/ratings/batches` trả 403 kèm gói mở chúng. (`/api/v1/teach/insights` đã gỡ ngày 06/12/2026, SCRUM-182.)
@@ -2963,103 +2944,66 @@ Năm đường dẫn cũ nay xét gói khi bật thu phí: tạo, bật lại, �
 
 ## 7. Ánh xạ thiết kế ↔ mã nguồn
 
-Bảng này là công cụ chính để hội đồng đối chiếu ngẫu nhiên 5 điểm giữa sơ đồ và mã nguồn (tiêu chí TC2.1, ngưỡng Mức 5 là khớp 100%). Mỗi dòng nêu rõ thành phần xuất hiện ở sơ đồ nào và nằm ở file nào.
+Bảng này là công cụ chính để hội đồng đối chiếu ngẫu nhiên giữa sơ đồ và mã nguồn (tiêu chí TC2.1, ngưỡng Mức 5 là khớp 100%). Mỗi dòng nêu thành phần, sơ đồ có nó và tệp chứa nó. `tests/test_sdd_mapping.py` đọc bảng này ở mỗi lần chạy CI: một đường dẫn không còn tồn tại hoặc một tên lớp, hàm không còn trong mã thì kiểm thử đỏ. Cập nhật ngày 14/12/2026 theo nhánh `dev`.
 
-| # | Thành phần thiết kế | Xuất hiện ở sơ đồ | Đường dẫn file dự kiến | Ghi chú |
+| # | Thành phần thiết kế | Xuất hiện ở sơ đồ | Tệp mã nguồn | Ghi chú |
 | --- | --- | --- | --- | --- |
-| 1 | `ResponseProcessor` | 02, 03, 04 | `src/aicefr/pipeline.py` | **Lớp cụ thể**, không phải port. Seam ngoài duy nhất; mọi cộng tác viên được tiêm vào |
-| 2 | `AsrEngine` (port) | 02, 03 | `src/aicefr/ports.py` | `Protocol` |
-| 3 | `VoiceActivityDetector` (port) | 02 | `src/aicefr/ports.py` | `Protocol`; phải trùng detector đã dùng khi huấn luyện |
-| 4 | `AudioDecoder` (port) và `SoundFileDecoder`, `FfmpegDecoder`, `FirstMatchDecoder` | 03, 04 | `src/aicefr/ports.py`, `src/aicefr/audio/decoder.py` | Đã hiện thực và đã nối vào `submit_response` (`src/aicefr/api/main.py`); `FfmpegDecoder` cần `ffmpeg` trên máy chủ |
-| 5 | `AudioQualityChecker` | 02, 03, 04 | `src/aicefr/qc/audio_qc.py` | Lớp có trạng thái `QcThresholds` + `qc_config_version` |
-| 6 | `QcThresholds` và ngưỡng | 02, 04 | `src/aicefr/qc/audio_qc.py` | Value object trong cùng tệp; `src/config/qc_config.py` **chưa hiện thực** |
-| 7 | `WhisperEngine` | 02, 03, 06 | `src/aicefr/asr/whisper_adapter.py` | Adapter của `AsrEngine`; backend `mlx` hoặc `faster-whisper` |
-| 8 | `FakeAsrEngine` | 02 | `src/aicefr/asr/fake.py` | Adapter của `AsrEngine`; dùng trong test và demo |
-| 9 | `SileroVad`, `EnergyVad` | 02 | `src/aicefr/asr/vad.py` | Adapter của `VoiceActivityDetector` |
-| 10 | `FeatureExtractor` | 02, 03, 04 | `src/aicefr/features/extract.py` | Lớp thật; 19 đặc trưng, `feature_version = "v3"` |
-| 11 | `Scorer` (port) | 02, 03, 04 | `src/aicefr/ports.py` | `Protocol`; lõi chỉ nhắc tên này |
-| 12 | `RidgeScorer` (adapter) | 02, 03, 04 | `src/aicefr/scoring/scorer.py` | Hồi quy tuyến tính hiệu chỉnh; `RidgeModel` riêng **chưa hiện thực** |
-| 13 | Trọng số mô hình | 04 | `$AICEFR_MODEL_DIR/ridge_resp_v1.json` (ngoài repo; SHA-256 ghim trong `src/aicefr/scoring/artifacts.py`) | JSON đọc được bằng mắt, không dùng pickle; test dùng bản tổng hợp `tests/fixtures/models` |
-| 14 | `BertTextGrader` | 04 | `notebooks/deberta_cefr_thang.ipynb` | **Chưa hiện thực trong app.** Mô hình DeBERTa đã huấn luyện và bàn giao (mục 4.5 bước 2), nhưng chưa có adapter nào của cổng `Scorer`; bước hợp nhất cũng chưa |
-| 15 | `EvidenceBuilder` | 02, 03, 04 | `src/aicefr/report/evidence.py` | Lớp thật; ngưỡng `lowProb`, `longPauseS`, `maxPerKind` |
-| 16 | `ReviewRouter` | 02, 03, 04 | `src/aicefr/review/router.py` | Lớp thật; ngưỡng duy nhất là thuộc tính `lowAsrConf` |
-| 17 | `ReviewDecision` | 02, 04 | `src/aicefr/review/router.py` | Value object `status` + `reasons` |
-| 18 | `ReviewPolicy` và ngưỡng | 04 | — | **Chưa hiện thực**; ngưỡng hiện nằm ở `ReviewRouter.lowAsrConf` |
-| 19 | `TeacherReviewService` | 02, 03 | — | **Chưa hiện thực**; duyệt nằm ở endpoint `/api/v1/review/*` và `Repository.apply_review` |
-| 20 | `ArtifactStore` (port) và `FilesystemArtifactStore` | 03, 06 | — | **Chưa hiện thực**; tệp audio ghi thẳng vào thư mục upload |
-| 21 | `ResponseStore` (port) | 02, 03 | `src/aicefr/ports.py` | `Protocol`; lõi chỉ nhắc tên này |
-| 22 | `Repository` (adapter) | 02, 03, 06 | `src/aicefr/storage/repository.py` | SQLite; kèm `apply_review`, `lock_response`, `audit` |
-| 23 | `AuthRepository` | 05c, 06 | `src/aicefr/storage/auth_repository.py` | Tài khoản, phiên đăng nhập, liên kết Google (mục 4.11, 4.12) |
-| 24 | Bảng CSDL | 05, 05c, 05d, 06 | sáu tệp trong `src/aicefr/storage/`: `repository.py` và năm tệp `*_repository.py` | 24 bảng dưới dạng `CREATE TABLE`, 15 bảng có trên hình (mục 3.5); lược đồ nghiên cứu dự kiến (mục 5.1, hình 5b) và lớp ORM **chưa hiện thực** |
-| 25 | Migration Alembic | 05 | — | **Chưa hiện thực**; nâng cấp lược đồ làm bằng `_upgrade_schema` trong `repository.py` và `auth_repository.py`, danh sách `_ADDED_COLUMNS` trong `task_repository.py` và một lệnh `ALTER TABLE` trong `lesson_repository.py` |
-| 26 | Enum `ReasonCode`, `Status`, `QcStatus`, `Criterion`, `Band` | 02b, 03, 04 | `src/aicefr/contracts.py` | Nguồn duy nhất |
-| 27 | Hợp đồng Pydantic | 02b, 04 | `src/aicefr/contracts.py` | `ProcessingRequest`, `Response`, `QcResult`, `Transcript`, `FeatureSet`, `Assessment`, … |
-| 28 | Use case của Sinh viên (hình 1a) | 01a | `src/aicefr/api/main.py`; `UC-19` ở `src/aicefr/api/lessons_api.py`; `UC-17` thêm `accounts_api.py`, `google_api.py` | Mã use case theo SRS mục 4.1; chi tiết ở mục 3.1 |
-| 29 | Use case của Giảng viên (hình 1b) | 01b, 03 | `src/aicefr/api/main.py` (`UC-05`, `UC-06`); `lessons_api.py` (`UC-20`); `rating_api.py` (`UC-21`) | |
-| 30 | Use case của Quản trị viên (hình 1c) | 01c | `src/aicefr/api/main.py` (`UC-07`, `UC-08`, `UC-09`); `accounts_api.py` (`UC-10`); `rating_api.py` (`UC-22`) | Các đường dẫn `/admin/config/*` tách riêng của thiết kế gốc **chưa hiện thực**; ngưỡng QC đổi qua `/api/v1/admin/config` |
-| 31 | Endpoint báo cáo | 01, 03 | `src/aicefr/api/main.py` (`GET /api/v1/responses/{response_id}`) | |
-| 32 | Ghi audit | 01, 03 | `src/aicefr/storage/repository.py` (bảng `audit_log`) | Chỉ ghi thêm; lớp `AuditLogger` riêng **chưa hiện thực** |
-| 33 | `RetentionService` | 01, 05 | — | **Chưa hiện thực** dưới dạng lớp dịch vụ; phần đang chạy là `apply_retention` trong `src/aicefr/retention.py`, gọi tay qua `maintenance_cli` (mục 5.4) |
-| 34 | Điểm vào API | 06 | `src/aicefr/api/main.py` | Container `api` |
-| 35 | Điểm vào Worker | 06 | `src/aicefr/infra/queues.py` | Chưa có tiến trình riêng; pipeline chạy qua `InProcessJobQueue` trong chính tiến trình `app` |
-| 36 | Web UI | 01, 03, 06 | `src/aicefr/api/web.py` và thư mục template | Render phía máy chủ, chưa tách container `web-ui` |
-| 37 | Cấu hình container | 06 | — | **Chưa hiện thực** |
-| 38 | Pipeline CI/CD | 06 | `kiemtra.sh` (lint + test cục bộ) | Bốn job GitHub Actions **chưa hiện thực** |
-| 39 | Cấu hình môi trường | 06 | Biến môi trường đọc trong `src/aicefr/api/main.py` | Không secret trong mã; `src/config/settings.py` **chưa hiện thực** |
-| 40 | Test qua seam | 02 | `tests/test_pipeline.py` | Dùng `FakeAsrEngine` và `EnergyVad`, không cần model hay GPU |
-| 41 | Test ranh giới port | 02 | `tests/test_ports.py` | Đọc mã nguồn để bảo đảm lõi không nhắc tên adapter |
-| 42 | Đồng thuận tham gia | 05c | `src/aicefr/storage/consent_repository.py` | FR-01, FR-35; mỗi lần ký/rút là một dòng |
-| 43 | Nhận xét và ưu tiên | 02, 02b | `src/aicefr/report/comments.py` | FR-25, FR-26; mọi câu phải trích được bằng chứng |
-| 44 | Cấu hình lúc chạy | 05 | `app_config` trong `src/aicefr/storage/repository.py` | FR-08, FR-36; kèm người đổi và thời điểm |
-| 45 | Xuất dữ liệu cá nhân | 06 | `GET /api/v1/me/export.json` trong `src/aicefr/api/main.py` | FR-34; kèm khối `fields` mô tả mục đích |
-| 46 | Xuất dữ liệu nghiên cứu | 06 | `GET /api/v1/admin/export/research.json` | Lọc theo đồng thuận, không kèm bản chép lời |
-| 47 | Dẫn xuất mô hình v2 | — | `tools/derive_model_v2.py` | FR-11; bỏ `filler_ratio`, cộng số hạng cũ vào intercept |
-| 48 | Cắt cửa sổ cho bài dài | 02, 02b | `src/aicefr/scoring/windows.py` | Mục 4.5a; mọi cửa sổ nằm trong dải huấn luyện, phủ kín không chồng lấn |
-| 49 | Điểm từng cửa sổ | 02b | `WindowScore` trong `src/aicefr/contracts.py` | Giữ lại từng đoạn để đọc lại được, kèm `window_spread` |
-| 50 | Đề bài dài | 05 | `P5` trong `src/aicefr/storage/task_repository.py` | 120–300 giây; `/api/v1/tasks` gắn cờ `windowed` |
-| 51 | Tiến độ của người học | 06 | `GET /api/v1/me/progress` | FR-27; không nêu xu hướng dưới 5 bài hoặc dưới RMSE mô hình |
-| 52 | Thống kê lớp | 06 | `GET /api/v1/review/stats` | FR-29; tỷ lệ giảng viên giữ nguyên band của máy |
-| 53 | In và lưu PDF báo cáo | — | `@media print` trong `src/aicefr/api/static/style.css` | Trình duyệt tự xuất PDF từ chính trang người học đã đọc, không thêm bộ dựng thứ hai |
-| 54 | Đánh phiên bản tệp tĩnh | — | `asset()` trong `src/aicefr/api/web.py` | Tránh trình duyệt giữ bản JS cũ nói chuyện với API mới |
-| 55 | Người học tự xoá bài | 06 | `Repository.erase_one_response`, `DELETE /api/v1/responses/{id}` | FR-35; xoá cả tệp ghi âm, 409 nếu giảng viên đã xác nhận |
-| 56 | Tài khoản của chính mình: đổi mật khẩu, phiên, hồ sơ, lịch sử | 05c | `src/aicefr/api/accounts_api.py` (nhóm `/api/v1/me/*`), `src/aicefr/storage/auth_repository.py` | FR-51, FR-56, FR-57, FR-58; mục 4.11 |
-| 57 | Cổng mật khẩu tạm | — | `PASSWORD_CHANGE_PATHS` và `require_login` trong `src/aicefr/api/deps.py`; thẻ `meta refresh` trong `src/aicefr/api/templates/base.html` | FR-52; ADR-09 |
-| 58 | Chính sách mật khẩu và mật khẩu tạm | — | `check_new_password`, `temporary_password` trong `src/aicefr/auth/passwords.py` | Từ 8 ký tự tới 72 byte; mật khẩu tạm 12 ký tự không có `i`, `l`, `o`, `0`, `1` |
-| 59 | Quản trị tài khoản trên web | 01c, 05c | `/api/v1/admin/accounts*` trong `src/aicefr/api/accounts_api.py`; `create_with_temporary_passwords`, `set_temporary_password`, `set_disabled`, `unlock`, `set_role` trong `auth_repository.py` | FR-52, FR-60; không thao tác lên chính mình |
-| 60 | Tên thiết bị và cách đăng nhập của phiên | 05c | `device_label` trong `src/aicefr/auth/sessions.py`; cột `auth_sessions.device`, `auth_sessions.method` | FR-57; không lưu user-agent đầy đủ |
-| 61 | Con số việc đang chờ | 05c | `my_badges`, `mark_badge_seen` trong `accounts_api.py`; bảng `seen_marker`, `count_reviewed_since`, `count_waiting_review` trong `src/aicefr/storage/repository.py`; `ratings_open` nối tới `RatingRepository.open_count` trong `main.py` | FR-53 |
-| 62 | Trang band | — | `src/aicefr/report/bands.py`; `GET /bands` trong `src/aicefr/api/main.py` | FR-54; ngưỡng đọc từ mô hình đang kích hoạt |
-| 63 | Chuẩn bị 30 giây | — | `PREP_SECONDS` trong `src/aicefr/api/main.py`; `src/aicefr/api/static/submit.js`; `startNow` trong `src/aicefr/api/static/recorder.js` | FR-55 |
-| 64 | Luật OpenID Connect của đăng nhập Google | — | `src/aicefr/auth/google.py` | FR-59; ADR-07; không thư viện JWT |
-| 65 | Hai đường dẫn của vòng khứ hồi Google | — | `src/aicefr/api/google_api.py` (`/auth/google/start`, `/auth/google/callback`) | FR-59; không tạo tài khoản |
-| 66 | Liên kết danh tính ngoài | 05c | bảng `account_identity`; `link_identity`, `login_with_identity`, `unlink_identity` trong `auth_repository.py` | FR-59; chỉ lưu `subject_hash` |
-| 67 | Cấu hình đăng nhập Google | — | `google_client_id`, `google_client_secret`, `google_allowed_domain`, `public_url`, `google_enabled` trong `src/aicefr/config.py` | Biến `AICEFR_GOOGLE_CLIENT_ID`, `AICEFR_GOOGLE_CLIENT_SECRET`, `AICEFR_GOOGLE_DOMAIN`, `AICEFR_PUBLIC_URL`; tắt khi thiếu một trong hai biến đầu |
-| 68 | Bảng chấm mù | 05d | `src/aicefr/storage/rating_repository.py` | FR-61…FR-64; `ON DELETE CASCADE` từ `response` |
-| 69 | Chia phiếu cho giám khảo | — | `src/aicefr/research/assign.py` | FR-61, FR-63; một hạt giống cho mẫu bài và thứ tự |
-| 70 | Độ đồng thuận và điểm đối chiếu | — | `src/aicefr/research/agreement.py` | FR-63, FR-64; người–người đứng trước máy–người |
-| 71 | API và trang chấm mù | 01b, 01c | `src/aicefr/api/rating_api.py` | FR-61…FR-64; `UC-21`, `UC-22` |
-| 72 | Chặn neo trên luồng duyệt | 01b | `_blind` và `review_queue` trong `src/aicefr/api/main.py`; `has_open`, `blinded_responses` trong `rating_repository.py` | FR-62; ADR-08 |
-| 73 | Báo cáo đồng thuận dạng dòng lệnh | — | `tools/agreement_report.py` | FR-64; cùng hàm với màn hình, xuất Markdown và JSON |
-| 74 | Danh mục thành tựu và dữ kiện công sức | — | `src/aicefr/practice/achievements.py` | FR-65; BR-28; mục 4.14, bất biến 1, 2 |
-| 75 | Kỷ lục và ngày nghỉ được tính | — | `longest_streak`, `rest_days` trong `src/aicefr/practice/streak.py`; `today_summary` trong `src/aicefr/lessons/progress.py` | FR-66 |
-| 76 | Bảng thành tựu | — | bảng `achievement`; `achievements`, `unlock`, `mark_seen`, `erase_account` trong `src/aicefr/storage/lesson_repository.py` | FR-65; chưa có hình ERD |
-| 77 | API và giao diện thành tựu | — | `_award`, `my_achievements`, `achievements_seen` trong `src/aicefr/api/lessons_api.py`; `static/practice_path.js`, `static/my_progress.js`, `static/lesson.js` | FR-65, FR-66; `UC-15`, `UC-19` |
-| 78 | Luật gói, báo giá | — | `src/aicefr/billing/plans.py` | FR-67, FR-69; BR-29, BR-31 |
-| 79 | Mã giấy phép | — | `src/aicefr/billing/keys.py` | FR-70 |
-| 80 | Cổng thanh toán | 02b | `PaymentGateway` trong `src/aicefr/ports.py`; `SandboxGateway`, `VnpayGateway` trong `src/aicefr/billing/gateways.py`; từ D035 thêm dòng 84–87 | FR-69, FR-71; BR-32, BR-33; ADR-11, ADR-12 |
-| 81 | Dịch vụ thanh toán | — | `BillingService` trong `src/aicefr/billing/service.py` | FR-67…FR-70 |
-| 82 | Bảng gói và đơn | — | `src/aicefr/storage/billing_repository.py` | FR-69, FR-70; chưa có hình ERD |
-| 83 | API, trang và chỗ áp gói | 01c | `src/aicefr/api/billing_api.py`; `_seats`, `AUTHORING`, `create_batch`, `cohort_stats`; `static/admin_billing.js`, `templates/billing_*.html` | FR-67…FR-70; `UC-23` |
-| 84 | ~~Bộ chuyển đổi Stripe~~ (gỡ bởi D097; xem `PayosGateway`) | 02b, 08 | `StripeGateway` trong `src/aicefr/billing/stripe_gateway.py` | FR-72; BR-32, BR-35; ADR-12 |
-| 85 | Bộ chuyển đổi MoMo | 02b | `MomoGateway` trong `src/aicefr/billing/momo_gateway.py` | FR-73; BR-32; ADR-12 |
-| 86 | Dựng các cổng từ cấu hình | — | `build_gateways` trong `src/aicefr/billing/registry.py`; `payment_gateways`, `payments_live`, `stripe_*`, `momo_*` trong `src/aicefr/config.py` | FR-71; BR-34 |
-| 87 | Gọi HTTPS tới cổng | — | `https`, `Reply`, `Unreachable` trong `src/aicefr/billing/transport.py` | FR-72, FR-73; ADR-12 |
-| 88 | Chọn cổng, trả lời thông báo | 08 | `place_order`, `settle` (tham số `gateway`), `gateway` trong `src/aicefr/billing/service.py`; `billing_notify`, `billing_return` trong `src/aicefr/api/billing_api.py`; ô "Thanh toán qua" trong `static/admin_billing.js` | FR-71; BR-35 |
-| 89 | Cột cổng của đơn | — | `live`, `gateway_checkout_id` (tên `checkout_ref` trước D129), `order_by_checkout`, `set_checkout_ref` trong `src/aicefr/storage/billing_repository.py` | FR-71, FR-72 |
-| 90 | Cookie luồng Google có chữ ký | 07 | `encode_flow`, `decode_flow`, `cookie_name` trong `src/aicefr/auth/google.py`; `_cookie`, `_forget` trong `src/aicefr/api/google_api.py` | FR-74; BR-36; ADR-13 |
-| 91 | Khoá ký của máy chủ | — | bảng `server_secret`; `secret` trong `src/aicefr/storage/auth_repository.py` | FR-74 |
-| 92 | Khung cấu hình Google | — | `google_status` trong `src/aicefr/api/google_api.py` (khung `#google-setup` đã bỏ ngày 05/12/2026, SCRUM-172) | FR-74 |
-| 93 | Mẫu cấu hình | — | `.env.example`; `docs/plan/CAU_HINH_KHOA_BEN_NGOAI.md` | FR-71..FR-74 |
+| 1 | `ResponseProcessor` | 02, 03, 04 | `src/aicefr/pipeline.py` | Lớp cụ thể, seam ngoài duy nhất; mọi cộng tác viên được tiêm vào |
+| 2 | `AsrEngine`, `VoiceActivityDetector`, `AudioDecoder`, `Scorer`, `BlobStore`, `ResponseStore` (port) | 02, 03 | `src/aicefr/ports.py` | `Protocol`; lõi chỉ nhắc các tên này |
+| 3 | `SoundFileDecoder`, `FfmpegDecoder`, `FirstMatchDecoder` | 03, 04 | `src/aicefr/audio/decoder.py` | `FfmpegDecoder` chạy `ffmpeg` có giới hạn thời lượng và dung lượng đầu ra |
+| 4 | `AudioQualityChecker`, `QcThresholds` | 02, 03, 04 | `src/aicefr/qc/audio_qc.py` | Ngưỡng là value object trong cùng tệp; quản trị viên đổi qua `/api/v1/admin/config` |
+| 5 | `WhisperEngine` | 02, 03, 06 | `src/aicefr/asr/whisper_adapter.py` | Adapter của `AsrEngine`; backend `mlx` hoặc `faster-whisper` |
+| 6 | `FakeAsrEngine` | 02 | `src/aicefr/asr/fake.py` | Dùng trong kiểm thử và demo |
+| 7 | `SileroVad`, `EnergyVad` | 02 | `src/aicefr/asr/vad.py` | Adapter của `VoiceActivityDetector` |
+| 8 | `FeatureExtractor` | 02, 03, 04 | `src/aicefr/features/extract.py` | Lớp thật |
+| 9 | `RidgeScorer` | 02, 03, 04 | `src/aicefr/scoring/scorer.py` | Adapter của `Scorer`; mô hình `ridge_resp_v4` |
+| 10 | `DebertaScorer` và mô hình ghép | 04 | `src/aicefr/scoring/fusion.py` | ADR-02; `fusion_resp_v4` chạy trên production từ 16/11/2026, lùi về `ridge_resp_v4` khi không có bản chép lời |
+| 11 | Trọng số mô hình | 04 | `src/aicefr/scoring/artifacts.py` | Tệp mô hình nằm ngoài repo; SHA-256 ghim trong tệp này; kiểm thử dùng bản tổng hợp `tests/fixtures/models` |
+| 12 | Cắt cửa sổ cho bài dài | 02, 02b | `src/aicefr/scoring/windows.py` | Mục 4.5a; `plan_windows`, `clip_segments` |
+| 13 | `EvidenceBuilder` | 02, 03, 04 | `src/aicefr/report/evidence.py` | Ngưỡng `LOW_PROB`, `LONG_PAUSE_S`, `MAX_PER_KIND` |
+| 14 | `CommentBuilder` | 02, 02b | `src/aicefr/report/comments.py` | FR-25, FR-26; mọi câu trích được bằng chứng |
+| 15 | `ReviewRouter`, `ReviewDecision` | 02, 03, 04 | `src/aicefr/review/router.py` | Ngưỡng là thuộc tính `low_asr_conf` |
+| 16 | Duyệt của giảng viên | 02, 03 | `src/aicefr/services/core/assessment/review_api.py`; `apply_review`, `lock_response` trong `src/aicefr/storage/repository.py` | Khoá chống duyệt trùng, bắt buộc lý do |
+| 17 | `Repository` | 02, 03, 06 | `src/aicefr/storage/repository.py` | Adapter của `ResponseStore` trên MongoDB (D048) |
+| 18 | Kho tệp ghi âm | 03, 06 | `LocalBlobStore`, `S3BlobStore` trong `src/aicefr/infra/blobs.py` | Adapter của `BlobStore`; S3 trên production (D051) |
+| 19 | Collection và chỉ mục | 05, 05c | `src/aicefr/storage/` | Mỗi miền một tệp `*_repository.py` |
+| 20 | Lược đồ có phiên bản | 05 | `MIGRATIONS`, `migrate` trong `src/aicefr/storage/migrations.py` | ADR-17; không dùng Alembic |
+| 21 | Enum và hợp đồng Pydantic | 02b, 03, 04 | `src/aicefr/contracts.py` | `ReasonCode`, `ResponseStatus`, `QcStatus`, `Band`, `Response`, `Assessment`; nguồn duy nhất |
+| 22 | Use case của sinh viên | 01a | `src/aicefr/services/core/assessment/responses_api.py`, `src/aicefr/services/core/learning/lessons_api.py` | Chi tiết ở mục 3.1 |
+| 23 | Use case của giảng viên | 01b, 03 | `src/aicefr/services/core/assessment/review_api.py`, `src/aicefr/services/core/assessment/classes_api.py` | |
+| 24 | Use case của quản trị viên | 01c | `src/aicefr/services/core/assessment/admin_api.py`, `src/aicefr/services/core/identity/accounts_api.py` | |
+| 25 | Báo cáo, tiến độ, bản xuất cá nhân | 01, 03, 06 | `src/aicefr/services/core/assessment/responses_api.py` | `GET /api/v1/responses/{response_id}`, `/api/v1/me/progress`, `/api/v1/me/export.json` |
+| 26 | Thống kê lớp | 06 | `src/aicefr/services/core/assessment/review_api.py` | `GET /api/v1/review/stats`; tỷ lệ giảng viên giữ nguyên band của máy |
+| 27 | Nhật ký kiểm toán | 01, 03 | `src/aicefr/storage/repository.py` | Collection `audit_log`, chỉ ghi thêm |
+| 28 | Lưu giữ dữ liệu | 01, 05 | `apply_retention` trong `src/aicefr/retention.py`; `src/aicefr/maintenance_cli.py` | Mục 5.4 |
+| 29 | Xoá dữ liệu một người | 06 | `erase_participant`, `erase_everywhere` trong `src/aicefr/services/core/assessment/admin_api.py` | FR-35 |
+| 30 | Dịch vụ `core` | 06 | `src/aicefr/services/core/app.py` | ADR-16 |
+| 31 | Dịch vụ `speech` (worker) | 06 | `src/aicefr/services/speech/worker.py` | Nhận việc qua Redis và BullMQ (D050) |
+| 32 | Dịch vụ `web` và màn hình | 01, 03, 06 | `src/aicefr/services/web/pages.py`, `src/aicefr/services/web/bff.py`, `frontend/src` | Màn hình React (D115, D136); `page` trong `src/aicefr/api/page.py` dựng khung trang; `asset()` trong `src/aicefr/api/web.py` đánh phiên bản tệp tĩnh |
+| 33 | Cấu hình container | 06 | `Dockerfile`, `docker-compose.yml`, `docker-compose.prod.yml` | ADR-19 |
+| 34 | Pipeline CI/CD | 06 | `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `.github/workflows/uptime.yml` | Chương 7 của báo cáo |
+| 35 | Cấu hình môi trường | 06 | `src/aicefr/config.py`, `.env.example` | Không có secret trong mã |
+| 36 | Kiểm thử qua seam và ranh giới port | 02 | `tests/test_pipeline.py`, `tests/test_ports.py` | Dùng `FakeAsrEngine`, `EnergyVad`; lõi không nhắc tên adapter |
+| 37 | Trang band | — | `src/aicefr/report/bands.py`; `src/aicefr/services/web/pages.py` | FR-54; ngưỡng đọc từ mô hình đang kích hoạt |
+| 38 | Tài khoản của chính mình | 05c | `src/aicefr/services/core/identity/accounts_api.py`, `src/aicefr/storage/auth_repository.py` | FR-51, FR-56, FR-57, FR-58; mục 4.11 |
+| 39 | Cổng mật khẩu tạm | — | `PASSWORD_CHANGE_PATHS` trong `src/aicefr/api/deps.py` | FR-52; ADR-09 |
+| 40 | Chính sách mật khẩu | — | `check_new_password`, `temporary_password` trong `src/aicefr/auth/passwords.py` | Từ 8 ký tự tới 72 byte |
+| 41 | Quản trị tài khoản | 01c, 05c | `create_with_temporary_passwords`, `set_temporary_password`, `set_disabled`, `set_role` trong `src/aicefr/storage/auth_repository.py` | FR-52, FR-60; không thao tác lên chính mình |
+| 42 | Phiên đăng nhập | 05c | `device_label` trong `src/aicefr/auth/sessions.py` | FR-57; không lưu user-agent đầy đủ |
+| 43 | Con số việc đang chờ | 05c | `my_badges` trong `src/aicefr/services/web/bff.py`; `count_waiting_review` trong `src/aicefr/storage/repository.py` | FR-53 |
+| 44 | Đăng nhập Google (OpenID Connect) | 07 | `encode_flow`, `decode_flow`, `cookie_name` trong `src/aicefr/auth/google.py`; `src/aicefr/services/core/identity/google_api.py` | FR-59, FR-74; ADR-07, ADR-13 |
+| 45 | Liên kết danh tính ngoài | 05c | `link_identity`, `login_with_identity`, `unlink_identity` trong `src/aicefr/storage/auth_repository.py` | Chỉ lưu `subject_hash` |
+| 46 | Khoá ký của máy chủ | — | `secret` trong `src/aicefr/storage/auth_repository.py` | FR-74 |
+| 47 | Thành tựu và nhịp luyện | — | `src/aicefr/practice/achievements.py`; `longest_streak`, `rest_days` trong `src/aicefr/practice/streak.py`; `today_summary` trong `src/aicefr/lessons/progress.py` | FR-65, FR-66; không bảng xếp hạng |
+| 48 | Lưu và hiện thành tựu | — | `unlock`, `achievements` trong `src/aicefr/storage/lesson_repository.py`; `_award`, `my_achievements` trong `src/aicefr/services/core/learning/lessons_api.py` | FR-65 |
+| 49 | Cổng thanh toán | 02b, 08 | `PayosGateway` trong `src/aicefr/billing/payos_gateway.py`; `build_gateways` trong `src/aicefr/billing/registry.py` | ADR-11; payOS là cổng duy nhất (D097; cổng thử đã gỡ ở D135) |
+| 50 | Dịch vụ và trạng thái đơn | 08 | `place_credit_order`, `place_plan_order` trong `src/aicefr/billing/service.py`; `OrderState` trong `src/aicefr/billing/order_state.py` | Chuyển trạng thái đơn chỉ theo bảng `transitions` |
+| 51 | API thanh toán | 01c, 08 | `billing_notify`, `billing_return` trong `src/aicefr/services/core/billing/billing_api.py` | `GET` và `POST` của thông báo có operation id riêng (DF-O2) |
+| 52 | Đơn và mã giao dịch của cổng | — | `order_by_checkout`, `set_checkout_ref` trong `src/aicefr/storage/billing_repository.py` | |
+| 53 | Gói lượt và tính lượt | — | `src/aicefr/services/core/metering` | D049, D053 |
+| 54 | Lớp học và giao bài | 05 | `src/aicefr/services/core/assessment/classes_api.py`, `src/aicefr/storage/classroom_repository.py` | D054, D109 |
+
+Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng trong bảng: chấm mù hai người và công cụ đồng thuận (gỡ ở D078), cổng MoMo, gói và mã giấy phép (gỡ ở D075), cổng Stripe (gỡ ở D097), bảng đồng thuận tham gia riêng (không còn trong mã).
 
 ---
 
@@ -3153,7 +3097,7 @@ Bảng này là công cụ chính để hội đồng đối chiếu ngẫu nhi�
 
 ### ADR-10 — Thành tựu ghi công sức, lưu khi đạt, không bảng xếp hạng
 
-- **Bối cảnh.** Chủ dự án muốn tăng mức gắn bó của người học bằng chuỗi ngày và thành tựu như các ứng dụng học phổ biến. Hai rủi ro đi kèm: thưởng theo điểm dạy người học rằng con số mới là mục tiêu, trong khi điểm của hệ thống có sai số cỡ nửa band trên thang 0–6; và so với bạn cùng lớp làm người đứng cuối nản lòng (Hanus và Fox 2015, khoá học có huy hiệu kèm bảng xếp hạng).
+- **Bối cảnh.** Chủ dự án muốn tăng mức gắn bó của người học bằng chuỗi ngày và thành tựu như các ứng dụng học phổ biến. Hai rủi ro đi kèm: thưởng theo điểm dạy người học rằng con số mới là mục tiêu, trong khi điểm của hệ thống có sai số cỡ nửa band trên thang 1–6; và so với bạn cùng lớp làm người đứng cuối nản lòng (Hanus và Fox 2015, khoá học có huy hiệu kèm bảng xếp hạng).
 - **Phương án.** (a) Tính thành tựu mỗi lần xem, không lưu. (b) Lưu khi đạt, không bao giờ lấy lại. (c) Điểm kinh nghiệm và bảng xếp hạng theo lớp.
 - **Chọn.** (b), chỉ trên dữ kiện công sức; loại (c).
 - **Hệ quả.** Tích cực: ngày đạt có thật để ghi; xoá một lượt luyện — quyền của người học — hay một lần giảng viên sửa nhận định không làm người học mất gì, nên không ai bị phạt vì trung thực. Tiêu cực: một bảng nữa phải xoá khi xoá dữ liệu người học (đã nằm trong `erase_account`); thành tựu có thể còn sau khi dữ kiện của nó không còn, và điều đó được nói rõ ở BR-28 thay vì giấu.

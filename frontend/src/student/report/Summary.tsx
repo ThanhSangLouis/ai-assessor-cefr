@@ -1,3 +1,4 @@
+import { CAST } from "../path/mascots";
 // The result card, read first: the one overall result, what to work on, and what to do next.
 // A learner reads the result, the weakest aspect and three actions; a teacher or an
 // administrator also reads the facts of the recording and the reasons it was or was not scored.
@@ -5,8 +6,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Icon } from "../../ui/Icon";
 import { reasonName, statusName } from "../legacy";
-import { useLevel } from "./queries";
-import { CommentItem, PriorityList } from "./Comments";
+import { nextExercise, practiceLesson, repeatedExample, speakingNotes } from "./coaching";
+import { useLevel, usePracticePath } from "./queries";
+import { CommentItem } from "./Comments";
 import {
   againHref,
   bandPlace,
@@ -26,6 +28,7 @@ const criterion = (c: string) => CRITERION_NAMES[c] ?? c;
 
 export function Summary({ data, s }: { data: ReportData; s: Shared }) {
   const a = data.assessment ?? EMPTY_ASSESSMENT;
+  const ready = data.status === "COMPLETED" && a.overall_score != null;
   const rejected = data.status === "REJECTED" || data.status === "FAILED";
   return (
     <section className="card anchor-target" id="report-summary" aria-labelledby="result-h">
@@ -38,9 +41,8 @@ export function Summary({ data, s }: { data: ReportData; s: Shared }) {
       ) : (
         <>
           <ScoreBlock data={data} a={a} isStudent={s.isStudent} />
-          {s.isStudent && a.overall_score != null && <LevelStrip />}
-          {s.isStudent ? <Focus a={a} s={s} /> : <Facts data={data} />}
-          <NextStep a={a} s={s} />
+          {s.isStudent ? ready && <><Facts data={data} learner /><Focus data={data} a={a} s={s} /></> : <Facts data={data} />}
+          {!s.isStudent && <NextStep a={a} s={s} ready={ready} />}
         </>
       )}
     </section>
@@ -54,14 +56,15 @@ function ScoreBlock({ data, a, isStudent }: { data: ReportData; a: Assessment; i
     return (
       <>
         <div className="notice">
-          Hệ thống <b>chưa chấm</b> bài này vì không đủ căn cứ tin cậy. Bài đã được chuyển cho giảng viên xem lại. Phần
-          bằng chứng bên dưới vẫn dùng được để tự luyện.
+          Hệ thống <b>chưa chấm</b> bài này vì chưa đủ dữ liệu tin cậy.{" "}
+          {data.status === "REVIEW_REQUIRED" && "Giảng viên sẽ xem lại bài. "}
+          Bạn có thể nghe lại bản ghi và đối chiếu với bản chép lời.
         </div>
         <WhyNotScored data={data} a={a} isStudent={isStudent} />
       </>
     );
   }
-  // After a review the teacher's band is the result; the 0-6 number stays as the reference it
+  // After a review the teacher's band is the result; the 1-6 number stays as the reference it
   // was decided against, not as a second headline.
   const verified = !!a.teacher_verified && !!a.overall_band;
   const band = a.overall_band ?? "";
@@ -69,6 +72,50 @@ function ScoreBlock({ data, a, isStudent }: { data: ReportData; a: Assessment; i
     ? "Giảng viên đã xác nhận band · không phải chứng chỉ CEFR"
     : "Ước lượng của máy cho riêng bài này · không phải chứng chỉ CEFR";
   const place = a.band_position;
+  const companion = CAST[band];
+  if (isStudent) {
+    const scene = (mode: string) => companion
+      ? `url("/static/art/adventure/${companion.name}-${mode}-a-v3-1280.webp")` : "none";
+    return (
+      <>
+        <div className="result-scene" style={{ "--day": scene("day"), "--night": scene("night") } as CSSProperties}>
+          <div className="result-grade">
+            <span>{verified ? "Giảng viên xác nhận" : "Điểm bài nói"}</span>
+            <div><strong className="score">{verified ? band : a.overall_score.toFixed(2)}</strong>
+              {!verified && <span> / 6</span>}
+            </div>
+          </div>
+          <div className="result-level">
+            <div className="result-band">
+              {!verified && band && <b className="score-band">{band}</b>}
+              {place && place.band === band && <span className="band-place">{place.part === "high" && place.next ? `Đang tiến gần ${place.next}` : place.part === "low" ? "Đầu cấp độ" : place.part === "mid" ? "Giữa cấp độ" : "Cuối cấp độ"}</span>}
+            </div>
+            {place && place.band === band && <BandTrack place={place} />}
+            <small>{verified ? `Điểm tham chiếu ${comma(a.overall_score)} / 6` : "Ước lượng cho bài nói này"}</small>
+          </div>
+          {companion && (
+            <div className="summit" aria-hidden="true">
+              {Object.keys(CAST).map((level, index) => (
+                <div className="summit-step" key={level} data-current={band === level}
+                  style={{ "--rank": index } as CSSProperties}>
+                  {band === level && (
+                    <div className="summit-star">
+                      <img src={companion.art} alt="" />
+                      <i>✦</i><i>✦</i><i>✦</i>
+                    </div>
+                  )}
+                  <span>{level}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="score-caption print-only">{estimate}</p>
+        </div>
+        {a.reasons?.includes("VOCABULARY_CEILING") && <VocabularyVerdict a={a} />}
+        <FlagNotices data={data} />
+      </>
+    );
+  }
   return (
     <>
       <div className="score-panel" data-band={band}>
@@ -81,7 +128,7 @@ function ScoreBlock({ data, a, isStudent }: { data: ReportData; a: Assessment; i
           ) : (
             <>
               <span className="score">{a.overall_score.toFixed(2)}</span>
-              <span className="score-scale">trên thang 0 – 6</span>
+              <span className="score-scale">trên thang 1 – 6</span>
             </>
           )}
         </div>
@@ -108,10 +155,6 @@ function ScoreBlock({ data, a, isStudent }: { data: ReportData; a: Assessment; i
               <BandTrack place={place} />
             </>
           )}
-          {/* A learner's copy shows the estimate on paper only; a staff copy says a teacher is to confirm it. */}
-          {isStudent ? (
-            <p className="score-caption print-only">{estimate}</p>
-          ) : (
             <p className="score-caption">
               {estimate}
               {!verified && data.status === "REVIEW_REQUIRED" && (
@@ -125,7 +168,6 @@ function ScoreBlock({ data, a, isStudent }: { data: ReportData; a: Assessment; i
                 Band nghĩa là gì?
               </a>
             </p>
-          )}
         </div>
       </div>
       <VocabularyVerdict a={a} />
@@ -170,11 +212,11 @@ function VocabularyVerdict({ a }: { a: Assessment }) {
           <dd>{a.model_band}</dd>
         </div>
         <div>
-          <dt>Vốn từ</dt>
+          <dt>Vốn từ trong bài</dt>
           <dd>{vocabBandName(v.band)}</dd>
         </div>
         <div className="is-result">
-          <dt>Kết quả</dt>
+          <dt>Kết quả bài này</dt>
           <dd>{a.overall_band ?? ""}</dd>
         </div>
       </dl>
@@ -211,7 +253,8 @@ function FlagNotices({ data }: { data: ReportData }) {
 
 /** Why the answer has no score: the measurements outside the model's range, and the recognition faults. */
 function WhyNotScored({ data, a, isStudent }: { data: ReportData; a: Assessment; isStudent: boolean }) {
-  const items = a.out_of_range ?? [];
+  const raw = a.out_of_range ?? [];
+  const items = isStudent ? raw.filter(it => ["total_dur", "vad_speech_sec", "n_words", "words_per_sec"].includes(it.feature)) : raw;
   const reasons = data.reasons ?? [];
   return (
     <>
@@ -233,7 +276,7 @@ function WhyNotScored({ data, a, isStudent }: { data: ReportData; a: Assessment;
             : "Bộ nhận dạng tiếng nói lặp lại một từ nhiều lần bất thường — thường xảy ra khi bản ghi có đoạn im lặng dài ở cuối. Phần lặp đã được cắt bỏ, nhưng bản chép lời có thể chưa đầy đủ."}
         </div>
       )}
-      {reasons.includes("ASR_VERSION_MISMATCH") && (
+      {(!isStudent || data.status !== "REVIEW_REQUIRED") && reasons.includes("ASR_VERSION_MISMATCH") && (
         <div className="notice">
           {isStudent
             ? "Kết quả bài này cần giảng viên xác nhận."
@@ -271,8 +314,8 @@ function outOfRangeLine(it: NonNullable<Assessment["out_of_range"]>[number], isS
     case "words_per_sec":
       return (
         <>
-          Tốc độ nói <b>{it.value.toFixed(2)} từ/giây</b>, ngoài khoảng {it.trained_low.toFixed(2)}–
-          {it.trained_high.toFixed(2)} mà hệ thống chấm được.
+          Tốc độ nói <b>{r(it.value * 60)} từ/phút</b>, ngoài khoảng {r(it.trained_low * 60)}–
+          {r(it.trained_high * 60)} từ/phút mà hệ thống chấm được.
         </>
       );
     default:
@@ -307,7 +350,7 @@ function Rejection({ data, s }: { data: ReportData; s: Shared }) {
 // --------------------------------------------------------------------------- the learner's level
 
 /** D124: the learner's level, under this answer's score: the band once there is one, and until then how far they are. */
-function LevelStrip() {
+export function LevelStrip() {
   const { data: lv } = useLevel(true);
   const reached = lv?.status === "ok" && !!lv.band && lv.score != null;
   const done = lv ? Math.min(lv.count, lv.needed) : 0;
@@ -357,39 +400,73 @@ function LevelStrip() {
 // --------------------------------------------------------------------------- what to work on
 
 /** D126: the comment on the aspect the answer is weakest in, and the measurements that pull the score down most. */
-function Focus({ a, s }: { a: Assessment; s: Shared }) {
+function highlight(text: string) {
+  return text.split(/(“[^”]+”)/g).map((part, i) => part.startsWith("“")
+    ? <strong key={i} lang="en">{part}</strong> : part);
+}
+
+function Focus({ a, data, s }: { a: Assessment; data: ReportData; s: Shared }) {
+  const notes = speakingNotes(data);
   const weak = a.weakest_criteria ?? [];
-  const byId = new Map((a.evidence ?? []).map((e) => [e.evidence_id, e]));
-  const comments = (a.comments ?? []).filter((c) => c.criterion && weak.includes(c.criterion));
-  const priorities = a.priorities ?? [];
-  if (!comments.length && !priorities.length) return null;
+  const byId = new Map((a.evidence ?? []).map(e => [e.evidence_id, e]));
+  const exercise = nextExercise(data);
+  const connection = /First|however|because/.test(exercise)
+    ? exercise
+    : "Dùng “for example” để nêu ví dụ hoặc “however” để chuyển sang ý trái ngược.";
+  const comments = weak.flatMap(skill => {
+    const matching = a.comments?.filter(c => c.criterion === skill) ?? [];
+    const timed = matching.find(c => c.evidence_refs.some(id => byId.get(id)?.kind === "pause"));
+    const selected = timed ?? matching[0];
+    if (!selected) return [];
+    if (skill === "coherence" && (selected.text.startsWith("Từ nối cho") || selected.text.includes("for example"))) {
+      return { ...selected, text: connection };
+    }
+    return selected;
+  }).slice(0, 2);
+  const priorities = a.priorities?.slice(0, 2) ?? [];
+  const repeated = repeatedExample(data);
+  const practice = priorities.map(p => {
+    if (["ttr", "log_uniq", "mean_word_len"].includes(p.feature_name ?? "") && repeated) return repeated;
+    if (p.feature_name === "mean_word_len") return "Thử dùng từ cụ thể hơn. Khi tả một cuốn sách hay, bạn có thể nói “an engaging book” thay cho “a good book”.";
+    if (p.feature_name === "vad_articulation_rate") return "Thử chia một câu dài thành các cụm ngắn, rồi nói rõ từng cụm.";
+    if (p.feature_name?.startsWith("asr_conf")) return "Nghe lại các từ được đánh dấu. Tiếng ồn cũng có thể khiến bản ghi khó nghe.";
+    return p.text;
+  });
+  const tips = [...new Set(practice)].filter(t => t && !comments.some(c => c.text === t));
+  if (repeated && !tips.includes(repeated) && tips.length < 2) tips.push(repeated);
   return (
-    <div className="focus">
-      <h3 className="block-title">Cần luyện trước</h3>
-      {comments.length > 0 && (
-        <ul className="comment-list">
-          {comments.map((c, i) => (
-            <CommentItem
-              key={i}
-              comment={c}
-              byId={byId}
-              s={s}
-              lead={
-                <>
-                  <b>{criterion(c.criterion ?? "")}.</b>{" "}
-                </>
-              }
-            />
+    <div className="report-feedback">
+      {notes.length > 0 && (
+        <section className="report-strengths">
+          <h3><Icon name="check-circle" />Điểm bạn làm tốt</h3>
+          {notes.map(note => (
+            <p key={note.text}>{highlight(note.text)} {!s.audioUnavailable && note.at != null && (
+              <button type="button" className="ref-chip" onClick={() => s.seek(Math.max(0, note.at! - 1))}>
+                <Icon name="play" />Nghe từ {clock(Math.max(0, note.at - 1))}
+              </button>
+            )}</p>
           ))}
-        </ul>
+        </section>
       )}
-      {priorities.length > 0 && <PriorityList priorities={priorities} />}
+      <section className="focus">
+        <h3 className="block-title"><Icon name="target" />{weak.length || tips.length ? "Cần cải thiện" : "Lần tới, hãy thử"}</h3>
+        {comments.length > 0 && (
+          <ul className="comment-list">
+            {comments.map((c, i) => (
+              <CommentItem key={i} comment={c} byId={byId} s={s}
+                lead={<><b>{criterion(c.criterion ?? "")}.</b>{" "}</>} />
+            ))}
+          </ul>
+        )}
+        {tips.map(tip => <p key={tip} className="priority">{highlight(tip)}</p>)}
+        {!tips.length && !comments.length && <p>{highlight(exercise)}</p>}
+      </section>
     </div>
   );
 }
 
 /** The recording in four numbers, a teacher's and an administrator's (D100, D126). */
-function Facts({ data }: { data: ReportData }) {
+function Facts({ data, learner }: { data: ReportData; learner?: boolean }) {
   const f = recordingFacts(data);
   if (!f.seconds && !f.words) return null;
   const tile = (mark: string, value: ReactNode, label: string) => (
@@ -402,18 +479,20 @@ function Facts({ data }: { data: ReportData }) {
     </li>
   );
   return (
-    <ul className="report-facts" aria-label="Số đo bản ghi">
+    <ul className={learner ? "speech-stats" : "report-facts"} aria-label="Số đo bản ghi">
       {f.seconds ? tile("clock", clock(f.seconds), "thời lượng") : null}
-      {f.words ? tile("message", f.words, "từ") : null}
+      {f.words ? tile("message", f.words, learner ? "từ ghi nhận" : "từ") : null}
       {f.perMinute ? tile("trend", f.perMinute, "từ / phút") : null}
-      {f.words ? tile("headphones", f.unclear, "từ máy nghe chưa rõ") : null}
+      {f.words ? tile("headphones", f.unclear, learner ? "từ nghe chưa rõ" : "từ máy nghe chưa rõ") : null}
     </ul>
   );
 }
 
 /** What to do next: the practice on the weakest aspect, the same task again, a new task. */
-function NextStep({ a, s }: { a: Assessment; s: Shared }) {
-  const weak = a.weakest_criteria ?? [];
+export function NextStep({ a, s, ready }: { a: Assessment; s: Shared; ready: boolean }) {
+  const weak = ready || !s.isStudent ? a.weakest_criteria ?? [] : [];
+  const { data } = usePracticePath(s.isStudent && !!weak.length && !!a.overall_band);
+  const lesson = practiceLesson(data?.path, a.overall_band, weak[0]);
   if (!s.isStudent) {
     return weak.length ? (
       <div className="next-step">
@@ -432,7 +511,7 @@ function NextStep({ a, s }: { a: Assessment; s: Shared }) {
   return (
     <div className="next-step">
       <div className="button-row">
-        <a className="button" href="/practice">
+        <a className="button" href={lesson ? `/practice/lessons/${encodeURIComponent(lesson.lesson_id)}` : "/practice"}>
           <Icon name="target" />
           <span>{first ? `Luyện ${(CRITERION_NAMES[first] ?? "").toLowerCase()}` : "Luyện tập"}</span>
         </a>

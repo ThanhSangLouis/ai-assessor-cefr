@@ -10,6 +10,7 @@ the plan in force from billing. Wired once at start-up through `configure`.
 from __future__ import annotations
 
 import logging
+import re
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -819,8 +820,37 @@ def _rand() -> str:
     return uuid.uuid4().hex[:8]
 
 
+def _recording_response(data: bytes, media_type: str, request: Request) -> HttpResponse:
+    """Serve the single byte ranges audio players use for seeking."""
+    headers = {"Cache-Control": "private, no-store", "Accept-Ranges": "bytes"}
+    size = len(data)
+    value = request.headers.get("range", "").strip()
+    match = re.fullmatch(r"bytes=([0-9]{0,18})-([0-9]{0,18})", value, re.IGNORECASE)
+    # Ignore multipart or malformed ranges. We have no validator for If-Range.
+    if not match or value.endswith("=-") or "if-range" in request.headers:
+        return HttpResponse(data, media_type=media_type, headers=headers)
+
+    first, last = match.groups()
+    if first:
+        start = int(first)
+        end = min(int(last), size - 1) if last else size - 1
+    else:
+        start = max(0, size - int(last))
+        end = size - 1
+    if start > end:
+        headers["Content-Range"] = f"bytes */{size}"
+        return HttpResponse(status_code=416, headers=headers)
+
+    headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+    return HttpResponse(
+        data[start : end + 1], status_code=206, media_type=media_type, headers=headers
+    )
+
+
 @router.get("/api/v1/learn/attempts/{attempt_id}/audio", tags=["student"])
-def attempt_audio(attempt_id: str, account: Account = Depends(require_login)) -> HttpResponse:
+def attempt_audio(
+    attempt_id: str, request: Request, account: Account = Depends(require_login)
+) -> HttpResponse:
     try:
         row = svc().lessons.attempt(attempt_id)
     except NotFound:
@@ -839,11 +869,7 @@ def attempt_audio(attempt_id: str, account: Account = Depends(require_login)) ->
     except (FileNotFoundError, KeyError, OSError):
         raise HTTPException(404, "không có bản ghi âm") from None
     ext = key.rsplit(".", 1)[-1]
-    return HttpResponse(
-        data,
-        media_type=AUDIO_TYPES.get(ext, "application/octet-stream"),
-        headers={"Cache-Control": "private, no-store"},
-    )
+    return _recording_response(data, AUDIO_TYPES.get(ext, "application/octet-stream"), request)
 
 
 @router.get("/api/v1/learn/media/{key}", tags=["student"])

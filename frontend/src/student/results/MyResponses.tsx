@@ -175,8 +175,8 @@ function History() {
 export function MyResponses() {
   return (
     <StagePage>
+      <Hero accent="Bài" title="của tôi" lede="Điểm chưa được giảng viên xác nhận là ước lượng." />
       <ResultsNav current="mine" />
-      <Hero title="Bài của tôi" lede="Điểm chưa được giảng viên xác nhận là ước lượng." />
       <div className="rs-actions">
         <a className="rs-primary" href="/">
           Nộp bài mới <span aria-hidden="true">↗</span>

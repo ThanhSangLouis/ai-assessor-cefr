@@ -5,18 +5,27 @@ needs it to know whom to credit and for how much. It never stands in the way
 of a new order, and once it ends without money -- the gateway said failed or
 cancelled, or its payment link can no longer be paid -- it is removed. Money
 that arrives late through an older link is still credited. payOS is the fake
-of `test_d095_payos.py`; the plans go through the sandbox gateway.
+of `test_d095_payos.py` (D135: the only gateway).
 """
 
 from __future__ import annotations
 
 from datetime import UTC, timedelta
-from urllib.parse import parse_qs, urlparse
 
 import pytest
 from react_bundle import bundle_text
 from test_billing import boot
-from test_d095_payos import BODY, PRICE, path_of, payos, place, wallet, webhook  # noqa: F401
+from test_d095_payos import (  # noqa: F401
+    BODY,
+    PAYOS,
+    PRICE,
+    FakePayos,
+    path_of,
+    payos,
+    place,
+    wallet,
+    webhook,
+)
 from test_lessons_integration import login_as
 
 from aicefr.billing.payments import PENDING_MINUTES, OrderStatus
@@ -48,22 +57,15 @@ def age(app, order_id: str, by: timedelta) -> None:
 
 @pytest.fixture
 def shop(tmp_path, monkeypatch):
-    """The sandbox gateway, run packs and monthly plans on sale."""
-    return boot(
-        tmp_path,
-        monkeypatch,
-        AICEFR_BILLING="on",
-        AICEFR_METERING="on",
-        AICEFR_CREDIT_PACKS="5:10000,30:49000",
-    )
+    """payOS behind its fake server, run packs and monthly plans on sale."""
+    app = boot(tmp_path, monkeypatch, **(PAYOS | {"AICEFR_CREDIT_PACKS": "5:10000,30:49000"}))
+    app.fake = app.billing.gateways["payos"]._send = FakePayos()
+    return app
 
 
-def sandbox_choice(client, placed: dict, outcome: str):
-    """The buyer's choice on the sandbox gateway's page, then the browser's way back."""
-    token = parse_qs(urlparse(placed["checkout_url"]).query)["t"][0]
-    return client.post(
-        f"/billing/sandbox/{placed['order']['order_id']}/pay", data={"t": token, "outcome": outcome}
-    )
+def gateway_choice(app, client, outcome: str):
+    """What the buyer does on payOS's page for the last order, then the browser's way back."""
+    return client.get(path_of(app.fake.finish(app.fake.last_link(), outcome)))
 
 
 # ================================================================= a waiting order blocks nothing
@@ -123,9 +125,9 @@ def test_an_older_link_paid_late_is_still_credited(payos):  # noqa: F811
 def test_an_order_the_gateway_closes_without_money_is_removed(shop, outcome):
     student = login_as(shop, "SV-001")
     before = wallet(student)
-    placed = student.post("/api/v1/me/credit-orders", json={"runs": 5}).json()
+    placed = student.post("/api/v1/me/credit-orders", json={"runs": 5, "gateway": "payos"}).json()
 
-    page = sandbox_choice(student, placed, outcome)
+    page = gateway_choice(shop, student, outcome)
 
     # The state and the order are the facts the page carries; React words them.
     assert page.status_code == 200 and f'"state": "{outcome}"' in page.text

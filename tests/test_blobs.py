@@ -71,6 +71,7 @@ class MemoryBlobStore:
 
 
 def test_a_key_comes_out_of_a_key_or_an_old_full_path():
+    assert key_of(r"C:\uploads\abc.wav") == "abc.wav"
     assert key_of("abc.wav") == "abc.wav"
     assert key_of("/srv/uploads/abc.wav") == "abc.wav"
     assert key_of("uploads/abc.wav") == "abc.wav"

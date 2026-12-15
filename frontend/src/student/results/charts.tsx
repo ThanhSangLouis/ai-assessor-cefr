@@ -1,11 +1,11 @@
 // Hand-drawn SVG, no chart library: the page needs exactly one line chart, and a
 // charting library would weigh more than the rest of the interface. The y axis
-// always spans the whole 0-6 scale instead of shrinking to the data -- shrinking
+// always spans the whole 1-6 scale instead of shrinking to the data -- shrinking
 // the axis is the easiest way to turn a 0.2-point wobble into a mountain. D078:
 // the right edge names the bands, a dashed line is the border between two.
 import type { Habit, Progress } from "../types";
 
-const Y_MIN = 0;
+const Y_MIN = 1;
 const Y_MAX = 6;
 const BANDS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const EDGES = ["A1_A2", "A2_B1", "B1_B2", "B2_C1", "C1_C2"];
@@ -59,9 +59,9 @@ export function TrendChart({ rows, limits }: { rows: Row[]; limits: Record<strin
       className="trend-chart"
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label={`Biểu đồ điểm ${rows.length} bài nói theo thời gian, thang 0 đến 6, band A1 đến C2. Bài gần nhất ${bandLabel(last)}.`}
+      aria-label={`Biểu đồ điểm ${rows.length} bài nói theo thời gian, thang 1 đến 6, band A1 đến C2. Bài gần nhất ${bandLabel(last)}.`}
     >
-      {[0, 1, 2, 3, 4, 5, 6].map((v) => (
+      {[1, 2, 3, 4, 5, 6].map((v) => (
         <g key={`y${v}`}>
           <line className="grid" x1={PAD_L} y1={y(v)} x2={W - PAD_R} y2={y(v)} />
           <text className="axis-label" x="4" y={y(v) + 4}>

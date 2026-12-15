@@ -10,7 +10,6 @@ import { illustrationLayouts, resultLayouts, type Box } from "./resultLayout";
 /** What the server hands the page as one JSON block (billing/payment_result props). */
 export interface ResultProps {
   state: string;
-  test: boolean;
   gateway: string;
   signedIn: boolean;
   supportEmail: string | null;
@@ -90,14 +89,10 @@ export function PaymentResult({ props }: { props: ResultProps }) {
 
         <a className="pr-back" href="/credits" id="wallet-back">
           <Icon name="chevron-left" />
-          <span>Lượt của tôi</span>
+          <span>Lượt dùng của tôi</span>
         </a>
 
-        {props.test ? (
-          <p className="pr-notice" id="notice">
-            Môi trường thử{props.gateway ? ` · ${props.gateway}` : ""} · Không có tiền thật
-          </p>
-        ) : paid && !props.signedIn ? (
+        {paid && !props.signedIn ? (
           <p className="pr-notice" id="notice">
             Phiên đã hết · Đăng nhập để xem biên nhận
           </p>
@@ -227,7 +222,7 @@ export function PaymentResult({ props }: { props: ResultProps }) {
               </>
             ) : (
               <a className={`pr-button ${plain ? "pr-plain" : "pr-primary"}`} href="/credits" data-dark-plain={key === "failed" ? "" : undefined}>
-                <span>{canRetry(key) ? "Đặt lại gói" : "Lượt của tôi"}</span>
+                <span>{canRetry(key) ? "Đặt lại gói" : "Lượt dùng của tôi"}</span>
                 {key === "pending" && <Icon name="arrow-right" />}
               </a>
             )}

@@ -17,7 +17,7 @@ Giữ thứ bậc: nhận diện hành trình và mascot → hộ chiếu đánh
 | Mở bài đã nộp | Khi triển khai dùng nhãn **Xem kết quả chi tiết** và dẫn đến báo cáo đúng ID; URL localhost trong mockup chỉ là placeholder |
 | Điểm/band | Lấy kết quả đã lưu; không tự suy band từ điểm bằng công thức mới |
 | Dấu luyện tập | Thành tựu không chấm điểm; số đếm và trạng thái độc lập với đánh giá |
-| Xu hướng | Điểm bài thật theo thời gian, từ cũ sang mới, cùng thang 0–6; chưa đủ hai bài thì giải thích thay vì suy xu hướng |
+| Xu hướng | Điểm bài thật theo thời gian, từ cũ sang mới, cùng thang 1–6; chưa đủ hai bài thì giải thích thay vì suy xu hướng |
 | Gợi ý từ/thói quen | Mockup dùng fixture; chỉ hiển thị nếu có dữ liệu hỗ trợ, nếu không thì bỏ, không đưa khẳng định mẫu vào sản phẩm |
 
 Bản mẫu chưa hiển thị điểm từng tiêu chí. Báo cáo bài chi tiết cần dữ liệu Range, Accuracy, Fluency, Coherence, Phonology cùng nhận xét/dẫn chứng hiện có của hệ thống. Không thay đổi rubric; Interaction giữ quy tắc nghiệp vụ hiện hành.

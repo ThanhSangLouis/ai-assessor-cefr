@@ -48,3 +48,9 @@ def test_the_committed_openapi_has_the_same_operations():
         return {(m, p) for p, item in spec["paths"].items() for m in item}
 
     assert ops(committed) == ops(current)
+
+
+def test_every_operation_has_its_own_id():
+    """Two routes on one id make generated clients and the API diagram merge them (DF-O2)."""
+    ids = [op["operationId"] for item in build_spec()["paths"].values() for op in item.values()]
+    assert len(ids) == len(set(ids)), sorted({i for i in ids if ids.count(i) > 1})

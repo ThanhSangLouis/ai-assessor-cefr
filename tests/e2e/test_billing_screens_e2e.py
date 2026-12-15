@@ -1,6 +1,7 @@
 """Layer 3 -- E2E: the four billing screens in a real browser.
 
-/credits (buy a pack), the sandbox's outcomes on the result page, the receipt,
+/credits (buy a pack), payOS's outcomes on the result page (payOS a fake server,
+`test_billing_e2e.serve`), the receipt,
 and the payment terms. Every page must render without JavaScript errors, and
 the phone width must not scroll sideways.
 
@@ -18,7 +19,7 @@ pytest.importorskip("playwright.sync_api")
 
 from playwright.sync_api import expect  # noqa: E402
 from test_billing_e2e import serve  # noqa: E402
-from test_practice_e2e import browser, login  # noqa: E402, F401
+from test_practice_e2e import browser, login, skipped_view_transition  # noqa: E402, F401
 
 pytestmark = pytest.mark.e2e
 
@@ -43,48 +44,67 @@ def screen(browser, live_server):  # noqa: F811
     page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
     page.on(
         "console",
-        lambda m: errors.append(f"console: {m.text}") if m.type == "error" else None,
+        lambda m: (
+            errors.append(f"console: {m.text}")
+            if m.type == "error" and not skipped_view_transition(m.text)
+            else None
+        ),
     )
     yield page, errors
     ctx.close()
 
 
 def buy_pack(page, live_server, price: str = "49.000") -> None:
-    """Log in as a learner and start buying the pack at `price`; stops on the sandbox page."""
+    """Log in as a learner and start buying the pack at `price`; stops on payOS's page."""
     login(page, live_server, live_server.account("student"), "/credits")
     expect(page.locator("#packs-card")).to_be_visible()
     page.locator(".cr-pack", has_text=price).locator("[data-runs]").click()
-    page.wait_for_url(re.compile(r"/billing/sandbox/DL\w+\?t="))
+    page.wait_for_url(re.compile(r"/web/[0-9a-f]{32}$"))
 
 
 @pytest.mark.parametrize(
-    "outcome, heading",
+    "button, heading, words",
     [
-        ("paid", "Thanh toán thành công"),
-        ("failed", "Thanh toán không thành công"),
-        ("cancelled", "Đã huỷ giao dịch"),
+        ("Đã chuyển khoản", "Thanh toán thành công", "+10 lượt"),
+        ("Giao dịch lỗi", "Thanh toán không thành công", "Ví lượt không thay đổi"),
+        ("Huỷ", "Bạn đã rời trang thanh toán", "Bạn đặt lại được ngay"),
     ],
 )
-def test_each_sandbox_outcome_lands_on_its_result_page(screen, live_server, outcome, heading):
+def test_each_payos_outcome_lands_on_its_result_page(screen, live_server, button, heading, words):
     page, errors = screen
     buy_pack(page, live_server)
-    page.locator(f'button[name="outcome"][value="{outcome}"]').click()
-    page.wait_for_url(re.compile(r"/billing/return/sandbox\?"))
+    page.get_by_role("button", name=button, exact=True).click()
+    page.wait_for_url(re.compile(r"/billing/return/payos\?"))
     expect(page.locator("#result-title")).to_contain_text(heading)
+    page.set_viewport_size({"width": 320, "height": 800})
+    back = page.locator("#wallet-back").bounding_box()
+    assert back and back["x"] + back["width"] <= 320
+    # A signed-in buyer sees no notice since D135 (it named the sandbox); when one
+    # shows (session expired), it sits beside the back link, not under it.
+    if page.locator("#notice").count():
+        notice = page.locator("#notice").bounding_box()
+        assert notice and back["x"] + back["width"] <= notice["x"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     # No placeholder from the template leaks into the page.
     expect(page.locator("main")).not_to_contain_text("{{")
-    if outcome == "paid":
+    expect(page.locator("main")).to_contain_text(words)
+    if button == "Đã chuyển khoản":
         expect(page.locator("#credit-value")).to_have_text("+10 lượt")
-    else:
-        expect(page.locator("main")).to_contain_text("Ví lượt không thay đổi")
+        for width in (901, 1366):
+            page.set_viewport_size({"width": width, "height": 860})
+            actions = page.locator("#actions").bounding_box()
+            support = page.locator("#support").bounding_box()
+            art = page.locator("#support-art").bounding_box()
+            assert actions and support and art
+            assert actions["y"] + actions["height"] <= min(support["y"], art["y"])
     assert errors == [], errors
 
 
 def test_the_receipt_shows_the_amount_and_fits_a_phone(screen, live_server):
     page, errors = screen
     buy_pack(page, live_server)
-    page.locator('button[name="outcome"][value="paid"]').click()
-    page.wait_for_url(re.compile(r"/billing/return/sandbox\?"))
+    page.get_by_role("button", name="Đã chuyển khoản").click()
+    page.wait_for_url(re.compile(r"/billing/return/payos\?"))
     page.get_by_role("link", name="Xem biên nhận").click()
     page.wait_for_url(re.compile(r"/receipt$"))
     expect(page.locator(".receipt-lines")).to_contain_text("49.000")
@@ -155,6 +175,9 @@ def test_wallet_history_pages_and_resets_on_period_change(screen, live_server):
         route.fulfill(json=body)
 
     login(page, live_server, live_server.account("student"), "/practice")
+    # Leaving /practice while its lazy screen still loads makes Firefox report the
+    # aborted import as a page error, so let that load finish first.
+    page.wait_for_load_state("networkidle")
     page.route("**/api/v1/me/credits/history?*", history)
     page.goto("/credits")
     rows = page.locator("#panel-ledger .cr-row")

@@ -4,7 +4,7 @@ Runs the same pipeline the web app builds -- quality check, recogniser,
 detector, scorer -- several times on each recording, once per decoding
 temperature, and reports:
 
-- sigma_r, the repeatability standard deviation of the 0-6 score (ISO 5725
+- sigma_r, the repeatability standard deviation of the 1-6 score (ISO 5725
   sense; not an SEM, see aicefr.research.repeatability);
 - the share of run pairs whose band differs;
 - the widest max - min spread on one recording;
@@ -86,7 +86,7 @@ def _f(value, digits: int = 3) -> str:
 
 def markdown(summaries: dict[str, dict], runs: int) -> str:
     rows = [
-        ("σ_r, độ lệch chuẩn lặp lại của điểm 0–6", "sigma_r", 3),
+        ("σ_r, độ lệch chuẩn lặp lại của điểm 1–6", "sigma_r", 3),
         ("Tỷ lệ cặp lần chạy đổi band", "band_change_rate", 3),
         ("Biên độ lớn nhất trên một bản ghi (max − min)", "largest_range", 2),
         ("Biên độ trung vị", "median_range", 2),

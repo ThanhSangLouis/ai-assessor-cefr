@@ -284,6 +284,9 @@ def test_gap_classifies_each_blank():
         (0, "quiet", "quiet", GapStatus.CORRECT),
         (1, "nearby", "far", GapStatus.DISTRACTOR),
     ]
+    easy = step.model_copy(update={"strictness": Strictness.EASY})
+    partial = CHECKER.check(easy, said, SPEECH, answers=easy.answers)
+    assert partial.passed and "Chỗ trống 2" in partial.tip
     assert not result.passed  # 1 of 2 blanks under the normal pass mark
     assert result.missed_words() == ["nearby"]  # the answer comes back in a review
 
@@ -477,6 +480,10 @@ def test_outline_counts_linking_words_in_outline_order():
 
     assert good.passed and [h.text for h in good.found] == ["first", "then", "in the end"]
     assert signal(good, "markers").value == 3
+    assert "đi đúng dàn ý" not in good.tip
+    short = CHECKER.check(step, ordered, [(0, 3)])
+    assert signal(short, "time_used").met is False
+    assert signal(short, "time_used").target == 14
     assert not bad.passed and signal(bad, "markers").value == 1
 
 
@@ -496,8 +503,11 @@ def test_picture_step_does_not_pass_a_recited_word_bank():
     )
 
     assert signal(recited, "bank").value == 4 and not recited.passed
-    assert "danh sách từ" in recited.tip
+    assert "I can see" in recited.tip
+    assert signal(recited, "description").met is False
     assert described.passed
+    assert signal(described, "time_used").met
+    assert signal(described, "time_used").target == 7
 
 
 def test_free_step_compares_rounds():
@@ -511,7 +521,8 @@ def test_free_step_compares_rounds():
     assert signal(third, "longest_pause").value == 1.5
     assert first.round == 1 and third.round == 3
     changes = compare_rounds(first, third)
-    assert "Quãng ngừng dài nhất giảm từ 4,0 giây còn 1,5 giây, tốt hơn lượt đầu" in changes
+    assert "Quãng ngừng dài nhất giảm từ 4,0 giây còn 1,5 giây" in changes
+    assert all("tốt hơn" not in line for line in changes)
     assert compare_rounds(first, first) == []  # nothing changed, nothing said
 
 

@@ -32,7 +32,9 @@ ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "src" / "aicefr" / "api" / "static"
 CSS = (STATIC / "style.css").read_text(encoding="utf-8")
 PASSWORD = "matkhau-kiem-thu"
-GROUND = '<div class="ground" aria-hidden="true">'
+# D136: the shell draws the ground and the sign-in screens the scene, in React.
+SHELL = (ROOT / "frontend" / "src" / "shell" / "Shell.tsx").read_text(encoding="utf-8")
+AUTH = (ROOT / "frontend" / "src" / "public" / "signin.tsx").read_text(encoding="utf-8")
 
 _SPEC = importlib.util.spec_from_file_location("make_art", ROOT / "tools" / "make_art.py")
 art = importlib.util.module_from_spec(_SPEC)
@@ -60,10 +62,13 @@ def signed_in(m, name: str, role: str) -> TestClient:
     return client
 
 
-def scene(page: str, cls: str) -> str:
-    """The markup of the scene: from its opening tag to the end of its drawing."""
-    start = page.index(f'<div class="{cls}" aria-hidden="true">')
-    return page[start : page.index("</svg>", start) + len("</svg>")]
+def scene() -> str:
+    """The markup of the scene, as the generated module hands it to React."""
+    import json
+
+    module = (ROOT / "frontend" / "src" / "public" / "terraces.ts").read_text(encoding="utf-8")
+    literal = module[module.index("export const TERRACES = ") + len("export const TERRACES = ") :]
+    return json.loads(literal[: literal.rindex(";")])
 
 
 def test_the_committed_art_is_what_the_script_draws():
@@ -106,29 +111,28 @@ def test_every_page_stands_on_the_ground(m):
         r = client.get(url)
         assert r.status_code == 200, url
         page = r.text
-        assert page.count(GROUND) == 1, url
-        ground = page[page.index(GROUND) : page.index("</div>", page.index(GROUND))]
-        assert '<i class="ground-lines"></i><i class="ground-hills"></i>' in ground, url
+        # The shell's frame goes first in the page, the ground in it (Shell.tsx, Top).
+        assert page.count('id="shell-top"') == 1 and "/static/app/shell.js" in page, url
         # Staff pages are quieter: the stylesheet keys that on the body's role.
         assert f'<body class="role-{role}' in page, url
+    assert '<div className="ground" aria-hidden="true">' in SHELL
+    assert (
+        '<i className="ground-lines"></i>' in SHELL and '<i className="ground-hills"></i>' in SHELL
+    )
     # The product and sign-in pages keep the lines and draw the hills themselves.
-    for url in ("/", "/login"):
-        page = guest.get(url).text
-        assert page.count(GROUND) == 1 and "ground-hills" not in page, url
+    assert 'const hills = !["login", "home"].includes(boot.nav);' in SHELL
+    for url, nav in (("/", "home"), ("/login", "login")):
+        assert f'"nav": "{nav}"' in guest.get(url).text, url
 
 
 def test_the_sign_in_page_carries_the_scene():
     # The product page shows the product itself since D093; the scene stays on sign-in.
-    from aicefr.api.main import app
-
-    client = TestClient(app)
-    assert "art-terraces" not in client.get("/").text
-    for url, holder, cls in (("/login", "auth-split", "auth-terraces"),):
-        page = client.get(url).text
-        drawing = scene(page, cls)
-        # Inside the part of the page it belongs to, before its words.
-        opened = page.index(f'class="{holder}"')
-        assert opened < page.index(drawing) < page.index("<h", opened + 1), url
+    # Inside the part of the page it belongs to, before its words.
+    split = AUTH[AUTH.index('<div className="auth-split">') :]
+    assert split.index('className="auth-terraces"') < split.index("auth-figma-left")
+    assert "dangerouslySetInnerHTML={{ __html: TERRACES }}" in split
+    for url in ("/login",):
+        drawing = scene()
         assert drawing.count('<i class="art-sun"></i>') == 1
         assert '<svg class="art-terraces"' in drawing
         assert 'preserveAspectRatio="none"' in drawing
@@ -156,7 +160,7 @@ def test_the_art_is_served_as_svg_and_carried_in_the_wheel():
     data = meta[meta.index("[tool.setuptools.package-data]") :]
     data = data[: data.index("]", data.index("aicefr = ["))]
     assert '"api/static/art/*.svg"' in data
-    assert '"api/templates/*.html"' in data  # _art.html, the scene's macro
+    assert '"api/static/app/*.js"' in data  # the scene goes in the React bundle (D136)
 
 
 def test_motion_plays_only_when_welcome():

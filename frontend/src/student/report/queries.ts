@@ -1,6 +1,8 @@
 // The report's reads, one query key each.
 // A failed optional read (the level, the learner's own list, the rewrite) hides its part of the
 // page and never fails the report itself.
+import { learnKey } from "../path/queries";
+import type { LearnView } from "../path/types";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { Level, ResultRow } from "../types";
@@ -51,6 +53,14 @@ export const useReplay = (responseId: string, enabled: boolean) =>
     queryKey: replayKey(responseId),
     queryFn: () =>
       api.get("/api/v1/responses/{response_id}/replay", { slots: { response_id: responseId } }) as Promise<Replay>,
+    enabled,
+    retry: false,
+  });
+
+export const usePracticePath = (enabled: boolean) =>
+  useQuery({
+    queryKey: learnKey(null),
+    queryFn: () => api.get("/api/v1/learn") as Promise<LearnView>,
     enabled,
     retry: false,
   });

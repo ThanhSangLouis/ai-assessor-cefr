@@ -97,7 +97,7 @@ def internal_router(service: str, facade: object, token: str) -> APIRouter:
 def http_transport(base_url: str, token: str, timeout: float = TIMEOUT_S) -> Transport:
     def send(method: str, path: str, body: dict | None) -> tuple[int, Any]:
         data = None if body is None else json.dumps(body).encode()
-        req = urllib.request.Request(
+        req = urllib.request.Request(  # noqa: S310 - base_url is an internal service address
             base_url.rstrip("/") + path,
             data=data,
             method=method,

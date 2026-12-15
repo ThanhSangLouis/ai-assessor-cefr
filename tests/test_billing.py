@@ -2,9 +2,9 @@
 
 One centre, no service plans (D075): what takes money is a pack of runs, bought
 by the person who will use it through a payment gateway. The application is
-reloaded per test; the sandbox gateway runs exactly as the app wires it, and
-VNPay with a test merchant code and secret, its messages built and signed here
-the way VNPay signs them. Nothing leaves the machine.
+reloaded per test with payOS as the gateway, its server replaced by the fake
+of `test_d095_payos.py` (D135: payOS is the only gateway). Nothing leaves the
+machine.
 
 `boot` is shared by the other integration tests that need settings of their own.
 """
@@ -12,8 +12,6 @@ the way VNPay signs them. Nothing leaves the machine.
 from __future__ import annotations
 
 import importlib
-from datetime import UTC, datetime
-from urllib.parse import urlencode
 
 import pytest
 from test_lessons_integration import KEYWORD_TEXT, login_as
@@ -41,14 +39,12 @@ def boot(tmp_path, monkeypatch, **env):
 
 @pytest.fixture
 def m(tmp_path, monkeypatch):
-    """Payments and the metered channel on, the sandbox gateway, two packs."""
-    return boot(
-        tmp_path,
-        monkeypatch,
-        AICEFR_BILLING="on",
-        AICEFR_METERING="on",
-        AICEFR_CREDIT_PACKS=PACKS,
-    )
+    """Payments and the metered channel on, payOS behind a fake server, two packs."""
+    from test_d095_payos import PAYOS, FakePayos
+
+    m = boot(tmp_path, monkeypatch, **PAYOS)
+    m.billing.gateways["payos"]._send = FakePayos()
+    return m
 
 
 # ================================================================= one centre, no plans
@@ -82,43 +78,22 @@ def test_the_plan_routes_are_gone(m):
 # ================================================================= signed results
 
 
-def test_a_forged_or_altered_result_is_refused(m):
+def test_only_payos_is_left(m):
+    """D135: the in-app sandbox gateway, its page and its GET notification are gone."""
     student = login_as(m, "SV-001")
-    placed = student.post("/api/v1/me/credit-orders", json={"runs": 10}).json()
-    order_id = placed["order"]["order_id"]
-    gw = m.billing.gateways["sandbox"]
-    good = gw.result(order_id, 49_000, "paid", datetime.now(UTC))
-
-    forged = good | {"sig": "0" * 64}
-    page = student.get("/billing/return/sandbox?" + urlencode(forged))
-    # The server decides the state and the page draws its words (SCRUM-174 in React).
-    assert '"state": "invalid"' in page.text
-    notify = "/api/v1/billing/notify/sandbox?"
-    assert student.get(notify + urlencode(forged)).json()["RspCode"] == "97"
-    cheaper = gw.result(order_id, 1_000, "paid", datetime.now(UTC))  # signed, wrong amount
-    assert student.get(notify + urlencode(cheaper)).json()["RspCode"] == "04"
-    stranger = gw.result("DL000000000000", 49_000, "paid", datetime.now(UTC))
-    assert student.get(notify + urlencode(stranger)).json()["RspCode"] == "01"
-    assert m.billing_store.order(order_id)["status"] == "pending"
-    assert student.get(f"/billing/sandbox/{order_id}?t=sai").status_code == 404
-    assert student.get("/api/v1/billing/notify/vnpay?x=1").status_code == 404  # D075: removed
-
-
-def test_the_sandbox_page_knows_who_is_signed_in(m):
-    student = login_as(m, "SV-001")
-    placed = student.post("/api/v1/me/credit-orders", json={"runs": 10}).json()
-    order_id = placed["order"]["order_id"]
-    token = m.billing.gateways["sandbox"].token(order_id, 49_000)
-    page = student.get(f"/billing/sandbox/{order_id}?t={token}")
-    assert page.status_code == 200
-    assert "role-student" in page.text and "has-sidebar" in page.text  # signed-in header, not guest
+    assert list(m.billing.gateways) == ["payos"]
+    assert student.get("/billing/sandbox/DL000000000000?t=x").status_code == 404
+    assert student.get("/billing/return/sandbox?x=1").status_code == 404
+    assert student.post("/api/v1/billing/notify/sandbox", json={}).status_code == 404
+    assert student.get("/api/v1/billing/notify/payos?x=1").status_code == 405
+    assert student.get("/api/v1/billing/notify/vnpay?x=1").status_code == 405  # D075: removed
 
 
 def test_payments_are_audited(m):
     student = login_as(m, "SV-001")
-    order_id = student.post("/api/v1/me/credit-orders", json={"runs": 10}).json()["order"][
-        "order_id"
-    ]
+    order_id = student.post(
+        "/api/v1/me/credit-orders", json={"runs": 10, "gateway": "payos"}
+    ).json()["order"]["order_id"]
     admin = login_as(m, "QT-01", "admin")
     actions = [(a["action"], a["target_id"]) for a in admin.get("/api/v1/audit").json()]
     assert ("billing.credit_order", order_id) in actions

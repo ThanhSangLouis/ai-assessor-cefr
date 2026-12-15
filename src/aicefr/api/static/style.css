@@ -1636,7 +1636,7 @@ tr.level-detail > td { padding-top: 0; background: var(--bg-sunken); }
 }
 
 /* --- tables ------------------------------------------------------------ */
-/* A table is wrapped by common.js in .table-scroll so that a wide table
+/* A table is wrapped by shell/services.ts in .table-scroll so that a wide table
    scrolls inside its own box and never pushes the page sideways. */
 .table-scroll {
   /* Positioned, so a visually hidden header label (position: absolute) is
@@ -5386,9 +5386,11 @@ body.has-sidebar {
   border-radius: 50%;
   display: grid;
   place-items: center;
+  box-shadow: none;
+}
+body:not(.role-student) .account-button .avatar {
   background: var(--sb-avatar-bg) !important;
   color: var(--sb-avatar-color) !important;
-  box-shadow: none;
 }
 .account-button .avatar .icon {
   width: 15px;

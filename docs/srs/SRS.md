@@ -18,7 +18,7 @@
 | Đơn vị suy luận | Một bài nói, tức một file audio |
 | Kho mã nguồn | `github.com/ThanhSangLouis/ai-assessor-cefr` |
 
-**Tóm tắt cho người đọc nhanh.** Tài liệu này đặc tả **82 yêu cầu chức năng**, **18 yêu cầu phi chức năng**, **39 quy tắc nghiệp vụ** (mục 2.6) và **23 use case**, mỗi yêu cầu đều có tiêu chí chấp nhận dạng Given/When/Then có thể kiểm chứng bằng kiểm thử tự động. Hệ thống nhận một file audio do sinh viên thu, chạy kiểm tra chất lượng, nhận dạng tiếng nói, trích đặc trưng, chấm sơ bộ theo CEFR kèm bằng chứng truy vết được, và chuyển những bài không chắc chắn cho giảng viên duyệt. Hệ thống **không cấp chứng chỉ** và **không thay thế quyết định của giảng viên**.
+**Tóm tắt cho người đọc nhanh.** Tài liệu này đặc tả **108 yêu cầu chức năng** (FR-01 đến FR-106, thêm FR-21a và FR-27a; 10 mục đã gỡ, giữ làm lịch sử), **18 yêu cầu phi chức năng**, **39 quy tắc nghiệp vụ** (mục 2.6) và **41 use case** (7 đã gỡ), mỗi yêu cầu đều có tiêu chí chấp nhận dạng Given/When/Then có thể kiểm chứng bằng kiểm thử tự động. Hệ thống nhận một file audio do sinh viên thu, chạy kiểm tra chất lượng, nhận dạng tiếng nói, trích đặc trưng, chấm sơ bộ theo CEFR kèm bằng chứng truy vết được, và chuyển những bài không chắc chắn cho giảng viên duyệt. Hệ thống **không cấp chứng chỉ** và **không thay thế quyết định của giảng viên**.
 
 ## Lịch sử phiên bản
 
@@ -39,7 +39,7 @@
 | **1.13** | **24/10/2026** | **+5 FR (đề xuất).** FR-86 hiệu chuẩn band tuỳ chọn, FR-87 gói lượt mua qua cổng thanh toán, FR-88 lớp học và giao bài, FR-89 nhắc việc trong ứng dụng, FR-90 tự nghe lại có mốc đối chứng | D052–D056 (PROPOSED) |
 | **1.14** | **24/10/2026** | FR-85 theo bảng giá team chốt: bán theo bài và phút (2.000 IDPoint bài đầu, 1.400 mỗi phút thêm), đo kèm token Whisper để tính giá vốn (D057); AC-85.1 và AC-85.5 viết lại | D057 (PROPOSED) |
 | **1.15** | **01/11/2026** | **D075.** Một trung tâm, trả theo lượt: gỡ gói dịch vụ, dùng thử, giới hạn chỗ, mã giấy phép (FR-67..FR-70 thành lịch sử); chỉ còn Stripe (FR-73 MoMo thành lịch sử); FR-88 lớp học không còn giao bài và mã lớp; FR-89 bỏ nhắc bài được giao; +1 FR: FR-91 giảng viên soạn bài bằng AI trả theo lượt | D075 (APPROVED) |
-| **1.16** | **01/11/2026** | **D078.** Gỡ công cụ nghiên cứu: chấm mù kép (FR-61..FR-64, UC-21, UC-22) và thực nghiệm phản hồi (FR-77, FR-78) thành lịch sử; số đo thời gian giảng viên (AC-79.2..79.5) và sai số đo cho tiến bộ đáng tin (FR-80) thành lịch sử; báo cáo phân tích nghe lại có dẫn đường gỡ; gỡ bản xuất tập dữ liệu nghiên cứu và trang luyện theo nhiệm vụ cũ (AC-42.1, AC-42.2 thành lịch sử). Đề đánh giá chỉ gọi theo band, bỏ nhãn phần thi P3/P4; học viên thấy band và vị trí trong band thay cho điểm 0–6; thống kê lớp theo band của đề; mục 4: bảng use case rà lại theo hệ thống đang chạy (UC-13, UC-18, UC-21..UC-23 gạch; UC-07, UC-14, UC-15, UC-19, UC-20 đổi tên; +11 use case UC-24..UC-34 có đặc tả), ba sơ đồ use case vẽ lại; giá lượt do quản trị viên đặt; D079: FR-92..FR-94 (mã qua email khi quên mật khẩu, xác minh email, nhắc học qua email), UC-35 | D078, D079 (APPROVED) |
+| **1.16** | **01/11/2026** | **D078.** Gỡ công cụ nghiên cứu: chấm mù kép (FR-61..FR-64, UC-21, UC-22) và thực nghiệm phản hồi (FR-77, FR-78) thành lịch sử; số đo thời gian giảng viên (AC-79.2..79.5) và sai số đo cho tiến bộ đáng tin (FR-80) thành lịch sử; báo cáo phân tích nghe lại có dẫn đường gỡ; gỡ bản xuất tập dữ liệu nghiên cứu và trang luyện theo nhiệm vụ cũ (AC-42.1, AC-42.2 thành lịch sử). Đề đánh giá chỉ gọi theo band, bỏ nhãn phần thi P3/P4; học viên thấy band và vị trí trong band thay cho điểm 1–6; thống kê lớp theo band của đề; mục 4: bảng use case rà lại theo hệ thống đang chạy (UC-13, UC-18, UC-21..UC-23 gạch; UC-07, UC-14, UC-15, UC-19, UC-20 đổi tên; +11 use case UC-24..UC-34 có đặc tả), ba sơ đồ use case vẽ lại; giá lượt do quản trị viên đặt; D079: FR-92..FR-94 (mã qua email khi quên mật khẩu, xác minh email, nhắc học qua email), UC-35 | D078, D079 (APPROVED) |
 | **1.17** | **01/11/2026** | **D079..D085.** Email: mã quên mật khẩu, xác minh email, nhắc học (FR-92..FR-94). D080 tên hiển thị SpeakUp. D081 gỡ mã khôi phục: quên mật khẩu bằng mã qua email, email tắt thì nhờ quản trị viên. D082 việc duyệt tách thành `ReviewSession`. D083 gỡ bài luyện theo nhiệm vụ: gạch AC-40.2, 40.4, 41.1, 41.4, 42.3, 43.1, 44.1, 44.3, FR-42, FR-44; ngân hàng bài và luật đo mục tiêu ở lại cho bài học. D084 đơn nạp lượt tách `Order` và `Payment`. D085 `LessonPath.builtIn` thay `sample`. |
 | **1.18** | **02/11/2026** | **D086.** +1 FR: FR-95 thông báo trực tiếp qua Server-Sent Events: học viên biết bài đã chấm xong và đã được duyệt, hàng chờ duyệt tự cập nhật. FR-92 bỏ câu còn nhắc mã khôi phục (đã gỡ ở D081). | D086 (APPROVED) |
 | **1.19** | **02/11/2026** | **D088.** +1 FR: FR-96 cài SpeakUp như ứng dụng (PWA) và thông báo đẩy tới thiết bị của học viên khi bài chấm xong hay đã được duyệt; collection `push_subscription` (lược đồ phiên bản 17). | D088 (APPROVED) |
@@ -47,6 +47,8 @@
 | **1.21** | **03/11/2026** | **D090.** +1 FR: FR-98 đoạn đọc viết quanh 3–5 từ đang luyện dở: mô hình ngôn ngữ viết theo band (học viên trả 0,1 lượt mỗi đoạn mới, đọc lại miễn phí) hoặc ghép từ cụm của chính học viên (miễn phí); mỗi lần đọc là một lượt của từng từ. Collection `drill_passage` (lược đồ phiên bản 19). | D090 (APPROVED) |
 | **1.22** | **04/11/2026** | **D091.** Phiên đăng nhập mang bằng JWT (HS256) trong cookie `HttpOnly`, `SameSite=Lax`, ký bằng khoá của bản triển khai; mỗi token vẫn ứng với một bản ghi `session` nên đăng xuất, đổi mật khẩu, tắt tài khoản vẫn thu hồi phiên ngay (BR-09 giữ nguyên). NFR-07 sửa theo; thay QD-07. Phiên mở trước bản này phải đăng nhập lại một lần. | D091 (APPROVED) |
 | **1.33** | **16/11/2026** | **D108.** Lưu trữ lớp là thu lại quyền: giảng viên của lớp đã lưu trữ không còn xem, duyệt bài hay giao lộ trình cho học viên của lớp đó; khôi phục lớp thì có lại. Thêm học viên bằng email của giảng viên hay quản trị viên báo "không phải tài khoản sinh viên". Sửa FR-88, thêm AC-88.4, AC-88.5 | D108 |
+| **1.48** | **14/12/2026** | **D136. Không thêm FR.** Mọi trang đang phục vụ vẽ bằng React + TypeScript, kể cả khung chung (thanh bên, menu tài khoản, thông báo, hướng dẫn lần đầu, bảng thực nghiệm), trang giới thiệu, bảng band, đăng nhập, đăng ký, quên mật khẩu; bỏ Jinja2. C-03 và phần giao diện viết lại; hành vi, chữ và API không đổi | D136 |
+| **1.47** | **14/12/2026** | **D135. Không thêm FR.** Gỡ cổng thử trong ứng dụng: payOS là cổng duy nhất; AC-71.4, AC-71.5, AC-91.6, AC-100.5 và BR-34 viết lại cho một cổng; đơn gói tháng và nâng gói nay trả được qua payOS | D135 |
 | **1.46** | **11/12/2026** | **D124 (SCRUM-206). Không thêm FR.** Bổ sung FR-106: trình độ là kết quả chính của học viên. Báo cáo một bài nói hiện "Trình độ hiện tại" ngay dưới điểm của bài; khi chưa đủ bài, báo cáo và trang Tiến độ hiện số đề đã tính và nút "Làm đề tiếp theo" dẫn tới đề do máy chủ chọn. Thêm `GET /api/v1/me/level`. Thêm AC-106.16 đến AC-106.18. Cách chấm, bảng ngưỡng và quy tắc tính trình độ không đổi. | D124 |
 | **1.45** | **10/12/2026** | **D131 (SCRUM-200). Không thêm FR.** Sửa FR-102 và UC-41: chỉ đơn đã thanh toán được lưu. Đơn đang chờ không còn chặn việc đặt đơn mới (gói lượt, gói tháng, nâng gói); đơn kết thúc mà không có tiền (cổng báo thất bại, huỷ, hoặc hết hạn và link không còn trả được) bị xoá khỏi cơ sở dữ liệu; trang Lượt của tôi và tab Đơn hàng chỉ liệt kê đơn đã thanh toán, tab Đơn hàng bỏ ô lọc theo trạng thái. |
 | **1.44** | **09/12/2026** | **D126. Không thêm FR.** Sửa hai lỗi khiến nói lại một đề không được chấm lại (Back từ báo cáo quay về đúng báo cáo cũ; "Nói lại đề này" mở bài luyện không chấm điểm). Báo cáo của người học (FR-27, UC-04) còn ba thẻ: kết quả (có khối "Cần luyện trước": nhận xét của khía cạnh yếu nhất và các ưu tiên), vốn từ (liệt kê cả từ A1, A2) và bản AI viết lại, nghe lại; số đo bản ghi, nhận xét của các khía cạnh khác, danh sách bằng chứng và mục tiêu bằng số chỉ còn trên báo cáo giảng viên và quản trị viên mở. Sửa AC-27.5, thêm AC-27.6, AC-27.7. US-05 và US-07 từ nay do báo cáo phía giảng viên đáp ứng. Không đổi cách chấm, ngưỡng band, giá, API hay dữ liệu đã lưu | D126 |
@@ -142,7 +144,7 @@ AICEFR nhận file audio bài nói tiếng Anh (độc thoại, Task A và Task 
 | BERT text grader | Mô hình transformer đã pretrain, fine-tune nhẹ phần head để dự đoán điểm từ transcript |
 | Late fusion | Kết hợp đầu ra hai mô hình ở bước cuối bằng trọng số học được |
 | Band | Nhãn mức CEFR cuối cùng (A2/B1/B2) |
-| Score 0–6 | Thang điểm liên tục của corpus Speak & Improve, ánh xạ sang band |
+| Score 1–6 | Thang điểm của corpus Speak & Improve (giám khảo chấm 1–6, bước 0,5); điểm máy liên tục, kẹp trong 1–6 (`SCORE_MIN`, `SCORE_MAX`), ánh xạ sang band |
 | Evidence | Mảnh bằng chứng có `evidence_id`, trỏ tới vị trí cụ thể trong audio/transcript |
 | Reason code | Mã lý do chuẩn hóa khi hệ thống từ chối hoặc chuyển review |
 | Teacher review | Quy trình giảng viên xem, duyệt hoặc sửa kết quả AI |
@@ -170,7 +172,7 @@ AICEFR nhận file audio bài nói tiếng Anh (độc thoại, Task A và Task 
 | R11 | CEFR Companion Volume 2020, Council of Europe, Appendix 3 |
 | R12 | Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, hiệu lực 01/01/2026 |
 | R13 | Nghị định 356/2025/NĐ-CP quy định chi tiết thi hành Luật 91/2025/QH15, hiệu lực 01/01/2026 |
-| R14 | Speak & Improve Corpus 2025 — 5.616 file tập dev, có nhãn điểm CEFR 0–6 |
+| R14 | Speak & Improve Corpus 2025 — 5.616 file tập dev, có nhãn điểm CEFR 1–6 |
 | R15 | IEEE Std 830-1998 / ISO/IEC/IEEE 29148:2018 — cấu trúc SRS |
 
 ---
@@ -205,7 +207,7 @@ Hệ thống viết bằng Python, chạy local-first, đóng gói bằng Docker
                      |                               |
                      +------------> late fusion <----+
                                      |
-                            score 0-6 + confidence
+                            score 1-6 + confidence
                                      v
                             [M5c: Band mapper] -> A2 / B1 / B2
                                      v
@@ -228,7 +230,7 @@ Hệ thống viết bằng Python, chạy local-first, đóng gói bằng Docker
 | F2. Kiểm tra chất lượng audio | Đo 5 chỉ số kỹ thuật, chặn bài không đủ chất lượng bằng reason code |
 | F3. Nhận dạng tiếng nói | Sinh transcript verbatim + word timestamp + confidence từng từ |
 | F4. Trích đặc trưng | 14 đặc trưng fluency/lexical/chất lượng, có `feature_version` |
-| F5. Chấm điểm | Ridge + BERT grader → điểm 0–6 → band A2/B1/B2 + độ tin cậy |
+| F5. Chấm điểm | Ridge + BERT grader → điểm 1–6 → band A2/B1/B2 + độ tin cậy |
 | F6. Báo cáo bằng chứng | Ghép điểm với đoạn transcript, mốc pause/filler, từ confidence thấp |
 | F7. Chuyển giảng viên | Sinh cờ review theo 4 quy tắc, quản lý hàng đợi, ghi audit khi duyệt/sửa |
 | F8. Quản trị và dữ liệu | Tài khoản/phân quyền, xuất dữ liệu cá nhân, xóa theo yêu cầu rút consent |
@@ -249,7 +251,7 @@ Ba actor này là **toàn bộ** vai trò được cài đặt. Không có vai t
 | --- | --- |
 | C-01 | Ngôn ngữ cài đặt: Python 3.11+. Backend FastAPI + Pydantic v2. |
 | C-02 | Cơ sở dữ liệu: SQLite ở môi trường dev/demo; PostgreSQL ở môi trường có nhiều người dùng đồng thời. **Hiện thực hiện tại khác ràng buộc gốc và cố ý như vậy:** truy cập qua cổng `ResponseStore` với adapter `Repository` dùng thẳng `sqlite3`, không dùng SQLAlchemy. Mục tiêu "đổi backend không sửa nghiệp vụ" được giữ nguyên, chỉ đổi cách đạt: viết adapter thứ hai thay vì đổi ORM. |
-| C-03 | Giao diện web: FastAPI + Jinja2, render HTML phía máy chủ (1 ứng dụng, các trang điều hướng theo vai trò). Không viết mobile native, không SPA phức tạp. Lý do chọn nền tảng này thay cho Streamlit: hệ thống đã có sẵn 11 endpoint FastAPI đang chạy và bộ test bám trực tiếp vào các endpoint đó, trong khi Streamlit không tách được tầng API khỏi tầng hiển thị nên sẽ phải dựng song song hai tầng hoặc bỏ phần đã làm. |
+| C-03 | Giao diện web: FastAPI phục vụ một trang khung cho mỗi đường dẫn, màn hình vẽ bằng React + TypeScript (D115, từ D136 không còn template Jinja2) (1 ứng dụng, các trang điều hướng theo vai trò). Không viết mobile native, không SPA phức tạp: mỗi đường dẫn vẫn là một trang do máy chủ kiểm quyền. Lý do chọn nền tảng này thay cho Streamlit: hệ thống đã có sẵn 11 endpoint FastAPI đang chạy và bộ test bám trực tiếp vào các endpoint đó, trong khi Streamlit không tách được tầng API khỏi tầng hiển thị nên sẽ phải dựng song song hai tầng hoặc bỏ phần đã làm. |
 | C-04 | Xử lý audio/ASR chạy **local**. Không gửi audio ra bất kỳ dịch vụ ngoài nào. |
 | C-05 | Máy tham chiếu: CPU 8 nhân, 16 GB RAM, không GPU. Mọi NFR hiệu năng đo trên cấu hình này. |
 | C-06 | Đóng gói bằng Docker Compose; CI chạy trên GitHub Actions. |
@@ -262,9 +264,9 @@ Ba actor này là **toàn bộ** vai trò được cài đặt. Không có vai t
 
 | Mã | Nội dung | Ảnh hưởng nếu sai |
 | --- | --- | --- |
-| A-01 | Corpus Speak & Improve 2025 (5.616 file dev, nhãn 0–6) dùng được cho huấn luyện theo license đã kiểm tra | Không có dữ liệu huấn luyện → phải chuyển sang mô hình rule-based, giảm claim |
+| A-01 | Corpus Speak & Improve 2025 (5.616 file dev, nhãn 1–6) dùng được cho huấn luyện theo license đã kiểm tra | Không có dữ liệu huấn luyện → phải chuyển sang mô hình rule-based, giảm claim |
 | A-02 | Dữ liệu sinh viên Việt Nam **chỉ dùng để kiểm định**, không dùng huấn luyện, và chỉ thu khi có phiếu đồng thuận đã ký | Không có consent → chỉ báo cáo kết quả trên corpus công khai |
-| A-03 | Ánh xạ thang 0–6 của S&I sang A2/B1/B2 được GV Ngoại ngữ xác nhận trước W6 | Band mapper không có cơ sở → chỉ trả điểm 0–6, không trả band |
+| A-03 | Ánh xạ thang 1–6 của S&I sang A2/B1/B2 được GV Ngoại ngữ xác nhận trước W6 | Band mapper không có cơ sở → chỉ trả điểm 1–6, không trả band |
 | A-04 | FFmpeg/ffprobe, librosa, faster-whisper, transformers cài được offline từ cache đã chuẩn bị | Không chạy được demo offline |
 | A-05 | Giảng viên đánh giá có ít nhất 2 người và cam kết review tối thiểu 60 bài trong W8–W9 | Không đủ dữ liệu human reference để báo cáo độ đồng thuận |
 | A-06 | Tiêu chí **Interaction** không được chấm trong bản này; API luôn trả `null` + `insufficient_evidence` | Nếu cố chấm từ độc thoại → vi phạm R1/R3, mất hiệu lực đo lường |
@@ -294,7 +296,7 @@ Quy tắc nghiệp vụ là những điều hệ thống **phải luôn đúng**
 | BR-17 | Nhật ký chỉ ghi lần đăng nhập sai với bút danh **có thật**; chuỗi gõ vào không khớp tài khoản nào không vào nhật ký | FR-58 | 1.3 (D029) | `main.py` (`login`); `test_an_unknown_email_leaves_nothing_in_the_audit_log` |
 | BR-18 | Mỗi bài trong một đợt chấm mù có **đúng hai** giám khảo khác nhau; thứ tự bài xáo riêng cho từng giám khảo; mẫu bài và thứ tự sinh từ **một hạt giống được ghi lại** | FR-61 | 1.3 (D030) | `research/assign.py`; `tests/test_assign_unit.py` |
 | BR-19 | Trong lúc còn phải chấm mù một bài, giám khảo **không thấy** bút danh, mã bài, điểm của máy hay điểm của giám khảo khác — trên phiếu chấm cũng như qua đường vòng (báo cáo, lịch sử, hàng đợi) | FR-62 | 1.3 (D030) | `rating_api.py` (`_sheet`), `main.py` (`_blind`); `test_the_rating_sheet_carries_no_pseudonym_response_id_or_machine_score`, `test_the_machine_result_stays_closed_to_a_rater_until_they_have_rated` |
-| BR-20 | Phiếu chấm: năm tiêu chí và điểm tổng trên thang 0–6 bước 0,5, band A2/B1/B2, một dòng lý do; hoặc "không chấm được" kèm lý do. Nộp **một lần**, không sửa | FR-62 | 1.3 (D030) | `rating_api.py` (`_to_rating`), khoá chính `research_rating`; `test_a_rating_follows_the_rating_sheet_rules` |
+| BR-20 | Phiếu chấm: năm tiêu chí và điểm tổng trên thang 1–6 bước 0,5, band A2/B1/B2, một dòng lý do; hoặc "không chấm được" kèm lý do. Nộp **một lần**, không sửa | FR-62 | 1.3 (D030) | `rating_api.py` (`_to_rating`), khoá chính `research_rating`; `test_a_rating_follows_the_rating_sheet_rules` |
 | BR-21 | Chuyển người thứ ba phân xử khi hai điểm tổng lệch **từ 1,0** trở lên, lệch band, hoặc chỉ một bên thấy không chấm được; người phân xử **không** là người đã chấm bài đó | FR-63 | 1.3 (D030) | `research/agreement.py` (`needs_adjudication`), `RatingRepository.add_adjudication` |
 | BR-22 | Điểm đối chiếu với máy: trung bình hai giám khảo; bài có phân xử thì trung vị ba | FR-64 | 1.3 (D030) | `research/agreement.py` (`reference`) |
 | BR-23 | Đồng thuận giữa hai giám khảo được báo **trước** đồng thuận máy–người; khoảng tin cậy lấy mẫu lại theo **người nói**, không theo bài | FR-64 | 1.3 (D030) | `agreement_report`; `test_the_report_puts_humans_first_and_compares_the_machine_before_any_review` |
@@ -308,7 +310,7 @@ Quy tắc nghiệp vụ là những điều hệ thống **phải luôn đúng**
 | BR-31 | Hết hạn hay hạ gói **không xoá, không đóng** gì đã có: tài khoản đang có vẫn học, lộ trình đã xuất bản vẫn mở, đợt chấm đã tạo vẫn chấm nốt, xem báo cáo và tải được. Chỉ việc mới vượt gói phải chờ nâng cấp: tạo hay mở lại tài khoản sinh viên quá số cho phép, soạn lộ trình, xem thống kê lớp, tạo đợt chấm mù mới. Gói trả tiền có 14 ngày ân hạn, rồi trường về gói Miễn phí | FR-67, FR-68 | 1.6 (D034) | `billing/plans.py` (`standing`, `GRACE_DAYS`); `test_a_paid_plan_keeps_its_tools_through_grace_then_falls_back_to_free`, `test_the_plan_limits_new_student_accounts_only` |
 | BR-32 | Hệ thống **không nhận, không lưu** số thẻ, tài khoản ngân hàng hay tên người trả: người trả nhập trên trang của cổng thanh toán; hệ thống chỉ giữ mã giao dịch, mã kết quả, mã ngân hàng và thời điểm | FR-69 | 1.6 (D034) | `billing/payments.py` (`PaymentResult.details`), bảng `billing_order`, `billing_event`; `test_vnpay_results_map_to_outcomes_and_a_changed_byte_is_refused` |
 | BR-33 | Kết quả thanh toán chỉ được tin khi **chữ ký đúng** và **số tiền khớp đơn**; mỗi đơn được ghi nhận **một lần** dù trình duyệt và máy chủ của cổng cùng báo; mọi thông điệp của cổng về một đơn được lưu để đối soát (từ bản 1.7, thông điệp lặp y hệt được đếm trên dòng đã lưu thay vì thêm dòng); thanh toán đến muộn cho đơn đã hết hạn chờ vẫn được ghi nhận. Cổng thanh toán thử không bao giờ dùng cho bản triển khai bán thật | FR-69 | 1.6 (D034) | `BillingService.settle`, `BillingRepository.settle`; `test_a_forged_or_altered_result_is_refused`, `test_buying_through_the_sandbox_installs_the_plan_once`, `test_pending_orders_expire_and_a_late_payment_still_counts` |
-| BR-34 | Cổng **thu tiền thật** — khoá Stripe `sk_live_`, địa chỉ thật của VNPay hay MoMo — chỉ chạy khi bản triển khai bật riêng `AICEFR_PAYMENTS_LIVE`; mặc định mọi cổng ở môi trường thử của chính nó. Không cổng nào ở môi trường thử — cổng thử trong ứng dụng, Stripe với khoá thử, sandbox của VNPay hay MoMo — chạy cạnh một cổng thu tiền thật: thẻ thử không bao giờ mua được gói thật | FR-71 | 1.7 (D035) | `billing/registry.py` (`build_gateways`); `test_real_money_is_never_a_default`, `test_real_money_needs_to_be_switched_on` |
+| BR-34 | Cổng **thu tiền thật** — khoá Stripe `sk_live_`, địa chỉ thật của VNPay hay MoMo — chỉ chạy khi bản triển khai bật riêng `AICEFR_PAYMENTS_LIVE`; tiền thật không bao giờ là mặc định. Từ D135 chỉ còn payOS (tiền thật), không còn cổng ở môi trường thử nào để chạy cạnh nó | FR-71 | 1.7 (D035) | `billing/registry.py` (`build_gateways`); `test_real_money_is_never_a_default`, `test_real_money_needs_to_be_switched_on` |
 | BR-35 | Kết quả của một cổng chỉ ghi nhận đơn **đặt qua chính cổng đó**, ở đúng chế độ tiền lúc đặt và về đúng phiên thanh toán đơn đã mở; khi phải hỏi lại cổng (Stripe), hệ thống chỉ hỏi về phiên do chính nó mở và chưa xong | FR-71, FR-72 | 1.7 (D035) | `BillingService.settle` (so `gateway` của đơn), `billing_api.billing_return` (`order_by_checkout`); `test_one_gateway_cannot_settle_another_gateways_order`, `test_stripe_is_asked_only_about_checkouts_this_system_opened` |
 | BR-36 | Luồng đăng nhập Google chỉ đi tiếp khi cookie mang `state`, `nonce` và verifier PKCE có **chữ ký của bản triển khai**; cookie không do máy chủ ký bị bỏ trước khi hỏi Google. Sau TLS, cookie là cookie `__Host-` mà tên miền con không đặt được; địa chỉ chuyển hướng là `https` mà chưa bật `AICEFR_HTTPS_ONLY` thì luồng không bắt đầu | FR-59, FR-74 | 1.7 (D036) | `auth/google.py` (`encode_flow`, `decode_flow`), `google_api.py` (`_cookie`); `test_a_flow_cookie_this_server_did_not_sign_is_ignored`, `test_behind_tls_the_flow_cookie_is_a_host_cookie` |
 | BR-37 | Trong thực nghiệm phản hồi, phản hồi của nhóm "Chỉ điểm" được **máy chủ** giữ lại, không phải trang ẩn đi; chỉ áp cho báo cáo bài đánh giá của chính người học, không bao giờ cho giảng viên, quản trị viên, bài học hay luyện tập. Chỉ sinh viên **đang cho phép dùng dữ liệu nghiên cứu** được chia nhóm; người học rời được bất cứ lúc nào và nhận lại phản hồi đầy đủ ngay; rút đồng ý nghiên cứu hay bị xoá dữ liệu cũng là rời | FR-77, FR-78 | 1.8 (D040) | `api/study_api.py` (`gate_report`); `test_score_only_arm_gets_the_score_and_nothing_more`, `test_leaving_the_study_or_closing_it_brings_feedback_back` |
@@ -549,7 +551,7 @@ Ngưỡng mặc định (`qc_config_version = "qc-v1"`, là ngưỡng candidate,
 
 ### FR-18 — Mô hình chấm trên đặc trưng
 
-**Mô tả:** Ridge regression (scikit-learn) huấn luyện trên đặc trưng của Speak & Improve 2025, dự đoán điểm liên tục 0–6.
+**Mô tả:** Ridge regression (scikit-learn) huấn luyện trên đặc trưng của Speak & Improve 2025, dự đoán điểm liên tục trên thang 1–6.
 **Ưu tiên:** M
 
 | Acceptance Criteria |
@@ -560,7 +562,7 @@ Ngưỡng mặc định (`qc_config_version = "qc-v1"`, là ngưỡng candidate,
 
 ### FR-19 — Mô hình chấm trên văn bản
 
-**Mô tả:** BERT text grader (backbone đóng băng, chỉ huấn luyện regression head) nhận `transcript_clean`, dự đoán điểm 0–6.
+**Mô tả:** BERT text grader (backbone đóng băng, chỉ huấn luyện regression head) nhận `transcript_clean`, dự đoán điểm trên thang 1–6.
 **Ưu tiên:** M
 
 | Acceptance Criteria |
@@ -585,11 +587,11 @@ Ngưỡng mặc định (`qc_config_version = "qc-v1"`, là ngưỡng candidate,
 | **AC-20.2** — *Given* `score_text` không tính được (transcript quá ngắn), *When* fusion chạy, *Then* hệ thống dùng riêng `score_feature` và ghi `fusion_mode = "feature_only"` vào kết quả. |
 | **AC-20.3** — *Given* file `fusion_{version}.json` bị thiếu, *When* ứng dụng khởi động, *Then* ứng dụng dừng với lỗi cấu hình, không rơi về trọng số mặc định 0,5/0,5. |
 
-### FR-21 — Quy điểm 0–6 về band A2/B1/B2
+### FR-21 — Quy điểm 1–6 về band A2/B1/B2
 
 **Mô tả:** Hệ thống ánh xạ điểm liên tục sang band theo bảng ngưỡng có version (`band_map_v1`), đồng thời trả khoảng cách tới ranh giới gần nhất.
 
-| Điểm 0–6 | Band |
+| Điểm 1–6 | Band |
 | --- | --- |
 | < 2,50 | A2 |
 | 2,50 – 4,19 | B1 |
@@ -1166,7 +1168,7 @@ Hiện thực hạng mục 2.1 của `docs/plan/HUONG_PHAT_TRIEN_TIEP.md` và m�
 
 ### FR-62 — Phiếu chấm mù
 
-**Mô tả:** Giám khảo mở danh sách phiếu ở `/rate` (con số phiếu chưa làm hiện trên thanh điều khiển) và chấm từng phiếu ở `/rate/{mã phiếu}`: đề bài, bản ghi phát qua địa chỉ của phiếu (không có mã bài, tên tệp trung tính), biểu mẫu năm tiêu chí và điểm tổng thang 0–6 bước 0,5, band, một dòng lý do, hoặc "không chấm được" kèm lý do (bản ghi hỏng, không nghe rõ, nói sai đề). Phiếu **không chứa** bút danh, mã bài, điểm máy hay điểm của giám khảo khác. Trong lúc còn phải chấm mù một bài, báo cáo, lịch sử duyệt, khoá duyệt và quyết định duyệt của bài đó trả 403 cho giám khảo, và hàng đợi duyệt của họ không hiện bài đó. Phiếu nộp một lần; đợt đã đóng không nhận phiếu. Mỗi lần nghe bản ghi được ghi nhật ký. Hệ thống ghi lại ai đã mở kết quả của máy cho bài nào; phiếu đang nợ của người đã xem — chẳng hạn mở báo cáo trong lúc đợt tạm đóng — không nhận điểm nữa và hiện là "không còn mù" (BR-27); quản trị viên giao lại những phiếu đó cho một giám khảo khác, giữ nguyên chỗ chấm. Quản trị viên làm giám khảo cũng được che trên màn quản trị: danh sách bài không hiện bài họ còn phải chấm mù; bản xuất nghiên cứu, báo cáo và CSV của đợt trả 409 cho tới khi họ nộp xong. Con số bài chờ duyệt trên thanh điều khiển không đếm bài bị che khỏi hàng đợi của chính người đó.
+**Mô tả:** Giám khảo mở danh sách phiếu ở `/rate` (con số phiếu chưa làm hiện trên thanh điều khiển) và chấm từng phiếu ở `/rate/{mã phiếu}`: đề bài, bản ghi phát qua địa chỉ của phiếu (không có mã bài, tên tệp trung tính), biểu mẫu năm tiêu chí và điểm tổng thang 1–6 bước 0,5, band, một dòng lý do, hoặc "không chấm được" kèm lý do (bản ghi hỏng, không nghe rõ, nói sai đề). Phiếu **không chứa** bút danh, mã bài, điểm máy hay điểm của giám khảo khác. Trong lúc còn phải chấm mù một bài, báo cáo, lịch sử duyệt, khoá duyệt và quyết định duyệt của bài đó trả 403 cho giám khảo, và hàng đợi duyệt của họ không hiện bài đó. Phiếu nộp một lần; đợt đã đóng không nhận phiếu. Mỗi lần nghe bản ghi được ghi nhật ký. Hệ thống ghi lại ai đã mở kết quả của máy cho bài nào; phiếu đang nợ của người đã xem — chẳng hạn mở báo cáo trong lúc đợt tạm đóng — không nhận điểm nữa và hiện là "không còn mù" (BR-27); quản trị viên giao lại những phiếu đó cho một giám khảo khác, giữ nguyên chỗ chấm. Quản trị viên làm giám khảo cũng được che trên màn quản trị: danh sách bài không hiện bài họ còn phải chấm mù; bản xuất nghiên cứu, báo cáo và CSV của đợt trả 409 cho tới khi họ nộp xong. Con số bài chờ duyệt trên thanh điều khiển không đếm bài bị che khỏi hàng đợi của chính người đó.
 **Ưu tiên:** S
 
 | Acceptance Criteria |
@@ -1310,6 +1312,8 @@ Chủ dự án muốn thử luồng thanh toán với Stripe vì Stripe có môi
 ### FR-71 — Chọn cổng thanh toán cho từng đơn
 
 > **D097 (07/11/2026):** chỉ còn payOS (tiền thật) và cổng thử, không chạy cùng nhau, nên không còn chọn cổng; AC-71.2, 71.4, 71.5 vẫn là luật của mọi cổng.
+>
+> **D135 (14/12/2026):** cổng thử đã gỡ; payOS là cổng duy nhất. Tên `sandbox` trong `AICEFR_PAYMENT_GATEWAYS` nay là tên lạ như `stripe`, `momo`.
 
 **Mô tả:** `AICEFR_PAYMENT_GATEWAYS` liệt kê các cổng theo thứ tự hiện — `sandbox` (cổng thử trong ứng dụng), `vnpay`, `stripe`, `momo`. Mỗi cổng dựng từ khoá của chính nó; cổng thiếu khoá, khoá sai dạng hay tên lạ không bật, và tab Gói dịch vụ nói lý do bằng một câu nêu **tên biến** còn thiếu, không bao giờ giá trị khoá. Ô "Thanh toán qua" liệt kê các cổng đang bật với cách người trả trả tiền, nhãn "Thử" và hướng dẫn trả thử của cổng (Stripe: thẻ 4242 4242 4242 4242); cổng đầu được chọn sẵn; nút thanh toán ghi số tiền và tên cổng. Đơn ghi cổng, có tiền thật hay không, và mã phiên của cổng nếu có; bảng đơn hàng và biên nhận ghi cổng. Cổng không mở được thanh toán (khoá sai, số tiền ngoài mức cổng nhận, mất kết nối) thì đơn ghi không thành công kèm lý do và quản trị viên nhận lời nói rõ (502). Cổng thu tiền thật cần `AICEFR_PAYMENTS_LIVE`, và khi có cổng thật thì mọi cổng ở môi trường thử bị bỏ (BR-34); kết quả của cổng này không ghi nhận đơn của cổng khác, của chế độ tiền khác hay của phiên khác (BR-35).
 **Ưu tiên:** S
@@ -1319,8 +1323,8 @@ Chủ dự án muốn thử luồng thanh toán với Stripe vì Stripe có môi
 | ~~AC-71.1~~ *(gỡ bởi D097)* — *Given* cấu hình liệt kê Stripe, MoMo, VNPay và cổng thử nhưng chỉ có khoá bí mật của Stripe, *When* quản trị viên mở tab rồi đặt đơn không nêu cổng, nêu MoMo, nêu cổng thử, *Then* tab liệt kê Stripe rồi Cổng thử, Stripe có ghi chú thẻ thử; tab nói MoMo và VNPay chưa bật và Stripe thiếu khoá webhook, không lộ khoá nào; đơn không nêu cổng đi Stripe, MoMo nhận 422, cổng thử cho địa chỉ trang thử (`test_the_buyer_picks_the_gateway_and_the_problems_are_logged`). |
 | **AC-71.2** — *Given* danh sách cổng trong cấu hình, *When* dựng các cổng, *Then* cổng đủ khoá bật theo đúng thứ tự; cổng thiếu khoá hay tên lạ được báo một câu nêu tên biến, tên lặp không báo hai lần; Stripe ở chế độ thử thiếu khoá webhook vẫn bật kèm cảnh báo (`test_the_registry_builds_what_the_settings_ask_for`). |
 | ~~AC-71.3~~ *(gỡ bởi D097)* — *Given* khoá Stripe `sk_live_`, *When* chưa rồi đã bật `AICEFR_PAYMENTS_LIVE`, *Then* lần đầu Stripe không bật và tab nêu biến cần đặt; lần sau Stripe bật ở chế độ thật và cổng thử tự tắt, trang cổng thử trả 404 (`test_real_money_needs_to_be_switched_on`). |
-| **AC-71.4** — *Given* payOS đủ khoá (cổng chỉ có tiền thật), *When* chưa bật rồi đã bật `AICEFR_PAYMENTS_LIVE`, *Then* lần đầu payOS không chạy và nhật ký nêu biến cần đặt; lần sau payOS chạy và cổng thử tự tắt, để không ai mua lượt thật bằng trang thử (`test_real_money_is_never_a_default`). |
-| **AC-71.5** — *Given* một đơn đặt qua payOS, *When* một kết quả có chữ ký đúng của cổng thử, hoặc của payOS ở chế độ tiền khác, nói đơn đã trả, *Then* đơn không đổi, có sự kiện `rejected`, và chỉ kết quả của đúng cổng, đúng chế độ mới chốt được đơn (`test_one_gateway_cannot_settle_another_gateways_order`). |
+| **AC-71.4** — *Given* payOS đủ khoá (cổng chỉ có tiền thật), *When* chưa bật rồi đã bật `AICEFR_PAYMENTS_LIVE`, *Then* lần đầu payOS không chạy và nhật ký nêu biến cần đặt; lần sau payOS chạy (`test_real_money_is_never_a_default`). D135: không còn cổng thử để thay chỗ. |
+| **AC-71.5** — *Given* một đơn đặt qua payOS, *When* một kết quả nhân danh cổng khác (như cổng thử đã gỡ ở D135), hoặc của payOS ở chế độ tiền khác, nói đơn đã trả, *Then* đơn không đổi, có sự kiện `rejected`, và chỉ kết quả của đúng cổng, đúng chế độ mới chốt được đơn (`test_one_gateway_cannot_settle_another_gateways_order`). |
 | ~~AC-71.6~~ *(gỡ bởi D097)* — *Given* quản trị viên trên trình duyệt với Stripe ở chế độ thử và cổng thử, *When* xem tab, chọn cổng thử và thanh toán thành công, *Then* thấy hai lựa chọn có nhãn thử, ghi chú thẻ 4242 và cảnh báo thiếu khoá webhook; nút ghi "qua Stripe" rồi "qua Cổng thử"; bảng đơn ghi "Cổng thử (thử)" (`test_the_buyer_picks_the_gateway_and_pays_through_it`). |
 | ~~AC-71.7~~ *(gỡ bởi D097)* — *Given* điện thoại 390 px, *When* mở tab Gói dịch vụ, *Then* ô chọn cổng hiện đủ và trang không cuộn ngang (`test_the_gateway_choice_fits_a_phone`). |
 
@@ -1625,7 +1629,7 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 | **AC-91.3** — *Given* bản mới, *When* gọi API gói, báo giá, đặt gói, cài mã giấy phép, *Then* 404 hoặc 405 (`test_the_plan_routes_are_gone`). |
 | **AC-91.4** — *Given* giảng viên, *When* nhờ AI viết nháp bài A2 về một chủ đề, *Then* nhận tên, tóm tắt, đoạn văn mẫu, từ khóa có trong đoạn văn và đề nói tự do, không lưu gì; bộ đếm ngày ghi một bản soạn bài (`test_a_teacher_gets_a_draft_for_the_form`). |
 | **AC-91.5** — *Given* bản tính lượt, *When* giảng viên nhờ AI viết nháp, *Then* không trừ lượt nào của giảng viên (D107: hệ thống trả tiền mô hình); mỗi giảng viên được tối đa 5 bản nháp trong 24 giờ (`AICEFR_COACH_DRAFT_DAILY`), bản thứ 6 nhận 429; bản mô hình viết lỗi không tính (`test_metered_a_teachers_draft_is_free_five_a_day`). |
-| **AC-91.6** — *Given* trang Lượt của tôi, *When* học viên mua gói 10 lượt qua cổng thử, *Then* trang kết quả báo 10 lượt và có biên nhận (`test_a_learner_buys_a_pack_and_gets_a_receipt`). |
+| **AC-91.6** — *Given* trang Lượt của tôi, *When* học viên mua gói 10 lượt qua payOS (máy chủ payOS giả khi kiểm thử, D135), *Then* trang kết quả báo 10 lượt và có biên nhận (`test_a_learner_buys_a_pack_and_gets_a_receipt`). |
 
 ### FR-92 — Đặt lại mật khẩu bằng mã gửi qua email (D079)
 
@@ -1731,7 +1735,7 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 
 ### FR-100 — Bán gói lượt qua payOS (D095)
 
-**Mô tả:** Ngoài Stripe và cổng thử (FR về gói lượt, D053/D075), bản triển khai có thể bán gói lượt qua payOS: người mua quét mã VietQR bằng ứng dụng ngân hàng bất kỳ (Napas 24/7). Hệ thống mở link thanh toán bằng API payOS, ký bằng checksum key của kênh thanh toán, không gửi thông tin người trả (BR-32). Trình duyệt quay về chỉ là lời khai: kết quả được đọc lại từ API payOS. Webhook của payOS chỉ được tin khi chữ ký trên phần `data` đúng. Đơn, số tiền, gói lượt và luật chốt kết quả giữ nguyên như các cổng khác: một đơn chỉ cộng lượt một lần, sai số tiền hay link khác thì không cộng. payOS không có môi trường thử, mọi link là tiền thật, nên cổng chỉ chạy khi `AICEFR_PAYMENTS_LIVE` bật và khi đó cổng thử tự tắt.
+**Mô tả:** Ngoài Stripe và cổng thử (FR về gói lượt, D053/D075), bản triển khai có thể bán gói lượt qua payOS: người mua quét mã VietQR bằng ứng dụng ngân hàng bất kỳ (Napas 24/7). Hệ thống mở link thanh toán bằng API payOS, ký bằng checksum key của kênh thanh toán, không gửi thông tin người trả (BR-32). Trình duyệt quay về chỉ là lời khai: kết quả được đọc lại từ API payOS. Webhook của payOS chỉ được tin khi chữ ký trên phần `data` đúng. Đơn, số tiền, gói lượt và luật chốt kết quả giữ nguyên như các cổng khác: một đơn chỉ cộng lượt một lần, sai số tiền hay link khác thì không cộng. payOS không có môi trường thử, mọi link là tiền thật, nên cổng chỉ chạy khi `AICEFR_PAYMENTS_LIVE` bật. Từ D135 payOS là cổng duy nhất.
 **Ưu tiên:** C
 
 | Acceptance Criteria |
@@ -1740,7 +1744,7 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 | **AC-100.2** — *Given* học viên đã chuyển khoản, *When* payOS đưa trình duyệt quay về, *Then* hệ thống hỏi lại payOS, thấy trang "Thanh toán thành công" và ví được cộng đúng một lần, kể cả khi mở lại địa chỉ đó (`test_paying_through_payos_is_read_back_and_credited_once`). |
 | **AC-100.3** — *Given* học viên trả xong rồi đóng trang, *When* payOS gửi webhook, *Then* chỉ webhook có chữ ký đúng, đúng số tiền và đúng link của đơn mới cộng lượt, và chỉ một lần (`test_the_payos_webhook_alone_credits_the_runs_once`). |
 | **AC-100.4** — *Given* một địa chỉ trả về ghi "PAID" mà payOS chưa nhận tiền, *When* mở địa chỉ đó, *Then* không cộng lượt; link không thuộc đơn nào thì không hỏi payOS; rời trang payOS thì đơn vẫn chờ (`test_a_return_address_alone_proves_nothing`). |
-| **AC-100.5** — *Given* khoá payOS đã điền, *When* `AICEFR_PAYMENTS_LIVE` chưa bật, *Then* payOS không được mời và không đặt được đơn qua payOS; bật lên thì payOS chạy và cổng thử tắt (`test_payos_is_offered_only_when_real_money_is_switched_on`). |
+| **AC-100.5** — *Given* khoá payOS đã điền, *When* `AICEFR_PAYMENTS_LIVE` chưa bật, *Then* payOS không được mời và không đặt được đơn qua payOS; bật lên thì payOS chạy; không có cổng thử thay chỗ (D135) (`test_payos_is_offered_only_when_real_money_is_switched_on`). |
 | **AC-100.6** — *Given* payOS từ chối mở link hoặc không kết nối được, *When* học viên đặt gói, *Then* nhận một câu nói rõ lý do bằng tiếng Việt (`test_payos_refusals_read_as_sentences`). |
 
 ### FR-101 — Email cho luồng thanh toán (D096)
@@ -1823,7 +1827,7 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 
 ### FR-106 — Trình độ hiện tại từ các bài gần nhất (D119)
 
-**Mô tả:** Một bài nói là một đề trong một ngày: band của bài là ước lượng cho bản ghi đó, chưa phải cho người nói. Hệ thống tính **trình độ hiện tại** của học viên bằng trung bình điểm 0–6 của tối đa 4 bài có điểm gần nhất trong 30 ngày, mỗi đề chỉ tính bài mới nhất, rồi đổi ra **một** band theo bảng ngưỡng đang dùng. Dưới 3 bài thì chưa nêu trình độ và ghi còn thiếu mấy bài. Bài đang mang một mã thuộc tập chuyển giảng viên của `ReviewRouter`, hoặc bị bước kiểm chất lượng yêu cầu người nghe lại, không được tính cho tới khi giảng viên xác nhận. Trình độ không lưu trong cơ sở dữ liệu: tính lại mỗi lần đọc (`report/level.py`). Từ D119, `SCORE_NEAR_BOUNDARY` không thuộc tập chuyển giảng viên và bộ chấm không gắn mã này: khoảng tin cậy của một bài đi kèm kết quả để giảng viên đọc, không tự đưa bài vào hàng đợi. Ở danh sách lớp, giảng viên thấy trình độ của từng học viên; trình độ cách một ngưỡng band không quá 0,25 điểm có nhãn "Sát ngưỡng". Người học thấy một band trên báo cáo, không thấy khoảng tin cậy; trang duyệt của giảng viên vẫn hiện khoảng này. Bài chấm trước D119 giữ trạng thái và mã lý do cũ. **Bổ sung D120 (SCRUM-187):** ở danh sách lớp, trình độ mở ra các bài đã tạo nên nó để giảng viên nghe lại; giảng viên xác nhận hoặc sửa được bài đã chấm xong mà chưa ai xác nhận (FR-30). Bài mà giảng viên đổi band nhưng không nhập điểm thì không vào trình độ. Khi chưa đủ căn cứ, người học được biết còn thiếu mấy **đề**, có bài nào đang chờ giảng viên và có đề nào làm lại.
+**Mô tả:** Một bài nói là một đề trong một ngày: band của bài là ước lượng cho bản ghi đó, chưa phải cho người nói. Hệ thống tính **trình độ hiện tại** của học viên bằng trung bình điểm 1–6 của tối đa 4 bài có điểm gần nhất trong 30 ngày, mỗi đề chỉ tính bài mới nhất, rồi đổi ra **một** band theo bảng ngưỡng đang dùng. Dưới 3 bài thì chưa nêu trình độ và ghi còn thiếu mấy bài. Bài đang mang một mã thuộc tập chuyển giảng viên của `ReviewRouter`, hoặc bị bước kiểm chất lượng yêu cầu người nghe lại, không được tính cho tới khi giảng viên xác nhận. Trình độ không lưu trong cơ sở dữ liệu: tính lại mỗi lần đọc (`report/level.py`). Từ D119, `SCORE_NEAR_BOUNDARY` không thuộc tập chuyển giảng viên và bộ chấm không gắn mã này: khoảng tin cậy của một bài đi kèm kết quả để giảng viên đọc, không tự đưa bài vào hàng đợi. Ở danh sách lớp, giảng viên thấy trình độ của từng học viên; trình độ cách một ngưỡng band không quá 0,25 điểm có nhãn "Sát ngưỡng". Người học thấy một band trên báo cáo, không thấy khoảng tin cậy; trang duyệt của giảng viên vẫn hiện khoảng này. Bài chấm trước D119 giữ trạng thái và mã lý do cũ. **Bổ sung D120 (SCRUM-187):** ở danh sách lớp, trình độ mở ra các bài đã tạo nên nó để giảng viên nghe lại; giảng viên xác nhận hoặc sửa được bài đã chấm xong mà chưa ai xác nhận (FR-30). Bài mà giảng viên đổi band nhưng không nhập điểm thì không vào trình độ. Khi chưa đủ căn cứ, người học được biết còn thiếu mấy **đề**, có bài nào đang chờ giảng viên và có đề nào làm lại.
 **Ưu tiên:** S
 
 | Acceptance Criteria |
@@ -2247,7 +2251,7 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 1. Hệ thống hiện các đợt có phiếu của giám khảo, mỗi đợt một thanh tiến độ và các phiếu đánh số theo thứ tự riêng của giám khảo.
 2. Giám khảo bấm "Bắt đầu chấm" (hoặc "Chấm tiếp").
 3. Hệ thống mở phiếu: đề bài, trình phát bản ghi, biểu mẫu; ghi lúc mở phiếu.
-4. Giám khảo nghe hết bài, nhập năm điểm tiêu chí và điểm tổng (0–6, bước 0,5), chọn band, ghi một dòng lý do.
+4. Giám khảo nghe hết bài, nhập năm điểm tiêu chí và điểm tổng (1–6, bước 0,5), chọn band, ghi một dòng lý do.
 5. Giám khảo bấm "Nộp phiếu". Hệ thống kiểm phiếu, lưu, ghi nhật ký, mở phiếu kế tiếp.
 6. Hết phiếu, hệ thống đưa giám khảo về danh sách, đợt hiện "đã chấm xong".
 
@@ -2855,24 +2859,24 @@ Mọi NFR dưới đây đều có ràng buộc định lượng và phương ph
 
 | Mã | Loại | Yêu cầu định lượng | Cách đo / Kiểm chứng |
 | --- | --- | --- | --- |
-| **NFR-01** | Hiệu năng — độ trễ pipeline | Thời gian xử lý đầy đủ (QC → ASR → feature → scoring → report) cho một bài nói **120 giây** phải ≤ **60 giây** ở phân vị 90 (P90) trên máy tham chiếu | Script `benchmarks/bench_pipeline.py` chạy trên 30 fixture audio 120 s, ghi P50/P90/P99 vào `benchmarks/results.json`; CI fail nếu P90 > 60 s |
-| **NFR-02** | Hiệu năng — phản hồi API | Các endpoint đồng bộ (`POST /sessions`, `GET /responses`, `GET /reports/{id}`, `GET /review/queue`) phải trả về trong ≤ **300 ms** ở P95 với DB chứa 1.000 response | Test tải bằng `locust` 20 người dùng ảo trong 5 phút; đọc P95 từ báo cáo locust; ngưỡng kiểm tra tự động trong `tests/test_perf_api.py` |
-| **NFR-03** | Hiệu năng — thông lượng | Hệ thống xử lý được ≥ **40 bài nói 120 giây trong 60 phút** với 2 worker chạy song song, không lỗi OOM | Chạy kịch bản batch 40 file, đo tổng thời gian và RSS đỉnh bằng `psutil`; RSS đỉnh phải ≤ 12 GB |
-| **NFR-04** | Độ chính xác — chấm điểm | Trên tập dev Speak & Improve 2025 chia theo speaker, mô hình fusion đạt **QWK(AI, nhãn) ≥ 0,60** và **RMSE ≤ 1,10** trên thang 0–6; **tỷ lệ lệch từ 2 band trở lên ≤ 5%** | `make evaluate` sinh `reports/eval_{model_version}.json` với QWK, RMSE, confusion matrix và khoảng tin cậy 95% bằng cluster bootstrap 2.000 vòng theo `speaker_id`, seed = 0 |
-| **NFR-05** | Độ chính xác — ASR | WER của ASR trên tập 20 bài do người chép tay (from scratch) phải được **đo và báo cáo**; nếu WER > **35%** trên một nhóm điều kiện, hệ thống phải tự bật `ASR_LOW_CONFIDENCE` cho nhóm đó | `scripts/measure_wer.py` so transcript ASR với transcript tay bằng `jiwer`, xuất bảng WER theo nhóm SNR và theo band; kết quả lưu `reports/wer_report.md` |
-| **NFR-06** | Độ chính xác — hiệu quả cờ review | Bộ quy tắc cờ phải bắt được ≥ **70% số bài lệch từ 2 band trở lên** trong khi gắn cờ ≤ **25% tổng số bài** | `scripts/evaluate_flags.py` dựng đường cong yield–flag rate trên tập có nhãn giảng viên; kiểm tra ngưỡng tự động, xuất `reports/flag_yield.md` |
-| **NFR-07** | Bảo mật — xác thực | Mật khẩu băm bằng bcrypt cost ≥ **12**; phiên đăng nhập mang bằng **JWT (HS256)** trong cookie `HttpOnly`, `SameSite=Lax`, ký bằng khoá riêng của bản triển khai; token hết hạn (`exp`) sau ≤ **8 giờ** và chỉ có hiệu lực khi bản ghi phiên của nó (`sid`) còn trong collection `session`, nên đăng xuất, đổi mật khẩu hay tắt tài khoản vô hiệu token ngay (D091, thay QD-07); khóa tài khoản **15 phút** sau **5 lần** đăng nhập sai liên tiếp | `tests/test_auth_security.py`: kiểm tra tiền tố hash `$2b$12$`, kiểm tra `expires_at` của bản ghi `auth_sessions` ≤ 8 h kể từ khi phát hành, kiểm tra cookie có cờ `HttpOnly` và `SameSite=Lax`, kiểm tra cookie sau khi đăng xuất trả HTTP 401, kiểm tra cookie là JWT HS256 có `exp` ≤ 8 h và token bị sửa, đổi thuật toán hay hết hạn trả HTTP 401 (`tests/test_auth.py`), mô phỏng 6 lần đăng nhập sai và xác nhận HTTP 429 ở lần thứ 6 |
-| **NFR-08** | Bảo mật — quét phụ thuộc và bí mật | **0 lỗ hổng mức High/Critical** trong dependency và **0 secret** trong repository tại mỗi lần push | GitHub Actions chạy `pip-audit` và `gitleaks detect` ở mọi PR; pipeline fail khi phát hiện bất kỳ mục High/Critical hoặc bất kỳ secret nào |
-| **NFR-09** | Riêng tư — không rò rỉ PII trong log | **0 dòng log** chứa email, chuỗi số 7–10 chữ số, họ tên trong danh sách kiểm tra, hoặc đoạn ≥ 5 từ liên tiếp của transcript, trên một lần chạy pipeline đầy đủ | `tests/test_log_privacy.py` chạy pipeline trên fixture, quét toàn bộ file log bằng regex và so khớp n-gram; CI fail nếu tìm thấy ≥ 1 vi phạm |
-| **NFR-10** | Riêng tư — thời gian đáp ứng yêu cầu xóa | Quy trình xóa dữ liệu của một người tham gia hoàn tất trong ≤ **7 ngày làm việc** kể từ khi xác minh, và thao tác kỹ thuật chạy trong ≤ **5 phút** cho một người có tối đa 20 response | Đo bằng timestamp trong deletion log (`verified_at` → `completed_at`); thao tác kỹ thuật đo bằng `tests/test_withdrawal_performance.py` trên dữ liệu synthetic |
-| **NFR-11** | Khả dụng — tỷ lệ xử lý thành công | Tỷ lệ job kết thúc ở trạng thái xác định (`COMPLETED`/`REVIEW_REQUIRED`/`REJECTED`) trên tổng số job phải ≥ **98%**; trạng thái `FAILED` do lỗi nội bộ ≤ **2%** | Truy vấn bảng `jobs` cuối mỗi đợt thu; dashboard admin hiển thị tỷ lệ; kịch bản nghiệm thu chạy 100 bài liên tiếp và đếm |
-| **NFR-12** | Khả dụng — khôi phục sau lỗi | Sau khi worker bị kill đột ngột, job đang chạy được đưa lại hàng đợi và hoàn tất trong ≤ **10 phút**; **0 file tạm** còn sót trong thư mục làm việc | `tests/test_worker_recovery.py`: kill worker giữa pipeline, khởi động lại, kiểm tra job hoàn tất và `os.listdir(tmp_dir)` rỗng |
-| **NFR-13** | Khả năng bảo trì — chất lượng mã | Độ bao phủ test dòng lệnh ≥ **75%** toàn dự án và ≥ **90%** cho các module `qc`, `features`, `scoring`; **0 lỗi** `ruff` trên `src/` | `./kiemtra.sh` chạy `ruff format --check`, `ruff check`, `pytest --cov`. **Hiện trạng:** bao phủ 84%, ruff sạch. `mypy --strict` **chưa được cấu hình** nên phần đó chưa kiểm chứng; GitHub Actions đang tắt, xem `docs/evidence/tc2-6-cicd-ops/CI_PIPELINE.md` |
-| **NFR-14** | Khả năng bảo trì — tính tái lập | Chạy `make train` hai lần với cùng manifest và seed cho ra `rmse_dev` và `qwk_dev` giống nhau tới **4 chữ số thập phân**; toàn bộ bảng metric của báo cáo sinh lại bằng **1 lệnh** | Job CI `reproducibility` chạy huấn luyện 2 lần và so sánh `metrics.json`; job fail nếu chênh lệch > 1e-4 |
-| **NFR-15** | Tương thích | Giao diện web hoạt động đúng trên **Chrome ≥ 120**, **Edge ≥ 120**, **Firefox ≥ 121** ở độ phân giải ≥ **1366×768**; API tuân thủ **OpenAPI 3.1** và schema sinh tự động hợp lệ | Checklist kiểm thử thủ công 12 thao tác chính trên 3 trình duyệt, ghi `tests/manual/browser_matrix.md`; `tests/test_openapi.py` validate spec bằng `openapi-spec-validator` |
-| **NFR-16** | Khả năng mở rộng | Đổi backend lưu trữ từ SQLite sang PostgreSQL **không sửa file nào trong `src/aicefr/` ngoài `storage/`** — tầng nghiệp vụ chỉ biết cổng `ResponseStore`. **Hiện trạng:** mới có adapter SQLite, chọn qua biến `AICEFR_DB` (không phải `DATABASE_URL`); adapter PostgreSQL chưa viết; thêm một đặc trưng mới chỉ cần sửa ≤ **2 file** và tăng `feature_version` | Sẽ chạy toàn bộ test suite lần lượt với SQLite và PostgreSQL khi có adapter thứ hai; đường đi chi tiết ghi ở `docs/sdd/SCALING.md` |
-| **NFR-17** | Khả năng triển khai | Toàn bộ hệ thống khởi động bằng **1 lệnh** `docker compose up` và sẵn sàng nhận request trong ≤ **180 giây** trên máy tham chiếu. **Hiện trạng:** một lệnh là đúng, nhưng model **không** nằm trong image — lần chạy thật đầu tiên tải khoảng 1,5 GB rồi cache trên volume `aicefr-models`, nên yêu cầu "không cần Internet" mới đạt từ lần khởi động thứ hai trở đi | Job CI `smoke-offline` build image, chạy compose với `--network none` sau khi build, poll `GET /health` và đo thời gian tới khi trả HTTP 200 |
-| **NFR-18** | Dung lượng lưu trữ | Mỗi response tiêu tốn ≤ **6 MB** tổng cộng (audio gốc ≤ 25 MB được nén lại còn bản chuẩn hóa ≤ 4 MB + artifact ≤ 2 MB); hệ thống chứa được **500 response** trong ≤ **3 GB** | `scripts/measure_storage.py` chạy trên 50 response mẫu, tính trung bình và ngoại suy; báo cáo lưu `reports/storage_report.md` |
+| **NFR-01** | Hiệu năng — độ trễ pipeline | Thời gian xử lý đầy đủ (QC → ASR → feature → scoring → report) cho một bài nói **120 giây** phải ≤ **60 giây** ở phân vị 90 (P90) trên máy tham chiếu | `benchmarks/bench_pipeline.py` chấm lần lượt 30 bài 120 giây bằng đúng recogniser và mô hình của dịch vụ `speech`, ghi P50/P90/P99 vào `benchmarks/results.json` và trả mã lỗi khi P90 > 60 giây; `tests/test_bench_pipeline.py` kiểm phần tính phân vị. Cần tệp mô hình nên chạy tay trước mỗi lần phát hành (SCRUM-219) |
+| **NFR-02** | Hiệu năng — phản hồi API | Các endpoint đồng bộ (`POST /sessions`, `GET /responses`, `GET /reports/{id}`, `GET /review/queue`) phải trả về trong ≤ **300 ms** ở P95 với DB chứa 1.000 response | `tests/e2e/test_nonfunctional_latency.py` (SCRUM-210): 20 người dùng đồng thời trên máy chủ uvicorn và MongoDB thật, đọc P95; chạy trong job `e2e` của CI |
+| **NFR-03** | Hiệu năng — thông lượng | Hệ thống xử lý được ≥ **40 bài nói 120 giây trong 60 phút** với 2 worker chạy song song, không lỗi OOM | Suy từ `benchmarks/bench_pipeline.py`: thời gian xử lý mỗi bài 120 giây × 40 bài ÷ 2 worker phải ≤ 60 phút; RSS đỉnh đọc bằng `docker stats` của container `speech` |
+| **NFR-04** | Độ chính xác — chấm điểm | Trên tập dev Speak & Improve 2025 chia theo speaker, mô hình fusion đạt **QWK(AI, nhãn) ≥ 0,60** và **RMSE ≤ 1,10** trên thang 1–6; **tỷ lệ lệch từ 2 band trở lên ≤ 5%** | Đánh giá ngoài repo vì dữ liệu Speak & Improve không được công bố: notebook huấn luyện xuất QWK, RMSE và tỷ lệ lệch từ 2 band trên dev và eval; SHA-256 của mô hình đạt ngưỡng được ghim trong `src/aicefr/scoring/artifacts.py` |
+| **NFR-05** | Độ chính xác — ASR | WER của ASR trên tập 20 bài do người chép tay (from scratch) phải được **đo và báo cáo**; nếu WER > **35%** trên một nhóm điều kiện, hệ thống phải tự bật `ASR_LOW_CONFIDENCE` cho nhóm đó | Đo trên tập bài có bản chép tay của người; dịch vụ tự gắn `ASR_LOW_CONFIDENCE` khi độ tin cậy của bản chép lời thấp (`ReviewRouter.low_asr_conf`, `tests/test_reliability.py`) |
+| **NFR-06** | Độ chính xác — hiệu quả cờ review | Bộ quy tắc cờ phải bắt được ≥ **70% số bài lệch từ 2 band trở lên** trong khi gắn cờ ≤ **25% tổng số bài** | Đo trên bài có nhãn giảng viên sau thực nghiệm người dùng; các quy tắc cờ được kiểm trong `tests/test_reliability.py` và `tests/test_validity_shield.py` |
+| **NFR-07** | Bảo mật — xác thực | Mật khẩu băm bằng bcrypt cost ≥ **12**; phiên đăng nhập mang bằng **JWT (HS256)** trong cookie `HttpOnly`, `SameSite=Lax`, ký bằng khoá riêng của bản triển khai; token hết hạn (`exp`) sau ≤ **8 giờ** và chỉ có hiệu lực khi bản ghi phiên của nó (`sid`) còn trong collection `session`, nên đăng xuất, đổi mật khẩu hay tắt tài khoản vô hiệu token ngay (D091, thay QD-07); khóa tài khoản **15 phút** sau **5 lần** đăng nhập sai liên tiếp | `tests/test_auth.py`, `tests/test_login_register_tc.py`, `tests/test_admin_access.py`: cost bcrypt, cookie `HttpOnly` và `SameSite`, hạn token, thu hồi phiên, khoá sau 5 lần sai |
+| **NFR-08** | Bảo mật — quét phụ thuộc và bí mật | **0 lỗ hổng mức High/Critical** trong dependency và **0 secret** trong repository tại mỗi lần push | Job `quet-bi-mat` (gitleaks, toàn bộ lịch sử) ở mọi PR và mọi lần đẩy; Trivy quét ảnh container trong job dựng ảnh; Dependabot (`.github/dependabot.yml`) mở PR khi phụ thuộc có lỗ hổng; luật bảo mật `S` của Ruff quét mã nguồn ở mọi PR (D132) |
+| **NFR-09** | Riêng tư — không rò rỉ PII trong log | **0 dòng log** chứa email, chuỗi số 7–10 chữ số, họ tên trong danh sách kiểm tra, hoặc đoạn ≥ 5 từ liên tiếp của transcript, trên một lần chạy pipeline đầy đủ | `tests/test_log_privacy.py` (TC-102, SCRUM-219): chạy pipeline với bản chép lời có email, mã số, họ tên rồi quét mọi dòng log; bỏ bước che dữ liệu thì kiểm thử đỏ |
+| **NFR-10** | Riêng tư — thời gian đáp ứng yêu cầu xóa | Quy trình xóa dữ liệu của một người tham gia hoàn tất trong ≤ **7 ngày làm việc** kể từ khi xác minh, và thao tác kỹ thuật chạy trong ≤ **5 phút** cho một người có tối đa 20 response | `erase_participant` trong `src/aicefr/services/core/assessment/admin_api.py` xoá ở mọi dịch vụ trong một lời gọi; `tests/test_progress_and_stats.py` và `tests/test_blobs.py` kiểm phần xoá; thời gian quy trình đọc từ nhật ký kiểm toán |
+| **NFR-11** | Khả dụng — tỷ lệ xử lý thành công | Tỷ lệ job kết thúc ở trạng thái xác định (`COMPLETED`/`REVIEW_REQUIRED`/`REJECTED`) trên tổng số job phải ≥ **98%**; trạng thái `FAILED` do lỗi nội bộ ≤ **2%** | Truy vấn trạng thái bài nói sau mỗi đợt thu; `tests/test_auth.py::test_stuck_running_response_marked_failed`: bài kẹt ở `RUNNING` khi tiến trình chết được đưa về trạng thái xác định lúc khởi động |
+| **NFR-12** | Khả dụng — khôi phục sau lỗi | Sau khi worker bị kill đột ngột, job đang chạy được đưa lại hàng đợi và hoàn tất trong ≤ **10 phút**; **0 file tạm** còn sót trong thư mục làm việc | `tests/test_auth.py::test_stuck_running_response_marked_failed` và `tests/test_reliability.py::test_a_missing_audio_file_does_not_leave_the_job_running`: việc dở không bị bỏ lại ở `RUNNING` |
+| **NFR-13** | Khả năng bảo trì — chất lượng mã | Độ bao phủ test dòng lệnh ≥ **75%** toàn dự án và ≥ **90%** cho các module `qc`, `features`, `scoring`; **0 lỗi** `ruff` trên `src/` | CI: `ruff format --check`, `ruff check`, `pytest` kèm độ phủ toàn bộ trên MongoDB và Redis thật (job `mongo-redis`). **Hiện trạng (13/12/2026):** độ phủ 93,04 %, Ruff sạch |
+| **NFR-14** | Khả năng bảo trì — tính tái lập | Chạy `make train` hai lần với cùng manifest và seed cho ra `rmse_dev` và `qwk_dev` giống nhau tới **4 chữ số thập phân**; toàn bộ bảng metric của báo cáo sinh lại bằng **1 lệnh** | Chạy lại năm cấu hình × ba seed trên cùng môi trường Colab ngày 13/12/2026; kết quả lưu ngoài repo cùng dữ liệu Speak & Improve |
+| **NFR-15** | Tương thích | Giao diện web hoạt động đúng trên **Chrome ≥ 120**, **Edge ≥ 120**, **Firefox ≥ 121** ở độ phân giải ≥ **1366×768**; API tuân thủ **OpenAPI 3.1** và schema sinh tự động hợp lệ | Job `e2e` của CI chạy toàn bộ kiểm thử trình duyệt trên Chromium (Chrome, Edge) và Firefox; `tests/test_openapi_export.py` giữ OpenAPI khớp route, mỗi thao tác một operation id |
+| **NFR-16** | Khả năng mở rộng | Đổi backend lưu trữ **không sửa file nào trong `src/aicefr/` ngoài `storage/`** — tầng nghiệp vụ chỉ biết cổng `ResponseStore`. **Hiện trạng:** adapter MongoDB (D048) nằm sau cổng `ResponseStore`; thêm một đặc trưng mới chỉ cần sửa ≤ **2 file** và tăng `feature_version` | `tests/test_ports.py` đọc mã nguồn để bảo đảm lõi chỉ nhắc cổng `ResponseStore`, `BlobStore`, không nhắc adapter |
+| **NFR-17** | Khả năng triển khai | Toàn bộ hệ thống khởi động bằng **1 lệnh** `docker compose up` và sẵn sàng nhận request trong ≤ **180 giây** trên máy tham chiếu. **Hiện trạng:** một lệnh là đúng, nhưng model **không** nằm trong image — lần chạy thật đầu tiên tải khoảng 1,5 GB rồi cache trên volume `aicefr-models`, nên yêu cầu "không cần Internet" mới đạt từ lần khởi động thứ hai trở đi | Job "Dung anh va kiem docker compose" của CI: kiểm cấu hình compose, dựng ảnh, ảnh `speech` nạp được Silero khi không có mạng, quét Trivy |
+| **NFR-18** | Dung lượng lưu trữ | Mỗi response tiêu tốn ≤ **6 MB** tổng cộng (audio gốc ≤ 25 MB được nén lại còn bản chuẩn hóa ≤ 4 MB + artifact ≤ 2 MB); hệ thống chứa được **500 response** trong ≤ **3 GB** | Ước lượng từ kho S3: dung lượng bản chuẩn hoá và artifact của các bài đã lưu, chia cho số bài |
 
 **Tổng: 18 NFR, 18/18 có ràng buộc định lượng và phép đo cụ thể** (vượt yêu cầu tối thiểu ≥ 5 và mục tiêu ≥ 8).
 
@@ -2908,7 +2912,7 @@ Bảng `identity_map` (họ tên, email, mã sinh viên ↔ `participant_id`) **
 
 | Nguồn | Dùng cho | Khối lượng | License / điều kiện | Ghi chú |
 | --- | --- | --- | --- | --- |
-| Speak & Improve Corpus 2025 | **Huấn luyện và tuning** mô hình chấm | 5.616 file tập dev, có nhãn CEFR 0–6 | Theo điều khoản của nhà phát hành corpus; ghi vào `docs/license_inventory.md` | Đã tải về, chia fold theo speaker |
+| Speak & Improve Corpus 2025 | **Huấn luyện và tuning** mô hình chấm | 5.616 file tập dev, có nhãn CEFR 1–6 | Theo điều khoản của nhà phát hành corpus; ghi vào `docs/license_inventory.md` | Đã tải về, chia fold theo speaker |
 | Dữ liệu bài nói sinh viên Việt Nam | **Chỉ kiểm định** (validation), không huấn luyện | Mục tiêu 60–90 speaker; tối thiểu 40 | Thu theo phiếu đồng thuận đã duyệt (R8) | Không đưa vào tập huấn luyện trong bất kỳ trường hợp nào |
 | faster-whisper `small` | ASR | Model weights ~484 MB | MIT (ctranslate2) / model theo license gốc Whisper | Cache trong Docker image |
 | BERT base (English) | Text grader backbone | ~440 MB | Apache 2.0 | Chỉ huấn luyện regression head |
@@ -2943,7 +2947,7 @@ Nguyên tắc bắt buộc: **không commit audio thật, transcript thật, PII
 
 # 8. YÊU CẦU GIAO DIỆN
 
-Giao diện là ứng dụng web FastAPI + Jinja2 render phía máy chủ, gồm một trang chủ với điều hướng theo vai trò (C-03). Bảng màu tối thiểu, không hiệu ứng phức tạp; ưu tiên đọc được trên màn hình 1366×768 (NFR-15). Giao diện dùng chung tiến trình với tầng API `/api/v1`, nên mọi màn hình mô tả dưới đây đều gọi đúng các endpoint đã đặc tả ở mục 3 chứ không truy cập cơ sở dữ liệu trực tiếp.
+Giao diện là ứng dụng web FastAPI, mỗi trang do máy chủ kiểm quyền rồi trả khung HTML để React vẽ (D136), gồm một trang chủ với điều hướng theo vai trò (C-03). Bảng màu tối thiểu, không hiệu ứng phức tạp; ưu tiên đọc được trên màn hình 1366×768 (NFR-15). Giao diện dùng chung tiến trình với tầng API `/api/v1`, nên mọi màn hình mô tả dưới đây đều gọi đúng các endpoint đã đặc tả ở mục 3 chứ không truy cập cơ sở dữ liệu trực tiếp.
 
 ## 8.1. Màn hình S1 — Đăng nhập
 
@@ -2977,7 +2981,7 @@ Chân trang: khối `provenance` gồm 7 trường version và thời điểm ch
 
 Kết quả của chính người học xếp theo thời gian (FR-27a).
 
-- Biểu đồ đường trên thang 0–6 **cố định**, không co theo dữ liệu.
+- Biểu đồ đường trên thang 1–6 **cố định**, không co theo dữ liệu.
 - Điểm đã được giảng viên xác nhận và điểm máy ước lượng vẽ khác nhau, có chú giải.
 - Một dòng nhận định xu hướng, hoặc câu "chưa đủ dữ liệu" / "chưa kết luận được" kèm lý do bằng số.
 - Bảng từng bài kèm liên kết tới báo cáo và nút in / lưu PDF.
@@ -3212,21 +3216,23 @@ Cột "Module code" ghi **đường dẫn có thật trong repository** tại th
 | FR-73 Ví MoMo | UC-23 | `test_momo_signs_the_create_request_as_documented`, `test_momo_results_map_to_outcomes_and_forgeries_are_refused`, `test_momo_is_paid_through_its_ipn_answered_204` | `src/aicefr/billing/momo_gateway.py` |
 | FR-74 Luồng Google có chữ ký, khung cấu hình | UC-17 | `test_the_flow_cookie_is_signed_and_any_change_breaks_it`, `test_the_pkce_challenge_is_s256_as_rfc_7636_shows`, `test_a_flow_cookie_this_server_did_not_sign_is_ignored`, `test_behind_tls_the_flow_cookie_is_a_host_cookie`, `test_the_signing_key_is_made_once_and_kept`, `test_the_administrator_sees_what_to_register_with_google`, `test_the_google_button_leaves_with_a_pkce_challenge` | `src/aicefr/auth/google.py` (`encode_flow`, `decode_flow`, `cookie_name`), `src/aicefr/api/google_api.py` (`_cookie`, `google_status`), `src/aicefr/storage/auth_repository.py` (`secret`, `count_identities`) |
 
-**Truy vết NFR:**
+**Truy vết NFR** (cập nhật 14/12/2026; mọi tệp trong bảng đều có trong repo):
 
 | NFR | Kiểm chứng bởi | Vị trí |
 | --- | --- | --- |
-| NFR-01, NFR-03, NFR-18 | Benchmark script | `benchmarks/bench_pipeline.py`, `scripts/measure_storage.py` |
-| NFR-02 | Test tải locust | `tests/perf/locustfile.py`, `tests/test_perf_api.py` |
-| NFR-04, NFR-05, NFR-06 | Script đánh giá mô hình | `scripts/evaluate_model.py`, `scripts/measure_wer.py`, `scripts/evaluate_flags.py` |
-| NFR-07, NFR-08 | Test bảo mật + CI | `tests/test_auth_security.py`, `.github/workflows/security.yml` |
-| NFR-09 | Test riêng tư | `tests/test_log_privacy.py` |
-| NFR-10 | Test hiệu năng xóa | `tests/test_withdrawal_performance.py` |
-| NFR-11, NFR-12 | Test khôi phục | `tests/test_worker_recovery.py` |
-| NFR-13, NFR-14 | CI chất lượng + tái lập | `.github/workflows/ci.yml`, job `reproducibility` |
-| NFR-15 | Validate OpenAPI + ma trận trình duyệt | `tests/test_openapi.py`, `tests/manual/browser_matrix.md` |
-| NFR-16 | CI matrix hai backend DB | `.github/workflows/ci.yml` |
-| NFR-17 | Smoke offline | `.github/workflows/smoke-offline.yml` |
+| NFR-01, NFR-03 | Đo thời gian chuỗi xử lý, chạy tay trước phát hành | `benchmarks/bench_pipeline.py`, `tests/test_bench_pipeline.py` |
+| NFR-02 | Kiểm thử tải trong job `e2e` của CI | `tests/e2e/test_nonfunctional_latency.py` |
+| NFR-04, NFR-14 | Đánh giá mô hình ngoài repo; SHA-256 mô hình ghim trong mã | `src/aicefr/scoring/artifacts.py` |
+| NFR-05, NFR-06 | Quy tắc gắn cờ và chuyển giảng viên | `tests/test_reliability.py`, `tests/test_validity_shield.py` |
+| NFR-07 | Kiểm thử xác thực | `tests/test_auth.py`, `tests/test_login_register_tc.py`, `tests/test_admin_access.py` |
+| NFR-08 | gitleaks, Trivy, Dependabot, luật `S` của Ruff | `.github/workflows/ci.yml`, `.github/dependabot.yml`, `pyproject.toml` |
+| NFR-09 | Kiểm thử log không chứa dữ liệu cá nhân | `tests/test_log_privacy.py` |
+| NFR-10 | Xoá dữ liệu một người | `tests/test_progress_and_stats.py`, `tests/test_blobs.py` |
+| NFR-11, NFR-12 | Việc dở không kẹt ở `RUNNING` | `tests/test_auth.py`, `tests/test_reliability.py` |
+| NFR-13, NFR-17 | CI: định dạng, lint, độ phủ, dựng ảnh và compose | `.github/workflows/ci.yml` |
+| NFR-15 | E2E trên Chromium và Firefox; OpenAPI khớp route | `tests/e2e/`, `tests/test_openapi_export.py` |
+| NFR-16 | Lõi chỉ nhắc cổng | `tests/test_ports.py` |
+| NFR-18 | Ước lượng từ kho S3 | `src/aicefr/infra/blobs.py` |
 
 ---
 

@@ -32,6 +32,7 @@ export function PasswordCard({ props, me }: { props: AccountProps; me: MyAccount
   const change = useChangePassword();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
+  const [showCurrent, setShowCurrent] = useState(false);
   const [show, setShow] = useState(false);
   const [message, setMessage] = useState("");
   const currentEl = useRef<HTMLInputElement>(null);
@@ -65,6 +66,8 @@ export function PasswordCard({ props, me }: { props: AccountProps; me: MyAccount
       const d = await change.mutateAsync({ current_password: current, new_password: next });
       setCurrent("");
       setNext("");
+      setShow(false);
+      setShowCurrent(false);
       const ended = Number(d.sessions_ended) || 0;
       notify(ended ? `Đã đổi mật khẩu và đăng xuất ${ended} thiết bị khác.` : "Đã đổi mật khẩu.", "ok");
       // The rest of the system opens now; go where this role starts its work.
@@ -80,7 +83,13 @@ export function PasswordCard({ props, me }: { props: AccountProps; me: MyAccount
         <div className="ac-fields">
           <div className="ac-field">
             <label htmlFor="pw-current">Mật khẩu hiện tại{props.firstTime ? " (mật khẩu tạm trên phiếu)" : ""}</label>
-            <input ref={currentEl} id="pw-current" type={type} autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+            <div className="ac-pw">
+              <input ref={currentEl} id="pw-current" type={showCurrent ? "text" : "password"} autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+              <button type="button" className="ac-eye" aria-pressed={showCurrent}
+                aria-label={showCurrent ? "Ẩn mật khẩu hiện tại" : "Hiện mật khẩu hiện tại"} onClick={() => setShowCurrent(!showCurrent)}>
+                <Icon name={showCurrent ? "eye-off" : "eye"} />
+              </button>
+            </div>
           </div>
           <div className="ac-field">
             <label htmlFor="pw-new">Mật khẩu mới</label>
@@ -102,7 +111,7 @@ export function PasswordCard({ props, me }: { props: AccountProps; me: MyAccount
             </div>
           </div>
         </div>
-        <ul className="pw-rules ac-rules" id="pw-rules">
+        <ul className="pw-rules ac-rules" id="pw-rules" hidden={!next && !props.firstTime}>
           <li data-rule="length" className={rules.length ? "met" : undefined}>
             Từ {min} ký tự
           </li>
@@ -114,7 +123,7 @@ export function PasswordCard({ props, me }: { props: AccountProps; me: MyAccount
           </li>
         </ul>
         <div className="ac-actions">
-          <button type="submit" className="rs-primary" id="pw-save" disabled={change.isPending}>
+          <button type="submit" className="rs-primary" id="pw-save" disabled={change.isPending || !current || !Object.values(rules).every(Boolean)}>
             Đổi mật khẩu
           </button>
         </div>

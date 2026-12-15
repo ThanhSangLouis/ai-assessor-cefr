@@ -1,5 +1,7 @@
 # Kế hoạch và kết quả kiểm thử D035 — Nhiều cổng thanh toán: Stripe và MoMo
 
+> **D135 (14/12/2026):** cổng thử đã gỡ; payOS là cổng duy nhất, kiểm thử qua máy chủ payOS giả. TC-CT-U08, U09, I07, I09 viết lại cho một cổng.
+>
 > **D075 (01/11/2026):** chỉ còn Stripe và cổng thử; VNPay, MoMo và các test của chúng (TC-CT-U06, U07, I08; AC-73.x) đã gỡ. Người mua là học viên hay giảng viên mua gói lượt, không còn quản trị viên mua gói của trường: TC-CT-I02, I09, E01 đổi tên theo đó.
 
 > **D097 (07/11/2026):** Stripe đã gỡ khỏi hệ thống; payOS (D095) là cổng thật duy nhất. Test của riêng Stripe (TC-CT-U01..U05, I01..I03, I06, I10) và e2e chọn cổng (TC-CT-E01..E03) đã gỡ, cùng AC-71.1, 71.3, 71.6, 71.7 và AC-72.x. Các luật chung của mọi cổng (TC-CT-U08, U09, U10, I04, I05, I07, I09) chạy với payOS.
@@ -56,8 +58,8 @@ Tiêu chí chấp nhận AC-71.1..AC-73.3 nằm ở `docs/srs/SRS.md`, mục 3.9
 
 | Mã | Test | Truy vết | Kiểm điều gì |
 | --- | --- | --- | --- |
-| TC-CT-U08 | `test_the_registry_builds_what_the_settings_ask_for` | AC-71.2 | Dòng trống trong `.env` là mặc định (`sandbox`); tên viết hoa, khoảng trắng được chuẩn hoá; thiếu khoá payOS nêu tên biến; `stripe`, `momo`, `vnpay` là tên lạ (D075, D097); tên lặp chỉ báo một lần |
-| TC-CT-U09 | `test_real_money_is_never_a_default` | AC-71.4 | payOS đủ khoá nhưng chưa bật `AICEFR_PAYMENTS_LIVE`: chỉ còn cổng thử, có câu nhắc biến; bật: chỉ payOS, cổng thử tắt |
+| TC-CT-U08 | `test_the_registry_builds_what_the_settings_ask_for` | AC-71.2 | Dòng trống trong `.env` là mặc định (`payos`); tên viết hoa, khoảng trắng được chuẩn hoá; thiếu khoá payOS nêu tên biến; `stripe`, `momo`, `vnpay`, `sandbox` là tên lạ (D075, D097, D135); tên lặp chỉ báo một lần |
+| TC-CT-U09 | `test_real_money_is_never_a_default` | AC-71.4 | payOS đủ khoá nhưng chưa bật `AICEFR_PAYMENTS_LIVE`: không cổng nào chạy, có câu nhắc biến; bật: chỉ payOS, không có lỗi cấu hình |
 | TC-CT-U10 | `test_a_gateway_call_never_follows_a_redirect` | FR-71 | Bộ gọi HTTPS trả chuyển hướng về chứ không đi theo (khoá của cổng không bị mang tới máy khác); chỉ gọi `https://` (D035-B12) |
 
 ### Tầng 2 — Integration (`tests/test_gateways.py`)
@@ -66,8 +68,8 @@ Tiêu chí chấp nhận AC-71.1..AC-73.3 nằm ở `docs/srs/SRS.md`, mục 3.9
 | --- | --- | --- | --- |
 | TC-CT-I04 | `test_a_gateway_that_will_not_open_fails_the_order_with_a_reason` | FR-71 | payOS từ chối mở link (mã 231), rồi không kết nối được: 502 với câu nêu tên cổng đúng một lần, đơn thành không thành công với mã của cổng, không đơn nào còn chờ |
 | TC-CT-I05 | `test_a_return_the_gateway_cannot_confirm_says_so` | FR-71 | Trình duyệt quay về lúc không hỏi được payOS: "Chưa xác nhận được với payOS", đơn vẫn chờ; hỏi lại được thì thành công |
-| TC-CT-I07 | `test_one_gateway_cannot_settle_another_gateways_order` | AC-71.5 | Kết quả có chữ ký của cổng thử cho một đơn payOS: không có địa chỉ thông báo của cổng thử cạnh tiền thật, `settle` trả `not_found`, đơn vẫn chờ và có sự kiện `rejected`; cùng payOS nhưng khác chế độ tiền cũng không chốt |
-| TC-CT-I09 | `test_the_problems_of_the_gateways_are_logged` | FR-71 | Cấu hình `stripe, momo, payos, sandbox` không có khoá: chỉ còn cổng thử; nhật ký nêu `stripe`, `momo` là tên lạ và payOS thiếu `AICEFR_PAYOS_CLIENT_ID`; đặt qua `stripe` bị từ chối (422); đơn không nêu cổng đi cổng đầu tiên |
+| TC-CT-I07 | `test_one_gateway_cannot_settle_another_gateways_order` | AC-71.5 | Kết quả đã trả nhân danh cổng `sandbox` (đã gỡ) cho một đơn payOS: địa chỉ thông báo của `sandbox` trả 404, `settle` trả `not_found`, đơn vẫn chờ, có sự kiện `rejected`; payOS chốt được đơn |
+| TC-CT-I09 | `test_the_problems_of_the_gateways_are_logged` | FR-71 | Cấu hình `stripe, momo, payos, sandbox`, tiền thật bật, không có khoá payOS: không cổng nào chạy; nhật ký nêu `stripe`, `momo`, `sandbox` là tên lạ và payOS thiếu `AICEFR_PAYOS_CLIENT_ID`; đặt đơn nêu `stripe` trả 422, đặt đơn không nêu cổng bị từ chối |
 
 ### Tầng 3 — E2E
 

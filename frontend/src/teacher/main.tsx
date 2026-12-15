@@ -1,10 +1,10 @@
 // The teacher forms in React (SCRUM-172, after D115 did the admin page and SCRUM-171 the
 // student screens): the class list and one class, the assessment prompt bank, and the
-// paths with their units and lessons. One entry for the screens: each template gives a
+// paths with their units and lessons. One entry for the screens: the server gives a
 // <div id="teacher-root" data-screen="…"> and this file mounts that screen, its code
 // loaded on demand so a page downloads only its own.
 //
-// The page shell stays base.html (header, staff rail, toasts, the login and role check in
+// The frame is the shell's (shell/Shell.tsx, D136: header, staff rail, toasts, the login and role check in
 // pages.py); the stylesheets stay style.css and staff.css, which already style these forms.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, type ReactNode } from "react";
@@ -31,7 +31,14 @@ async function screen(root: HTMLElement): Promise<ReactNode> {
     }
     case "tasks": {
       const { TaskBank } = await import("./tasks/TaskBank");
-      return <TaskBank />;
+      const { PageHead } = await import("./PageHead");
+      // D076: the prompts by band; a new wording is a new version (the heading was the page's until D136).
+      return (
+        <>
+          <PageHead icon="mic" title="Đề đánh giá theo band" lede="Học viên được bốc ngẫu nhiên 3 đề đang dùng trong band của mình." />
+          <TaskBank />
+        </>
+      );
     }
     case "paths": {
       const { PathsApp } = await import("./paths/PathsApp");
