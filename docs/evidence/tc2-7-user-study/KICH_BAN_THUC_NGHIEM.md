@@ -75,7 +75,13 @@ Quản trị → **Thực nghiệm** (`/admin/usability`), lọc theo vòng:
 | Lỗi | Số lần chọn sai band ở S4 (trang quản trị hiện trung bình mỗi việc) | Càng thấp càng tốt |
 | SUS | Thang 0–100, công thức Brooke (1996) | ≥ 80 |
 
-Với SUS, báo cả trung bình, trung vị và số phiếu. Quy tắc loại phiếu (nếu có) ghi vào biên bản **trước** vòng 1, không loại phiếu thấp sau khi đã thấy điểm.
+Với SUS, báo cả trung bình, trung vị và số phiếu. **Quy tắc loại phiếu** (chốt 15/12/2026, trước khi xem số liệu vòng 1): không loại phiếu vì điểm cao hay thấp. Hệ thống chỉ nhận phiếu đủ mười câu, mỗi câu 1–5, sau khi đã qua hết các việc, mỗi phiên một phiếu (`usability_api.submit_sus`). Chỉ loại:
+
+- phiếu của buổi chạy thử và của tài khoản thử của nhóm;
+- phiếu của người không đúng đối tượng: thành viên nhóm, người đã dùng SpeakUp trước buổi thử;
+- phiếu thứ hai trở đi của cùng một tài khoản trong một vòng (giữ phiếu đầu).
+
+Số phiếu bị loại và lý do ghi vào biên bản vòng.
 
 Việc bị bỏ dở (người tham gia đóng trình duyệt giữa chừng) **không** được tính vào tỷ lệ; trang quản trị đếm riêng ở dòng "Việc đang làm dở (chưa tính)" để báo cáo nêu rõ.
 
@@ -141,6 +147,5 @@ Chủ dự án cần chốt (trong kế hoạch ngày 14/12 các mục này chư
 - Vòng 1 chạy giao diện nào: phát hành bản React (#248) kèm bản sửa lời, hay giữ giao diện cũ (55d6c89). Giữ giao diện cũ thì không phát hành bản React tới hết vòng 2; các sửa ngày 20–21/12 đi bằng nhánh `hotfix`.
 - Có cộng lượt cho thành viên lớp thực nghiệm không, để người tình nguyện không phải tự trả lượt.
 - Ai duyệt hai PR phát hành (tối 14/12 và ngày 21/12).
-- Quy tắc loại phiếu SUS, nếu có.
 
-Đã chốt ngày 14/12: lịch theo báo cáo cuối kỳ (vòng 1 15–19/12, sửa 20–21/12, vòng 2 22–23/12).
+Đã chốt ngày 14/12: lịch theo báo cáo cuối kỳ (vòng 1 15–19/12, sửa 20–21/12, vòng 2 22–23/12). Đã chốt ngày 15/12: quy tắc loại phiếu SUS (mục 3).
