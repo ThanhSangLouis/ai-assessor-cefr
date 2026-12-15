@@ -109,7 +109,7 @@ def test_nhan_xet_noi_bang_loi_nguoi_hoc_khong_bang_ty_le() -> None:
     """SCRUM-195: counts a learner can picture, no ratios and no per-second rates."""
     features = _features(ttr=0.52, n_words=80.0, words_per_sec=1.8, total_dur=45.0)
     joined = " ".join(c.text for c in CommentBuilder().comments(features, _evidence(), 0.86, []))
-    assert "Cứ 100 từ bạn nói thì có khoảng 52 từ khác nhau" in joined
+    assert "khoảng 42 từ khác nhau trong 80 từ" in joined
     assert "Bạn nói 80 từ trong 45 giây, khoảng 108 từ mỗi phút" in joined
     assert "0.52" not in joined and "từ mỗi giây" not in joined
 
@@ -223,3 +223,10 @@ def test_every_feature_name_advice_can_emit_is_a_real_feature():
     known = set(load_model()["feature_order"])
     treo = sorted(set(ADVICE) - known)
     assert not treo, f"lời khuyên trỏ tới đặc trưng không có trong tệp mô hình: {treo}"
+
+
+@pytest.mark.unit
+def test_audio_uncertainty_is_not_a_pronunciation_diagnosis() -> None:
+    for key in ("asr_conf_mean", "asr_conf_geo"):
+        tip = CommentBuilder().priorities({key: -0.3}, 0.9)[0].text
+        assert "Nghe lại" in tip and "nuốt âm" not in tip

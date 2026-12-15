@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 350" preserveAspectRatio="none" fill="none">
+ <defs>
+  <linearGradient id="light">
+   <stop stop-color="#41aaff" stop-opacity="0"/>
+   <stop offset=".28" stop-color="#52f6ff"/>
+   <stop offset=".54" stop-color="#fbffff"/>
+   <stop offset=".72" stop-color="#ffdc74"/>
+   <stop offset="1" stop-color="#ffa440" stop-opacity="0"/>
+  </linearGradient>
+  <path id="trail" d="M0 205 C180 370 237 16 427 170 S740 335 1000 94"/>
+  <filter id="glow" x="-40%" y="-100%" width="180%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+  <path id="spark" d="M0-12 Q1-1 9 0 Q1 1 0 12 Q-1 1-9 0 Q-1-1 0-12" fill="#fff"/>
+ </defs>
+ <g stroke="url(#light)">
+  <use href="#trail" stroke-width="22" opacity=".76" filter="url(#glow)"/>
+  <use href="#trail" stroke-width="2"/>
+  <path d="M0 220 C140 330 267 68 431 169 S740 375 1000 110" opacity=".8"/>
+  <path d="M0 180 C175 415 224 -20 427 170 S765 291 1000 94" opacity=".55"/>
+  <path d="M0 155 C165 414 268 12 427 170 S746 394 1000 101" stroke-dasharray="1 10" stroke-linecap="round" stroke-width="3"/>
+  <path d="M0 219 C190 328 245 5 427 170 S740 362 1000 118" stroke-width="8" opacity=".22"/>
+ </g>
+ <use href="#spark" x="302" y="114"/><use href="#spark" x="469" y="202"/><use href="#spark" x="880" y="196"/>
+ <g fill="#fffbd0"><circle cx="253" cy="99" r="2"/><circle cx="380" cy="86" r="3"/><circle cx="394" cy="119" r="1.6"/><circle cx="518" cy="195" r="2.6"/><circle cx="337" cy="161" r="2"/><circle cx="463" cy="242" r="2"/></g>
+</svg>

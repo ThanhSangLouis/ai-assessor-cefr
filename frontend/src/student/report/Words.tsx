@@ -8,20 +8,35 @@ import { Icon } from "../../ui/Icon";
 import { speakHtml } from "../legacy";
 import { Shadowing } from "../practice/parts";
 import { BASIC_BANDS, type VocabRow, VOCAB_BANDS, vocabRows } from "./model";
+import { verifiedWords } from "./coaching";
 import { useCoach } from "./queries";
 import { useUpgrade } from "./useReportMutations";
-import type { Coach, NextBand, Shared, Upgrade, VocabularyProfile } from "./types";
+import type { Coach, NextBand, Shared, Transcript, Upgrade, VocabularyProfile } from "./types";
 
 const num = (x: number) => String(x).replace(".", ",");
 
-export function CoachCard({ vocabulary: v, s }: { vocabulary?: VocabularyProfile | null; s: Shared }) {
+export function CoachCard({ vocabulary, transcript, s }: { transcript?: Transcript | null; vocabulary?: VocabularyProfile | null; s: Shared }) {
   const { data: c } = useCoach(s.id, true);
+  const v = s.isStudent && vocabulary && transcript
+    ? { ...vocabulary, words: verifiedWords(vocabulary, transcript) } : vocabulary;
   const hasRewrite = !!c && ((!s.isStudent && !!c.next_band) || !!c.upgrade || c.can_upgrade);
+  const leadWithRewrite = s.isStudent && hasRewrite;
   return (
     <section className="card anchor-target" id="report-coach" aria-labelledby="coach-h" hidden={!v && !hasRewrite}>
-      <h2 id="coach-h">{v ? "Vốn từ trong bài" : "Lên band tiếp theo"}</h2>
-      {v && <VocabularyWords v={v} />}
+      <h2 id="coach-h">{leadWithRewrite ? "Nâng cấp bài nói" : v ? "Vốn từ trong bài" : "Lên band tiếp theo"}</h2>
+      {v && !leadWithRewrite && (s.isStudent ? (
+        <details className="report-vocab">
+          <summary>Xem từ theo trình độ</summary>
+          <VocabularyWords v={v} />
+        </details>
+      ) : <VocabularyWords v={v} />)}
       <div id="coach-body">{c && <CoachBody c={c} s={s} />}</div>
+      {v && leadWithRewrite && (
+        <details className="report-vocab">
+          <summary>Vốn từ trong bài</summary>
+          <VocabularyWords v={v} />
+        </details>
+      )}
     </section>
   );
 }
@@ -179,13 +194,31 @@ function Rewrite({ u, id }: { u: Upgrade; id: string }) {
   return (
     <>
       <h3 className="block-title" id="coach-upgrade-h">
-        Bài của bạn ở mức {u.to_band} <span className="muted">(gợi ý của AI, có thể sai)</span>
+        Gợi ý diễn đạt ở mức {u.to_band} <span className="muted">(gợi ý của AI, có thể sai)</span>
       </h3>
+      {u.changes.length > 0 && (
+        <>
+          <h4>Bạn có thể diễn đạt thế nào?</h4>
+          <ul className="coach-changes">
+            {u.changes.map((c, i) => (
+              <li key={i}>
+                <div><small>Câu của bạn</small><span lang="en">{c.from}</span></div>
+                <div><small>Gợi ý <span dangerouslySetInnerHTML={{ __html: speakHtml(c.to, "Nghe", 0) }} /></small>
+                  <span lang="en"><Change from={c.from} to={c.to} /></span>
+                </div>
+                {c.why_vi && <span className="muted">{c.why_vi}</span>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <details className="speech-rewrite">
+        <summary>Nghe và luyện theo bản viết lại</summary>
       <Shadowing className="shadow-host" text={u.rewritten_text} />
       {added.length > 0 && (
         <>
           <h4 id="coach-new-words" className="anchor-target">
-            Từ mới ở band cao hơn
+            Từ mới trong bài gợi ý
           </h4>
           <ul className="vocab-words">
             {added.map((r) => (
@@ -194,30 +227,7 @@ function Rewrite({ u, id }: { u: Upgrade; id: string }) {
           </ul>
         </>
       )}
-      {u.changes.length > 0 && (
-        <>
-          <h4>Các chỗ đổi</h4>
-          <ul className="coach-changes">
-            {u.changes.map((c, i) => (
-              <li key={i}>
-                <span className="was" lang="en">
-                  {c.from}
-                </span>{" "}
-                →{" "}
-                <span className="now" lang="en">
-                  {c.to}
-                </span>
-                {c.why_vi && (
-                  <>
-                    <br />
-                    <span className="muted">{c.why_vi}</span>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      </details>
       {u.phrases.length > 0 && (
         <>
           <h4>Cụm từ nên dùng</h4>
@@ -244,4 +254,15 @@ function Rewrite({ u, id }: { u: Upgrade; id: string }) {
       </div>
     </>
   );
+}
+
+function Change({ from, to }: { from: string; to: string }) {
+  const a = from.split(" ");
+  const b = to.split(" ");
+  let start = 0;
+  let end = 0;
+  const length = Math.min(a.length, b.length);
+  while (start < length && a[start] === b[start]) start++;
+  while (end < length - start && a[a.length - end - 1] === b[b.length - end - 1]) end++;
+  return <>{b.slice(0, start).join(" ")} <strong>{b.slice(start, b.length - end).join(" ")}</strong> {b.slice(b.length - end).join(" ")}</>;
 }
