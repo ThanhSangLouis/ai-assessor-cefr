@@ -4,12 +4,12 @@
 
 | Evidence ID | Loại | Nguồn | Trạng thái |
 | --- | --- | --- | --- |
-| W4-N5-PREP-001 | Instrument v1.1 (v1.0 ngày 12/10, v1.1 ngày 15/12) | [Khảo sát và phỏng vấn](W4-N5-khao-sat-phong-van.md) | `PREPARED`, chưa có phản hồi |
+| W4-N5-PREP-001 | Instrument v1.1 (v1.0 ngày 12/10, v1.1 ngày 15/12) | [Khảo sát sinh viên](W4-N5-khao-sat-phong-van.md) | `PREPARED`, chưa có phản hồi |
 | W4-N5-PREP-002 | Schema/data template | [JSON](W4-N5-data-template.json) | Danh sách phản hồi rỗng |
 
 ## Record cho bằng chứng thực tế
 
-Mỗi bằng chứng thu thập có `Evidence ID`, mã người tham gia, loại survey/interview/consent, ngày thực hiện, version câu hỏi, nơi lưu bản gốc hạn chế truy cập, SHA-256, người giữ, người được đọc và bản đã ẩn danh. Nơi lưu và người giữ chỉ điền khi đã thiết lập; không tạo đường dẫn giả hoặc chữ ký giả.
+Mỗi bằng chứng thu thập có `Evidence ID`, mã người tham gia, loại survey/consent, ngày thực hiện, version câu hỏi, nơi lưu bản gốc hạn chế truy cập, SHA-256, người giữ, người được đọc và bản đã ẩn danh. Nơi lưu và người giữ chỉ điền khi đã thiết lập; không tạo đường dẫn giả hoặc chữ ký giả.
 
 | Evidence ID | Mã người tham gia | Ngày thực hiện | Bản gốc hạn chế truy cập / người giữ | SHA-256 | Bản ẩn danh / quyền reviewer |
 | --- | --- | --- | --- | --- | --- |

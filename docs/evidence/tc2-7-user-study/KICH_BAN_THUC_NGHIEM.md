@@ -74,7 +74,7 @@ Ba tệp CSV cho báo cáo (nút trên trang): từng việc, phiếu SUS, bài 
 
 Cùng trang, phần "Mô hình chấm trên bài của người tham gia":
 - thời gian chấm mỗi bài (từ lúc nộp tới lúc có band), trung vị và lâu nhất;
-- band mô hình so với band giảng viên sau khi duyệt: tỷ lệ trùng, tỷ lệ lệch tối đa 1 band.
+- ô "Trùng band giảng viên" chỉ có số khi giảng viên duyệt bài của người tham gia; đợt này chỉ có sinh viên nên ô này không dùng.
 
 Phần này là **dữ kiện bổ sung** cho báo cáo, không phải chỉ số TC2.7 và không thay đánh giá độ chính xác của mô hình (thuộc kế hoạch thu dữ liệu riêng, [KE_HOACH_KHAO_SAT.md](../../plan/KE_HOACH_KHAO_SAT.md)). Bài của người tham gia không dùng để huấn luyện mô hình.
 
@@ -102,7 +102,7 @@ Hai câu mở: "Điều gì khiến bạn khó chịu nhất?", "Bạn muốn s�
 Trang `/usability` hiển thị và người tham gia tích đồng ý trước khi bắt đầu (lưu thời điểm đồng ý cùng phiên):
 - buổi này đánh giá phần mềm, không đánh giá người tham gia;
 - ghi thời gian từng việc, việc cần gợi ý hay bỏ qua, câu trả lời phiếu và góp ý, gắn với mã ẩn danh;
-- bài nói được chấm và lưu như mọi bài khác, dùng để so với đánh giá của giảng viên, không dùng để huấn luyện mô hình;
+- bài nói được chấm và lưu như mọi bài khác, không dùng để huấn luyện mô hình;
 - dừng được bất cứ lúc nào; muốn xoá dữ liệu thì báo nhóm (xoá tài khoản xoá luôn các phiên thực nghiệm).
 
 ## 7. Sau mỗi vòng: cải tiến

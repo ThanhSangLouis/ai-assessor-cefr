@@ -1,4 +1,4 @@
-# W4-N5 — Bộ khảo sát và phỏng vấn TC1
+# W4-N5 — Bộ khảo sát sinh viên TC1
 
 **Owner:** Nguyên. **Ngày chuẩn bị:** 12/10/2026, thuộc W05; xử lý phần chuyển tiếp của W4. **Version:** v1.1 (15/12/2026, Sang soạn, chờ Nguyên duyệt; thay đổi ở mục cuối). **Trạng thái:** `PREPARED`; thu thập 15–18/12/2026, phân tích thực tế `NOT_RUN`.
 
@@ -6,9 +6,9 @@ Nguyên xác nhận ngày 12/10 chưa có kết quả khảo sát/phỏng vấn.
 
 ## Mục tiêu và mẫu dự kiến
 
-Làm rõ cách sinh viên luyện/nộp bài nói, cách giảng viên đánh giá và phản hồi, khó khăn trong luồng nộp → trạng thái → báo cáo → duyệt. Kết quả dùng để đề xuất sửa Requirement theo FR/AC, không tự thay phạm vi đã duyệt.
+Làm rõ cách sinh viên luyện/nộp bài nói, khó khăn trong luồng nộp → trạng thái → báo cáo → duyệt. Kết quả dùng để đề xuất sửa Requirement theo FR/AC, không tự thay phạm vi đã duyệt.
 
-Từ v1.1, mục tiêu thu là từ 30 phiếu sinh viên đang học học phần tiếng Anh và chưa dùng SpeakUp, phỏng vấn ít nhất 2 giảng viên có kinh nghiệm dạy/đánh giá nói tiếng Anh và 1 cán bộ quản lý đào tạo hoặc quản trị hệ thống học tập (v1.0: ít nhất 5 sinh viên, 2 giảng viên). Đây là mục tiêu thu thập đề xuất, không phải số người đã tham gia hoặc ngưỡng điểm rubric. Tuyển thuận tiện phải được ghi rõ; không diễn giải mẫu nhỏ thành đại diện toàn bộ sinh viên Việt Nam. Theo rubric, số bên liên quan đã khảo sát, số giải pháp được so sánh và số KPI được chốt là các metric riêng.
+Từ v1.1, mục tiêu thu là từ 30 phiếu sinh viên đang học học phần tiếng Anh và chưa dùng SpeakUp (v1.0: ít nhất 5 sinh viên và phỏng vấn 2 giảng viên). Từ v1.1 không phỏng vấn giảng viên hay quản lý: thực nghiệm theo kế hoạch ngày 14/12/2026 chỉ gồm sinh viên, nên đợt thu 15–18/12 cũng chỉ hỏi sinh viên. Đây là mục tiêu thu thập đề xuất, không phải số người đã tham gia hoặc ngưỡng điểm rubric. Tuyển thuận tiện phải được ghi rõ; không diễn giải mẫu nhỏ thành đại diện toàn bộ sinh viên Việt Nam. Theo rubric, số bên liên quan đã khảo sát, số giải pháp được so sánh và số KPI được chốt là các metric riêng.
 
 ## Lời giới thiệu và đồng ý tham gia
 
@@ -46,43 +46,6 @@ Lời câu hỏi trên form viết lại cho dễ hiểu, giữ nguyên nghĩa, 
 
 Các câu có lựa chọn “khác” luôn có ô mô tả tự do. Không yêu cầu người tham gia chọn tính năng nhóm muốn phát triển; giữ cả phương án không gặp khó khăn/chưa chắc/chưa có trải nghiệm.
 
-## Hướng dẫn phỏng vấn giảng viên
-
-**Mã:** `GV-___`; dự kiến 15–20 phút. Hỏi ví dụ thực tế trước khi giới thiệu giải pháp. Các thời lượng là lịch đề xuất.
-
-Từ v1.1, người phỏng vấn ghi biên bản vào Google Form "Biên bản phỏng vấn" (chỉ nhóm dùng, liên kết giữ trong kênh nhóm), mỗi buổi một lần gửi. Form ghi người phỏng vấn, mã `GV-###` hoặc `QL-###`, ngày, số phút, hình thức, xác nhận đồng ý, đồng ý ghi âm; rẽ nhánh sang GV01–GV11 hoặc QL01–QL08; cuối buổi ghi người tham gia đã xem lại ghi chép chưa, có cho trích dẫn không, phần muốn rút và phát hiện chính kèm FR/AC.
-
-| ID | Câu hỏi | Dữ liệu cần ghi |
-| --- | --- | --- |
-| GV01 | Thầy/cô đang giao và nhận bài nói như thế nào? | Quy trình, công cụ, loại bài độc thoại/đối thoại |
-| GV02 | Với một bài điển hình, các bước nghe, chấm và viết phản hồi tốn bao lâu? | Ước lượng do người trả lời cung cấp, hoặc số đo có nguồn; phân biệt hai loại |
-| GV03 | Phần nào khó hoặc mất thời gian nhất? Xin một tình huống cụ thể. | Vấn đề và bối cảnh; không ghi danh tính sinh viên |
-| GV04 | Rubric nào đang được dùng và ai phê duyệt? | Tên/version/nguồn được phép chia sẻ; chưa có nguồn thì ghi chưa xác minh |
-| GV05 | Bằng chứng nào giúp thầy/cô tin hoặc bác một nhận xét tự động? | Yêu cầu về timestamp, transcript, audio và giới hạn |
-| GV06 | Những ca nào cần giảng viên duyệt hoặc yêu cầu nộp lại? | Quy tắc đề xuất; không đổi reason map của M05 tự động |
-| GV07 | Khi sửa band AI, lý do và lịch sử trước/sau cần được thể hiện thế nào? | M06/M07, accountability và UI wording |
-| GV08 | Trong nghiên cứu, hai người chấm độc lập và một người phân xử cần điều kiện gì? | Năng lực, thời gian, tránh xem điểm AI/trước của người khác |
-| GV09 | Audio và phản hồi nên được lưu, truy cập và rút/xóa theo quy trình nào? | Mong muốn và giới hạn; chưa phải quyết định pháp lý/vận hành |
-| GV10 | Chỉ số nào thể hiện hệ thống có ích và mức mục tiêu nào hợp lý? | KPI đề xuất cùng đơn vị/cách đo; cần nhóm và GVHD chốt |
-| GV11 | Có điểm nào nhóm hiểu sai hoặc bỏ sót? | Phản hồi mở và phần người tham gia muốn rút khỏi báo cáo |
-
-Cuối buổi, đọc lại ghi chép chính để người tham gia sửa sai. Nếu dùng câu trích dẫn, xin phép riêng và chỉ đưa phiên bản đã ẩn danh vào hồ sơ.
-
-## Hướng dẫn phỏng vấn quản lý đào tạo hoặc quản trị hệ thống (thêm ở v1.1)
-
-**Mã:** `QL-___`; dự kiến 15–20 phút; cùng quy tắc đồng ý, ghi chép và trích dẫn như phỏng vấn giảng viên. Bộ câu hỏi này do Sang soạn ngày 15/12/2026, chờ Nguyên duyệt trước buổi đầu tiên.
-
-| ID | Câu hỏi | Dữ liệu cần ghi |
-| --- | --- | --- |
-| QL01 | Đơn vị đang tổ chức và theo dõi việc luyện, đánh giá kỹ năng nói như thế nào? | Công cụ, quy trình, ai phụ trách |
-| QL02 | Ai cấp tài khoản, tạo lớp và phân quyền cho giảng viên, sinh viên? Việc này tốn bao lâu? | Quy trình; thời gian ghi rõ là ước lượng hay số đo |
-| QL03 | Số liệu nào cần để theo dõi một lớp hoặc học phần? | Chỉ số cụ thể, ví dụ tỷ lệ nộp bài, tiến bộ, phân bố band |
-| QL04 | Yêu cầu nào về lưu trữ, quyền truy cập và xóa audio, kết quả của sinh viên? | Quy định đang áp dụng; chưa có nguồn thì ghi chưa xác minh |
-| QL05 | Với điều kiện nào đơn vị chấp nhận dùng kết quả do AI ước lượng? | Ví dụ chỉ để luyện tập, bắt buộc giảng viên duyệt |
-| QL06 | Hình thức chi phí nào khả thi? | Trường trả, sinh viên trả theo lượt, mức giá chấp nhận được |
-| QL07 | Hệ thống cần kết nối với công cụ nào đang dùng? | LMS, tài khoản Google, email hoặc công cụ khác |
-| QL08 | Có điểm nào nhóm hiểu sai hoặc bỏ sót? | Phản hồi mở và phần người tham gia muốn rút khỏi báo cáo |
-
 ## Thu thập, phân tích và traceability
 
 1. Nguyên duyệt câu hỏi; thử cách hiểu câu hỏi với một người, ghi mọi sửa đổi version trước khảo sát chính thức. Pilot không nhập vào mẫu chính trừ khi protocol ghi rõ và dữ liệu tương thích.
@@ -97,11 +60,11 @@ Cuối buổi, đọc lại ghi chép chính để người tham gia sửa sai. 
 
 ## Điều kiện khép task
 
-Có phản hồi/biên bản của người thật với ngày và nguồn truy cập được, consent phù hợp, tổng hợp đúng dữ liệu và bảng traceability được Nguyên kiểm tra. Chỉ chuẩn bị bộ câu hỏi chưa hoàn tất W4-N5. KPI chốt và so sánh giải pháp là phần TC1 riêng; tài liệu này chưa claim các mục đó đã đạt.
+Có phản hồi của người thật với ngày và nguồn truy cập được, consent phù hợp, tổng hợp đúng dữ liệu và bảng traceability được Nguyên kiểm tra. Chỉ chuẩn bị bộ câu hỏi chưa hoàn tất W4-N5. KPI chốt và so sánh giải pháp là phần TC1 riêng; tài liệu này chưa claim các mục đó đã đạt.
 
 ## Lịch sử phiên bản
 
 | Version | Ngày | Thay đổi |
 | --- | --- | --- |
 | v1.0 | 12/10/2026 | Bộ câu hỏi SV01–SV12, GV01–GV11, lời đồng ý, quy trình thu (Nguyên) |
-| v1.1 | 15/12/2026 | Chuyển sang Google Form: phiếu sinh viên có câu đồng ý không lưu khi từ chối, hai câu sàng lọc SC01–SC02, lời câu hỏi viết lại giữ nghĩa (cột "Lời trên Google Form"); biên bản phỏng vấn thu bằng form riêng; thêm QL01–QL08; mục tiêu mẫu theo báo cáo cuối kỳ (từ 30 phiếu sinh viên, 2 giảng viên, 1 quản lý). Sang soạn, chờ Nguyên duyệt |
+| v1.1 | 15/12/2026 | Chuyển sang Google Form: phiếu sinh viên có câu đồng ý không lưu khi từ chối, hai câu sàng lọc SC01–SC02, lời câu hỏi viết lại giữ nghĩa (cột "Lời trên Google Form"); bỏ phần phỏng vấn giảng viên GV01–GV11 (vẫn xem được ở v1.0 trong lịch sử Git) vì thực nghiệm chỉ gồm sinh viên; mục tiêu từ 30 phiếu sinh viên. Sang soạn, chờ Nguyên duyệt |
