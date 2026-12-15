@@ -74,7 +74,7 @@ def test_a_feature_set_refuses_the_same_name_twice():
 def test_scoring_vector_refuses_a_hole_instead_of_filling_it():
     """Mot vector cham diem thieu mot o phai bao loi, khong duoc lang le thay bang 0.
 
-    Neu thay bang 0 thi ket qua tra ve la mot con so trong khoang 0-6, nhin
+    Neu thay bang 0 thi ket qua tra ve la mot con so trong khoang 1-6, nhin
     khong khac gi moi con so hop le khac -- khong ai phat hien duoc.
     """
     fs = FeatureSet(

@@ -2,7 +2,7 @@
 
 * where a score sits inside its band, in thirds, with the band above;
 * a learner's report and progress carry that position, so the pages show the
-  band and not the 0-6 number;
+  band and not the 1-6 number;
 * the class statistics go by the band of the prompt answered;
 * a submission names its prompt; the blind rating, the feedback study, the
   research export and the old practice home are gone.

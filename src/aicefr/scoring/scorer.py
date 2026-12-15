@@ -168,7 +168,7 @@ def direct_duration_limit(model: dict) -> float | None:
 
 
 def predict_overall(features: FeatureSet, model: dict) -> tuple[float | None, list[ReasonCode]]:
-    """Predict the overall 0-6 score. Missing features or out-of-distribution input
+    """Predict the overall 1-6 score. Missing features or out-of-distribution input
     means no score is produced."""
     missing = [n for n in model["feature_order"] if features.value_of(n) is None]
     if missing:

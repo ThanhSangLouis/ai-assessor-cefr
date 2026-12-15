@@ -360,7 +360,7 @@ Bốn tab:
 Thêm 14/09/2026. Khác M4 ở câu hỏi nó trả lời: M4 nói về **một bài**, màn này nói
 về **một người theo thời gian**.
 
-- Biểu đồ đường trên thang 0–6 **cố định** — co trục theo dữ liệu là cách dễ nhất
+- Biểu đồ đường trên thang 1–6 **cố định** — co trục theo dữ liệu là cách dễ nhất
   để biến dao động 0,2 điểm thành một ngọn núi.
 - Điểm giảng viên đã xác nhận và điểm máy ước lượng vẽ khác nhau (chấm đặc / chấm
   rỗng), kèm chú giải. Gộp chung sẽ khiến một con số chưa ai kiểm tra trông như

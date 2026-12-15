@@ -66,9 +66,9 @@ cần sửa gì. Giảng viên thì không đủ thời gian nghe từng bài. S
       Chọn đề theo band, có thời gian chuẩn bị rồi ghi âm ngay trên máy tính hay điện thoại, không cần cài đặt. Có thể tải file lên nếu micro gặp sự cố.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/assets/readme/report.webp" alt="Báo cáo bài nói: điểm 5.37 trên thang 0 đến 6, band C1, khoảng tin cậy 90 phần trăm và việc cần làm để lên band tiếp theo">
+      <img src="docs/assets/readme/report.webp" alt="Báo cáo bài nói: điểm 5.37 trên thang 1 đến 6, band C1, khoảng tin cậy 90 phần trăm và việc cần làm để lên band tiếp theo">
       <h3>Báo cáo có bằng chứng</h3>
-      Điểm trên thang 0–6, một band CEFR, việc cần làm để lên band tiếp theo. Bấm vào một từ để nghe lại đúng chỗ đó trong bản ghi.
+      Điểm trên thang 1–6, một band CEFR, việc cần làm để lên band tiếp theo. Bấm vào một từ để nghe lại đúng chỗ đó trong bản ghi.
     </td>
   </tr>
   <tr>
@@ -108,7 +108,7 @@ cần sửa gì. Giảng viên thì không đủ thời gian nghe từng bài. S
 flowchart TB
     subgraph SP ["Dịch vụ speech chấm một bản ghi 40–60 giây"]
         direction LR
-        A["Kiểm chất lượng<br/>độ dài, âm lượng"] --> B["VAD<br/>tách tiếng nói"] --> C["Whisper<br/>chép lời từng từ"] --> D["Đặc trưng<br/>tốc độ, ngập ngừng,<br/>từ vựng, từ nối"] --> E["Ridge scorer<br/>điểm 0–6, band"] --> F["Trust layer<br/>khoảng tin cậy 90%"]
+        A["Kiểm chất lượng<br/>độ dài, âm lượng"] --> B["VAD<br/>tách tiếng nói"] --> C["Whisper<br/>chép lời từng từ"] --> D["Đặc trưng<br/>tốc độ, ngập ngừng,<br/>từ vựng, từ nối"] --> E["Ridge scorer<br/>điểm 1–6, band"] --> F["Trust layer<br/>khoảng tin cậy 90%"]
     end
     SP --> G{"Đủ chắc chắn?"}
     G -->|có| H(["Báo cáo cho người học"])

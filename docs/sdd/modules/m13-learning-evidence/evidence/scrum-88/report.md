@@ -16,7 +16,7 @@ Browser review used only fixture accounts and a generated one-second tone to mak
 | Student task list | Both prompts appear with distinct titles, version `1`, and the 40–60-second duration. |
 | Student upload page | The selected prompt is visible; 30-second preparation controls and file-upload controls render. No upload was made in this browser flow. |
 | Teacher blind rating | The assigned page shows the same prompt, expected response duration, and audio player. The teacher view does not show the participant ID, response ID, machine score, or the other rater's score. |
-| Rubric details | Expanding “Rubric mô tả mức A2–B2” shows all five criterion anchors, 0–6 scoring in 0.5 steps, holistic overall scoring, separate band selection, and `Interaction=null/insufficient_evidence` for monologues. The form has five criterion inputs plus a separate overall score and band. |
+| Rubric details | Expanding “Rubric mô tả mức A2–B2” shows all five criterion anchors, 1–6 scoring in 0.5 steps, holistic overall scoring, separate band selection, and `Interaction=null/insufficient_evidence` for monologues. The form has five criterion inputs plus a separate overall score and band. |
 
 Screenshots captured from the local fixture UI:
 

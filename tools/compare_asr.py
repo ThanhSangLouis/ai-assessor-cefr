@@ -13,7 +13,7 @@ routing -- once per recogniser and reports, per recording and in total:
 * score, band and the reasons a response goes to a teacher;
 * `asr_conf_mean`, the feature a recogniser moves most;
 * how far the two transcripts differ (word edit distance / words);
-* with `--labels` (a CSV of `file,score` with a teacher's 0-6 score), the mean
+* with `--labels` (a CSV of `file,score` with a teacher's 1-6 score), the mean
   absolute error of each recogniser against it -- the number that decides.
 
 Needs the `[asr,vad]` extras and the real artifacts (`AICEFR_MODEL_DIR`). Run it
@@ -49,7 +49,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("recordings", nargs="+")
     ap.add_argument("--models", nargs="+", default=["small", "large-v3"])
-    ap.add_argument("--labels", help="CSV file,score: a teacher's 0-6 score per recording")
+    ap.add_argument("--labels", help="CSV file,score: a teacher's 1-6 score per recording")
     ap.add_argument("--threads", type=int, default=2, help="CPU threads, as on the server")
     ap.add_argument("--task", default="P3")
     ap.add_argument("--json", action="store_true", help="print JSON instead of a table")

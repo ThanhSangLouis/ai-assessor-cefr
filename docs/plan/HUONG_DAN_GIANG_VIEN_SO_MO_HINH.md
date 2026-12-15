@@ -47,10 +47,10 @@ hình nào cũng được, trên chính đặc trưng đã lưu của bài đó.
 Vào **Chấm mù** ở thanh bên (địa chỉ `/rate`). Mỗi dòng là một phiếu. Mở từng phiếu:
 
 1. **Đọc đề bài**, rồi **nghe hết bản ghi**. Nghe lại bao nhiêu lần cũng được.
-2. Chấm **năm tiêu chí** trên thang **0–6, bước 0,5**: Vốn từ, Ngữ pháp, Độ trôi chảy, Mạch lạc,
-   Phát âm dễ nghe. Thang 0–6 gắn với CEFR: khoảng 2 là A2, 3 là B1, 4 là B2, 5 là C1. Mô tả từng
+2. Chấm **năm tiêu chí** trên thang **1–6, bước 0,5**: Vốn từ, Ngữ pháp, Độ trôi chảy, Mạch lạc,
+   Phát âm dễ nghe. Thang 1–6 gắn với CEFR: khoảng 2 là A2, 3 là B1, 4 là B2, 5 là C1. Mô tả từng
    band ở trang `/bands`.
-3. Cho **điểm tổng** (0–6, bước 0,5) và chọn **band** (A1–C2). Điểm tổng là đánh giá chung của
+3. Cho **điểm tổng** (1–6, bước 0,5) và chọn **band** (A1–C2). Điểm tổng là đánh giá chung của
    bạn, không bắt buộc bằng trung bình năm tiêu chí.
 4. Ghi **một dòng lý do**, ví dụ "ý rõ, ngập ngừng nhiều ở nửa sau".
 5. Bấm **Nộp phiếu**. **Phiếu đã nộp không sửa được**, nên kiểm lại trước khi nộp.

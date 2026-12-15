@@ -130,7 +130,7 @@ còn nghĩa gì.
 
 ### 6.2. Đào tạo giám khảo
 
-1. Đọc thang chấm (phụ lục B): 5 tiêu chí, thang 0–6, mô tả từng mức.
+1. Đọc thang chấm (phụ lục B): 5 tiêu chí, thang 1–6, mô tả từng mức.
 2. Chấm **10 bài mẫu chuẩn** đã có điểm đồng thuận từ trước, thảo luận từng chỗ
    lệch.
 3. Chỉ bắt đầu chấm thật khi đạt **kappa có trọng số ≥ 0,70** trên bộ mẫu đó.
@@ -141,12 +141,12 @@ còn nghĩa gì.
 | Chỉ số | Ngưỡng chấp nhận | Ghi chú |
 |---|---|---|
 | Kappa có trọng số bậc hai (band) | **≥ 0,70** | dưới ngưỡng thì dữ liệu không dùng để kết luận được |
-| ICC(2,1) trên điểm 0–6 | **≥ 0,75** | đo mức đồng thuận tuyệt đối, không chỉ thứ hạng |
+| ICC(2,1) trên điểm 1–6 | **≥ 0,75** | đo mức đồng thuận tuyệt đối, không chỉ thứ hạng |
 | Tỷ lệ trùng khớp tuyệt đối về band | báo cáo, không đặt ngưỡng | để hội đồng tự đọc |
 
 ### 6.4. Phân xử
 
-Bài nào hai giám khảo lệch **≥ 1,0 điểm trên thang 0–6** hoặc **lệch band** thì
+Bài nào hai giám khảo lệch **≥ 1,0 điểm trên thang 1–6** hoặc **lệch band** thì
 chuyển giám khảo thứ ba. Điểm cuối là **trung vị của ba** điểm, không phải trung
 bình — trung vị không bị một người chấm lệch kéo đi.
 
@@ -163,8 +163,8 @@ ba giám khảo. Ghi rõ bài nào thuộc loại nào khi báo cáo.
 
 | Chỉ số | Tính trên | Báo cáo kèm |
 |---|---|---|
-| PCC | điểm tổng 0–6 | khoảng tin cậy 95% bootstrap **theo người nói**, không theo bài |
-| RMSE | điểm tổng 0–6 | khoảng tin cậy 95% |
+| PCC | điểm tổng 1–6 | khoảng tin cậy 95% bootstrap **theo người nói**, không theo bài |
+| RMSE | điểm tổng 1–6 | khoảng tin cậy 95% |
 | QWK | band A2/B1/B2 | ma trận nhầm lẫn 3×3 đầy đủ |
 | Độ chính xác band **từng band** | riêng A2, B1, B2 | recall và precision mỗi band |
 
@@ -281,8 +281,8 @@ Ghi đúng những điều này, bằng tiếng Việt, một trang:
 
 ## Phụ lục B — Phiếu chấm của giám khảo
 
-Mỗi bài, mỗi giám khảo ghi: mã bài (đã xáo), 5 tiêu chí × thang 0–6
-(Range, Accuracy, Fluency, Coherence, Phonology), điểm tổng 0–6, band
+Mỗi bài, mỗi giám khảo ghi: mã bài (đã xáo), 5 tiêu chí × thang 1–6
+(Range, Accuracy, Fluency, Coherence, Phonology), điểm tổng 1–6, band
 A2/B1/B2, một dòng lý do, và ô "không chấm được" kèm lý do (bản ghi hỏng, không
 nghe rõ, nói sai đề).
 
