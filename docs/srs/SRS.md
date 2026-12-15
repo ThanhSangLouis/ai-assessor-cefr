@@ -144,7 +144,7 @@ AICEFR nhận file audio bài nói tiếng Anh (độc thoại, Task A và Task 
 | BERT text grader | Mô hình transformer đã pretrain, fine-tune nhẹ phần head để dự đoán điểm từ transcript |
 | Late fusion | Kết hợp đầu ra hai mô hình ở bước cuối bằng trọng số học được |
 | Band | Nhãn mức CEFR cuối cùng (A2/B1/B2) |
-| Score 0–6 | Thang điểm liên tục của corpus Speak & Improve, ánh xạ sang band |
+| Score 1–6 | Thang điểm của corpus Speak & Improve (giám khảo chấm 1–6, bước 0,5); điểm máy liên tục, kẹp trong 1–6 (`SCORE_MIN`, `SCORE_MAX`), ánh xạ sang band |
 | Evidence | Mảnh bằng chứng có `evidence_id`, trỏ tới vị trí cụ thể trong audio/transcript |
 | Reason code | Mã lý do chuẩn hóa khi hệ thống từ chối hoặc chuyển review |
 | Teacher review | Quy trình giảng viên xem, duyệt hoặc sửa kết quả AI |
@@ -172,7 +172,7 @@ AICEFR nhận file audio bài nói tiếng Anh (độc thoại, Task A và Task 
 | R11 | CEFR Companion Volume 2020, Council of Europe, Appendix 3 |
 | R12 | Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, hiệu lực 01/01/2026 |
 | R13 | Nghị định 356/2025/NĐ-CP quy định chi tiết thi hành Luật 91/2025/QH15, hiệu lực 01/01/2026 |
-| R14 | Speak & Improve Corpus 2025 — 5.616 file tập dev, có nhãn điểm CEFR 0–6 |
+| R14 | Speak & Improve Corpus 2025 — 5.616 file tập dev, có nhãn điểm CEFR 1–6 |
 | R15 | IEEE Std 830-1998 / ISO/IEC/IEEE 29148:2018 — cấu trúc SRS |
 
 ---
@@ -207,7 +207,7 @@ Hệ thống viết bằng Python, chạy local-first, đóng gói bằng Docker
                      |                               |
                      +------------> late fusion <----+
                                      |
-                            score 0-6 + confidence
+                            score 1-6 + confidence
                                      v
                             [M5c: Band mapper] -> A2 / B1 / B2
                                      v
@@ -230,7 +230,7 @@ Hệ thống viết bằng Python, chạy local-first, đóng gói bằng Docker
 | F2. Kiểm tra chất lượng audio | Đo 5 chỉ số kỹ thuật, chặn bài không đủ chất lượng bằng reason code |
 | F3. Nhận dạng tiếng nói | Sinh transcript verbatim + word timestamp + confidence từng từ |
 | F4. Trích đặc trưng | 14 đặc trưng fluency/lexical/chất lượng, có `feature_version` |
-| F5. Chấm điểm | Ridge + BERT grader → điểm 0–6 → band A2/B1/B2 + độ tin cậy |
+| F5. Chấm điểm | Ridge + BERT grader → điểm 1–6 → band A2/B1/B2 + độ tin cậy |
 | F6. Báo cáo bằng chứng | Ghép điểm với đoạn transcript, mốc pause/filler, từ confidence thấp |
 | F7. Chuyển giảng viên | Sinh cờ review theo 4 quy tắc, quản lý hàng đợi, ghi audit khi duyệt/sửa |
 | F8. Quản trị và dữ liệu | Tài khoản/phân quyền, xuất dữ liệu cá nhân, xóa theo yêu cầu rút consent |
@@ -264,9 +264,9 @@ Ba actor này là **toàn bộ** vai trò được cài đặt. Không có vai t
 
 | Mã | Nội dung | Ảnh hưởng nếu sai |
 | --- | --- | --- |
-| A-01 | Corpus Speak & Improve 2025 (5.616 file dev, nhãn 0–6) dùng được cho huấn luyện theo license đã kiểm tra | Không có dữ liệu huấn luyện → phải chuyển sang mô hình rule-based, giảm claim |
+| A-01 | Corpus Speak & Improve 2025 (5.616 file dev, nhãn 1–6) dùng được cho huấn luyện theo license đã kiểm tra | Không có dữ liệu huấn luyện → phải chuyển sang mô hình rule-based, giảm claim |
 | A-02 | Dữ liệu sinh viên Việt Nam **chỉ dùng để kiểm định**, không dùng huấn luyện, và chỉ thu khi có phiếu đồng thuận đã ký | Không có consent → chỉ báo cáo kết quả trên corpus công khai |
-| A-03 | Ánh xạ thang 0–6 của S&I sang A2/B1/B2 được GV Ngoại ngữ xác nhận trước W6 | Band mapper không có cơ sở → chỉ trả điểm 0–6, không trả band |
+| A-03 | Ánh xạ thang 1–6 của S&I sang A2/B1/B2 được GV Ngoại ngữ xác nhận trước W6 | Band mapper không có cơ sở → chỉ trả điểm 1–6, không trả band |
 | A-04 | FFmpeg/ffprobe, librosa, faster-whisper, transformers cài được offline từ cache đã chuẩn bị | Không chạy được demo offline |
 | A-05 | Giảng viên đánh giá có ít nhất 2 người và cam kết review tối thiểu 60 bài trong W8–W9 | Không đủ dữ liệu human reference để báo cáo độ đồng thuận |
 | A-06 | Tiêu chí **Interaction** không được chấm trong bản này; API luôn trả `null` + `insufficient_evidence` | Nếu cố chấm từ độc thoại → vi phạm R1/R3, mất hiệu lực đo lường |
@@ -551,7 +551,7 @@ Ngưỡng mặc định (`qc_config_version = "qc-v1"`, là ngưỡng candidate,
 
 ### FR-18 — Mô hình chấm trên đặc trưng
 
-**Mô tả:** Ridge regression (scikit-learn) huấn luyện trên đặc trưng của Speak & Improve 2025, dự đoán điểm liên tục 0–6.
+**Mô tả:** Ridge regression (scikit-learn) huấn luyện trên đặc trưng của Speak & Improve 2025, dự đoán điểm liên tục trên thang 1–6.
 **Ưu tiên:** M
 
 | Acceptance Criteria |
@@ -562,7 +562,7 @@ Ngưỡng mặc định (`qc_config_version = "qc-v1"`, là ngưỡng candidate,
 
 ### FR-19 — Mô hình chấm trên văn bản
 
-**Mô tả:** BERT text grader (backbone đóng băng, chỉ huấn luyện regression head) nhận `transcript_clean`, dự đoán điểm 0–6.
+**Mô tả:** BERT text grader (backbone đóng băng, chỉ huấn luyện regression head) nhận `transcript_clean`, dự đoán điểm trên thang 1–6.
 **Ưu tiên:** M
 
 | Acceptance Criteria |
@@ -587,11 +587,11 @@ Ngưỡng mặc định (`qc_config_version = "qc-v1"`, là ngưỡng candidate,
 | **AC-20.2** — *Given* `score_text` không tính được (transcript quá ngắn), *When* fusion chạy, *Then* hệ thống dùng riêng `score_feature` và ghi `fusion_mode = "feature_only"` vào kết quả. |
 | **AC-20.3** — *Given* file `fusion_{version}.json` bị thiếu, *When* ứng dụng khởi động, *Then* ứng dụng dừng với lỗi cấu hình, không rơi về trọng số mặc định 0,5/0,5. |
 
-### FR-21 — Quy điểm 0–6 về band A2/B1/B2
+### FR-21 — Quy điểm 1–6 về band A2/B1/B2
 
 **Mô tả:** Hệ thống ánh xạ điểm liên tục sang band theo bảng ngưỡng có version (`band_map_v1`), đồng thời trả khoảng cách tới ranh giới gần nhất.
 
-| Điểm 0–6 | Band |
+| Điểm 1–6 | Band |
 | --- | --- |
 | < 2,50 | A2 |
 | 2,50 – 4,19 | B1 |
@@ -1827,7 +1827,7 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 
 ### FR-106 — Trình độ hiện tại từ các bài gần nhất (D119)
 
-**Mô tả:** Một bài nói là một đề trong một ngày: band của bài là ước lượng cho bản ghi đó, chưa phải cho người nói. Hệ thống tính **trình độ hiện tại** của học viên bằng trung bình điểm 0–6 của tối đa 4 bài có điểm gần nhất trong 30 ngày, mỗi đề chỉ tính bài mới nhất, rồi đổi ra **một** band theo bảng ngưỡng đang dùng. Dưới 3 bài thì chưa nêu trình độ và ghi còn thiếu mấy bài. Bài đang mang một mã thuộc tập chuyển giảng viên của `ReviewRouter`, hoặc bị bước kiểm chất lượng yêu cầu người nghe lại, không được tính cho tới khi giảng viên xác nhận. Trình độ không lưu trong cơ sở dữ liệu: tính lại mỗi lần đọc (`report/level.py`). Từ D119, `SCORE_NEAR_BOUNDARY` không thuộc tập chuyển giảng viên và bộ chấm không gắn mã này: khoảng tin cậy của một bài đi kèm kết quả để giảng viên đọc, không tự đưa bài vào hàng đợi. Ở danh sách lớp, giảng viên thấy trình độ của từng học viên; trình độ cách một ngưỡng band không quá 0,25 điểm có nhãn "Sát ngưỡng". Người học thấy một band trên báo cáo, không thấy khoảng tin cậy; trang duyệt của giảng viên vẫn hiện khoảng này. Bài chấm trước D119 giữ trạng thái và mã lý do cũ. **Bổ sung D120 (SCRUM-187):** ở danh sách lớp, trình độ mở ra các bài đã tạo nên nó để giảng viên nghe lại; giảng viên xác nhận hoặc sửa được bài đã chấm xong mà chưa ai xác nhận (FR-30). Bài mà giảng viên đổi band nhưng không nhập điểm thì không vào trình độ. Khi chưa đủ căn cứ, người học được biết còn thiếu mấy **đề**, có bài nào đang chờ giảng viên và có đề nào làm lại.
+**Mô tả:** Một bài nói là một đề trong một ngày: band của bài là ước lượng cho bản ghi đó, chưa phải cho người nói. Hệ thống tính **trình độ hiện tại** của học viên bằng trung bình điểm 1–6 của tối đa 4 bài có điểm gần nhất trong 30 ngày, mỗi đề chỉ tính bài mới nhất, rồi đổi ra **một** band theo bảng ngưỡng đang dùng. Dưới 3 bài thì chưa nêu trình độ và ghi còn thiếu mấy bài. Bài đang mang một mã thuộc tập chuyển giảng viên của `ReviewRouter`, hoặc bị bước kiểm chất lượng yêu cầu người nghe lại, không được tính cho tới khi giảng viên xác nhận. Trình độ không lưu trong cơ sở dữ liệu: tính lại mỗi lần đọc (`report/level.py`). Từ D119, `SCORE_NEAR_BOUNDARY` không thuộc tập chuyển giảng viên và bộ chấm không gắn mã này: khoảng tin cậy của một bài đi kèm kết quả để giảng viên đọc, không tự đưa bài vào hàng đợi. Ở danh sách lớp, giảng viên thấy trình độ của từng học viên; trình độ cách một ngưỡng band không quá 0,25 điểm có nhãn "Sát ngưỡng". Người học thấy một band trên báo cáo, không thấy khoảng tin cậy; trang duyệt của giảng viên vẫn hiện khoảng này. Bài chấm trước D119 giữ trạng thái và mã lý do cũ. **Bổ sung D120 (SCRUM-187):** ở danh sách lớp, trình độ mở ra các bài đã tạo nên nó để giảng viên nghe lại; giảng viên xác nhận hoặc sửa được bài đã chấm xong mà chưa ai xác nhận (FR-30). Bài mà giảng viên đổi band nhưng không nhập điểm thì không vào trình độ. Khi chưa đủ căn cứ, người học được biết còn thiếu mấy **đề**, có bài nào đang chờ giảng viên và có đề nào làm lại.
 **Ưu tiên:** S
 
 | Acceptance Criteria |
@@ -2862,7 +2862,7 @@ Mọi NFR dưới đây đều có ràng buộc định lượng và phương ph
 | **NFR-01** | Hiệu năng — độ trễ pipeline | Thời gian xử lý đầy đủ (QC → ASR → feature → scoring → report) cho một bài nói **120 giây** phải ≤ **60 giây** ở phân vị 90 (P90) trên máy tham chiếu | `benchmarks/bench_pipeline.py` chấm lần lượt 30 bài 120 giây bằng đúng recogniser và mô hình của dịch vụ `speech`, ghi P50/P90/P99 vào `benchmarks/results.json` và trả mã lỗi khi P90 > 60 giây; `tests/test_bench_pipeline.py` kiểm phần tính phân vị. Cần tệp mô hình nên chạy tay trước mỗi lần phát hành (SCRUM-219) |
 | **NFR-02** | Hiệu năng — phản hồi API | Các endpoint đồng bộ (`POST /sessions`, `GET /responses`, `GET /reports/{id}`, `GET /review/queue`) phải trả về trong ≤ **300 ms** ở P95 với DB chứa 1.000 response | `tests/e2e/test_nonfunctional_latency.py` (SCRUM-210): 20 người dùng đồng thời trên máy chủ uvicorn và MongoDB thật, đọc P95; chạy trong job `e2e` của CI |
 | **NFR-03** | Hiệu năng — thông lượng | Hệ thống xử lý được ≥ **40 bài nói 120 giây trong 60 phút** với 2 worker chạy song song, không lỗi OOM | Suy từ `benchmarks/bench_pipeline.py`: thời gian xử lý mỗi bài 120 giây × 40 bài ÷ 2 worker phải ≤ 60 phút; RSS đỉnh đọc bằng `docker stats` của container `speech` |
-| **NFR-04** | Độ chính xác — chấm điểm | Trên tập dev Speak & Improve 2025 chia theo speaker, mô hình fusion đạt **QWK(AI, nhãn) ≥ 0,60** và **RMSE ≤ 1,10** trên thang 0–6; **tỷ lệ lệch từ 2 band trở lên ≤ 5%** | Đánh giá ngoài repo vì dữ liệu Speak & Improve không được công bố: notebook huấn luyện xuất QWK, RMSE và tỷ lệ lệch từ 2 band trên dev và eval; SHA-256 của mô hình đạt ngưỡng được ghim trong `src/aicefr/scoring/artifacts.py` |
+| **NFR-04** | Độ chính xác — chấm điểm | Trên tập dev Speak & Improve 2025 chia theo speaker, mô hình fusion đạt **QWK(AI, nhãn) ≥ 0,60** và **RMSE ≤ 1,10** trên thang 1–6; **tỷ lệ lệch từ 2 band trở lên ≤ 5%** | Đánh giá ngoài repo vì dữ liệu Speak & Improve không được công bố: notebook huấn luyện xuất QWK, RMSE và tỷ lệ lệch từ 2 band trên dev và eval; SHA-256 của mô hình đạt ngưỡng được ghim trong `src/aicefr/scoring/artifacts.py` |
 | **NFR-05** | Độ chính xác — ASR | WER của ASR trên tập 20 bài do người chép tay (from scratch) phải được **đo và báo cáo**; nếu WER > **35%** trên một nhóm điều kiện, hệ thống phải tự bật `ASR_LOW_CONFIDENCE` cho nhóm đó | Đo trên tập bài có bản chép tay của người; dịch vụ tự gắn `ASR_LOW_CONFIDENCE` khi độ tin cậy của bản chép lời thấp (`ReviewRouter.low_asr_conf`, `tests/test_reliability.py`) |
 | **NFR-06** | Độ chính xác — hiệu quả cờ review | Bộ quy tắc cờ phải bắt được ≥ **70% số bài lệch từ 2 band trở lên** trong khi gắn cờ ≤ **25% tổng số bài** | Đo trên bài có nhãn giảng viên sau thực nghiệm người dùng; các quy tắc cờ được kiểm trong `tests/test_reliability.py` và `tests/test_validity_shield.py` |
 | **NFR-07** | Bảo mật — xác thực | Mật khẩu băm bằng bcrypt cost ≥ **12**; phiên đăng nhập mang bằng **JWT (HS256)** trong cookie `HttpOnly`, `SameSite=Lax`, ký bằng khoá riêng của bản triển khai; token hết hạn (`exp`) sau ≤ **8 giờ** và chỉ có hiệu lực khi bản ghi phiên của nó (`sid`) còn trong collection `session`, nên đăng xuất, đổi mật khẩu hay tắt tài khoản vô hiệu token ngay (D091, thay QD-07); khóa tài khoản **15 phút** sau **5 lần** đăng nhập sai liên tiếp | `tests/test_auth.py`, `tests/test_login_register_tc.py`, `tests/test_admin_access.py`: cost bcrypt, cookie `HttpOnly` và `SameSite`, hạn token, thu hồi phiên, khoá sau 5 lần sai |
@@ -2912,7 +2912,7 @@ Bảng `identity_map` (họ tên, email, mã sinh viên ↔ `participant_id`) **
 
 | Nguồn | Dùng cho | Khối lượng | License / điều kiện | Ghi chú |
 | --- | --- | --- | --- | --- |
-| Speak & Improve Corpus 2025 | **Huấn luyện và tuning** mô hình chấm | 5.616 file tập dev, có nhãn CEFR 0–6 | Theo điều khoản của nhà phát hành corpus; ghi vào `docs/license_inventory.md` | Đã tải về, chia fold theo speaker |
+| Speak & Improve Corpus 2025 | **Huấn luyện và tuning** mô hình chấm | 5.616 file tập dev, có nhãn CEFR 1–6 | Theo điều khoản của nhà phát hành corpus; ghi vào `docs/license_inventory.md` | Đã tải về, chia fold theo speaker |
 | Dữ liệu bài nói sinh viên Việt Nam | **Chỉ kiểm định** (validation), không huấn luyện | Mục tiêu 60–90 speaker; tối thiểu 40 | Thu theo phiếu đồng thuận đã duyệt (R8) | Không đưa vào tập huấn luyện trong bất kỳ trường hợp nào |
 | faster-whisper `small` | ASR | Model weights ~484 MB | MIT (ctranslate2) / model theo license gốc Whisper | Cache trong Docker image |
 | BERT base (English) | Text grader backbone | ~440 MB | Apache 2.0 | Chỉ huấn luyện regression head |
@@ -2981,7 +2981,7 @@ Chân trang: khối `provenance` gồm 7 trường version và thời điểm ch
 
 Kết quả của chính người học xếp theo thời gian (FR-27a).
 
-- Biểu đồ đường trên thang 0–6 **cố định**, không co theo dữ liệu.
+- Biểu đồ đường trên thang 1–6 **cố định**, không co theo dữ liệu.
 - Điểm đã được giảng viên xác nhận và điểm máy ước lượng vẽ khác nhau, có chú giải.
 - Một dòng nhận định xu hướng, hoặc câu "chưa đủ dữ liệu" / "chưa kết luận được" kèm lý do bằng số.
 - Bảng từng bài kèm liên kết tới báo cáo và nút in / lưu PDF.
