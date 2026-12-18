@@ -2,7 +2,7 @@
 
 | Thuộc tính | Giá trị |
 | --- | --- |
-| Phiên bản cấu trúc | 7 (collection `schema_migrations`) |
+| Phiên bản cấu trúc | 30 (collection `schema_migrations`) |
 | Hệ quản trị | MongoDB 7.0 (MongoDB 8 không khởi động được trên nhân Linux 6.19 đến 7.0.13, lỗi SERVER-121912), một database `aicefr`, một người dùng `core` chỉ đọc ghi database đó (D048). Kiểm thử và chạy thử một máy dùng kho trong bộ nhớ (`mongomock`) |
 | Cấu trúc chuẩn | [`schema_core.json`](schema_core.json) (collection và chỉ mục), sinh bằng `python -m aicefr.db_cli snapshot` |
 | Sơ đồ | [`erd_core.mmd`](erd_core.mmd) |

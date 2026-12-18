@@ -30,9 +30,11 @@ ARG VAD=0
 ARG TEXT=0
 # EC2 runs on CPU. Install the CPU wheel before the vad and text extras so
 # neither pulls CUDA libraries into the speech image.
+# shortcut: torch 2.16 removed torch.jit.load, which silero-vad 6.3 still calls, so
+# the speech image silently fell back to EnergyVad; lift the cap once silero-vad loads on 2.16.
 RUN /opt/venv/bin/pip install ".[services,asr]" \
  && if [ "$VAD" = "1" ] || [ "$TEXT" = "1" ]; then \
-      /opt/venv/bin/pip install "torch>=2.2" --index-url https://download.pytorch.org/whl/cpu; \
+      /opt/venv/bin/pip install "torch>=2.2,<2.16" --index-url https://download.pytorch.org/whl/cpu; \
     fi \
  && if [ "$VAD" = "1" ]; then /opt/venv/bin/pip install ".[vad]"; fi \
  && if [ "$TEXT" = "1" ]; then /opt/venv/bin/pip install ".[text]"; fi \
