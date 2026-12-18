@@ -750,6 +750,16 @@ body.staff .act-legend i { display: inline-block; width: 10px; height: 10px; mar
 body.staff .act-legend i.k0 { background: var(--brand); }
 body.staff .act-legend i.k1 { background: #2f9e6e; }
 body.staff .act-legend i.k2 { background: #8a6fd1; }
+/* /teach/stats: the activity table keeps one size whatever the filter or page (1 row or 25,
+   "18/12" or "Tuần 14/12"), so the card does not grow and shrink under the pointer. The rows
+   scroll inside the box under a head that stays put; the pager keeps its place on one page. */
+body.staff .table-scroll.activity-scroll { height: 30rem; overflow-y: auto; scrollbar-gutter: stable; }
+body.staff .activity-scroll thead th { position: sticky; top: 0; z-index: 1; }
+body.staff .activity-table { table-layout: fixed; min-width: 30rem; }
+body.staff .activity-table :is(th, td) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.staff .pager-slot { min-height: 50px; }
+/* The class numbers stay while the next class loads; they read as being updated. */
+body.staff #stats-panel[aria-busy="true"] { opacity: 0.6; transition: opacity 0.15s; }
 @media (max-width: 760px) {
   body.staff .range-seg button, body.staff .pager > button { width: auto; }
 }
@@ -845,6 +855,8 @@ body.staff .tt-month .tt-cell.is-today { background: var(--brand-soft); }
   body.staff .stat { padding: 6pt 8pt; }
   body.staff .stat b { font-size: 16pt; }
   body.staff .table-scroll { overflow: visible; border-color: #999; }
+  body.staff .table-scroll.activity-scroll { height: auto; }
+  body.staff .pager-slot { min-height: 0; }
   body.staff th, body.staff td { padding: 4pt 6pt; }
   /* Bars and band colours carry the reading: print them as drawn. */
   body.staff :is(.band-bar-fill, .band-bar-track, .band-chip, .stat.attention, .notice) {
