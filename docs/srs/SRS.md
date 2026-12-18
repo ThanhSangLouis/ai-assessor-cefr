@@ -18,7 +18,7 @@
 | Đơn vị suy luận | Một bài nói, tức một file audio |
 | Kho mã nguồn | `github.com/ThanhSangLouis/ai-assessor-cefr` |
 
-**Tóm tắt cho người đọc nhanh.** Tài liệu này đặc tả **108 yêu cầu chức năng** (FR-01 đến FR-106, thêm FR-21a và FR-27a; 18 mục đã gỡ, giữ làm lịch sử), **18 yêu cầu phi chức năng**, **40 quy tắc nghiệp vụ** (mục 2.6; 16 đã gỡ cùng tính năng của chúng) và **41 use case** (7 đã gỡ), mỗi yêu cầu đều có tiêu chí chấp nhận dạng Given/When/Then có thể kiểm chứng bằng kiểm thử tự động. Hệ thống nhận một file audio do sinh viên thu, chạy kiểm tra chất lượng, nhận dạng tiếng nói, trích đặc trưng, chấm sơ bộ theo CEFR kèm bằng chứng truy vết được, và chuyển những bài không chắc chắn cho giảng viên duyệt. Hệ thống **không cấp chứng chỉ** và **không thay thế quyết định của giảng viên**.
+**Tóm tắt cho người đọc nhanh.** Tài liệu này đặc tả **108 yêu cầu chức năng** (FR-01 đến FR-106, thêm FR-21a và FR-27a; 17 mục đã gỡ, giữ làm lịch sử: FR-38, 42, 44, 61–64, 67–70, 72, 73, 76–78, 80), **18 yêu cầu phi chức năng**, **40 quy tắc nghiệp vụ** (mục 2.6; 16 đã gỡ cùng tính năng của chúng) và **41 use case** (7 đã gỡ), mỗi yêu cầu đều có tiêu chí chấp nhận dạng Given/When/Then có thể kiểm chứng bằng kiểm thử tự động. Hệ thống nhận một file audio do sinh viên thu, chạy kiểm tra chất lượng, nhận dạng tiếng nói, trích đặc trưng, chấm sơ bộ theo CEFR kèm bằng chứng truy vết được, và chuyển những bài không chắc chắn cho giảng viên duyệt. Hệ thống **không cấp chứng chỉ** và **không thay thế quyết định của giảng viên**.
 
 ## Lịch sử phiên bản
 
@@ -1431,6 +1431,8 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 | ~~AC-77.9~~ *(gỡ bởi D078)* — *Given* người nhóm "Chỉ điểm" có một bài đủ nhận xét, *When* quản trị viên chuyển thực nghiệm sang giai đoạn khảo sát, người đó mở báo cáo và tải bản xuất cá nhân, rồi quản trị viên đóng thực nghiệm, *Then* trong giai đoạn khảo sát báo cáo và bản xuất vẫn chỉ có điểm, không nhận xét, không ưu tiên; sau khi đóng, nhận xét hiện lại (`test_feedback_stays_held_back_through_the_survey_and_in_the_export`). |
 
 ### FR-78 — Khảo sát, phân tích và xuất dữ liệu của thực nghiệm
+
+> **Đã gỡ bởi D078 (01/11/2026)** cùng FR-77; phần dưới giữ làm lịch sử.
 
 **Mô tả:** Thực nghiệm đi một chiều: đang chạy → khảo sát → đã đóng. Ở giai đoạn khảo sát, người tham gia trả lời 5 câu Likert 1–5 ở trang Tiến độ. Kết quả chỉ tính bài làm trong giai đoạn đang chạy (trước khi chuyển sang khảo sát). Kết quả cho mỗi nhóm: số tham gia, số người có bài đầu và bài cuối cách nhau ít nhất `min_days` ngày, mức tăng điểm trung bình và độ lệch chuẩn, số lần luyện, điểm khảo sát; và chênh lệch mức tăng "Phản hồi đầy đủ − Chỉ điểm" kèm khoảng tin cậy bootstrap 95 % (2000 lần, lấy lại trong từng nhóm, hạt giống của thực nghiệm) và Hedges g. Người đã rời hoặc không còn đồng ý không vào số nào. CSV một dòng mỗi người theo mã P001…, không bút danh, không mã tài khoản. Quy trình: `docs/evidence/tc2-7-user-study/PROTOCOL_D040.md`.
 **Ưu tiên:** C
