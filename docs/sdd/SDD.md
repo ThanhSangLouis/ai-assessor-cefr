@@ -29,6 +29,8 @@
 >
 > **Bản 1.7 (29/10/2026)** — D060: sơ đồ lớp chỉ gồm thực thể và enum, quan hệ thể hiện qua thuộc tính; collection theo aggregate root (17 nghiệp vụ + `session`, `system`), xem `thiet-ke-gon-so-do-lop-va-collection.md` và `docs/db/TU_DIEN_DU_LIEU.md`. Hình 5, 5c, 5d vẽ lại theo document MongoDB. Các mục mô tả bảng SQLite ở phần sau (ví dụ mục 4.11, 4.13, 5.3) giữ nguyên làm lịch sử thiết kế của từng quyết định; nơi lưu hiện tại của mỗi bảng cũ ghi ở cột "Gộp từ" của mục 4 tài liệu thiết kế.
 
+> **Cập nhật 18/12/2026 (SCRUM-222)** — sửa cho khớp mã, mã không đổi: mục 1.5, 2.4, 3.2, 4.9 ghi MongoDB 7 và Redis thay cho SQLite, PostgreSQL, RabbitMQ; đầu mục 5 nói rõ cấu trúc đang chạy nằm ở `docs/db/schema_core.json`, mục 5.4 là lịch sử trước D048; rủi ro R-08 đóng.
+
 ---
 
 ## 1. Giới thiệu và phạm vi thiết kế
@@ -74,9 +76,9 @@ Sinh viên đại học Việt Nam, phần lớn ở dải A2–B2, thường th
 
 ### 1.5. Công nghệ đã chọn
 
-Python 3.11; FastAPI 0.141.x; Pydantic v2 (2.13.x) cho mọi hợp đồng dữ liệu; SQLite cho phát triển; `faster-whisper` (và `mlx-whisper` trên Apple Silicon) sau nhóm phụ thuộc tuỳ chọn `asr`; `soundfile` để đọc wav/flac và `ffmpeg` (phụ thuộc hệ thống, chỉ cần cho FR-39 ghi âm trên trình duyệt) để chuyển mã webm/mp4/m4a/mp3; `numpy` cho phần tính toán tín hiệu và mô hình tuyến tính; pytest, Ruff, mypy.
+Python 3.11; FastAPI 0.141.x; Pydantic v2 (2.13.x) cho mọi hợp đồng dữ liệu; MongoDB 7 qua `pymongo` (D048; kiểm thử dùng `mongomock`); `faster-whisper` (và `mlx-whisper` trên Apple Silicon) sau nhóm phụ thuộc tuỳ chọn `asr`; `soundfile` để đọc wav/flac và `ffmpeg` (phụ thuộc hệ thống, chỉ cần cho FR-39 ghi âm trên trình duyệt) để chuyển mã webm/mp4/m4a/mp3; `numpy` cho phần tính toán tín hiệu và mô hình tuyến tính; pytest, Ruff, mypy.
 
-Từ D043: PostgreSQL 16 qua `psycopg` 3 (từ D044 một schema `core`; SQLite vẫn dùng cho kiểm thử và một máy, cùng mã SQL nhờ lớp `src/aicefr/storage/db.py`), RabbitMQ 4 qua `pika`, nginx làm gateway, Docker và Docker Compose, GitHub Actions (bốn job). Các công nghệ sau **chưa hiện thực**, giữ lại vì là lựa chọn cho giai đoạn sau: SQLAlchemy 2.x ORM; scikit-learn (mô hình hiện được xuất ra JSON và suy luận bằng `numpy`); Hugging Face `transformers` cho BERT text grader; Docker, Docker Compose và GitHub Actions.
+Đang chạy (D048–D051, D115, D136): MongoDB 7, mỗi dịch vụ một database; Redis 7 qua `redis-py` (hàng đợi BullMQ cho việc chấm, Redis Streams cho sự kiện); bản ghi âm trên kho đối tượng kiểu S3 qua `minio`; nginx làm gateway, Caddy cấp TLS trên production; Docker Compose; GitHub Actions; giao diện React 19 + TypeScript dựng bằng Vite. PostgreSQL 16 và RabbitMQ 4 của D043 đã bỏ từ D048 và D050. Trên một máy, bus chạy trong tiến trình và bản ghi âm là tệp. Các công nghệ sau **chưa hiện thực**, giữ lại vì là lựa chọn cho giai đoạn sau: SQLAlchemy 2.x ORM; scikit-learn (mô hình hiện được xuất ra JSON và suy luận bằng `numpy`); Hugging Face `transformers` cho BERT text grader.
 
 ---
 
@@ -118,7 +120,7 @@ Năm **port** được khai báo là `Protocol` của Python trong `src/aicefr/p
 
 ```
 Web UI  →  FastAPI  →  ResponseProcessor
-                          ├─ Ingest              (api/main.py: lưu raw, giải mã qua port AudioDecoder)
+                          ├─ Ingest              (responses_api.py: lưu raw, giải mã qua port AudioDecoder)
                           ├─ AudioQualityChecker (duration, silence, clipping, SNR)
                           ├─ AsrEngine           (port; WhisperEngine hoặc FakeAsrEngine)
                           ├─ VoiceActivityDetector (port; SileroVad hoặc EnergyVad)
@@ -126,14 +128,14 @@ Web UI  →  FastAPI  →  ResponseProcessor
                           ├─ Scorer              (port; RidgeScorer → 1–6 → band)
                           ├─ EvidenceBuilder     (trích dẫn + mốc thời gian)
                           ├─ ReviewRouter        (cờ chuyển giảng viên)
-                          └─ ResponseStore       (port; Repository trên SQLite)
+                          └─ ResponseStore       (port; Repository trên MongoDB)
                                  ↓
                           Duyệt của giảng viên  →  Report
 ```
 
-> **Từ D043.** Ingest và lưu trữ thuộc phần `assessment` (từ D044 nằm trong dịch vụ `core`); QC, nhận dạng, đặc trưng, chấm điểm, bằng chứng và cờ chuyển giảng viên chạy trong dịch vụ `speech`, nhận việc qua RabbitMQ và trả `Response` về `core` (mục 4.18).
+> **Từ D043.** Ingest và lưu trữ thuộc phần `assessment` (từ D044 nằm trong dịch vụ `core`); QC, nhận dạng, đặc trưng, chấm điểm, bằng chứng và cờ chuyển giảng viên chạy trong dịch vụ `speech`, nhận việc qua Redis (BullMQ) và trả `Response` về `core` (mục 4.18).
 >
-> **Ghi chú đồng bộ với mã.** Bước Ingest trong sơ đồ trên gồm cả việc giải mã audio: `src/aicefr/api/main.py` gọi port `AudioDecoder` qua `FirstMatchDecoder`, adapter composite ở `src/aicefr/audio/decoder.py`. Khối `TeacherReviewService` **chưa hiện thực**: nhánh duyệt nằm ở các endpoint `/api/v1/review/*` và `Repository.apply_review`.
+> **Ghi chú đồng bộ với mã.** Bước Ingest trong sơ đồ trên gồm cả việc giải mã audio: `src/aicefr/services/core/assessment/responses_api.py` gọi port `AudioDecoder` qua `FirstMatchDecoder`, adapter composite ở `src/aicefr/audio/decoder.py`. Khối `TeacherReviewService` **chưa hiện thực**: nhánh duyệt nằm ở các endpoint `/api/v1/review/*` và `Repository.apply_review`.
 
 ---
 
@@ -373,7 +375,7 @@ flowchart LR
 
 **Hai use case chấm mù (D030): UC-21 ở hình 1b, UC-22 ở hình 1c.** `UC-21` *Giảng viên chấm mù bài nói trong đợt chấm* (FR-62, FR-63) là việc của giám khảo: mở phiếu, nghe bản ghi, chấm năm tiêu chí và điểm tổng, nộp một lần. `UC-22` *Quản trị viên tổ chức đợt chấm mù và xem độ đồng thuận* (FR-61, FR-63, FR-64) là việc của người điều phối: tạo đợt, giao phân xử, đọc báo cáo đồng thuận, tải bản xuất phiếu chấm. Cả hai **không nối với use case nào bằng `include` hay `extend`**, và với `UC-21` đó là chỗ cố ý nhất của hình 1b: chấm mù **không** phải một bước trong luồng duyệt `UC-05`. Màn hình duyệt cho thấy điểm và band của máy — đúng thứ phiếu chấm mù phải giấu — nên hai use case đi hai đường riêng (ADR-08), và trong lúc giảng viên còn phiếu mù về một bài thì `UC-05` trên bài đó bị khoá với chính họ. Quan hệ khoá lẫn nhau ấy, cũng như việc phải có đợt ở `UC-22` thì `UC-21` mới có phiếu, là **thứ tự theo thời gian và tiền điều kiện**, không phải `include` hay `extend` — cùng lý do ký đồng thuận không được vẽ thành quan hệ với `UC-01`. Phép thử vẫn là câu hỏi ở trên: hành vi của `UC-21` có được chèn vào giữa luồng của `UC-22` không? Không: giám khảo chấm vào lúc của mình, theo thứ tự riêng của mình. Mã cho phép chọn cả quản trị viên làm giám khảo, nhưng tác nhân chính của `UC-21` trong bảng SRS là giảng viên, nên hình 1c không vẽ lại use case đó — giống `UC-05`, việc mà quản trị viên cũng làm được.
 
-**Ánh xạ sang mã nguồn (viết lại 07/10/2026).** Use case không còn nằm trong một tệp router duy nhất. `src/aicefr/api/main.py` vẫn giữ phần lớn luồng của bản đầu: nộp bài và báo cáo (`UC-01`…`UC-04`), hàng đợi và quyết định duyệt (`UC-05`, `UC-06`), đồng thuận, tự xoá bài, xoá dữ liệu theo yêu cầu và xuất dữ liệu (`UC-07`, `UC-13`, `UC-14`, `UC-16`), ngưỡng QC và mô hình (`UC-08`, `UC-09`), tiến độ (`UC-15`), luyện tập theo nhiệm vụ (`UC-18`), đăng nhập và đăng xuất (`UC-17`). Bốn router riêng được gắn vào cùng ứng dụng bằng `app.include_router`: `lessons_api.py` cho lộ trình bài học (`/api/v1/learn/*` của `UC-19`, `/api/v1/teach/*` của `UC-20`), `accounts_api.py` cho tài khoản của chính mình và quản trị tài khoản (`UC-17`, `UC-10`), `google_api.py` cho đăng nhập Google (`UC-17`), `rating_api.py` cho chấm mù (`UC-21`, `UC-22`). Nhánh duyệt vẫn dựa trên `Repository.apply_review` (`TeacherReviewService` **chưa hiện thực**) và nhóm quản trị vẫn là các endpoint rời dưới `/api/v1/admin/*` (`AdminService` **chưa hiện thực**). Ba quy tắc dùng chung — kiểm tra chất lượng audio, chuyển giảng viên, nhật ký kiểm toán — ở `src/aicefr/qc/audio_qc.py`, `src/aicefr/review/router.py` và bảng `audit_log` trong `src/aicefr/storage/repository.py`. Bản trước của đoạn này sai ba chỗ: nó dùng hệ đánh số cũ UC01…UC32 mà chính mục này đã bỏ; nó ghi các nhóm được tách bằng tag tiếng Việt, trong khi tag trong mã là `student`, `teacher`, `admin`, `auth`, `web`; và nó ghi "UC22 cấu hình ngưỡng" là chưa hiện thực, trong khi ngưỡng QC đổi được lúc chạy qua `/api/v1/admin/config` từ trước D028 — còn mã `UC-22` theo SRS nay là tổ chức đợt chấm mù, đúng kiểu trùng mã khác nghĩa đã nói ở trên.
+**Ánh xạ sang mã nguồn (viết lại 07/10/2026).** Use case không nằm trong một tệp router duy nhất. Từ D044 (cập nhật 18/12/2026) mỗi phần của dịch vụ `core` có router riêng dưới `src/aicefr/services/core/`: `assessment/responses_api.py` cho nộp bài, báo cáo, tiến độ và xuất dữ liệu (`UC-01`…`UC-04`, `UC-15`, `UC-16`), `assessment/review_api.py` cho hàng đợi và quyết định duyệt (`UC-05`, `UC-06`), `assessment/admin_api.py` cho ngưỡng QC, mô hình và xoá dữ liệu (`UC-07`, `UC-08`, `UC-09`), `learning/lessons_api.py` cho lộ trình bài học (`/api/v1/learn/*` của `UC-19`, `/api/v1/teach/*` của `UC-20`), `identity/accounts_api.py`, `identity/auth_api.py` và `identity/google_api.py` cho tài khoản, đăng nhập và quản trị tài khoản (`UC-10`, `UC-17`), `billing/billing_api.py` cho thanh toán. `src/aicefr/api/main.py` chỉ ghép ba dịch vụ vào một tiến trình cho kiểm thử và chạy một máy. Chấm mù (`UC-21`, `UC-22`) đã gỡ ở D078. Nhánh duyệt vẫn dựa trên `Repository.apply_review` (`TeacherReviewService` **chưa hiện thực**) và nhóm quản trị vẫn là các endpoint rời dưới `/api/v1/admin/*` (`AdminService` **chưa hiện thực**). Ba quy tắc dùng chung — kiểm tra chất lượng audio, chuyển giảng viên, nhật ký kiểm toán — ở `src/aicefr/qc/audio_qc.py`, `src/aicefr/review/router.py` và bảng `audit_log` trong `src/aicefr/storage/repository.py`. Bản trước của đoạn này sai ba chỗ: nó dùng hệ đánh số cũ UC01…UC32 mà chính mục này đã bỏ; nó ghi các nhóm được tách bằng tag tiếng Việt, trong khi tag trong mã là `student`, `teacher`, `admin`, `auth`, `web`; và nó ghi "UC22 cấu hình ngưỡng" là chưa hiện thực, trong khi ngưỡng QC đổi được lúc chạy qua `/api/v1/admin/config` từ trước D028 — còn mã `UC-22` theo SRS nay là tổ chức đợt chấm mù, đúng kiểu trùng mã khác nghĩa đã nói ở trên.
 
 ### 3.2. Sơ đồ lớp (Class diagram)
 
@@ -510,8 +512,8 @@ một bài nộp thì có bản ghi âm và có thời điểm nộp, bất kể
    **`AnalysisWindow`**. Chúng là cùng một đoạn thời gian ở hai thời điểm; giữ
    hai lớp bắt mọi chỗ dùng phải chuyển qua lại và phải nhớ đang cầm cái nào.
 4. `ProcessingReport` → **`Response`**. Lớp này là *bài nói đã nộp* — nó giữ
-   `audioPath`, `status`, thời điểm nộp và mọi kết quả sinh ra từ bài đó. Bảng
-   SQLite của nó tên `response`, endpoint của nó là `/api/v1/responses`, và tài
+   `audioPath`, `status`, thời điểm nộp và mọi kết quả sinh ra từ bài đó. Collection
+   MongoDB của nó tên `response`, endpoint của nó là `/api/v1/responses`, và tài
    liệu yêu cầu gọi nó là "bài nộp". Chỉ sơ đồ lớp gọi nó là "báo cáo xử lý" —
    một cái tên nói về *việc hệ thống đã làm gì* thay vì *đối tượng nghiệp vụ nào
    đang được nói tới*. Đổi tên áp dụng cho 14 tệp mã nguồn, không chỉ cho hình.
@@ -774,10 +776,10 @@ nào đi ngược lại. Đó chính là hình ảnh của nguyên tắc đảo 
 > "Depend upon Abstractions. Do not depend upon concretions."
 > — Robert C. Martin, *Design Principles and Design Patterns*, 2000
 
-Bốn kho SQLite **cố ý không có cổng** trên hình đó. `ports.py` có khai một
+Các kho lưu trữ **cố ý không có cổng** trên hình đó. `ports.py` có khai một
 `ResponseStore` ba phương thức và một test ghim rằng `Repository` thoả nó, nhưng
 `api/main.py` khởi tạo bằng kiểu cụ thể và gọi hơn hai mươi phương thức ngoài
-cổng ấy. Vẽ nó như một seam sẽ hứa rằng đổi SQLite sang PostgreSQL chỉ là viết
+cổng ấy. Vẽ nó như một seam sẽ hứa rằng đổi MongoDB sang hệ quản trị khác chỉ là viết
 một bộ chuyển đổi ba phương thức — điều không đúng. Docstring của chính
 `ResponseStore` ghi rõ giới hạn này.
 
@@ -1573,17 +1575,17 @@ Hội đồng dùng bảng này khi đối chiếu ngẫu nhiên giữa tài li�
 
 | Module SRS | FR | Module SDD (mục 4) | Đường dẫn mã nguồn |
 | --- | --- | --- | --- |
-| M1 Quản lý phiên và nộp bài | FR-01 … FR-05 | 4.1 Ingest | `src/aicefr/api/main.py` (module `src/aicefr/ingest/` riêng **chưa hiện thực**) |
+| M1 Quản lý phiên và nộp bài | FR-01 … FR-05 | 4.1 Ingest | `src/aicefr/services/core/assessment/responses_api.py` (`submit_response`), `src/aicefr/audio/decoder.py`; module `ingest` riêng **chưa hiện thực** |
 | M2 Kiểm tra chất lượng audio | FR-06 … FR-09 | 4.2 `AudioQualityChecker` | `src/aicefr/qc/audio_qc.py` |
 | M3 Nhận dạng tiếng nói | FR-10 … FR-13 | 4.3 `AsrEngine` (port) · `WhisperEngine` · `FakeAsrEngine` | `src/aicefr/ports.py`, `src/aicefr/asr/whisper_adapter.py`, `src/aicefr/asr/fake.py` |
 | M4 Trích đặc trưng | FR-14 … FR-17 | 4.4 `FeatureExtractor` | `src/aicefr/features/extract.py` |
-| M5 Chấm điểm và quy band | FR-18 … FR-23 | 4.5 `Scorer` (port) · `RidgeScorer` (adapter) | `src/aicefr/ports.py`, `src/aicefr/scoring/scorer.py` |
-| M6 Báo cáo có bằng chứng | FR-24 … FR-27 | 4.6 `EvidenceBuilder` | `src/aicefr/report/evidence.py` |
-| M7 Cờ chuyển giảng viên và duyệt | FR-28 … FR-31 | 4.7 `ReviewRouter` · 4.8 TeacherReview (`TeacherReviewService` **chưa hiện thực**) | `src/aicefr/review/router.py`; nhánh duyệt ở `src/aicefr/api/main.py` và `Repository.apply_review` |
-| M8 Quản trị, dữ liệu, quyền riêng tư | FR-32 … FR-38 | 4.9 `ResponseStore` (port) · `Repository` (adapter) và Report | `src/aicefr/ports.py`, `src/aicefr/storage/repository.py` (module `src/aicefr/admin/` **chưa hiện thực**) |
-| 3.9c Tài khoản, việc đang chờ, thang band, chuẩn bị (D028) | FR-51 … FR-55 | 4.11 Tài khoản và hồ sơ | `src/aicefr/api/accounts_api.py`, `src/aicefr/storage/auth_repository.py`, `src/aicefr/auth/passwords.py`, `src/aicefr/api/deps.py`, `src/aicefr/report/bands.py`, `src/aicefr/api/static/submit.js` |
-| 3.9d Hồ sơ cá nhân, đăng nhập Google, quản lý tài khoản (D029) | FR-56 … FR-60 | 4.11 (FR-56, FR-57, FR-58, FR-60) · 4.12 Đăng nhập Google (FR-59) | `src/aicefr/api/accounts_api.py`, `src/aicefr/auth/sessions.py`, `src/aicefr/auth/google.py`, `src/aicefr/api/google_api.py`, `src/aicefr/config.py` |
-| 3.9e Chấm mù kép và báo cáo đồng thuận (D030) | FR-61 … FR-64 | 4.13 Chấm mù hai người | `src/aicefr/storage/rating_repository.py`, `src/aicefr/research/assign.py`, `src/aicefr/research/agreement.py`, `src/aicefr/api/rating_api.py`, `_blind` trong `src/aicefr/api/main.py`, `tools/agreement_report.py` |
+| M5 Chấm điểm và quy band | FR-18 … FR-23 | 4.5 `Scorer` (port) · `RidgeScorer` (adapter) | `src/aicefr/ports.py`, `src/aicefr/scoring/scorer.py`, `src/aicefr/scoring/band_map.py`, `src/aicefr/scoring/fusion.py`, `src/aicefr/scoring/text_model.py`, `src/aicefr/scoring/conformal.py` |
+| M6 Báo cáo có bằng chứng | FR-24 … FR-27 | 4.6 `EvidenceBuilder` | `src/aicefr/report/evidence.py`, `src/aicefr/report/comments.py` |
+| M7 Cờ chuyển giảng viên và duyệt | FR-28 … FR-31 | 4.7 `ReviewRouter` · 4.8 TeacherReview (`TeacherReviewService` **chưa hiện thực**) | `src/aicefr/review/router.py`; nhánh duyệt ở `src/aicefr/services/core/assessment/review_api.py` và `Repository.apply_review` |
+| M8 Quản trị, dữ liệu, quyền riêng tư | FR-32 … FR-38 | 4.9 `ResponseStore` (port) · `Repository` (adapter) và Report | `src/aicefr/ports.py`, `src/aicefr/storage/repository.py`, `src/aicefr/services/core/assessment/admin_api.py` (xoá dữ liệu, mô hình, ngưỡng), `src/aicefr/services/core/assessment/responses_api.py` (`export_my_data`), `src/aicefr/auth/`; module `admin` riêng **chưa hiện thực** |
+| 3.9c Tài khoản, việc đang chờ, thang band, chuẩn bị (D028) | FR-51 … FR-55 | 4.11 Tài khoản và hồ sơ | `src/aicefr/services/core/identity/accounts_api.py`, `src/aicefr/storage/auth_repository.py`, `src/aicefr/auth/passwords.py`, `src/aicefr/api/deps.py`, `src/aicefr/report/bands.py`, `frontend/src/student/submit/Submit.tsx` |
+| 3.9d Hồ sơ cá nhân, đăng nhập Google, quản lý tài khoản (D029) | FR-56 … FR-60 | 4.11 (FR-56, FR-57, FR-58, FR-60) · 4.12 Đăng nhập Google (FR-59) | `src/aicefr/services/core/identity/accounts_api.py`, `src/aicefr/auth/sessions.py`, `src/aicefr/auth/google.py`, `src/aicefr/services/core/identity/google_api.py`, `src/aicefr/config.py` |
+| ~~3.9e Chấm mù kép và báo cáo đồng thuận (D030)~~ *(gỡ bởi D078)* | FR-61 … FR-64 | 4.13 (lịch sử) | — |
 
 Ba dòng cuối thêm ở bản 1.3. SRS không đặt mã module `Mx` cho ba nhóm này, nên cột đầu ghi số mục của SRS. Module M9 (FR-40 … FR-44, D023) và M10 (FR-45 … FR-50, D025) **chưa có mục thiết kế** trong tài liệu này, nên chưa có dòng.
 
@@ -1594,7 +1596,7 @@ trong cùng một Pull Request; người review Pull Request có trách nhiệm 
 
 **Trách nhiệm.** Nhận file audio từ HTTP, kiểm tra kích thước và content-type, tính SHA-256, lưu bất biến vào `audio_raw`, tạo bản ghi `response` và `audio_file`, phát job vào hàng đợi. Không giải mã, không chạm nghiệp vụ.
 
-> **Khác biệt so với mã hiện tại.** Không có module `src/aicefr/ingest/` riêng: toàn bộ bước này nằm trong hàm `submit_response` của `src/aicefr/api/main.py`. Hàm này **không** giải mã audio tại chỗ nữa: việc đó chuyển sang nền để giữ cam kết 202 trong 300 ms, và vẫn đi qua port `AudioDecoder` (`decoder.decode(bytes, audio_path)` với `decoder = FirstMatchDecoder()`) chứ không gọi thẳng thư viện; tệp được lưu vào thư mục `uploads/` thay vì qua `ArtifactStore` (**chưa hiện thực**), ghi một bản ghi `response` ở trạng thái `QUEUED` rồi đẩy việc chấm qua cổng `JobQueue`, hiện là adapter `InProcessJobQueue` thay vì hàng đợi Redis (**chưa hiện thực**). Việc tính SHA-256 và bảng `audio_file` cũng **chưa hiện thực**.
+> **Khác biệt so với mã hiện tại.** Không có module `src/aicefr/ingest/` riêng: toàn bộ bước này nằm trong hàm `submit_response` của `src/aicefr/services/core/assessment/responses_api.py`. Hàm này **không** giải mã audio tại chỗ nữa: việc đó chuyển sang nền để giữ cam kết 202 trong 300 ms, và vẫn đi qua port `AudioDecoder` (`decoder.decode(bytes, audio_path)` với `decoder = FirstMatchDecoder()`) chứ không gọi thẳng thư viện; tệp được lưu vào thư mục `uploads/` thay vì qua `ArtifactStore` (**chưa hiện thực**), ghi một bản ghi `response` ở trạng thái `QUEUED` rồi đẩy việc chấm qua cổng `JobQueue`, hiện là adapter `InProcessJobQueue` thay vì hàng đợi Redis (**chưa hiện thực**). Việc tính SHA-256 và bảng `audio_file` cũng **chưa hiện thực**.
 
 **Giải mã audio — port `AudioDecoder` (đã hiện thực).** Port khai báo ở `src/aicefr/ports.py` với ba phương thức `name`, `can_decode(filename)` và `decode(data, filename) -> (pcm, sr)`; ba adapter ở `src/aicefr/audio/decoder.py`:
 
@@ -1604,7 +1606,7 @@ trong cùng một Pull Request; người review Pull Request có trách nhiệm 
 | `FfmpegDecoder` | `.webm`, `.mp4`, `.m4a`, `.mp3` (và `.aac`, `.opus`, `.3gp`) | Gọi `ffmpeg` chuyển mã về WAV 16 kHz mono; **cần `ffmpeg` trên máy chủ** |
 | `FirstMatchDecoder` | hợp của hai adapter trên | Composite: giao file cho adapter đầu tiên nhận định dạng, nên endpoint chỉ biết một đối tượng |
 
-`submit_response` trong `src/aicefr/api/main.py` gọi `decoder.decode(data, filename)` với `decoder = FirstMatchDecoder()`, trước khi lưu bản ghi ở trạng thái `QUEUED`; `DecodeError` được đổi thành HTTP 415 kèm thông báo tiếng Việt cho sinh viên.
+`submit_response` trong `src/aicefr/services/core/assessment/responses_api.py` gọi `decoder.decode(data, filename)` với `decoder = FirstMatchDecoder()`, trước khi lưu bản ghi ở trạng thái `QUEUED`; `DecodeError` được đổi thành HTTP 415 kèm thông báo tiếng Việt cho sinh viên.
 
 **Vì sao phải có `FfmpegDecoder`.** `MediaRecorder` của trình duyệt sinh **WebM/Opus trên Chrome và Firefox**, **MP4/AAC trên Safari**. `soundfile` (libsndfile) **không đọc được** hai định dạng đó, nên nếu chỉ có `SoundFileDecoder` thì mọi bản ghi từ nút ghi âm trong trình duyệt đều hỏng. Vì vậy `ffmpeg` là **điều kiện cần của FR-39** (ghi âm trực tiếp trên trình duyệt) và chỉ của riêng FR-39: thiếu nó thì luồng tải tệp `.wav`/`.flac` vẫn chạy đầy đủ.
 
@@ -1633,6 +1635,8 @@ trong cùng một Pull Request; người review Pull Request có trách nhiệm 
   }
 }
 ```
+
+> **Khác với mã (18/12/2026).** `response_id` thật là 12 ký tự hex (`uuid.uuid4().hex[:12]`, khớp `^[0-9a-f]{12}$`), không phải UUID đầy đủ; bản ghi đi vào kho blob (`s.blobs.put`, D051: đĩa hoặc object storage), bài giữ đường dẫn đĩa hoặc khoá object chứ không theo tiền tố `local://audio_raw/`. Khuôn JSON trên là thiết kế ban đầu.
 
 **Thuật toán và ngưỡng.** Từ chối trước khi ghi đĩa nếu `size > 26214400`. Chỉ chấp nhận `audio/wav`, `audio/mpeg`, `audio/mp4`, `audio/webm`. `audio_ref` phải khớp tiền tố `local://audio_raw/`; mọi URL từ xa bị từ chối với `UNAPPROVED_DATA_ROOT`. Regex chặn `speaker_id` chứa chuỗi giống MSSV.
 
@@ -1978,7 +1982,7 @@ Bốn mã cuối đáng nói riêng vì chúng không nói về người học m
 
 **Trách nhiệm.** Cung cấp hàng đợi, cho phép giảng viên nghe lại, đọc transcript và bằng chứng, rồi duyệt hoặc sửa band; ghi bản ghi bất biến `review_action` và `audit_log`.
 
-> **Chưa hiện thực dưới dạng lớp dịch vụ.** Không có lớp `TeacherReviewService` trong mã. Chức năng duyệt hiện chia làm hai chỗ: các endpoint `/api/v1/review/queue`, `/api/v1/review/{response_id}`, `/api/v1/review/{response_id}/lock` trong `src/aicefr/api/main.py`, và phương thức `Repository.apply_review` (cùng `lock_response`, `unlock_response`, `review_history`) trong `src/aicefr/storage/repository.py`. Việc gói lại thành một lớp dịch vụ là phần thiết kế cho giai đoạn sau.
+> **Chưa hiện thực dưới dạng lớp dịch vụ.** Không có lớp `TeacherReviewService` trong mã. Chức năng duyệt hiện chia làm hai chỗ: các endpoint `/api/v1/review/queue`, `/api/v1/review/{response_id}`, `/api/v1/review/{response_id}/lock` trong `src/aicefr/services/core/assessment/review_api.py`, và phương thức `Repository.apply_review` (cùng `lock_response`, `unlock_response`, `review_history`) trong `src/aicefr/storage/repository.py`. Việc gói lại thành một lớp dịch vụ là phần thiết kế cho giai đoạn sau.
 
 **Input.** `ReviewActionRequest`.
 
@@ -1999,13 +2003,15 @@ Bốn mã cuối đáng nói riêng vì chúng không nói về người học m
 }
 ```
 
-**Thuật toán.** Hàng đợi sắp theo `priority` giảm dần rồi `submitted_at` tăng dần. Khi `action = OVERRIDE`, hệ thống **bắt buộc** có `band_after` và `reason_code`; giá trị cũ được chép vào `band_before`/`score_before` để giữ vết. Sau khi ghi thành công, `assessment.teacher_verified = true` và `assessment.review_audit_ref` trỏ tới `review_action_id`. Bản ghi `review_action` chỉ thêm mới, **không cho sửa hay xóa**; muốn đổi quyết định thì tạo bản ghi mới.
+> **Khác với mã (18/12/2026).** Hợp đồng thật là `ReviewDecision` (`src/aicefr/api/schemas.py`): `new_score` 1–6 hoặc rỗng, `new_band` hoặc rỗng, `reason` bắt buộc 5–1000 ký tự; không có trường người duyệt, danh tính lấy từ phiên đăng nhập. Gửi tới `POST /api/v1/review/{response_id}` (`review_api.py`). Khuôn `ReviewActionRequest` trên là thiết kế ban đầu.
+
+**Thuật toán.** Hàng đợi sắp theo thời điểm nộp tăng dần, bài chờ lâu nhất đứng đầu (`Repository.queue_with_locks`, FR-29). Khi `action = OVERRIDE`, hệ thống **bắt buộc** có `band_after` và `reason_code`; giá trị cũ được chép vào `band_before`/`score_before` để giữ vết. Sau khi ghi thành công, `assessment.teacher_verified = true` và `assessment.review_audit_ref` trỏ tới `review_action_id`. Bản ghi `review_action` chỉ thêm mới, **không cho sửa hay xóa**; muốn đổi quyết định thì tạo bản ghi mới.
 
 **Xử lý lỗi.** `OVERRIDE` thiếu `band_after` → 422. Giảng viên không thuộc lớp của bài → 403. Assessment đã `teacher_verified` → 409 kèm gợi ý tạo bản ghi mới.
 
 ### 4.9. Module `ResponseStore` / `Repository` và Report — hiện thực FR-32…FR-38
 
-**Trách nhiệm.** `ResponseStore` là port lưu trữ duy nhất (khai báo ở `src/aicefr/ports.py`), `Repository` ở `src/aicefr/storage/repository.py` là adapter hiện thực nó trên SQLite; `Report` tổng hợp dữ liệu đọc thành `Response`.
+**Trách nhiệm.** `ResponseStore` là port lưu trữ duy nhất (khai báo ở `src/aicefr/ports.py`), `Repository` ở `src/aicefr/storage/repository.py` là adapter hiện thực nó trên MongoDB; `Report` tổng hợp dữ liệu đọc thành `Response`.
 
 ```json
 {
@@ -2098,7 +2104,7 @@ bằng số liệu thật sự có.
 
 | Thành phần | Tệp | Việc |
 | --- | --- | --- |
-| Router | `src/aicefr/api/accounts_api.py` | trang `/account`; nhóm `/api/v1/me/*` cho tài khoản của chính mình; nhóm `/api/v1/admin/accounts*` cho quản trị viên |
+| Router | `src/aicefr/services/core/identity/accounts_api.py` | trang `/account`; nhóm `/api/v1/me/*` cho tài khoản của chính mình; nhóm `/api/v1/admin/accounts*` cho quản trị viên |
 | Kho | `src/aicefr/storage/auth_repository.py` | cột mới của `account` và `auth_sessions`; `create_with_temporary_passwords`, `change_password`, `set_temporary_password`, `set_disabled`, `unlock`, `revoke_sessions`, `sessions`, `revoke_session`, `update_profile`, `set_role` |
 | Mật khẩu | `src/aicefr/auth/passwords.py` | `check_new_password`, `temporary_password` |
 | Phụ thuộc dùng chung | `src/aicefr/api/deps.py` | `PASSWORD_CHANGE_PATHS` trong `require_login`, `ROLE_HOME`, `set_session_cookie` |
@@ -2137,7 +2143,7 @@ Router không import `main`: nó nhận một `Services` (hàm ghi kiểm toán,
 
 ### 4.12. Module đăng nhập Google — hiện thực FR-59 (D029)
 
-**Trách nhiệm.** Cho người đã có bút danh đăng nhập bằng tài khoản Google mà họ đã tự liên kết, theo OpenID Connect luồng mã uỷ quyền có PKCE. Luật nằm ở `src/aicefr/auth/google.py`, gồm các hàm thuần không phụ thuộc FastAPI; hai đường dẫn trình duyệt ở `src/aicefr/api/google_api.py` — `/auth/google/start` và `/auth/google/callback` — không xuất hiện trong OpenAPI (`include_in_schema=False`). Tham số `mode` chọn một trong hai chế độ: `link`, bắt đầu từ trang Tài khoản khi đang đăng nhập bằng bút danh, và `login`, bắt đầu từ trang đăng nhập.
+**Trách nhiệm.** Cho người đã có bút danh đăng nhập bằng tài khoản Google mà họ đã tự liên kết, theo OpenID Connect luồng mã uỷ quyền có PKCE. Luật nằm ở `src/aicefr/auth/google.py`, gồm các hàm thuần không phụ thuộc FastAPI; hai đường dẫn trình duyệt ở `src/aicefr/services/core/identity/google_api.py` — `/auth/google/start` và `/auth/google/callback` — không xuất hiện trong OpenAPI (`include_in_schema=False`). Tham số `mode` chọn một trong hai chế độ: `link`, bắt đầu từ trang Tài khoản khi đang đăng nhập bằng bút danh, và `login`, bắt đầu từ trang đăng nhập.
 
 **Luồng.** `start` sinh ba giá trị ngẫu nhiên — `state`, `nonce` và bộ xác minh PKCE — cất trong cookie `aicefr_oauth` (HttpOnly, `SameSite=Lax`, đường dẫn `/auth/google`, sống 600 giây, `Secure` khi bật `AICEFR_HTTPS_ONLY`), rồi chuyển trình duyệt tới Google với `scope=openid email`, `code_challenge_method=S256`, `prompt=select_account`, và `hd` nếu có giới hạn tên miền. `callback` đọc lại cookie, so `state` bằng `secrets.compare_digest`, đổi mã lấy ID token ở `TOKEN_ENDPOINT` (kèm `client_secret` và bộ xác minh PKCE), kiểm ID token, rồi hoặc liên kết, hoặc mở phiên. Mọi lần từ chối quay về `/login` hoặc `/account` với `?google=<mã>`, và trang chỉ in câu cố định trong `google.MESSAGES` ứng với mã đó: không chữ nào lấy từ URL được in ra trang.
 
@@ -2165,7 +2171,7 @@ Router không import `main`: nó nhận một `Services` (hàm ghi kiểm toán,
 | --- | --- | --- |
 | Cookie có chữ ký | `src/aicefr/auth/google.py` (`encode_flow`, `decode_flow`) | Giá trị cookie là `<nội dung base64url>.<HMAC-SHA256>`, chữ ký trên `google-flow|<nội dung>` theo khoá của bản triển khai. `decode_flow` bỏ giá trị không phải ASCII, kiểm chữ ký bằng `hmac.compare_digest` **trước** khi giải mã, rồi mới xét hạn mười phút |
 | Khoá của bản triển khai | `src/aicefr/storage/auth_repository.py` (`secret`), bảng `server_secret` | 32 byte ngẫu nhiên tạo lần đầu cần tới bằng `INSERT OR IGNORE`, đọc lại và giữ trong bộ nhớ; mọi tiến trình dùng chung một CSDL thì dùng chung một khoá, khởi động lại không làm hỏng luồng đang dở |
-| Tên và đường dẫn cookie | `src/aicefr/api/google_api.py` (`_cookie`) | Sau TLS (`AICEFR_HTTPS_ONLY`): `__Host-aicefr_oauth`, `Secure`, `Path=/`, không `Domain` — trình duyệt không nhận cookie mang tiền tố đó từ tên miền con. Trên localhost tiền tố không dùng được, nên giữ `aicefr_oauth` ở `Path=/auth/google`. Cả hai `HttpOnly`, `SameSite=Lax` |
+| Tên và đường dẫn cookie | `src/aicefr/services/core/identity/google_api.py` (`_cookie`) | Sau TLS (`AICEFR_HTTPS_ONLY`): `__Host-aicefr_oauth`, `Secure`, `Path=/`, không `Domain` — trình duyệt không nhận cookie mang tiền tố đó từ tên miền con. Trên localhost tiền tố không dùng được, nên giữ `aicefr_oauth` ở `Path=/auth/google`. Cả hai `HttpOnly`, `SameSite=Lax` |
 | Trạng thái cấu hình (chỉ API; khung ở vùng Cấu hình đã bỏ ngày 05/12/2026, SCRUM-172) | `google_api.google_status` (`GET /api/v1/admin/google`) | Đang bật hay chưa; địa chỉ chuyển hướng tính đúng như luồng tính; Client ID (công khai, vốn nằm trong mọi địa chỉ tới Google); client secret chỉ là "đã đặt" hay "chưa"; phạm vi; tên miền giới hạn; số tài khoản đã liên kết; danh sách việc còn thiếu |
 
 **Bất biến 8 — không luồng nào máy chủ không viết được đi tiếp.** Cookie sai chữ ký, thiếu chữ ký hay bị sửa cho ra `None`, và lần quay về nhận mã `state` **trước** khi điểm cuối token của Google được gọi: hệ thống không đổi mã hộ một luồng lạ, nên cũng không thành cái loa gọi Google theo lệnh người ngoài. Test: `test_the_flow_cookie_is_signed_and_any_change_breaks_it`, `test_a_flow_cookie_this_server_did_not_sign_is_ignored`.
@@ -2227,6 +2233,8 @@ sequenceDiagram
 
 ### 4.13. Module chấm mù hai người — hiện thực FR-61…FR-64 (D030)
 
+> **Đã gỡ bởi D078 (01/11/2026).** Mã và dữ liệu của chấm mù đã xoá (migration 11, `src/aicefr/storage/migrations.py`); các tệp nêu dưới đây không còn trong repo. Mục này giữ làm lịch sử thiết kế.
+
 **Vì sao module này tồn tại.** Khảo sát thực địa cần điểm người mà điểm máy chưa neo trước (`docs/plan/KE_HOACH_KHAO_SAT.md` §6.1, `docs/plan/HUONG_PHAT_TRIEN_TIEP.md` §2.1). Luồng duyệt không cho được điểm đó: màn hình duyệt (`static/review_one.js`) in điểm và band của máy, ô nhập điểm lấy chính điểm máy làm chữ gợi ý (`placeholder`), có nút "Đồng ý với kết quả AI", và hàng đợi in band máy cạnh từng bài; `apply_review` chỉ nhận bài đang `REVIEW_REQUIRED` rồi chuyển nó sang `COMPLETED`, nên giám khảo thứ hai không còn chỗ nộp. Vì vậy chấm mù là một đường riêng (ADR-08). Mục này mô tả mã tại ngày ghi và không báo con số đồng thuận nào: chưa có đợt chấm thật.
 
 **Thành phần.**
@@ -2285,7 +2293,7 @@ sequenceDiagram
 | Chuỗi ngày | `src/aicefr/practice/streak.py` | `streak_length` nay đi qua `_walk`, hàm trả cả độ dài lẫn những ngày nghỉ đã dùng; thêm `rest_days` và `longest_streak` |
 | Hôm nay | `src/aicefr/lessons/progress.py` | `seconds_per_day`; `Today` thêm `best_streak`, `rest_days`, `week_seconds`, `last_week_seconds` |
 | Kho | `src/aicefr/storage/lesson_repository.py` | bảng `achievement`; `achievements`, `unlock` (`INSERT OR IGNORE`, trả mã thật sự vừa lưu), `mark_seen`; `erase_account` xoá theo |
-| API | `src/aicefr/api/lessons_api.py` | `_takes`, `_completed` (bài và chặng xong trên mọi lộ trình đã xuất bản), `_facts`, `_award`, `_just_reached`, `_achievement_view`, `_achievement_summary`; route `GET /api/v1/me/achievements`, `POST /api/v1/me/achievements/seen`; `learn_home`, `learn_attempt`, `learn_review_attempt` trả thêm khối thành tựu |
+| API | `src/aicefr/services/core/learning/lessons_api.py` | `_takes`, `_completed` (bài và chặng xong trên mọi lộ trình đã xuất bản), `_facts`, `_award`, `_just_reached`, `_achievement_view`, `_achievement_summary`; route `GET /api/v1/me/achievements`; `learn_home`, `learn_attempt`, `learn_review_attempt` trả thêm khối thành tựu |
 | Giao diện | `static/practice_path.js` (`todayCard`, `achievementsCard`, `fitSide`), `frontend/src/student/results/MyProgress.tsx` (`AchievementsCard`), `static/lesson.js` (`celebrate`) | thẻ Hôm nay, thẻ Thành tựu, danh sách ở trang Tiến độ, thông báo sau lượt nói |
 
 **Luồng.** Mỗi lần người học ghi một lượt (`learn_attempt`, `learn_review_attempt`), mở trang Luyện tập (`learn_home`) hay mở danh sách (`my_achievements`), `_award` đọc mọi lượt của tài khoản, đếm `Facts`, so `reached(facts)` với những mã đã lưu và lưu phần chênh. Lượt luyện trả về những mã **chính lần gọi đó** lưu được, nên hai yêu cầu đồng thời không chúc mừng hai lần. Thành tựu không tính sẵn theo lịch: không có tác vụ nền nào, và một thành tựu đến từ bài đánh giá xử lý ở hàng đợi sẽ hiện ở lần mở trang kế tiếp.
@@ -2300,6 +2308,8 @@ sequenceDiagram
 6. **Không để thành tựu làm hỏng lượt luyện.** `_just_reached` chạy sau khi lượt đã lưu và nuốt lỗi kèm ghi log: một lỗi ở đây không được biến lượt đã ghi thành lỗi 500 khiến người học ghi lại.
 
 ### 4.15. Module gói dịch vụ và thanh toán — hiện thực FR-67…FR-70 (D034)
+
+> **Đã gỡ bởi D075 (01/11/2026).** Gói của trường, dùng thử và mã giấy phép đã bỏ; người học trả theo lượt qua payOS (mục 4.26, D095). Các tệp `billing/plans.py`, `billing/keys.py` nêu dưới đây không còn trong repo; API thanh toán nay ở `src/aicefr/services/core/billing/billing_api.py`. Mục này giữ làm lịch sử thiết kế.
 
 **Vì sao module này tồn tại.** Chủ dự án cần một cơ chế mua gói để sản phẩm có đường vận hành bền vững. Phân tích ở `docs/plan/DE_XUAT_GOI_DICH_VU.md` (D033) cho thấy bên mua tự nhiên là trường: hệ thống đã không cho tự đăng ký (BR-03), chỉ biết bút danh (BR-02) và không được đặt người tham gia khảo sát vào hai mức khác nhau. Module này bán gói cho trường; sinh viên không thấy gì của nó.
 
@@ -2328,6 +2338,8 @@ sequenceDiagram
 5. **Cổng thử không bán thật.** Ai có địa chỉ trang cổng thử thì đánh dấu được đơn đã trả; tab quản trị luôn hiện cảnh báo khi cổng là cổng thử.
 
 ### 4.16. Nhiều cổng thanh toán: Stripe và MoMo — hiện thực FR-71…FR-73 (D035)
+
+> **Lịch sử.** MoMo gỡ ở D075, Stripe gỡ ở D097, cổng thử gỡ ở D135; còn payOS (`src/aicefr/billing/payos_gateway.py`, `src/aicefr/billing/registry.py`).
 
 > **D135 (14/12/2026):** cổng thử trong ứng dụng đã gỡ (`billing/gateways.py`, trang `/billing/sandbox/…`, thông báo `GET`); payOS là cổng duy nhất, địa chỉ thông báo chỉ nhận `POST`. Kiểm thử dùng máy chủ payOS giả (`tests/test_d095_payos.py`, `tests/e2e/test_billing_e2e.py`). Phần về cổng thử dưới đây là lịch sử.
 
@@ -2480,7 +2492,7 @@ sequenceDiagram
 
 **Không dùng Alembic.** SDD từng dự kiến SQLAlchemy và Alembic. Chuyển sang ORM nghĩa là viết lại chín repository đang chạy trên hai phương ngữ (D043), rủi ro hồi quy lớn hơn lợi ích. Bộ chạy migration ở đây chỉ khoảng 150 dòng và dùng lại lớp dịch phương ngữ có sẵn.
 
-**Cập nhật theo D048 (21/10/2026, đề xuất).** Kho chuyển sang MongoDB. Thiết kế phiên bản giữ nguyên ý: sổ `schema_migrations` (một document mỗi phiên bản, chỉ mục duy nhất), phiên bản 1 dựng bằng repository, phiên bản 2 tạo chỉ mục của `learning_plan`. Khác với SQL: cấu trúc của một collection là các chỉ mục của nó, nên bản chụp chuẩn là `docs/db/schema_core.json` (collection và chỉ mục). Không còn khoá ghi hay giao dịch: mọi migration phải chạy lại được (tạo chỉ mục đã có là không làm gì), hai tiến trình cùng nâng thì cả hai chạy nhưng chỉ một ghi sổ. Đoạn "không dùng Alembic" ở trên không còn áp dụng.
+**Cập nhật theo D048 (21/10/2026, đã hiện thực; mới nhất phiên bản 30).** Kho chuyển sang MongoDB. Thiết kế phiên bản giữ nguyên ý: sổ `schema_migrations` (một document mỗi phiên bản, chỉ mục duy nhất), phiên bản 1 dựng bằng repository, phiên bản 2 tạo chỉ mục của `learning_plan`. Khác với SQL: cấu trúc của một collection là các chỉ mục của nó, nên bản chụp chuẩn là `docs/db/schema_core.json` (collection và chỉ mục). Không còn khoá ghi hay giao dịch: mọi migration phải chạy lại được (tạo chỉ mục đã có là không làm gì), hai tiến trình cùng nâng thì cả hai chạy nhưng chỉ một ghi sổ. Đoạn "không dùng Alembic" ở trên không còn áp dụng.
 
 ### 4.20. Model ghép lộ trình — D046 (đã hiện thực)
 
@@ -2656,6 +2668,8 @@ Bất biến của D136: chữ, id, class và API như bản Jinja cũ; `recorde
 
 ## 5. Thiết kế cơ sở dữ liệu
 
+> **Hiện trạng (18/12/2026).** Từ D048 kho chạy MongoDB 7. Cấu trúc đang chạy là `docs/db/schema_core.json` (21 collection của `core`, migration mới nhất phiên bản 30), từng trường mô tả ở `docs/db/TU_DIEN_DU_LIEU.md`, sơ đồ ở mục 3.5. Mục 5.1–5.3 là lược đồ nghiên cứu dự kiến (hình 5b). Mục 5.4 ghi bản SQL của D028–D036, giữ làm lịch sử: câu `CREATE TABLE`, khoá ngoại và `PRAGMA` trong đó không còn trong mã; bốn bảng chấm mù đã gộp vào `rating_batch.ratings` và `response.machine_seen` (`src/aicefr/storage/migrations.py`).
+
 ### 5.1. Bảng, khóa và ràng buộc
 
 | Bảng | Khóa chính | Khóa ngoại | Ràng buộc nghiệp vụ chính |
@@ -2696,12 +2710,12 @@ Thiết kế dự kiến đặt ở `RetentionService`, chạy theo lịch và g
 1. **Ẩn danh theo lịch.** Khi `audio_file.purge_after` đến hạn, tệp âm thanh gốc bị xóa khỏi volume và cột `storage_ref` đặt `null`, nhưng `sha256`, `duration_ms` và các chỉ số QC được giữ để bảo đảm tính tái lập của kết quả nghiên cứu.
 2. **Rút đồng ý.** Khi `consent.withdrawn_at` được điền, hệ thống tạo danh sách artifact liên quan tới `speaker_id`, xóa audio và transcript, đặt `speaker.is_anonymized = true`, thay `cohort_code` bằng `WITHDRAWN`, và giữ lại `assessment` ở dạng thống kê tổng hợp không nối ngược được. Ghi `deletion_log` không chứa PII.
 3. **Cắt liên kết danh tính.** Identity map nằm ngoài CSDL; sau khi bảo vệ đồ án, custodian xóa map theo mốc đã duyệt. Hệ thống **không hứa** xóa dữ liệu khỏi mô hình đã huấn luyện; điểm cắt (cutoff) được ghi rõ trong phiếu đồng ý.
-4. **Log.** Log ứng dụng chỉ chứa bút danh, version, status, thời gian và reason code. Test tự động `tests/privacy/test_log_no_pii.py` (đọc toàn bộ log sinh ra trong bộ test và fail nếu thấy email, chuỗi số dài hoặc chuỗi trùng nội dung transcript fixture) **chưa hiện thực**.
+4. **Log.** Log ứng dụng chỉ chứa bút danh, version, status, thời gian và reason code. Từ SCRUM-219 (13/12/2026), `tests/test_log_privacy.py` chạy một lượt pipeline đầy đủ, đọc toàn bộ log và đổ nếu thấy email, chuỗi số dài hoặc đoạn transcript; log production che email và dãy số (`src/aicefr/observability.py`, `redact`).
 5. **Thời hạn lưu.** Giá trị hiện tại là `[CẦN PHÊ DUYỆT]` theo DMP mục 6; đề xuất 12 tháng sau ngày bảo vệ. Mã nguồn đọc giá trị này từ cấu hình, **không hard-code**.
 
 ### 5.4. Bảng đang chạy thêm ở D028–D036, chỉ mục và luật xoá
 
-Khác 5.1 và 5.2 — lược đồ nghiên cứu dự kiến của hình 5b — mọi thứ trong mục này **có thật** trong mã: câu lệnh `CREATE TABLE` hoặc `ALTER TABLE` ở `src/aicefr/storage/`, vẽ ở hình 5c và 5d.
+*(Lịch sử, trước D048.)* Khác 5.1 và 5.2 — lược đồ nghiên cứu dự kiến của hình 5b — mọi thứ trong mục này từng **có thật** trong mã: câu lệnh `CREATE TABLE` hoặc `ALTER TABLE` ở `src/aicefr/storage/`, vẽ ở hình 5c và 5d.
 
 | Bảng | Khóa chính | Khóa ngoại | Ràng buộc và luật chính |
 | --- | --- | --- | --- |
@@ -3046,7 +3060,7 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 - **Phương án.** (a) PostgreSQL ở mọi môi trường. (b) SQLite ở mọi môi trường. (c) SQLite dev + PostgreSQL staging qua cùng một lớp SQLAlchemy.
 - **Chọn.** (c).
 - **Hệ quả.** Tích cực: `pytest` chạy trên CSDL trong bộ nhớ, dưới 30 giây; staging vẫn có kiểu dữ liệu và ràng buộc đầy đủ. Tiêu cực: rủi ro khác biệt phương ngữ SQL (SQLite không thi hành mọi `CHECK` giống PostgreSQL); giảm thiểu bằng một job CI chạy lại toàn bộ test trên PostgreSQL thật.
-- **Trạng thái hiện thực.** Mới có nhánh SQLite (`Repository` dùng `sqlite3` trực tiếp). Nhánh PostgreSQL, lớp SQLAlchemy và job CI đối chiếu **chưa hiện thực**.
+- **Trạng thái hiện thực.** Đã thay bằng MongoDB 7 ở D048 (xem ghi chú đầu ADR). Nhánh SQLite và PostgreSQL không còn trong mã.
 
 ### ADR-04 — Tách hai mô hình dữ liệu: Pydantic cho hợp đồng, SQLAlchemy cho lưu trữ
 
@@ -3069,7 +3083,7 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 - **Phương án.** (a) Xử lý đồng bộ trong request. (b) Background task của FastAPI. (c) Hàng đợi Redis với worker riêng.
 - **Chọn.** (c).
 - **Hệ quả.** Tích cực: API phản hồi dưới 500 ms, worker co giãn độc lập, job không mất khi API khởi động lại. Tiêu cực: thêm một container và cần UI polling; (b) bị loại vì job mất khi tiến trình chết và không giới hạn được đồng thời.
-- **Trạng thái hiện thực.** Mã hiện tại **dừng ở phương án (b)**: `POST /api/v1/responses` lưu bản ghi ở trạng thái `QUEUED`, trả `202` ngay, rồi chạy `ResponseProcessor` qua cổng `JobQueue` với adapter `InProcessJobQueue` trong cùng tiến trình (hàm `_score_response` ở `src/aicefr/api/main.py`). Hàng đợi Redis và container `worker` riêng **chưa hiện thực**; bù lại `Repository.fail_stuck` quét các bài kẹt ở `RUNNING` quá lâu để chúng không treo vĩnh viễn.
+- **Trạng thái hiện thực (cập nhật 18/12/2026).** Đã hiện thực đủ: `POST /api/v1/responses` lưu bài ở `QUEUED` và trả `202`; khi triển khai, việc chấm đi qua hàng đợi BullMQ trên Redis (`src/aicefr/platform/redis_bus.py`, `RedisBus`) tới container `speech` riêng (D050, mục 4.23). Chạy một máy thì `InlineBus` và `InProcessJobQueue` giao việc trong cùng tiến trình. `Repository.fail_stuck` vẫn quét bài kẹt quá lâu để chúng không treo vĩnh viễn.
 
 ### ADR-07 — Đăng nhập Google bằng OpenID Connect, không dùng thư viện JWT
 
@@ -3077,7 +3091,7 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 - **Phương án.** (a) Thư viện OIDC hoặc JWT kiểm chữ ký theo JWKS. (b) Tự viết kiểm chữ ký RS256. (c) Luồng mã uỷ quyền có PKCE: lấy ID token trực tiếp từ điểm cuối token của Google qua TLS, kiểm các claim, và dựa vào OIDC Core 1.0 §3.1.3.7 — khi ID token nhận bằng kết nối trực tiếp giữa máy khách và điểm cuối token, việc xác thực máy chủ TLS được dùng thay cho kiểm chữ ký.
 - **Chọn.** (c).
 - **Hệ quả.** Tích cực: không thêm phụ thuộc; `auth/google.py` là các hàm thuần, và test thay Google bằng cách thay đúng một hàm `_post_form`; không có bộ khoá JWKS phải tải về và theo dõi việc xoay khoá. (a) bị loại vì trái điều kiện không thêm phụ thuộc của D029; (b) bị loại vì lý do ở phần bối cảnh. Tiêu cực, và cũng là điều kiện để lựa chọn này còn đúng: (1) ID token **chỉ** được nhận từ `TOKEN_ENDPOINT`, một URL `https` cố định, gọi bằng `urllib.request` với cấu hình TLS mặc định của Python, tức có kiểm chứng chỉ máy chủ; đường nào sau này nhận ID token từ trình duyệt — luồng implicit, token trong URL hay trong biểu mẫu — thì **bắt buộc** phải kiểm chữ ký, và ADR này không còn áp dụng; (2) token không được chuyển cho bên thứ ba như bằng chứng danh tính, vì chưa ai kiểm chữ ký của nó; (3) `client_secret` nằm trong biến môi trường của máy chủ và phải được giữ như mọi bí mật khác; (4) đăng nhập bằng Google cần mạng tới Google — vì tính năng mặc định tắt và đăng nhập bằng bút danh luôn còn, ràng buộc C-06 vẫn giữ.
-- **Trạng thái hiện thực.** Đã hiện thực ở D029 (`src/aicefr/auth/google.py`, `src/aicefr/api/google_api.py`, mục 4.12). `tests/test_google_unit.py` kiểm các hàm thuần; `tests/test_profile.py` chạy cả vòng khứ hồi qua ứng dụng với `_post_form` được thay bằng hàm giả, nên không cần mạng. D036 thêm chữ ký cho cookie của luồng (ADR-13, mục 4.12a); ADR này không đổi.
+- **Trạng thái hiện thực.** Đã hiện thực ở D029 (`src/aicefr/auth/google.py`, `src/aicefr/services/core/identity/google_api.py`, mục 4.12). `tests/test_google_unit.py` kiểm các hàm thuần; `tests/test_profile.py` chạy cả vòng khứ hồi qua ứng dụng với `_post_form` được thay bằng hàm giả, nên không cần mạng. D036 thêm chữ ký cho cookie của luồng (ADR-13, mục 4.12a); ADR này không đổi.
 
 ### ADR-08 — Chấm mù là một đường riêng, không phải một chế độ của màn hình duyệt
 
@@ -3085,7 +3099,7 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 - **Phương án.** (a) Thêm chế độ mù vào luồng duyệt: ẩn điểm máy khi bài thuộc đợt nghiên cứu. (b) Một đường riêng: bảng riêng, phiếu dựng từng trường, bản ghi phát dưới mã phiếu, và chặn các endpoint của luồng duyệt với chính giám khảo đó. (c) Đường lùi mà `docs/plan/HUONG_PHAT_TRIEN_TIEP.md` §2.1 đề nghị chuẩn bị trước: một danh sách bài đã xáo, giám khảo nghe bằng tài khoản giảng viên có sẵn và điền phiếu giấy hoặc CSV ngoài hệ thống.
 - **Chọn.** (b).
 - **Hệ quả.** Tích cực: mù do cấu trúc chứ không do giao diện — payload của phiếu không có trường nào để lộ, và một test ghim đúng điều đó; luồng duyệt cùng dữ liệu vận hành (`response`, `review_action`, `teacher_verified`) không đổi; phiếu nộp một lần và có nhật ký; số trên màn hình và số của `tools/agreement_report.py` ra từ cùng một hàm. (a) bị loại vì điểm máy đi qua nhiều đường hơn một màn hình — báo cáo, lịch sử, hàng đợi, khoá — và đường nào cũng phải nhớ nhánh "mù"; vì điểm nhập ở đó ghi đè kết quả của bài và bật `teacher_verified`, trộn điểm nghiên cứu vào quyết định vận hành; và vì luồng duyệt chỉ cho một quyết định trên một bài, trong khi giao thức cần hai. (c) bị loại làm đường chính vì mù chỉ dựa vào kỷ luật — cùng tài khoản đó mở được báo cáo có điểm máy — và điểm nằm ngoài hệ thống: không có luật nộp một lần, không có nhật ký, phải nhập lại bằng tay. Tiêu cực: thêm một đường phát bản ghi và một bộ trang; và việc chặn là một danh sách liệt kê tay — năm endpoint và hàng đợi gọi `_blind` — nên endpoint mới nào cho thấy kết quả máy mà quên gọi nó sẽ mở lại đường vòng, và chưa có phép kiểm tự động nào bắt được việc quên đó. Các giới hạn còn lại ghi ở mục 4.13.
-- **Trạng thái hiện thực.** Đã hiện thực (D030, đã duyệt); mã như mô tả ở mục 4.13, gồm cả sổ `machine_seen` thêm sau lần đối chiếu đầu.
+- **Trạng thái hiện thực.** Đã hiện thực ở D030, **gỡ bởi D078** (01/11/2026) cùng dữ liệu (migration 11); mục 4.13 giữ làm lịch sử.
 
 ### ADR-09 — Mật khẩu một lần trên phiếu in, cổng đổi mật khẩu, chỉ bút danh
 
@@ -3093,7 +3107,7 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 - **Phương án.** (a) Tự đăng ký, hoặc khôi phục mật khẩu qua email trường. (b) Quản trị viên đặt một mật khẩu cố định cho mỗi tài khoản và trao tay. (c) Mật khẩu tạm ngẫu nhiên, hiện một lần, in thành phiếu có dòng họ tên ghi tay giữ ngoài hệ thống; tài khoản dùng mật khẩu tạm chỉ được đổi mật khẩu cho tới khi đặt mật khẩu riêng.
 - **Chọn.** (c).
 - **Hệ quả.** Tích cực: mật khẩu mà người khác đã thấy không bao giờ là mật khẩu dùng lâu dài, nên từ lần đổi đầu, mỗi dòng nhật ký kiểm toán gắn với người duy nhất biết mật khẩu; mối nối bút danh – người thật chỉ nằm trên giấy, đúng FR-33; cả lớp được tạo trong một lần, tất cả hoặc không. (a) bị loại vì email là dữ liệu định danh mà FR-33 cấm lưu, tự đăng ký trái FR-32, và gửi thư cần một dịch vụ ngoài. (b) bị loại vì khi người đặt mật khẩu vẫn biết nó thì nhật ký không chứng minh được ai đã làm gì, và không có gì buộc mật khẩu đó phải được thay. Tiêu cực: phiếu in là vật phải giữ — mất phiếu thì phải cấp lại; quên mật khẩu không tự khôi phục được mà luôn cần quản trị viên; và cổng phải phủ mọi đường dẫn — nó nằm ở một chỗ (`require_login`) nên mọi endpoint có kiểm đăng nhập đều thừa hưởng, còn trang HTML dựa vào thẻ chuyển hướng trong `base.html` và vào việc dữ liệu của trang chỉ đến qua API đã bị chặn. Một trang mới tự đọc dữ liệu ở máy chủ mà không qua API thì sẽ lọt cổng.
-- **Trạng thái hiện thực.** Đã hiện thực ở D028 (mục 4.11, bất biến 1–3); đăng nhập Google không vượt được cổng này (mục 4.12, bất biến 6).
+- **Trạng thái hiện thực.** Mật khẩu một lần và cổng đổi mật khẩu đã hiện thực ở D028 (mục 4.11, bất biến 1–3), vẫn chạy; đăng nhập Google không vượt được cổng này (mục 4.12, bất biến 6). Phần "chỉ bút danh" đã thay: từ D071 và D103 tài khoản đăng nhập bằng email.
 
 ### ADR-10 — Thành tựu ghi công sức, lưu khi đạt, không bảng xếp hạng
 
@@ -3109,7 +3123,7 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 - **Phương án.** (a) Gắn thẳng VNPay vào mã đặt đơn. (b) Giả lập bằng một nút "đã thanh toán" không có chữ ký. (c) Một cổng `PaymentGateway`; một bộ chuyển đổi cổng thử trong ứng dụng ký kết quả như cổng thật, và một bộ chuyển đổi VNPay chỉ bật bằng biến môi trường.
 - **Chọn.** (c).
 - **Hệ quả.** Tích cực: luồng mua chạy trọn vòng trong đồ án mà không có tiền thật; mọi bước kiểm — chữ ký, số tiền, một lần, thông điệp lặp, tới muộn — chạy giống hệt với cổng thật và có test; đổi sang VNPay hay thêm cổng khác không sửa đơn, giấy phép hay luật gói. Tiêu cực: cổng thử là một lỗ hổng nếu bật trên bản bán thật (ai có địa chỉ trang thì đánh dấu được đơn đã trả), nên tab quản trị luôn cảnh báo; bộ chuyển đổi VNPay chưa chạy với VNPay thật — chỉ đúng tới mức mô tả công khai của VNPay 2.1.0 mà test đối chiếu.
-- **Trạng thái hiện thực.** Đã hiện thực ở D034 (mục 4.15).
+- **Trạng thái hiện thực.** Đã hiện thực ở D034 (mục 4.15); gói của trường gỡ ở D075, cổng thử gỡ ở D135. Nay chỉ còn payOS (D095).
 
 ### ADR-12 — Nhiều cổng một lúc; Stripe và MoMo qua thư viện chuẩn; tiền thật phải bật riêng
 
@@ -3117,7 +3131,7 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 - **Phương án.** (a) Thư viện chính thức `stripe` cho Python cộng một thư viện cho MoMo. (b) Một cổng duy nhất mỗi bản triển khai, đổi bằng cấu hình như D034. (c) Đổi hình cổng `PaymentGateway` cho chứa được cổng phải gọi trước và cổng báo bằng POST; nhiều cổng một lúc, quản trị viên chọn; gọi HTTPS bằng `urllib`; tiền thật cần `AICEFR_PAYMENTS_LIVE`.
 - **Chọn.** (c).
 - **Hệ quả.** Tích cực: không thêm phụ thuộc chạy cùng ứng dụng (AGENTS.md); mọi cổng đi qua cùng `settle` — một lần, đúng cổng, đúng số tiền; test thay mạng bằng một hàm `transport`; đơn giữ cổng và chế độ tiền nên biên nhận không đổi nghĩa khi cấu hình đổi. (a) bị loại vì thêm phụ thuộc cho bốn lời gọi HTTP; (b) bị loại vì "đa dạng" là chọn được cổng. Tiêu cực, và điều kiện để lựa chọn còn đúng: bộ chuyển đổi tự viết phải đúng theo tài liệu của từng cổng, nên các chi tiết đã đối chiếu với tài liệu chính thức ngày 07/10/2026 (tham số Checkout Session, cách ký webhook, VND không có đơn vị lẻ; đường dẫn, thứ tự trường ký, mã kết quả và trả lời 204 của MoMo) và được giữ bằng test tính lại chữ ký độc lập; chưa bộ chuyển đổi nào chạy với cổng thật — chạy với khoá thử của Stripe và MoMo là việc của chủ dự án khi có khoá (`docs/plan/CAU_HINH_KHOA_BEN_NGOAI.md`).
-- **Trạng thái hiện thực.** Đã hiện thực ở D035 (mục 4.16).
+- **Trạng thái hiện thực.** Đã hiện thực ở D035 (mục 4.16); MoMo gỡ ở D075, Stripe gỡ ở D097. Nay chỉ còn payOS (D095); luật "tiền thật phải bật riêng" vẫn giữ (`AICEFR_PAYMENTS_LIVE`, BR-34).
 
 ### ADR-13 — Ký cookie luồng Google thay vì cất luồng phía máy chủ
 
@@ -3133,7 +3147,7 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 - **Phương án.** (a) Trang ẩn theo cờ. (b) Một API báo cáo riêng cho nhóm "Chỉ điểm". (c) `get_report` gọi `gate_report`, bỏ trường phản hồi khỏi câu trả lời khi người gọi là chính người học trong nhóm đó.
 - **Chọn.** (c).
 - **Hệ quả.** Một đường báo cáo duy nhất, trang chỉ đọc cờ `feedback_withheld` để giải thích; giảng viên đi qua cùng API và vẫn thấy đủ. Đổi lại, mọi đường khác trả phản hồi (bản in, hồ sơ JSON) phải được rà khi thêm: hồ sơ năng lực chỉ xuất kết quả giảng viên đã xác nhận nên không lộ phản hồi của máy.
-- **Trạng thái hiện thực.** Đã hiện thực ở D040 (mục 4.17).
+- **Trạng thái hiện thực.** Đã hiện thực ở D040 (mục 4.17), **gỡ bởi D078** cùng thực nghiệm phản hồi (FR-77, FR-78).
 
 ### ADR-15 — Tách theo miền dữ liệu thành sáu dịch vụ; PostgreSQL mỗi dịch vụ một schema; RabbitMQ
 
@@ -3141,7 +3155,7 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 - **Phương án.** (a) Tách theo bước pipeline (ASR, đặc trưng, chấm điểm riêng). (b) Ba dịch vụ: core, speech, web. (c) Sáu dịch vụ theo miền dữ liệu, mỗi dịch vụ một schema; đọc đồng bộ qua HTTP nội bộ; việc nặng và sự kiện qua RabbitMQ.
 - **Chọn.** (c), theo lựa chọn của chủ dự án; RabbitMQ thay vì Redis cũng theo lựa chọn đó.
 - **Hệ quả.** Tích cực: chỉ ảnh `speech` mang Whisper và ffmpeg; mỗi dịch vụ chỉ đọc được dữ liệu của mình (vai trò PostgreSQL); việc chấm sống qua khởi động lại của bất kỳ bên nào. Tiêu cực: thêm bốn thành phần phải vận hành (gateway, PostgreSQL, RabbitMQ, năm tiến trình web); đọc chéo dịch vụ thành lời gọi mạng; nhật ký kiểm toán ghép khi đọc. Giảm thiểu: cùng mã chạy được trong một tiến trình (`aicefr.api.main`) cho phát triển và kiểm thử.
-- **Trạng thái hiện thực.** Đã hiện thực ở D043; **thay thế một phần bởi ADR-16** (D044): bốn dịch vụ có dữ liệu gộp thành `core`, một schema.
+- **Trạng thái hiện thực.** Đã hiện thực ở D043; **thay thế bởi ADR-16** (D044, gộp còn ba dịch vụ), PostgreSQL thay bằng MongoDB (D048), RabbitMQ thay bằng Redis (D050).
 
 ### ADR-16 — Gộp còn ba dịch vụ: core, speech, web; core một schema
 
@@ -3149,7 +3163,7 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 - **Phương án.** (a) Giữ sáu dịch vụ. (b) Ba dịch vụ `core` + `speech` + `web`, `core` giữ bốn schema cũ. (c) Ba dịch vụ, `core` một schema.
 - **Chọn.** (c), theo lựa chọn của chủ dự án. Ranh giới miền giữ ở mức mã: bốn phần trong `services/core/`, mỗi phần một facade, không SQL chéo.
 - **Hệ quả.** Tích cực: còn hai tiến trình web và một vai trò cơ sở dữ liệu; lời gọi giữa tài khoản, bài nộp, bài học, gói thành lời gọi hàm; `speech` vẫn tách riêng với ảnh nặng và không giữ khoá. Tiêu cực: một lỗi trong `core` ảnh hưởng mọi API; vai trò PostgreSQL không còn chặn phần này đọc bảng phần kia — chỉ quy ước mã chặn. Giảm thiểu: facade và kiểm thử ranh giới giữ nguyên, tách lại chỉ là đổi dây nối.
-- **Trạng thái hiện thực.** Đã hiện thực ở D044 (mục 4.18, Hình 6).
+- **Trạng thái hiện thực.** Đã hiện thực ở D044 (mục 4.18, Hình 6). Từ D048 và D051 mỗi dịch vụ có database MongoDB riêng thay cho schema PostgreSQL.
 
 ### ADR-17 — Lược đồ có phiên bản bằng bộ chạy migration nhỏ, không Alembic (đã áp dụng)
 
@@ -3173,7 +3187,7 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 - **Phương án.** (a) Một VPS chạy đúng bộ compose hiện có, Caddy phía trước. (b) Máy cá nhân cộng Cloudflare Tunnel. (c) PaaS (Render, Railway, Fly.io).
 - **Chọn.** (a): ít thay đổi nhất so với bộ đã kiểm (D044), chi phí dự đoán được, dữ liệu nằm trên một máy. Đây là đề xuất; nhà cung cấp và tên miền do chủ dự án chọn.
 - **Hệ quả.** Một điểm hỏng duy nhất; sao lưu nằm trên cùng máy cho tới khi có nơi lưu ngoài.
-- **Trạng thái hiện thực.** Bộ cấu hình và kịch bản đã có, đã chạy thử cục bộ; chưa triển khai lên máy chủ thật.
+- **Trạng thái hiện thực (cập nhật 18/12/2026).** Đang chạy production trên một máy EC2 (`docker-compose.prod.yml`, Caddy cấp HTTPS); merge vào nhánh `production` và CI xanh thì `.github/workflows/deploy.yml` tự triển khai.
 
 ---
 
@@ -3188,7 +3202,7 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 | R-05 | Sinh viên nộp bài lệch đề khiến điểm cao giả | Trung bình | Trung bình | Giảng viên báo band không hợp lý | Thêm cờ `TASK_OFF_TOPIC` bằng độ tương đồng cosine giữa embedding transcript và embedding prompt; dưới ngưỡng thì chuyển giảng viên thay vì tự hạ điểm. |
 | R-06 | Chậm tiến độ vì phạm vi quá rộng trong 12 tuần | Cao | Cao | Cuối tuần 4 chưa có luồng end-to-end chạy được | Cắt theo thứ tự đã định sẵn: bỏ `mtld` trước, rồi bỏ BERT (chỉ còn hồi quy tuyến tính — đây đúng là trạng thái hiện tại, `BertTextGrader` **chưa hiện thực**), rồi bỏ trang thống kê lớp. Luồng Ingest → QC → ASR → Feature → Report là phần tối thiểu **không được cắt**. |
 | R-07 | Quá tải khi cả lớp nộp cùng lúc | Trung bình | Trung bình | Hàng đợi Redis dài trên 50 job | Giới hạn `MAX_CONCURRENT_JOBS = 2` mỗi worker; hiển thị vị trí hàng đợi cho sinh viên; nhân bản container `worker` theo chiều ngang. |
-| R-08 | Khác biệt phương ngữ SQL giữa SQLite và PostgreSQL làm ràng buộc không được thi hành ở staging | Thấp | Trung bình | Bản ghi `teacher_verified = true` mà không có `review_audit_ref` | Job CI riêng chạy toàn bộ test trên PostgreSQL thật; bổ sung kiểm tra bất biến ở tầng ứng dụng thay vì chỉ dựa vào `CHECK`. |
+| R-08 | *(Đóng từ D048: mọi môi trường dùng MongoDB 7.)* Khác biệt phương ngữ SQL giữa SQLite và PostgreSQL làm ràng buộc không được thi hành ở staging | Thấp | Trung bình | Bản ghi `teacher_verified = true` mà không có `review_audit_ref` | Job CI riêng chạy toàn bộ test trên PostgreSQL thật; bổ sung kiểm tra bất biến ở tầng ứng dụng thay vì chỉ dựa vào `CHECK`. |
 | R-09 | Mất dữ liệu do hỏng volume | Thấp | Cao | Lỗi I/O trong log container | Hai bản sao mã hóa theo DMP mục 7; snapshot có checksum; kịch bản khôi phục được diễn tập một lần trước buổi bảo vệ. |
 | R-10 | Giảng viên không dùng vì thao tác duyệt quá chậm | Trung bình | Cao | Thời gian duyệt trung bình vượt 3 phút/bài | Trang duyệt tải sẵn audio, transcript và bằng chứng trong một màn hình, có phím tắt duyệt nhanh; đo thời gian duyệt thực tế trong buổi thử nghiệm người dùng (tiêu chí TC2.7). |
 

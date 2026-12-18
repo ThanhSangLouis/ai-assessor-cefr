@@ -275,3 +275,23 @@ def test_the_test_each_criterion_names_exists(plan: Plan) -> None:
     named = {name: ac for ac, name in plan.criterion.findall(srs)}
     missing = sorted(f"{ac}: {name}" for name, ac in named.items() if name not in code)
     assert not missing, missing
+
+
+def test_the_traceability_matrix_names_only_real_files_and_tests() -> None:
+    """Section 10 promises real paths; a file moved or a test renamed must show here."""
+    text = SRS.read_text(encoding="utf-8")
+    matrix = text[text.index("# 10. MA TRẬN TRUY VẾT YÊU CẦU") : text.index("# 11.")]
+    test_def = re.compile(r"^\s*(?:async )?def (test_\w+)", re.M)
+    defined = {
+        m.group(1)
+        for path in (ROOT / "tests").rglob("test_*.py")
+        for m in test_def.finditer(path.read_text(encoding="utf-8"))
+    }
+    missing_tests = sorted(set(re.findall(r"`(test_\w+)`", matrix)) - defined)
+    missing_files = sorted(
+        p
+        for p in set(re.findall(r"`((?:src|tests|frontend|tools)/[\w./-]+)`", matrix))
+        if not (ROOT / p.rstrip("/.")).exists()
+    )
+    assert not missing_tests, missing_tests
+    assert not missing_files, missing_files
