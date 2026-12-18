@@ -19,6 +19,7 @@ import { PeoplePicker, type PeoplePickerHandle } from "../PeoplePicker";
 import { loadError, say } from "../support";
 import type { ClassDetail, ClassRow, Member } from "../types";
 import { NO_BAND, groupsWithNone, type BandGroup } from "./bands";
+import { splitByArchived } from "./listGroups";
 import { useClassChanges, useClassDetail, useClassList, useCreateClass, usePublishedPaths } from "./useClassMutations";
 
 const LEDE = "Giảng viên duyệt bài của sinh viên trong lớp mình và thêm sinh viên bằng email.";
@@ -80,19 +81,47 @@ function ClassList({ isAdmin }: { isAdmin: boolean }) {
           <div className="card-head">
             <h2 id="list-h">{isAdmin ? "Tất cả lớp" : "Lớp của tôi"}</h2>
           </div>
-          {list.data.length ? (
-            <ClassRows rows={list.data} />
-          ) : (
-            <p className="muted">Chưa có lớp nào.</p>
-          )}
+          {list.data.length ? <GroupedClasses rows={list.data} /> : <p className="muted">Chưa có lớp nào.</p>}
         </section>
       )}
     </>
   );
 }
 
+/**
+ * SCRUM-229: the classes still running first, then the archived ones (D108) folded away
+ * under their count; a class moves group when it is archived or restored. Each group pages
+ * on its own, so a page never mixes the two.
+ */
+export function GroupedClasses({ rows }: { rows: ClassRow[] }) {
+  const { active, archived } = splitByArchived(rows);
+  return (
+    <>
+      <h3 className="class-group-h" id="active-h">
+        Đang hoạt động <span className="count">({active.length})</span>
+      </h3>
+      {active.length ? (
+        <ClassRows rows={active} label="Trang danh sách lớp" />
+      ) : (
+        <p className="muted" id="no-active">
+          Không có lớp đang hoạt động. Lớp đã lưu trữ nằm ở mục bên dưới; mở lớp để khôi phục.
+        </p>
+      )}
+      {archived.length > 0 && (
+        <details className="class-archived" id="archived-classes">
+          <summary>
+            Đã lưu trữ <span className="count">({archived.length})</span>
+          </summary>
+          <p className="muted">Giảng viên không còn xem hay duyệt bài của học viên trong các lớp này. Mở một lớp để khôi phục.</p>
+          <ClassRows rows={archived} label="Trang danh sách lớp đã lưu trữ" />
+        </details>
+      )}
+    </>
+  );
+}
+
 /** SCRUM-212: every class on the list, 25 a page. */
-function ClassRows({ rows }: { rows: ClassRow[] }) {
+function ClassRows({ rows, label }: { rows: ClassRow[]; label: string }) {
   const paging = usePaging(rows);
   return (
     <>
@@ -116,7 +145,7 @@ function ClassRows({ rows }: { rows: ClassRow[] }) {
           </li>
         ))}
       </ul>
-      <TablePager at={paging.at} pages={paging.pages} total={rows.length} from={paging.from} count={paging.shown.length} onPage={paging.setPage} label="Trang danh sách lớp" />
+      <TablePager at={paging.at} pages={paging.pages} total={rows.length} from={paging.from} count={paging.shown.length} onPage={paging.setPage} label={label} />
     </>
   );
 }
