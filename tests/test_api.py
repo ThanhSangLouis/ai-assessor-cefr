@@ -155,6 +155,46 @@ def test_non_audio_file_rejected(client):
         data={"task_id": "P3"},
     )
     assert r.status_code == 415
+    assert r.json()["detail"].startswith("không nhận ra định dạng audio.")
+    assert client.get("/api/v1/me/responses").json() == []
+
+
+@pytest.mark.integration
+def test_tc_sp_b02_one_byte_above_the_default_upload_limit(client):
+    too_large = 25 * 1024 * 1024 + 1
+    payload = wav_bytes(35)
+    r = client.post(
+        "/api/v1/responses",
+        files={"audio": ("too-large.wav", payload.ljust(too_large, b"\0"), "audio/wav")},
+        data={"task_id": "P3"},
+    )
+
+    assert r.status_code == 413
+    assert r.json()["detail"] == "file vượt quá 25 MiB"
+    assert client.get("/api/v1/me/responses").json() == []
+
+
+@pytest.mark.integration
+def test_unknown_task_is_rejected_without_creating_a_response(client):
+    r = client.post(
+        "/api/v1/responses",
+        files={"audio": ("bai.wav", wav_bytes(35), "audio/wav")},
+        data={"task_id": "DE-KHONG-TON-TAI"},
+    )
+    assert r.status_code == 422
+    assert r.json()["detail"] == "đề bài không tồn tại"
+    assert client.get("/api/v1/me/responses").json() == []
+
+
+@pytest.mark.integration
+def test_missing_audio_is_rejected_without_creating_a_response(client):
+    r = client.post(
+        "/api/v1/responses",
+        files={"task_id": (None, "P3")},
+    )
+    assert r.status_code == 422
+    assert any(error["loc"] == ["body", "audio"] for error in r.json()["detail"])
+    assert client.get("/api/v1/me/responses").json() == []
 
 
 @pytest.mark.integration

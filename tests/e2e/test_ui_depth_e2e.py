@@ -3,7 +3,7 @@
 The pointer effects, the report's band podium and the font are only real in a
 browser: a stylesheet test can say a rule exists, not that the scene turns, the
 card settles back or Roboto is the face on the screen. Test case ids
-(TC-UI-Exx) are listed in `docs/test/TEST_PLAN_D031.md`.
+(TC-UI-Exx) are listed in `docs/test/plans/TEST_PLAN_D031.md`.
 
 Server, browser and helpers come from `test_practice_e2e.py`, as in the other
 E2E modules.

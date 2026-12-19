@@ -4,7 +4,7 @@ The art is drawn by `tools/make_art.py`, and what makes it a picture rather
 than a scribble is held here: the curve passes through the points it is given,
 every ridge and terrace wall stays inside the frame, a band's walls run below
 its ridge and only the ridge speaks, the far bands are the high pale ones. The
-last test keeps `docs/test/TEST_PLAN_D037.md` and the three test modules
+last test keeps `docs/test/plans/TEST_PLAN_D037.md` and the three test modules
 naming the same cases (TC-ART-Uxx, -Ixx, -Exx).
 """
 
@@ -91,7 +91,7 @@ def test_far_bands_sit_higher_and_paler_than_near_ones():
     assert len({band.phrase[3] for band in art.BANDS}) == len(art.BANDS)
 
 
-PLAN = ROOT / "docs" / "test" / "TEST_PLAN_D037.md"
+PLAN = ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D037.md"
 LAYERS = {
     "TC-ART-U": ROOT / "tests" / "test_art_unit.py",
     "TC-ART-I": ROOT / "tests" / "test_art.py",

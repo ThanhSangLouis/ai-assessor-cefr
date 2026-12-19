@@ -30,3 +30,17 @@ aa7adb8604364878d714995b9a49d796c15d9f3c:tests/test_d129_names.py:generic-api-ke
 # Bao nham (SCRUM-223): ten chunk Vite "auth-<hash>.js" dat canh ten chunk khac trong
 # bundle public.js; commit sau doi auth.tsx thanh signin.tsx nen khong con. Khong phai khoa.
 b8a509bf1c7c971a32c689273a9df706389917c0:src/aicefr/api/static/app/public.js:generic-api-key:1
+
+# Working-tree directory scan (15/12/2026): verified false positives only.
+# Empty optional API-key name in the env template, test-only passwords, and a SHA-256 checksum.
+.env.example:generic-api-key:57
+docs/sdd/modules/m01-intake-student/evidence/pr-2026-10-12/checks.json:generic-api-key:118
+tests/e2e/test_signup_e2e.py:generic-api-key:30
+tests/test_d071_accounts_and_classes.py:generic-api-key:26
+
+# Merge commits repeat the same lines already reviewed in the history:
+# two test-only passwords and two file checksums (tokenizer and test_auth).
+88064f2352eef679bba66156eccf02cb426436ac:tests/e2e/test_signup_e2e.py:generic-api-key:30
+88064f2352eef679bba66156eccf02cb426436ac:tests/test_d071_accounts_and_classes.py:generic-api-key:25
+5b477bdce97672940dd18e5b3ce8d9283b4d316c:docs/sdd/modules/m01-intake-student/evidence/pr-2026-10-12/checks.json:generic-api-key:118
+30b5856f9e1646d1eb7b712da3a42717e7741872:src/aicefr/asr/local.py:generic-api-key:15

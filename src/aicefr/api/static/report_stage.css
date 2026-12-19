@@ -117,7 +117,7 @@
 .vocab-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .vocab-rest:not([hidden]) { display: contents; }
 .vocab-toggle {
-  display: inline-flex; align-items: center; box-sizing: border-box; min-height: 28px; margin: 0; padding: 0 8px; line-height: 1;
+  display: inline-flex; align-items: center; box-sizing: border-box; min-height: 28px; margin: 0; padding: 0 8px;
   border: 0; border-radius: var(--r-pill); background: none;
   font: inherit; font-size: var(--t-sm); color: var(--brand); cursor: pointer;
 }

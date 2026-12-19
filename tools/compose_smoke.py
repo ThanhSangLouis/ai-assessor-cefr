@@ -3,7 +3,7 @@
     docker compose up -d --build
     python tools/compose_smoke.py            # against http://localhost:8000
     python tools/compose_smoke.py --base-url https://cefr.example.org    # behind Caddy (D047)
-    python tools/compose_smoke.py --base-url https://localhost --insecure  # Caddy's local CA
+    python tools/compose_smoke.py --base-url https://localhost --ca-file ./caddy-local-ca.crt
 
 Creates two throwaway accounts with random passwords (kept in memory only),
 then checks that every service answers through the gateway and that the paths
@@ -32,6 +32,7 @@ import urllib.error
 import urllib.request
 import uuid
 import wave
+from pathlib import Path
 
 
 def tone(seconds: float, rate: int = 16_000) -> bytes:
@@ -49,17 +50,12 @@ def tone(seconds: float, rate: int = 16_000) -> bytes:
     return buf.getvalue()
 
 
-# Set by --insecure: accept a certificate no public CA signed (Caddy's internal
-# CA for AICEFR_DOMAIN=localhost). Never needed against a real domain.
-TLS_CONTEXT: ssl.SSLContext | None = None
-
-
 class Browser:
-    def __init__(self, base: str) -> None:
+    def __init__(self, base: str, tls_context: ssl.SSLContext | None = None) -> None:
         self.base = base.rstrip("/")
         self.opener = urllib.request.build_opener(
             urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
-            urllib.request.HTTPSHandler(context=TLS_CONTEXT),
+            urllib.request.HTTPSHandler(context=tls_context),
         )
 
     def call(self, method: str, path: str, body=None, headers=None, form=None, files=None):
@@ -132,21 +128,19 @@ def main(argv: list[str] | None = None) -> int:
         help="where the browser reaches the stack (default: %(default)s)",
     )
     ap.add_argument(
-        "--insecure",
-        action="store_true",
-        help="accept a self-signed certificate (https://localhost behind Caddy)",
+        "--ca-file",
+        type=Path,
+        help="trust an additional CA in PEM format, such as Caddy's local root CA",
     )
     args = ap.parse_args(argv)
-    if args.insecure:
-        global TLS_CONTEXT
-        TLS_CONTEXT = ssl.create_default_context()
-        TLS_CONTEXT.check_hostname = False
-        TLS_CONTEXT.verify_mode = ssl.CERT_NONE
+    tls_context = ssl.create_default_context()
+    if args.ca_file is not None:
+        tls_context.load_verify_locations(cafile=args.ca_file)
     tag = secrets.token_hex(2).upper()
     student_id, admin_id = f"sv-{tag.lower()}@smoke.test.vn", f"qt-{tag.lower()}@smoke.test.vn"
     student_pw, admin_pw = create_account(student_id, "student"), create_account(admin_id, "admin")
 
-    anon = Browser(args.base)
+    anon = Browser(args.base, tls_context)
     status, page = anon.call("GET", "/")
     check(status == 200 and "<html" in page.lower(), "web: the product page through the gateway")
     status, _ = anon.call("GET", "/internal/identity/session")
@@ -157,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     status, _ = anon.call("GET", "/api/v1/stats", headers={"X-Aicefr-Account": forged})
     check(status == 401, "gateway: an account header sent by the browser is ignored")
 
-    student = Browser(args.base).login(student_id, student_pw)
+    student = Browser(args.base, tls_context).login(student_id, student_pw)
     status, me = student.call("GET", "/api/v1/me")
     check(status == 200 and me["email"] == student_id, "core: who am I")
     status, terms = student.call("POST", "/api/v1/me/terms")
@@ -199,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
         export if status != 200 else None,
     )
 
-    admin = Browser(args.base).login(admin_id, admin_pw)
+    admin = Browser(args.base, tls_context).login(admin_id, admin_pw)
     status, audit = admin.call("GET", "/api/v1/audit?limit=200")
     actions = {e["action"] for e in audit} if status == 200 else set()
     check({"terms.accept", "export.personal"} <= actions, "core: the audit log")

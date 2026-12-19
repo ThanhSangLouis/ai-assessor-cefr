@@ -4,7 +4,7 @@ Plain HTTP reaches only this machine; a payment page over plain HTTP is taken
 only from a payOS that is itself on this machine; reconciliation reads a link
 back by its id. No application, no database, no network.
 
-Test case ids (TC-PG-Uxx) are listed in `docs/test/TEST_PLAN_D099.md`.
+Test case ids (TC-PG-Uxx) are listed in `docs/test/plans/TEST_PLAN_D099.md`.
 """
 
 from __future__ import annotations

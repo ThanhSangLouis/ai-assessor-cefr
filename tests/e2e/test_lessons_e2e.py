@@ -1,7 +1,7 @@
 """Layer 3 -- E2E for the lesson path (D025): a learner climbs a lesson, a teacher
 authors one and corrects the machine.
 
-Test case ids (TC-LS-Exx) are listed in `docs/test/TEST_PLAN_D025.md`.
+Test case ids (TC-LS-Exx) are listed in `docs/test/plans/TEST_PLAN_D025.md`.
 
 This module starts its own server rather than importing the shared one, for two
 reasons that both come from measuring speech:

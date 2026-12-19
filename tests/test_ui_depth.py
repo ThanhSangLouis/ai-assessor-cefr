@@ -5,7 +5,7 @@ out of the wheel falls back to Arial without a word, a preload that does not
 match the @font-face URL downloads the font twice, a class name that collides
 squashes the logo, a backdrop filter in the wrong media query pulls the phone's
 tab bar off the bottom of the screen. Each of those is pinned here. Test case
-ids (TC-UI-Ixx) are listed in `docs/test/TEST_PLAN_D031.md`.
+ids (TC-UI-Ixx) are listed in `docs/test/plans/TEST_PLAN_D031.md`.
 """
 
 from __future__ import annotations

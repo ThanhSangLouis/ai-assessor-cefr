@@ -61,6 +61,69 @@ def submit(c, speaker="SV-001", task="P3", name="bai.wav", data=None):
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize(
+    ("changes", "field"),
+    [
+        pytest.param({"prompt_text": "123456789"}, "prompt_text", id="TC_TASK_B01"),
+        pytest.param({"prompt_text": "x" * 601}, "prompt_text", id="prompt-over-600"),
+        pytest.param({"band": "B3"}, "band", id="unknown-band"),
+    ],
+)
+def test_teacher_prompt_api_rejects_invalid_fields(app, changes, field):
+    teacher = login_as(app, "GV-001", "teacher")
+    endpoint = "/api/v1/teach/tasks"
+    before = teacher.get(endpoint).json()
+    body = {"band": "A2", "prompt_text": "A speaking prompt for tomorrow.", **changes}
+    refused = teacher.post(endpoint, json=body)
+    assert refused.status_code == 422
+    assert any(error["loc"] == ["body", field] for error in refused.json()["detail"])
+    assert teacher.get(endpoint).json() == before
+
+
+@pytest.mark.integration
+def test_teacher_prompt_api_edits_and_retires_a_prompt_for_learners(app):
+    teacher = login_as(app, "GV-001", "teacher")
+    learner = login_as(app, "SV-001", "student")
+    created = teacher.post(
+        "/api/v1/teach/tasks",
+        json={
+            "band": "A2",
+            "prompt_text": "  Describe   your morning.  ",
+            "topic_keywords": " Morning, morning, Routine ",
+        },
+    )
+    assert created.status_code == 200, created.text
+    task_id = created.json()["task_id"]
+    endpoint = f"/api/v1/teach/tasks/{task_id}"
+
+    def learner_task():
+        response = learner.get("/api/v1/tasks")
+        assert response.status_code == 200
+        return next((task for task in response.json() if task["task_id"] == task_id), None)
+
+    initial = learner_task()
+    assert initial is not None
+    assert initial["prompt_text"] == "Describe your morning."
+    assert initial["band"] == "A2"
+    staff_task = next(
+        task for task in teacher.get("/api/v1/teach/tasks").json() if task["task_id"] == task_id
+    )
+    assert staff_task["topic_keywords"] == ["morning", "routine"]
+
+    updated = teacher.patch(endpoint, json={"prompt_text": "Describe your evening instead."})
+    assert updated.status_code == 200, updated.text
+    revised = learner_task()
+    assert revised is not None
+    assert revised["prompt_text"] == "Describe your evening instead."
+    assert revised["prompt_version"] != initial["prompt_version"]
+
+    assert teacher.patch(endpoint, json={"active": False}).status_code == 200
+    assert learner_task() is None
+    assert teacher.patch(endpoint, json={"active": True}).status_code == 200
+    assert learner_task() == revised
+
+
+@pytest.mark.integration
 def test_task_table_seeds_the_built_in_prompts(tmp_path) -> None:
     ids = [t.task_id for t in TaskRepository(tmp_path / "t.db").list_active()]
     # D076: the band bank, the first two prompts among them; the long talk retired.

@@ -6,7 +6,7 @@
 import type { CSSProperties } from "react";
 import { reasonName } from "../../student/legacy";
 import type { QueueRow } from "../types";
-import { DAY_MS, FIRST_HOUR, HOURS, LATE_DAYS, WEEKDAYS, clock, dayMonth, isoDay, placeDay, rowsOfDay, startOfDay, waited } from "./rules";
+import { DAY_MS, FIRST_HOUR, HOURS, LATE_DAYS, WEEKDAYS, clock, compareQueueKeys, dayMonth, isoDay, placeDay, rowsOfDay, startOfDay, waited } from "./rules";
 
 const hourPx = () => (window.matchMedia("(max-width: 720px)").matches ? 22 : 26);
 
@@ -25,7 +25,7 @@ interface CalendarProps {
 }
 
 function Legend({ rows, names }: { rows: readonly QueueRow[]; names: Names }) {
-  const used = Array.from(new Set(rows.map((r) => names[r.task_id]?.band || r.overall_band || "").filter(Boolean))).sort();
+  const used = Array.from(new Set(rows.map((r) => names[r.task_id]?.band || r.overall_band || "").filter(Boolean))).sort(compareQueueKeys);
   return (
     <div className="tt-legend">
       {used.map((b) => (
@@ -155,7 +155,7 @@ function Grid({ rows, days, names, now, onDay }: CalendarProps) {
       ))}
       {days.map((d) => {
         const items = rowsOfDay(rows, d);
-        const bands = Array.from(new Set(items.map(bandOf).filter(Boolean))).sort();
+        const bands = Array.from(new Set(items.map(bandOf).filter(Boolean))).sort(compareQueueKeys);
         const isToday = d === today;
         return (
           <button

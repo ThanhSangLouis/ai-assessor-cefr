@@ -483,7 +483,6 @@ def main() -> int:
     )
     args = parser.parse_args()
     try:
-        os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/tmp/aicefr-w3-browsers")
         print(json.dumps(run(args.model_artifact, args.evidence_dir), indent=2))
     except Exception as error:
         print(f"W3 browser QA failed: {type(error).__name__}", file=sys.stderr)

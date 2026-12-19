@@ -62,7 +62,24 @@ def test_missing_features_prevent_scoring(typical):
     typical = feature_set({**{f.name: f.value for f in typical.items}, "n_words": None})
     a = RidgeScorer().score(typical)
     assert a.overall_score is None
+    assert a.overall_band is None
     assert ReasonCode.FEATURE_NOT_COMPUTABLE in a.criteria[0].reasons
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected", "band"),
+    [(0.8, 1.0, Band.A1), (6.2, 6.0, Band.C2)],
+)
+def test_tc_sp_b07_clips_the_prediction_before_assigning_a_band(
+    model, typical, monkeypatch, raw, expected, band
+):
+    artifact = {**model, "intercept": raw, "coef": [0.0] * len(model["coef"])}
+    monkeypatch.setattr("aicefr.scoring.scorer.load_model", lambda name: artifact)
+
+    result = RidgeScorer().score(typical)
+
+    assert result.overall_score == expected
+    assert result.overall_band is band
 
 
 def test_out_of_distribution_input_refuses_scoring(typical, model):

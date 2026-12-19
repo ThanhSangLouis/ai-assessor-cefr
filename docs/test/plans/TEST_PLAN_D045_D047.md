@@ -24,7 +24,7 @@
 | E2E | Hai trang trong trình duyệt thật | Chromium | `pytest -m e2e tests/e2e/test_learning_plans_e2e.py` |
 | Lược đồ | Bản chụp, nâng cấp, đồng thời, CLI; thêm PostgreSQL | SQLite, PostgreSQL 16 | `pytest tests/test_schema.py`, thêm `AICEFR_TEST_PG=...` |
 | Triển khai | Cấu hình compose production, Caddyfile, kịch bản | Đọc tệp | `pytest tests/test_deploy_config.py` |
-| Hệ thống | Bộ production chạy thật sau Caddy với `AICEFR_DOMAIN=localhost` | Docker Compose | `python tools/compose_smoke.py --base-url https://localhost --insecure` |
+| Hệ thống | Bộ production chạy thật sau Caddy với `AICEFR_DOMAIN=localhost` | Docker Compose | Lấy chứng chỉ CA theo [hướng dẫn VPS](../../plan/TRIEN_KHAI_VPS.md), rồi chạy `python tools/compose_smoke.py --base-url https://localhost --ca-file ./caddy-local-ca.crt` |
 
 ## 3. Truy vết tiêu chí chấp nhận
 

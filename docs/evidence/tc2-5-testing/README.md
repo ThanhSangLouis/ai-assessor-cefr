@@ -7,16 +7,68 @@
 
 Test plan, test case, test code, kết quả chạy, coverage, defect log và trạng thái sửa.
 
+[Bộ 198 testcase theo màn hình và luồng](../../test/testcases/README.md) (41 file chi tiết) đã đối chiếu khớp **198/198 (100%)** với **158 hàm test** (`174` pytest items trong [pytest-tc25.txt](../../test/testcases/pytest-tc25.txt)); chạy cục bộ ngày 18/12/2026 trên MongoDB 7 và Playwright Chromium đạt **174 passed**, cùng **95 passed** cho các test truy vết. [Log nguyên văn từ lượt chạy Antigravity ngày 18/12](tc25-local-run-2026-12-18.txt).
+
+## Độ phủ mô-đun cốt lõi (CI #783, 15/12/2026)
+
+Phạm vi cốt lõi của hệ thống đánh giá nói được chọn theo luồng SRS: tiếp nhận và xử lý âm thanh, nhận dạng, trích đặc trưng, chấm điểm và quy band, sinh báo cáo và điều phối đánh giá. Số liệu lấy từ artifact [bao-cao-do-phu của CI #783](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/49566938875#artifacts) (`coverage.xml`, coverage.py 7.18.0). Tính theo số dòng thực thi trên số dòng có thể thực thi.
+
+| Package | Dòng đã phủ | Tổng dòng | Độ phủ |
+| --- | ---: | ---: | ---: |
+| `audio` | 120 | 166 | 72,29% |
+| `qc` | 103 | 105 | 98,10% |
+| `asr` | 244 | 278 | 87,77% |
+| `features` | 108 | 110 | 98,18% |
+| `scoring` | 577 | 626 | 92,17% |
+| `report` | 360 | 368 | 97,83% |
+| `services/core/assessment` | 1.686 | 1.792 | 94,08% |
+| `pipeline.py` | 137 | 149 | 91,95% |
+| `services/speech/worker.py` | 129 | 141 | 91,49% |
+| Toàn phạm vi Python của artifact | 15.627 | 16.787 | 93,09% |
+
+Cả bảy package và hai tệp điều phối trực tiếp trong phạm vi đánh giá đều đạt 70%. Bốn phân hệ core còn lại (billing, identity, learning, metering) đạt từ 89,75% đến 93,41%. Bản đo thuộc cây mã phát hành `cdddb442` (trùng tree của `f68a01e5`). Bộ test mới trên worktree cần đo lại coverage qua CI chính thức.
+
+## Kết quả CI #783 — đối chiếu toàn bộ ma trận
+
+| Job kiểm thử | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Python unit | 985 | 0 | 25 |
+| Tích hợp MongoDB/Redis phần 1/6 | 377 | 0 | 27 |
+| Tích hợp MongoDB/Redis phần 2/6 | 340 | 0 | 28 |
+| Tích hợp MongoDB/Redis phần 3/6 | 365 | 0 | 25 |
+| Tích hợp MongoDB/Redis phần 4/6 | 379 | 0 | 26 |
+| Tích hợp MongoDB/Redis phần 5/6 | 378 | 0 | 29 |
+| Tích hợp MongoDB/Redis phần 6/6 | 364 | 0 | 26 |
+| Chromium phần 1/2 | 53 | 0 | 0 |
+| Chromium phần 2/2 | 79 | 0 | 0 |
+| Firefox phần 1/2 | 51 | 0 | 1 |
+| Firefox phần 2/2 | 77 | 0 | 1 |
+| Frontend Vitest | 325 | 0 | 0 |
+| Tổng lượt chạy | 3.773 | 0 | 188 |
+
+Nguồn [log đầy đủ GitHub Actions #783](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/49566938875), đọc qua API GitHub ngày 19/12. Cả 21/21 job thành công. Tỷ lệ pass = passed / (passed + failed) = 100%; 188 skipped báo riêng. Tổng là lượt chạy theo job và môi trường, bao gồm unit chạy lại trong ma trận tích hợp và cùng hành vi E2E chạy ở hai trình duyệt. Tầng phi chức năng NFR-02 thuộc suite kiểm thử máy chủ thực, được liên kết trong TS-09.
+
+### Ảnh minh chứng CI ngày 15/12
+
+Ảnh do Thắng chụp từ giao diện GitHub Actions và gửi ngày 19/12/2026; cắt vùng thừa và khoanh đỏ dòng kết quả. Các ảnh giữ nguyên số liệu log của từng job trong lượt #783.
+
+| Minh chứng | Ảnh | Nguồn |
+| --- | --- | --- |
+| Coverage tổng 93% trên giao diện (artifact XML: 93,09%) | [Coverage SVG](coverage-ci-783.svg) | [Job hợp nhất coverage](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/49566938875/job/152626465213) |
+| Unit: 985 passed, 25 skipped | [Unit SVG](unit-ci-783.svg) | [Job unit](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/49566938875/job/152621618352) |
+| Tích hợp/API phần 1/6: 377 passed, 27 skipped (coverage riêng phần 1 là 76%) | [Integration SVG](integration-ci-783.svg) | [Job MongoDB/Redis phần 1](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/49566938875/job/152621618572) |
+| E2E và phi chức năng Chromium phần 2/2: 79 passed | [E2E SVG](e2e-ci-783.svg) | [Job Playwright](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/49566938875/job/152621618424) |
+
 ## Minh chứng hiện có
 
 | Mã | Minh chứng | Nội dung |
 | --- | --- | --- |
 | TS-01 | [Kế hoạch kiểm thử tổng](../../test/TEST_PLAN.md) | Mục tiêu, phạm vi, 7 tầng, môi trường, tiêu chí vào/ra, rủi ro |
-| TS-02 | 27 kế hoạch con `docs/test/TEST_PLAN_D*.md` | Test case có mã (ví dụ `TC-SR-I03`), rủi ro được kiểm, tên hàm test; ca lỗi đặt cùng ca đúng |
+| TS-02 | [Cấu trúc hồ sơ kiểm thử](../../test/README.md) | 31 kế hoạch theo đợt trong `docs/test/plans/`, cùng bộ testcase theo màn hình trong `docs/test/testcases/` |
 | TS-03 | Mã test `tests/` (124 tệp, 15 tệp E2E) | 1.901 test: 428 unit, 407 tích hợp có marker, khoảng 1.000 test API qua `TestClient`, 61 E2E Playwright |
 | TS-04 | Kết quả CI `main` `2dfa4fc`, 26/11/2026 ([run 45749465088](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/45749465088)) | 1.802 passed, 49 skipped (E2E, runner không có trình duyệt). Trên MongoDB 7 + Redis 7 thật: 1.814 passed, 37 skipped |
-| TS-05 | Độ phủ | **91,07 %** dòng (14.976 dòng, 1.337 chưa phủ); CI chặn dưới 70 %. Tệp `coverage.xml` ở artifact `bao-cao-do-phu` của run trên |
-| TS-06 | [Danh sách defect](../../test/DEFECTS.md) | 25 lỗi đã sửa (8 mức Cao, gồm 5 lỗi bảo mật SEC-01..05), 2 lỗi mở, 2 giới hạn đã biết; mỗi dòng có commit hoặc PR |
+| TS-05 | Độ phủ | **93,09%** (15.627/16.787 dòng) tại CI #783, xem bảng package phía trên. Mốc 26/11 là 91,07%. |
+| TS-06 | [Danh sách defect](../../test/DEFECTS.md) | DF-31/32 đã phát hành; 0 lỗi mức Cao đang mở theo thang dự án. DF-33 mức Trung bình đã sửa cục bộ, chờ PR; hai giới hạn mô hình được ghi trong mục 2. |
 | TS-08 | Bốn tầng theo marker (`tests/conftest.py` dừng lượt chạy khi một test thiếu tầng hoặc có hai tầng) | Đếm bằng `pytest --collect-only -m <tầng>` ngày 12/12: unit **1.019**, integration **1.071** (gồm API qua `TestClient`), e2e **115** (Playwright, máy chủ thật), phi chức năng **3** |
 | TS-09 | [Tầng phi chức năng](../../../tests/e2e/test_nonfunctional_latency.py) (NFR-02) | 20 người dùng đồng thời trên máy chủ uvicorn thật, P95 ≤ 300 ms và mọi request trả 200. Trên máy 12/12: P95 23 ms (trang công khai), 28 ms (API học viên). Chạy trong job E2E của CI |
 | TS-10 | [Danh mục nợ kỹ thuật](../../plan/NO_KY_THUAT.md) | Giới hạn của tầng phi chức năng (CSDL gần trống, chưa chạy locust 5 phút) ghi ở TD-08 |

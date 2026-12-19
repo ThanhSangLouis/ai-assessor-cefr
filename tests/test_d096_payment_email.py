@@ -6,7 +6,7 @@ the buyer. Payments go through payOS behind the fake server of
 `test_d095_payos.py` (D135: the only gateway); emails land in the in-memory
 outbox (`AICEFR_EMAIL_PROVIDER=outbox`).
 
-Test case ids (TC-PE-Ixx) are listed in `docs/test/TEST_PLAN_D096.md`;
+Test case ids (TC-PE-Ixx) are listed in `docs/test/plans/TEST_PLAN_D096.md`;
 tests named after an acceptance criterion carry the name given in SRS FR-101.
 """
 

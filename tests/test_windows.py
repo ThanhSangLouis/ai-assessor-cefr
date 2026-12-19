@@ -457,9 +457,9 @@ def test_chi_cat_khi_qua_do_dai_mo_hinh_tu_nhan() -> None:
     from aicefr.scoring.scorer import RidgeScorer
 
     limit = RidgeScorer().max_direct_seconds
-    whole = _process(limit - 0.5).assessment
+    whole = _process(limit).assessment
     assert whole is not None and whole.overall_score is not None and whole.windows == []
-    cut = _process(limit + 0.5).assessment
+    cut = _process(limit + 0.01).assessment
     assert cut is not None and len(cut.windows) >= 2
     assert ReasonCode.SCORE_AGGREGATED in cut.reasons
     assert all(w.end_s - w.start_s <= MAX_WINDOW_S for w in cut.windows)

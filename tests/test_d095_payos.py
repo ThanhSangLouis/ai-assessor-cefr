@@ -6,7 +6,7 @@ server is replaced after start-up by a fake on the adapter's transport:
 `FakePayos` keeps payment links the way payOS's API does. Its webhooks are
 signed here the way payOS documents. Nothing leaves the machine.
 
-Test case ids (TC-PO-Ixx) are listed in `docs/test/TEST_PLAN_D095.md`;
+Test case ids (TC-PO-Ixx) are listed in `docs/test/plans/TEST_PLAN_D095.md`;
 tests named after an acceptance criterion carry the name given in SRS FR-100.
 """
 
@@ -215,3 +215,13 @@ def test_payos_is_offered_only_when_real_money_is_switched_on(tmp_path, monkeypa
     assert on_sale["gateways"] == []  # D135: no test gateway to fall back on
     refused = buyer.post("/api/v1/me/credit-orders", json=BODY)
     assert refused.status_code in (400, 422) and wallet(buyer) == 0
+
+
+def test_tc_bl_a05_disabled_billing_refuses_a_valid_credit_pack(tmp_path, monkeypatch):
+    m = boot(tmp_path, monkeypatch, **(PAYOS | {"AICEFR_BILLING": "off"}))
+    buyer = login_as(m, "SV-001")
+
+    response = buyer.post("/api/v1/me/credit-orders", json=BODY)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "bản triển khai này không bán gói lượt"

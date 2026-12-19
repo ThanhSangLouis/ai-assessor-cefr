@@ -6,7 +6,7 @@ bar, the account drawer (profile, role, runs, erase, delete),
 prices, orders, the language-model tab and the operations tab. Each test also fails
 on any browser error or any failed API call it caused, so a feature that "looks fine"
 but logs an error is caught too. Test case ids (TC-AD-Exx) are listed in
-`docs/test/TEST_PLAN_D115.md`.
+`docs/test/plans/TEST_PLAN_D115.md`.
 
 The server here counts runs (AICEFR_METERING=1) and sells run packs in test mode
 (AICEFR_BILLING=on), as production does, so granting runs and the orders tab have
@@ -423,6 +423,24 @@ def test_the_row_menu_resets_signs_out_disables_and_enables(page, admin_server):
     expect(row(page, who)).to_contain_text("Đang dùng")
 
 
+def test_tc_op_n02_disabling_an_account_ends_its_session_until_it_is_enabled(page, admin_server):
+    who = admin_server.account("student")
+    with page.context.browser.new_context(base_url=admin_server.base_url) as user:
+        credentials = {"email": who, "password": PASSWORD}
+        assert user.request.post("/api/v1/auth/login", data=credentials).ok
+        assert user.request.get("/api/v1/me").ok
+        find(page, who)
+        menu(page, who, "Tắt tài khoản")
+        confirm(page, "Tắt tài khoản")
+        expect(row(page, who)).to_contain_text("Đã tắt")
+        assert user.request.get("/api/v1/me").status == 401
+
+        menu(page, who, "Bật lại tài khoản")
+        expect(row(page, who)).to_contain_text("Đang dùng")
+        assert user.request.post("/api/v1/auth/login", data=credentials).ok
+        assert user.request.get("/api/v1/me").ok
+
+
 def test_the_bulk_bar_acts_on_every_ticked_account(page, admin_server):
     """TC-AD-E05: tick two rows, then disable, enable, change role and download them."""
     tag = f"B{next(_counter)}"
@@ -763,6 +781,15 @@ def test_class_statistics_are_read_one_class_at_a_time(browser, admin_server):  
     page.reload()
     expect(head).to_contain_text(second)
     expect(picker).to_have_value(made.json()["class_id"])
+    expect(page.get_by_role("heading", name="Chưa có bài nào được chấm")).to_be_visible()
+
+    page.evaluate("window.print = () => { document.body.dataset.printRequested = 'true'; }")
+    page.get_by_role("button", name="In hoặc lưu PDF").click()
+    expect(page.locator("body")).to_have_attribute("data-print-requested", "true")
+    page.emulate_media(media="print")
+    expect(page.locator("#print-stamp")).to_be_visible()
+    expect(page.locator("#print-stamp")).to_contain_text(f"{second}, số liệu lúc")
+    page.emulate_media(media="screen")
 
     # A phone: the picker and the print button fold, the page does not scroll sideways.
     page.set_viewport_size({"width": 375, "height": 800})
@@ -1002,12 +1029,96 @@ def test_orders_filter_search_and_page(page, browser, admin_server):  # noqa: F8
     expect(pager).to_contain_text("1–20 trong 23")
 
 
+def test_todays_order_filter_and_the_selected_payment_timeline(page, browser, admin_server):  # noqa: F811
+    from aicefr.storage.billing_repository import BillingRepository
+
+    buyers, (old, recent) = place_orders(browser, admin_server, 2)
+    store = BillingRepository(admin_server.db_path)
+    store.col("order").update_one(
+        {"order_id": old}, {"$set": {"created_at": "2026-11-01T00:00:00+00:00"}}
+    )
+    open_tab(page, "Đơn hàng", "orders")
+    page.get_by_label("Tìm theo mã đơn hoặc người mua").fill(buyers)
+    old_order = page.get_by_role("button", name=old, exact=True)
+    todays_order = page.get_by_role("button", name=recent, exact=True)
+    expect(old_order).to_be_visible()
+    expect(todays_order).to_be_visible()
+
+    today = page.get_by_role("button", name="Hôm nay", exact=True)
+    today.click()
+    expect(today).to_have_attribute("aria-pressed", "true")
+    expect(old_order).to_have_count(0)
+    expect(todays_order).to_be_visible()
+
+    with page.expect_response(lambda r: r.url.endswith(f"/{recent}/events")) as events:
+        todays_order.click()
+    assert events.value.ok
+    timeline = page.get_by_role("list", name="Tin từ cổng thanh toán")
+    expect(timeline.get_by_text("Cộng lượt", exact=True)).to_be_visible()
+    expect(todays_order).to_have_attribute("aria-expanded", "true")
+
+
 def test_the_language_model_tab_refreshes(page):
     """TC-AD-E13: today's gauge and the 14-day chart load; Làm mới asks the server again."""
     open_tab(page, "AI viết lại", "ai")
     expect(page.locator("#panel-ai .adm-chart")).to_be_visible()
     with page.expect_response(lambda r: urlparse(r.url).path == "/api/v1/admin/coach"):
         page.get_by_role("button", name="Làm mới").click()
+
+
+def test_ai_history_renders_the_custom_range_in_both_chart_styles(page, admin_server):
+    from aicefr.storage.repository import Repository
+
+    Repository(admin_server.db_path).record_coach("2026-11-11", requests=3, upgrades=2)
+    open_tab(page, "AI viết lại", "ai")
+    history = page.locator("#coach-history")
+    history.get_by_role("radio", name="Tùy chọn").click()
+    history.get_by_label("Từ ngày").fill("2026-11-11")
+    with page.expect_response(lambda r: "start=2026-11-11&end=2026-11-12" in r.url):
+        history.get_by_label("Đến ngày").fill("2026-11-12")
+    range_note = history.locator(".adm-range-note")
+    date_label = "11/11/2026 – 12/11/2026"
+    expect(range_note).to_have_text(date_label)
+    chart = history.locator("svg.adm-chart")
+    expect(chart.locator("rect.bar-ok")).to_have_count(1)
+    expect(chart.locator("title").first).to_contain_text("3 yêu cầu, 2 bản viết xong")
+
+    history.get_by_role("radio", name="Đường").click()
+    expect(chart.locator("path.line-ok")).to_be_visible()
+    expect(chart.locator("rect.bar-ok")).to_have_count(0)
+    expect(range_note).to_have_text(date_label)
+
+    history.get_by_role("radio", name="Cột").click()
+    expect(chart.locator("rect.bar-ok")).to_have_count(1)
+
+
+def test_tc_coach_a01_unconfigured_provider_is_labelled_as_off(page):
+    open_tab(page, "AI viết lại", "ai")
+    status = page.locator("#panel-ai").get_by_text("Chưa bật", exact=True)
+    expect(status).to_be_visible()
+    expect(status).to_have_attribute("title", "Chưa đặt AICEFR_COACH_PROVIDER")
+
+
+def test_the_models_table_identifies_the_active_model_and_calibration(page):
+    response = page.request.get("/api/v1/admin/models")
+    assert response.ok
+    models = response.json()
+    [active] = [model for model in models if model["active"]]
+    open_tab(page, "Mô hình", "models")
+    table = page.locator(".models-table")
+    active_rows = table.get_by_role("row").filter(has_text="Đang chấm")
+    expect(active_rows).to_have_count(1)
+    expect(active_rows.get_by_text(active["name"], exact=True)).to_be_visible()
+
+    with_calibration = [
+        model for model in models if model.get("usable", True) and model.get("calibration_version")
+    ]
+    assert with_calibration
+    for model in with_calibration:
+        row = table.get_by_role("row").filter(has=page.get_by_text(model["name"], exact=True))
+        version = model["calibration_version"]
+        label = "Chưa hiệu chuẩn" if version == "chua-hieu-chuan" else "Đã hiệu chuẩn"
+        expect(row.get_by_text(label, exact=True)).to_be_visible()
 
 
 def test_overview_shows_figures_and_area_cards(page, admin_server):
