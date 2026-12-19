@@ -4,9 +4,31 @@
 
 ## Tổng hợp đến ngày 19/12/2026 (SCRUM-230)
 
-[Workbook tổng hợp W01–W14](AI-Prompt-Log-Tong-hop-W01-W14.xlsx) tập hợp 657 bản ghi từ 13 workbook theo tuần và 10 bản ghi bổ sung từ các phiên Codex thực tế của Thắng (2 ở W12, 8 ở W14). Tổng cộng **667 bản ghi**, gồm Thắng 203, Nguyên 125, Sang 339. Mỗi dòng có cột nguồn để truy đến workbook/sheet/hàng hoặc phiên làm việc.
+[Nhật ký tổng hợp W01–W14](AI-Prompt-Log-Tong-hop-W01-W14.xlsx) có **784 bản ghi**, gồm Thắng 304, Nguyên 141 và Sang 339. Bản tổng hợp giữ 667 dòng trước đó và bổ sung 117 dòng có nguồn. Cột I của từng trang thành viên ghi nguồn đối chiếu.
 
-Các tuần chưa có bản ghi trong nguồn đã rà gồm Thắng W01, W09 và W11; Nguyên W01, W02, W10 và W14; Sang W14. Nhóm cần xác nhận hoặc bổ sung nhật ký gốc của các tuần này trước khi chốt TC2.3. W14 cập nhật đến ngày 19/12.
+| Nguồn bổ sung | Thành viên | Số dòng mới |
+|---|---|---:|
+| [Nhật ký kho dự án cũ, mục 13](https://github.com/Nguyneee/ai-assessor-cefr/blob/33730df/docs/ai-usage-log.md) ngày 15/09 | Thắng | 1 |
+| [Nhánh FE-Teacher, bản cf95c3e4](https://github.com/ThanhSangLouis/ai-assessor-cefr/commit/cf95c3e4), W10 | Nguyên | 16 |
+| Excel W11 trong bản lưu Git cục bộ ae96ea03 | Thắng | 32 |
+| Excel W12 trong bản lưu cde556af và 3ef15d87, bỏ dòng 35 của cde556af trùng yêu cầu SCRUM-174 | Thắng | 36 |
+| Excel W13 trong bản lưu 1ff015ce | Thắng | 16 |
+| Phiên Codex có ngày và mã phiên, W11–W14 | Thắng | 16 |
+
+Mười bốn workbook tuần (W01–W14) đã được đối chiếu từng dòng với bản tổng hợp: mỗi dòng ở bản tổng hợp có đúng một dòng tương ứng ở workbook tuần có ngày của nó, và ngược lại. Tổng 14 workbook là **784 dòng** (Thắng 304, Nguyên 141, Sang 339). Cột Minh chứng ở bản tổng hợp có thêm ghi chú nguồn dạng `Nguồn: AI Prompt Log - W02 … / Thắng!6` để truy ngược về workbook tuần; ghi chú này không có trong workbook tuần.
+
+Các thay đổi khi đối chiếu (SCRUM-230):
+
+- Thêm vào workbook tuần các dòng còn thiếu: Thắng W01 (1), W11 (33), W12 (41), W13 (18); Nguyên W10 (16).
+- Workbook W14 mới có 18 dòng của Thắng, lấy nguyên văn từ bản tổng hợp.
+- Tám bản ghi của Nguyên ngày 12/10 chuyển từ W04 về W05 theo đúng ngày ghi ở cột A. Sheet Nguyên W04 hiện trống, W05 có 82 dòng.
+- Điền ngày và tên cho 92 dòng của Thắng ở bản tổng hợp từng bị mất ngày; đưa 14 dòng của W10 Thắng nằm ở hàng 1001–1014 về ngay sau dòng cuối để công thức đếm tính đủ.
+- Chữ trong vùng dữ liệu của cả 14 workbook đặt màu đen, nền xen kẽ kem và trắng.
+- Bảng Tool AI ở sheet `Tổng hợp` đếm theo từ khoá: tên công cụ chứa `Claude`, `Codex` hoặc `Antigravity` thì được tính. Một dòng ghi nhiều công cụ được tính ở từng công cụ, nên tổng ba công cụ có thể lớn hơn tổng prompt. Sheet `Tổng hợp` của W14 dùng cùng mẫu với W13.
+
+Chưa có bản ghi ở: Thắng W09; Nguyên W01, W02, W04 và W14; Sang W14. W14 tính đến ngày 19/12. Chưa có bản ghi không đồng nghĩa với không dùng AI. Các nguồn Git cục bộ chỉ truy được trên máy lưu bản sao.
+
+Các bảng và ghi chú lịch sử bên dưới mô tả bộ tệp tuần tại từng thời điểm. Số liệu hiện hành lấy từ bảng tổng hợp và bảng theo tuần bên dưới (cập nhật 19/12/2026).
 
 ## Hồ sơ cần có
 
@@ -16,9 +38,9 @@ AI Usage Log, prompt gốc, mục đích dùng AI, file sinh ra, phần người
 
 | Artifact | Vai trò | Tình trạng |
 | --- | --- | --- |
-| [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) | Mười ba workbook; mỗi file có sheet Thắng, Sang, Nguyên và Tổng hợp | Số dòng từng người, từng tuần: bảng [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) (đếm lại 28/11/2026). Rà ngày 19/12: Thắng còn trống W01, W09, W11, W12; Nguyên W01, W02, W10. W13 có dữ liệu cả ba thành viên; chưa có workbook W14 |
+| [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) | Mười bốn workbook; mỗi file có sheet Thắng, Sang, Nguyên và Tổng hợp | Số dòng từng người, từng tuần: bảng [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) (đếm lại 19/12/2026, tổng 784). Còn trống: Thắng W09; Nguyên W01, W02, W04, W14; Sang W14 |
 | [Kiểm tra task và tạo PR W4 của Nguyên](nguyen/pr-W4-20261012.md) | Ba yêu cầu thực tế ngày 12/10; phạm vi commit và ánh xạ workbook | W05 trong PR: 3 dòng Nguyên/Codex; không khép lịch sử W04 còn thiếu |
-| [Chuyển log Nguyên sang W04](nguyen/chuyen-log-sang-W04-20261012.md) | Ánh xạ 7 dòng từ W05 sang W04 và yêu cầu chuyển file | Ngoại lệ nơi lưu theo chỉ dẫn Nguyên; giữ ngày thực tế 12/10/2026 |
+| [Chuyển log Nguyên sang W04](nguyen/chuyen-log-sang-W04-20261012.md) | Ánh xạ 7 dòng từ W05 sang W04 và yêu cầu chuyển file | Ngoại lệ nơi lưu theo chỉ dẫn Nguyên; giữ ngày thực tế 12/10/2026. Từ 19/12/2026 các dòng này nằm ở W05 theo đúng ngày |
 | [Biên tập prompt của Nguyên](nguyen/prompt-log-bien-tap-20261012.md) | Đối chiếu nội dung gốc và phiên bản diễn đạt chuyên nghiệp của W05, hàng 6–12 | Biên tập theo yêu cầu ngày 12/10; bản gốc được giữ để kiểm tra |
 | [Audit AI log W04 của Nguyên](nguyen/W04-audit.md) | Xác nhận thiếu lịch sử; phạm vi tìm nguồn và quy tắc phục hồi | HISTORICAL_EVIDENCE_MISSING; không backfill từ commit |
 | [AI Usage Log](ai-usage-log.md) | Bốn bản ghi Codex lúc khởi tạo; prompt mới ghi trong Excel | Lịch sử |
@@ -35,22 +57,23 @@ Phân loại theo ngày ghi ở cột A; tên task có W2/W3 không làm thay đ
 
 | File | Khoảng ngày | Thắng | Nguyên | Sang | Tổng prompt |
 | --- | --- | --- | --- | --- | --- |
-| [W01](AI%20Prompt%20Log%20-%20W01%20-%202026-09-14_2026-09-20.xlsx) | 14–20/09/2026 | 0 | 0 | 14 | 14 |
+| [W01](AI%20Prompt%20Log%20-%20W01%20-%202026-09-14_2026-09-20.xlsx) | 14–20/09/2026 | 1 | 0 | 14 | 15 |
 | [W02](AI%20Prompt%20Log%20-%20W02%20-%202026-09-21_2026-09-27.xlsx) | 21–27/09/2026 | 4 | 0 | 17 | 21 |
 | [W03](AI%20Prompt%20Log%20-%20W03%20-%202026-09-28_2026-10-04.xlsx) | 28/09–04/10/2026 | 21 | 9 | 24 | 54 |
-| [W04](AI%20Prompt%20Log%20-%20W04%20-%202026-10-05_2026-10-11.xlsx) | 05–11/10/2026; có bổ sung 12/10 của Nguyên | 20 | 8 | 17 | 45 |
-| [W05](AI%20Prompt%20Log%20-%20W05%20-%202026-10-12_2026-10-18.xlsx) | 12–18/10/2026 | 28 | 74 | 28 | 130 |
+| [W04](AI%20Prompt%20Log%20-%20W04%20-%202026-10-05_2026-10-11.xlsx) | 05–11/10/2026 | 20 | 0 | 17 | 37 |
+| [W05](AI%20Prompt%20Log%20-%20W05%20-%202026-10-12_2026-10-18.xlsx) | 12–18/10/2026 | 28 | 82 | 28 | 138 |
 | [W06](AI%20Prompt%20Log%20-%20W06%20-%202026-10-19_2026-10-25.xlsx) | 19–25/10/2026 | 8 | 17 | 20 | 45 |
 | [W07](AI%20Prompt%20Log%20-%20W07%20-%202026-10-26_2026-11-01.xlsx) | 26/10–01/11/2026 | 14 | 3 | 21 | 38 |
 | [W08](AI%20Prompt%20Log%20-%20W08%20-%202026-11-02_2026-11-08.xlsx) | 02–08/11/2026 | 35 | 7 | 23 | 65 |
 | [W09](AI%20Prompt%20Log%20-%20W09%20-%202026-11-09_2026-11-15.xlsx) | 09–15/11/2026 | 0 | 1 | 22 | 23 |
-| [W10](AI%20Prompt%20Log%20-%20W10%20-%202026-11-16_2026-11-22.xlsx) | 16–22/11/2026 | 57 | 0 | 23 | 80 |
-| [W11](AI%20Prompt%20Log%20-%20W11%20-%202026-11-23_2026-11-29.xlsx) | 23–29/11/2026 | 0 | 1 | 21 | 22 |
-| [W12](AI%20Prompt%20Log%20-%20W12%20-%202026-11-30_2026-12-06.xlsx) | 30/11–06/12/2026 | 0 | 3 | 56 | 59 |
-| [W13](AI%20Prompt%20Log%20-%20W13%20-%202026-12-07_2026-12-13.xlsx) | 07–13/12/2026 | 6 | 2 | 53 | 61 |
-| W14 (chưa có file) | 14–20/12/2026 | — | — | — | — |
+| [W10](AI%20Prompt%20Log%20-%20W10%20-%202026-11-16_2026-11-22.xlsx) | 16–22/11/2026 | 57 | 16 | 23 | 96 |
+| [W11](AI%20Prompt%20Log%20-%20W11%20-%202026-11-23_2026-11-29.xlsx) | 23–29/11/2026 | 33 | 1 | 21 | 55 |
+| [W12](AI%20Prompt%20Log%20-%20W12%20-%202026-11-30_2026-12-06.xlsx) | 30/11–06/12/2026 | 41 | 3 | 56 | 100 |
+| [W13](AI%20Prompt%20Log%20-%20W13%20-%202026-12-07_2026-12-13.xlsx) | 07–13/12/2026 | 24 | 2 | 53 | 79 |
+| [W14](AI%20Prompt%20Log%20-%20W14%20-%202026-12-14_2026-12-20.xlsx) | 14–20/12/2026 (tính đến 19/12) | 18 | 0 | 0 | 18 |
+| **Tổng** | | **304** | **141** | **339** | **784** |
 
-**Rà ngày 19/12/2026:** đếm trực tiếp cột ngày A từ 13 workbook. W10, W12 và W13 đã có thêm dữ liệu so với bảng cũ. W01 thiếu Thắng và Nguyên; các ô 0 cần đối chiếu phiên gốc hoặc xác nhận tuần không dùng AI. W14 đang diễn ra và chưa có workbook trong repo. Cần thu nhật ký thực tế của từng thành viên rồi gộp.
+**Rà ngày 19/12/2026 (SCRUM-230):** đếm lại từng dòng của 14 workbook và đối chiếu với bản tổng hợp, không còn dòng lệch. Các ô 0 cần đối chiếu phiên gốc hoặc xác nhận tuần không dùng AI. W14 đang diễn ra; Nguyên và Sang chưa có bản ghi tuần này.
 
 **Cập nhật 12/12/2026 — nhật ký của Sang W13, 07–12/12.** Thêm 50 dòng (hàng 9–58 của sheet `Sang`) gom theo đầu việc từ 236 lượt gõ thật của phiên `b4b5c989` từ 07:24 ngày 07/12 đến 21:36 ngày 12/12/2026; sheet `Sang` của W13 giờ có 53 dòng. Model: `claude-fable-5-2` đến 11:36 ngày 11/12, `claude-opus-5-5` từ 22:51 ngày 11/12; cột D ghi đúng model của từng dòng. Prompt ở cột E của cả 53 dòng được viết lại cho rõ và chuyên nghiệp, bám đúng yêu cầu gốc; nguyên văn từng lượt ở [`sang/ai-usage-log-sang-W13.csv`](sang/ai-usage-log-sang-W13.csv). Minh chứng chính: [PR #208](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/208) (D120), [#211](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/211) (D121), [#212](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/212), [#213](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/213), [#214](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/214), [#217](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/217) (D125–D127), [#218](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/218) (D128), [#219](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/219) (D129), [#221](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/221), [#225](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/225) (D124), [#230](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/230), các đợt phát hành [#209](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/209) và [#215](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/215); bốn PR đang chờ duyệt: [#232](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/232), [#233](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/233), [#234](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/234), [#235](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/235). Các dòng ghi đúng khi không có minh chứng trong repo: hỏi đáp không sửa tệp; tài liệu Mục tiêu, Phạm vi và bản cam kết lưu nội bộ ngoài repo vì có số đo trên Speak & Improve; thử nghiệm hiệu chuẩn D122 và tinh chỉnh lại mô hình không commit; commit SCRUM-184 chỉ ở máy cục bộ. Trong bản nguyên văn, chữ dán vào được thay bằng `[dán chữ, N ký tự]`, đoạn trích dài từ tài liệu nội bộ thay bằng `[trích tài liệu, N ký tự]`; chuỗi kết nối có mật khẩu, địa chỉ IP, tên tệp khoá SSH và email bị che. Tuần 14 (14–20/12/2026) chưa bắt đầu nên chưa có workbook.
 
@@ -104,7 +127,7 @@ Ngày 11/10/2026 Sang ghi **17 bản ghi** W04 vào sheet Sang, theo cùng mẫu
 
 ## Quy ước ghi AI Prompt Log
 
-Mỗi prompt ghi một dòng trong sheet của người thực hiện: Thắng, Sang hoặc Nguyên, trong file của tuần tương ứng. Điền ngày (cột A), tên người tạo (B), công cụ AI (C), công việc (D), prompt (E) và link minh chứng (F). Sheet `Tổng hợp` đếm các dòng có ngày trong phạm vi hàng 6–306 của từng sheet trong cùng file; thống kê công cụ cộng cả ba sheet.
+Mỗi prompt ghi một dòng trong sheet của người thực hiện: Thắng, Sang hoặc Nguyên, trong file của tuần tương ứng. Điền ngày (cột A), tên người tạo (B), công cụ AI (C), công việc (D), prompt (E) và link minh chứng (F). Sheet `Tổng hợp` đếm các dòng có ngày trong phạm vi hàng 6–306 của từng sheet trong cùng file; thống kê công cụ cộng cả ba sheet, tính theo từ khoá trong cột C (Claude, Codex, Antigravity). Không ghi dòng dưới hàng 306 vì công thức không đếm. Chữ dùng màu đen, nền xen kẽ kem và trắng.
 
 Ba dòng mẫu `abc` đã được xóa nội dung ngày 25/09/2026 để không bị tính như prompt thật. Các bản ghi khởi tạo ngày 25/09 được giữ; lượt W3 02/10 ghi thêm user instruction, prompt gốc, amendments/corrections và xác nhận quyền audio vào sheet Thắng, với full text và file evidence. Tool column dùng `Codex` để summary formulas hiện có đếm đúng; executor `gpt-6-luna` và vai trò Codex review ghi trong activity/prompt. Không ghi giờ công hay hoạt động của Sang/Nguyên thay họ. Chỉ dùng số liệu sau khi mỗi dòng có prompt/evidence thật; templates chưa có ngày không được tính như prompt thực.
 
@@ -128,7 +151,7 @@ Ngày 12/10/2026, ghi **5 bản ghi thực tế** tại W05, sheet Nguyên, hàn
 
 Tiếp theo trong ngày 12/10, Nguyên yêu cầu sửa lời văn prompt theo phong cách chuyên nghiệp. Đã biên tập năm dòng W05 hiện có và ghi thêm hai yêu cầu chỉnh log tại hàng 11–12; **tổng W05 tại thời điểm đó là 7**. Cột E được ghi rõ là lời văn đã biên tập, giữ nguyên ý nghĩa, ngày dùng AI và tool; [hồ sơ đối chiếu](nguyen/prompt-log-bien-tap-20261012.md) giữ nội dung gốc. Cột F dẫn tới minh chứng cụ thể; chiều cao các hàng được điều chỉnh để đọc đủ nội dung. Tổng hợp đếm 7 cho Nguyên/Codex và toàn workbook, các công thức và sheet khác giữ nguyên. Không dùng phiên bản biên tập làm bằng chứng prompt đã được gửi nguyên văn trong quá khứ.
 
-Sau đó Nguyên yêu cầu **chuyển nội dung vào file W04**. Bảy dòng được chuyển sang W04, hàng 6–12; yêu cầu chuyển được ghi ở hàng 13. Tại thời điểm chuyển, W04 có 8 dòng Nguyên, tổng workbook 45; W05 còn 0 dòng. Đây là ngoại lệ nơi lưu theo chỉ dẫn mới nhất của Nguyên. Ngày dùng AI vẫn **12/10/2026**, thuộc W05 theo lịch; phụ đề và minh chứng W04 ghi rõ phần bổ sung sau tuần. Bảng trên đếm nội dung đang lưu trong từng file. Khoảng lịch sử 05–11/10 của Nguyên vẫn thiếu nguồn, không được coi là đã khôi phục từ các dòng ngày 12/10.
+Sau đó Nguyên yêu cầu **chuyển nội dung vào file W04**. Bảy dòng được chuyển sang W04, hàng 6–12; yêu cầu chuyển được ghi ở hàng 13. Tại thời điểm chuyển, W04 có 8 dòng Nguyên, tổng workbook 45; W05 còn 0 dòng. Đây là ngoại lệ nơi lưu theo chỉ dẫn mới nhất của Nguyên. Ngày dùng AI vẫn **12/10/2026**, thuộc W05 theo lịch; phụ đề và minh chứng W04 ghi rõ phần bổ sung sau tuần. Bảng trên đếm nội dung đang lưu trong từng file. Khoảng lịch sử 05–11/10 của Nguyên vẫn thiếu nguồn, không được coi là đã khôi phục từ các dòng ngày 12/10. **Cập nhật 19/12/2026 (SCRUM-230):** tám dòng này đã chuyển lại từ W04 về W05 để khớp ngày ghi ở cột A và bản tổng hợp; sheet Nguyên của W04 hiện trống.
 
 Lượt kiểm tra task/tạo PR ngày 12/10 của Nguyên ghi **3 bản ghi mới** tại W05. [Record PR](nguyen/pr-W4-20261012.md) và [checks](nguyen/pr-W4-20261012-checks.json) giữ prompt gốc, ánh xạ hàng và phạm vi bảo toàn workbook. Bản local đầy đủ có 10 dòng (ba dòng mới ở hàng 13–15); bản đưa vào PR của Nguyên có ba dòng mới ở hàng 6–8, giữ bảy bản ghi ngoài phạm vi trong workspace. Ngày dùng AI thực tế vẫn 12/10, các công thức Tổng hợp và sheet của người khác được bảo toàn.
 
