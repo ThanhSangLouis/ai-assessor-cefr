@@ -2,6 +2,12 @@
 
 **Nguồn tiêu chí:** rubric PDF tại `docs/evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf`. Trạng thái của folder: PARTIAL
 
+## Tổng hợp đến ngày 19/12/2026 (SCRUM-230)
+
+[Workbook tổng hợp W01–W14](AI-Prompt-Log-Tong-hop-W01-W14.xlsx) tập hợp 657 bản ghi từ 13 workbook theo tuần và 10 bản ghi bổ sung từ các phiên Codex thực tế của Thắng (2 ở W12, 8 ở W14). Tổng cộng **667 bản ghi**, gồm Thắng 203, Nguyên 125, Sang 339. Mỗi dòng có cột nguồn để truy đến workbook/sheet/hàng hoặc phiên làm việc.
+
+Các tuần chưa có bản ghi trong nguồn đã rà gồm Thắng W01, W09 và W11; Nguyên W01, W02, W10 và W14; Sang W14. Nhóm cần xác nhận hoặc bổ sung nhật ký gốc của các tuần này trước khi chốt TC2.3. W14 cập nhật đến ngày 19/12.
+
 ## Hồ sơ cần có
 
 AI Usage Log, prompt gốc, mục đích dùng AI, file sinh ra, phần người làm chủ/kiểm tra; log Antigravity theo module.

@@ -171,6 +171,18 @@ jobs:
         run: |
           playwright install --with-deps ${{ matrix.browser }}
           command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg; }
+      # Firefox needs an audio output on headless Linux to actually play WAV recordings.
+      - name: Khoi dong am thanh cho Firefox
+        if: matrix.browser == 'firefox'
+        run: |
+          if ! command -v pulseaudio || ! command -v pactl; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          fi
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=speakup_ci
+          pactl set-default-sink speakup_ci
+          pactl info
       - name: Cho MongoDB san sang
         run: |
           python - <<'PY'

@@ -3,6 +3,21 @@
 **Nguồn tiêu chí:** rubric PDF tại `docs/evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf`.
 **Trạng thái:** cập nhật 12/12/2026 (SCRUM-210, PR [#230](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/230)). Có đủ phân tích tĩnh cho Python và JavaScript, đo trùng lặp mã, quét secret toàn lịch sử, tài liệu convention, danh mục nợ kỹ thuật. Chờ GVHD xác nhận.
 
+## Kiểm tra lại ngày 19/12/2026 (SCRUM-230)
+
+Bản mã kiểm tra `f206aaddff7eb92f2364f527e1c3b405b469225e` kế thừa DEV `164609f0` và các thay đổi ở [PR #262](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/262), [PR #263](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/263) và [PR #264](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/264). [CI đầy đủ](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171) được chạy trên cùng commit.
+
+| Tiêu chí TC2.4 | Kết quả mới | Minh chứng |
+| --- | --- | --- |
+| Lỗi lint/1.000 dòng | 0 trong phạm vi Ruff và ESLint | [Trích log CI #806](reports/quality-ci-806.svg) |
+| Blocker/Critical | 0/0, Quality Gate OK; còn 45 Major và 8 Minor | [Ảnh SonarQube](reports/sonarqube-2026-12-19.svg), [API JSON](reports/sonarqube-2026-12-19.json) |
+| Mã trùng lặp | 0,19% trên 452 tệp, 150/80.905 dòng; SonarQube đo 0,1% theo cách đo riêng | [Báo cáo jscpd CI #806](reports/jscpd-ci-806.md) |
+| Tuần có commit | 13/14 (92,86%) tại DEV c65edb0c | Lịch Git toàn kỳ 14/09–19/12 |
+| Thay đổi qua PR có review | 42/218 (19,27%) toàn kỳ, 41/42 (97,62%) từ 08/12 tại DEV c65edb0c | Lịch Git first-parent và review APPROVED trước merge |
+| Secret lộ | 0 phát hiện trong lịch sử 605 commit, 92,78 MB | [Log Gitleaks](reports/gitleaks-2026-12-19.txt), [SVG trích log](reports/gitleaks-2026-12-19.svg), [JSON](reports/gitleaks-2026-12-19.json) |
+
+SonarQube Community Build 26.12.0.136340 quét từ gốc dự án, gồm mã nguồn, script, cấu hình triển khai và CI mà analyzer hỗ trợ. Mã kiểm thử được phân loại riêng. Phạm vi và loại trừ giữ như lượt 15/12. Kết quả API xác nhận tác vụ `644ad097-600f-4164-b1a9-6ade20c3b49a` thành công với 81.748 dòng mã, 17 bug, 5 vulnerability, 31 code smell và 0 hotspot. Các issue còn mở thuộc Major/Minor. Số Blocker/Critical dùng đúng mức severity mà rubric quy định. Tỷ lệ review toàn kỳ chưa đạt mức 30%.
+
 ## Đối chiếu bản phát hành ngày 15/12/2026
 
 [Ảnh tổng quan GitHub Actions #783](reports/ci-783-summary.png) xác nhận trạng thái thành công của CI. [Trích log và trạng thái các bước từ GitHub CLI](reports/ci-783-excerpts.txt) ghi kết quả Ruff, hai bước ESLint và bảng jscpd của PR #256. Các số liệu này thuộc lượt CI ngày 15/12, trước khi sửa cục bộ.
