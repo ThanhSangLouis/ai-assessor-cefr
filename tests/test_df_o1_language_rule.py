@@ -40,3 +40,17 @@ def test_another_language_spoken_with_near_certainty_is_still_caught():
 @pytest.mark.parametrize("language", [None, "en"])
 def test_english_or_no_guess_is_never_foreign(language):
     assert not _t(language, 0.99).is_foreign(LID_MIN_PROB)
+
+
+@pytest.mark.parametrize(
+    ("language", "probability", "blocked"),
+    [
+        ("vi", 0.49, False),
+        ("vi", 0.50, True),
+        ("fr", 0.96, False),
+        ("fr", 0.97, True),
+        ("en", 0.99, False),
+    ],
+)
+def test_tc_sp_b06_language_confidence_boundaries(language, probability, blocked):
+    assert _t(language, probability).is_foreign(LID_MIN_PROB) is blocked

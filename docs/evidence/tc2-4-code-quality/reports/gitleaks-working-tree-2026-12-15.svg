@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+<title id="title">Gitleaks working-tree scan evidence</title>
+<desc id="desc">Gitleaks 8.24.3 scanned the wt-dev working tree, approximately 109.60 megabytes, and reported no leaks after four reviewed false-positive fingerprints were allowlisted.</desc>
+<rect width="1200" height="720" fill="#f4f6f8"/>
+<rect x="54" y="48" width="1092" height="624" rx="18" fill="#101820"/>
+<circle cx="88" cy="84" r="9" fill="#ff5f57"/><circle cx="118" cy="84" r="9" fill="#febc2e"/><circle cx="148" cy="84" r="9" fill="#28c840"/>
+<text x="188" y="91" fill="#e9eef2" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="600">Gitleaks · local working-tree scan</text>
+<text x="86" y="143" fill="#9fb0bd" font-family="Consolas,monospace" font-size="17">15/12/2026 · v8.24.3 · wt-dev · HEAD f68a01e5 + local edits</text>
+<line x1="86" y1="166" x2="1114" y2="166" stroke="#31404a" stroke-width="1"/>
+<text x="86" y="211" fill="#8bd5ca" font-family="Consolas,monospace" font-size="17">$ gitleaks dir --redact=100 .</text>
+<text x="86" y="273" fill="#e9eef2" font-family="Consolas,monospace" font-size="18">INF scanned ~109598603 bytes (109.60 MB) in 8.08s</text>
+<rect x="80" y="305" width="1040" height="102" rx="10" fill="#123a2d" stroke="#2ea66b" stroke-width="2"/>
+<text x="110" y="370" fill="#a6f0c5" font-family="Consolas,monospace" font-size="34" font-weight="700">INF  no leaks found</text>
+<text x="86" y="459" fill="#c8d4dc" font-family="Consolas,monospace" font-size="17">JSON report: gitleaks-working-tree-2026-12-15.json · 0 findings</text>
+<text x="86" y="499" fill="#c8d4dc" font-family="Consolas,monospace" font-size="17">Four verified false-positive fingerprints are allowlisted in .gitleaksignore.</text>
+<line x1="86" y1="548" x2="1114" y2="548" stroke="#31404a" stroke-width="1"/>
+<text x="86" y="592" fill="#9fb0bd" font-family="Segoe UI,Arial,sans-serif" font-size="16">Evidence transcript and JSON are saved beside this SVG. Scan covers the local working tree, not Git history.</text>
+</svg>

@@ -1,7 +1,7 @@
 """Layer 3 -- E2E for the path model (D046), in a real browser.
 
 Runs on the lesson path's own server (`test_lessons_e2e.py`). Test case ids
-(TC-LP-Exx) are listed in `docs/test/TEST_PLAN_D045_D047.md`.
+(TC-LP-Exx) are listed in `docs/test/plans/TEST_PLAN_D045_D047.md`.
 
 Run:  pytest -m e2e   (developer machines only; CI skips this layer)
 """

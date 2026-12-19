@@ -8,7 +8,7 @@ from what payOS documents -- HMAC-SHA256 under the checksum key over
 the webhook's `data` fields sorted by name for a webhook -- rather than trusted
 from the adapter.
 
-Test case ids (TC-PO-Uxx) are listed in `docs/test/TEST_PLAN_D095.md`.
+Test case ids (TC-PO-Uxx) are listed in `docs/test/plans/TEST_PLAN_D095.md`.
 """
 
 from __future__ import annotations

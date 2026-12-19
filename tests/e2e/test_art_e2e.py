@@ -6,7 +6,7 @@ still for someone who asked for less motion, that a wide screen gets the
 whole far hill and a round sun, that a phone gets no sideways scroll and every
 tap still lands on what is under it, that paper gets none of it, and --
 W-NFR-4 -- that no word standing on the art loses the contrast it needs. Test
-case ids (TC-ART-Exx) are listed in `docs/test/TEST_PLAN_D037.md`.
+case ids (TC-ART-Exx) are listed in `docs/test/plans/TEST_PLAN_D037.md`.
 
 Server, browser and helpers come from `test_practice_e2e.py`, as in the other
 E2E modules.

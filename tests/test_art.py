@@ -7,7 +7,7 @@ SVG, an element that takes clicks, motion for someone who asked for none, ink
 on a printed page. Both directions are pinned here. What only a browser can
 tell -- the picture on the screen, the animation running, the words standing
 on it still readable -- is in `tests/e2e/test_art_e2e.py`. Test case ids
-(TC-ART-Ixx) are listed in `docs/test/TEST_PLAN_D037.md`.
+(TC-ART-Ixx) are listed in `docs/test/plans/TEST_PLAN_D037.md`.
 """
 
 from __future__ import annotations

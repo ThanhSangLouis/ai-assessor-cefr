@@ -171,6 +171,18 @@ jobs:
         run: |
           playwright install --with-deps ${{ matrix.browser }}
           command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg; }
+      # Firefox needs an audio output on headless Linux to actually play WAV recordings.
+      - name: Khoi dong am thanh cho Firefox
+        if: matrix.browser == 'firefox'
+        run: |
+          if ! command -v pulseaudio || ! command -v pactl; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          fi
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=speakup_ci
+          pactl set-default-sink speakup_ci
+          pactl info
       - name: Cho MongoDB san sang
         run: |
           python - <<'PY'
@@ -474,24 +486,43 @@ jobs:
     name: Quet lo khoa bi mat
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Tren su kien pull_request, gitleaks goi GET /repos/.../pulls/{n}/commits
-    # de chi quet dung cac commit cua PR. Token mac dinh cua repo khong co
-    # quyen do, nen job nay do 403 "Resource not accessible by integration"
-    # tren PR trong khi van xanh tren push. Cap dung mot quyen doc, khong hon.
     permissions:
       contents: read
-      pull-requests: read
     steps:
-      # Tach thanh job rieng chu khong ghep vao job tren: mot truc trac cua
-      # gitleaks khong duoc che mat ket qua kiem thu, va nguoc lai.
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0      # gitleaks can toan bo lich su de quet
+          fetch-depth: 0
+          persist-credentials: false
 
-      # Pinned to the commit of tag v3.0.0: a tag can be
-      # moved to other code, a commit cannot.
-      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+      - name: Cai Gitleaks
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/gitleaks_8.24.3_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz \
+            --output "$archive"
+          printf '%s  %s\n' '9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c' "$archive" \
+            | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+
+      - name: Quet lich su Git
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # GITLEAKS_LICENSE chi bat buoc voi repository thuoc to chuc.
-          # Repo nay thuoc tai khoan ca nhan nen khong can.
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          scan_range=HEAD
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            base_commit=$(git rev-parse --verify "${PR_BASE_SHA:?Missing PR base SHA}^{commit}")
+            scan_range="$base_commit..HEAD"
+          fi
+
+          commit_count=$(git rev-list --count "$scan_range")
+          if [[ "$commit_count" -eq 0 ]]; then
+            echo "::error::Gitleaks has no commits to scan in $scan_range"
+            exit 1
+          fi
+
+          # Walk all parents and scan changes introduced by merge commits.
+          printf 'Scanning %s commits in %s at %s\n' "$commit_count" "$scan_range" "$(git rev-parse HEAD)"
+          "$RUNNER_TEMP/gitleaks" git --redact=100 \
+            --log-opts="--no-ext-diff --no-textconv --diff-merges=first-parent $scan_range" .

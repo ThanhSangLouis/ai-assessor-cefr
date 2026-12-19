@@ -1,0 +1,68 @@
+GitHub Actions CI #806
+Revision f206aaddff7eb92f2364f527e1c3b405b469225e
+https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171
+21/21 jobs success
+
+Unit — https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380212
+Dinh dang, lint, kiem thu	Tang 1 - unit (logic thuan, khong DB, khong HTTP)	2026-12-19T02:46:16.2293108Z 993 passed, 25 skipped, 1248 deselected in 20.75s
+
+Tích hợp 1/6 — https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380440
+Kiem thu tren MongoDB va Redis, phan 1/6	UNKNOWN STEP	2026-12-19T02:50:43.3531707Z 380 passed, 27 skipped, 1859 deselected in 268.34s (0:04:28)
+
+Tích hợp 2/6 — https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380407
+Kiem thu tren MongoDB va Redis, phan 2/6	UNKNOWN STEP	2026-12-19T02:51:28.5294681Z 344 passed, 28 skipped, 1894 deselected, 10 warnings in 272.05s (0:04:32)
+
+Tích hợp 3/6 — https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380313
+Kiem thu tren MongoDB va Redis, phan 3/6	UNKNOWN STEP	2026-12-19T02:50:57.1230945Z 366 passed, 25 skipped, 1875 deselected in 280.63s (0:04:40)
+
+Tích hợp 4/6 — https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380257
+Kiem thu tren MongoDB va Redis, phan 4/6	UNKNOWN STEP	2026-12-19T02:50:50.9353745Z 383 passed, 26 skipped, 1857 deselected in 274.41s (0:04:34)
+
+Tích hợp 5/6 — https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380458
+Kiem thu tren MongoDB va Redis, phan 5/6	UNKNOWN STEP	2026-12-19T02:52:05.7201868Z 381 passed, 29 skipped, 1856 deselected, 28 warnings in 305.28s (0:05:05)
+
+Tích hợp 6/6 — https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380337
+Kiem thu tren MongoDB va Redis, phan 6/6	UNKNOWN STEP	2026-12-19T02:50:54.6195102Z 366 passed, 26 skipped, 1874 deselected in 248.63s (0:04:08)
+
+Chromium 1/2 — https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380288
+E2E tren chromium (Playwright), phan 1/2	UNKNOWN STEP	2026-12-19T02:51:32.2840554Z 88 passed, 2353 deselected in 292.57s (0:04:52)
+
+Chromium 2/2 — https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380358
+E2E tren chromium (Playwright), phan 2/2	UNKNOWN STEP	2026-12-19T02:50:39.2171591Z 110 passed, 2331 deselected in 266.86s (0:04:26)
+
+Firefox 1/2 — https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380231
+E2E tren firefox (Playwright), phan 1/2	UNKNOWN STEP	2026-12-19T02:51:20.5320526Z 86 passed, 1 skipped, 2351 deselected in 283.38s (0:04:43)
+
+Firefox 2/2 — https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380471
+E2E tren firefox (Playwright), phan 2/2	UNKNOWN STEP	2026-12-19T02:54:13.9952372Z 108 passed, 1 skipped, 2329 deselected in 406.71s (0:06:46)
+
+Vitest — https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380353
+Frontend React (tsc, ESLint, Vitest, build)	Vitest	2026-12-19T02:47:10.5861496Z ^[[2m      Tests ^[[22m ^[[1m^[[32m332 passed^[[39m^[[22m^[[90m (332)^[[39m
+
+lint
+Dinh dang, lint, kiem thu	Kiem dinh dang	2026-12-19T02:45:48.8671743Z ##[group]Run ruff format --check src tests tools
+Dinh dang, lint, kiem thu	Kiem dinh dang	2026-12-19T02:45:48.8672117Z ^[[36;1mruff format --check src tests tools^[[0m
+Dinh dang, lint, kiem thu	Kiem dinh dang	2026-12-19T02:45:49.4012462Z 396 files already formatted
+Dinh dang, lint, kiem thu	Lint	2026-12-19T02:45:49.9539274Z ##[group]Run ruff check src tests tools scripts
+Dinh dang, lint, kiem thu	Lint	2026-12-19T02:45:49.9539618Z ^[[36;1mruff check src tests tools scripts^[[0m
+Dinh dang, lint, kiem thu	Lint	2026-12-19T02:45:50.7737835Z All checks passed!
+
+react
+Frontend React (tsc, ESLint, Vitest, build)	TypeScript	2026-12-19T02:46:28.0735721Z > tsc --noEmit
+Frontend React (tsc, ESLint, Vitest, build)	ESLint	2026-12-19T02:46:37.6396099Z > eslint src
+
+jscpd
+Trung lap ma (jscpd, nguong 3 %)	Do trung lap	2026-12-19T02:45:42.1789974Z │ Total:     │ 452            │ 80905       │ 849241       │ 18           │ 150 (0.19%)      │ 2170 (0.26%)      │
+Trung lap ma (jscpd, nguong 3 %)	Do trung lap	2026-12-19T02:45:42.1792375Z Found 18 clones.
+
+coverage
+Kiem thu tren MongoDB va Redis (D048, D050)	Do phu ca bo, nguong 70 %	2026-12-19T02:53:07.0480791Z TOTAL                                                  16794   1163    93%
+
+gitleaks
+Quet lo khoa bi mat	Quet lich su Git	2026-12-19T02:45:52.3991032Z ^[[90m2:45AM^[[0m ^[[32mINF^[[0m ^[[1m605 commits scanned.^[[0m
+Quet lo khoa bi mat	Quet lich su Git	2026-12-19T02:45:52.3991732Z ^[[90m2:45AM^[[0m ^[[32mINF^[[0m ^[[1mscanned ~92778900 bytes (92.78 MB) in 6.16s^[[0m
+Quet lo khoa bi mat	Quet lich su Git	2026-12-19T02:45:52.3992297Z ^[[90m2:45AM^[[0m ^[[32mINF^[[0m ^[[1mno leaks found^[[0m
+
+eslint static
+Lint JavaScript (ESLint)	ESLint	2026-12-19T02:45:21.4573291Z ##[group]Run npx eslint src/aicefr/api/static
+Lint JavaScript (ESLint)	ESLint	2026-12-19T02:45:21.4573616Z ^[[36;1mnpx eslint src/aicefr/api/static^[[0m

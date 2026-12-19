@@ -1,0 +1,102 @@
+{
+  "revision": "f206aaddff7eb92f2364f527e1c3b405b469225e",
+  "run": "50433418171",
+  "lines_covered": 15631,
+  "lines_valid": 16794,
+  "line_rate": 0.9307,
+  "core_packages": {
+    "asr": 0.8777,
+    "audio": 0.7229,
+    "features": 0.9818,
+    "qc": 0.981,
+    "report": 0.9783,
+    "scoring": 0.9217,
+    "services.core.assessment": 0.9408
+  },
+  "tests": [
+    {
+      "job": "Unit",
+      "passed": 993,
+      "failed": 0,
+      "skipped": 25,
+      "id": 155612380212
+    },
+    {
+      "job": "Tích hợp 1/6",
+      "passed": 380,
+      "failed": 0,
+      "skipped": 27,
+      "id": 155612380440
+    },
+    {
+      "job": "Tích hợp 2/6",
+      "passed": 344,
+      "failed": 0,
+      "skipped": 28,
+      "id": 155612380407
+    },
+    {
+      "job": "Tích hợp 3/6",
+      "passed": 366,
+      "failed": 0,
+      "skipped": 25,
+      "id": 155612380313
+    },
+    {
+      "job": "Tích hợp 4/6",
+      "passed": 383,
+      "failed": 0,
+      "skipped": 26,
+      "id": 155612380257
+    },
+    {
+      "job": "Tích hợp 5/6",
+      "passed": 381,
+      "failed": 0,
+      "skipped": 29,
+      "id": 155612380458
+    },
+    {
+      "job": "Tích hợp 6/6",
+      "passed": 366,
+      "failed": 0,
+      "skipped": 26,
+      "id": 155612380337
+    },
+    {
+      "job": "Chromium 1/2",
+      "passed": 88,
+      "failed": 0,
+      "skipped": 0,
+      "id": 155612380288
+    },
+    {
+      "job": "Chromium 2/2",
+      "passed": 110,
+      "failed": 0,
+      "skipped": 0,
+      "id": 155612380358
+    },
+    {
+      "job": "Firefox 1/2",
+      "passed": 86,
+      "failed": 0,
+      "skipped": 1,
+      "id": 155612380231
+    },
+    {
+      "job": "Firefox 2/2",
+      "passed": 108,
+      "failed": 0,
+      "skipped": 1,
+      "id": 155612380471
+    },
+    {
+      "job": "Vitest",
+      "passed": 332,
+      "failed": 0,
+      "skipped": 0,
+      "id": 155612380353
+    }
+  ]
+}

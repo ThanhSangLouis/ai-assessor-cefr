@@ -4,7 +4,7 @@ lessons are built from and checked with (D083: no practice task of its own any m
 No database, no HTTP, no audio. Each test calls one pure function with
 hand-written data and checks the exact result. Test case ids (TC-PR-Uxx) and
 the acceptance criteria they trace to (AC-4x.y) are listed in
-`docs/test/TEST_PLAN_D023.md`.
+`docs/test/plans/TEST_PLAN_D023.md`.
 
 What this layer guards:
 

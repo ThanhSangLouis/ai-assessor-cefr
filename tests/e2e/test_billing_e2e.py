@@ -7,7 +7,7 @@ person would -- the "Lượt dùng của tôi" page, the gateway's page, the ret
 the receipt -- and a cancelled payment credits nothing. D075 removed the
 institution's plans this layer used to buy.
 
-Test case ids (TC-TL-Exx) are listed in `docs/test/TEST_PLAN_D075.md`.
+Test case ids (TC-TL-Exx) are listed in `docs/test/plans/TEST_PLAN_D075.md`.
 
 Run:  pytest -m e2e   (developer machines only; CI skips this layer)
 """
@@ -221,6 +221,10 @@ def test_a_learner_buys_a_pack_and_gets_a_receipt(context, live_server):
     page.wait_for_url(re.compile(r"/billing/return/payos\?"))
     expect(page.get_by_role("heading", name="Thanh toán thành công")).to_be_visible()
     expect(page.locator("#credit-value")).to_have_text("+10 lượt")
+    assert page.request.get("/api/v1/me/credits").json()["wallet_runs"] == 10
+    page.reload()
+    expect(page.get_by_role("heading", name="Thanh toán thành công")).to_be_visible()
+    assert page.request.get("/api/v1/me/credits").json()["wallet_runs"] == 10
     page.get_by_role("link", name="Xem biên nhận").click()
     page.wait_for_url(re.compile(r"/receipt$"))
     expect(page.locator(".receipt-lines")).to_contain_text("49.000")
@@ -253,6 +257,7 @@ def test_a_cancelled_payment_credits_nothing(context, live_server):
     page = runs_page(context, live_server)
     page.locator(".cr-pack", has_text="129.000").locator("[data-runs]").click()
     page.wait_for_url(re.compile(r"/web/[0-9a-f]{32}$"))
+    link_id = page.url.rsplit("/", 1)[1]
 
     page.get_by_role("button", name="Huỷ").click()
 
@@ -260,6 +265,9 @@ def test_a_cancelled_payment_credits_nothing(context, live_server):
     page.wait_for_url(re.compile(r"/billing/return/payos\?left=1"))
     expect(page.get_by_role("heading", name="Bạn đã rời trang thanh toán")).to_be_visible()
     expect(page.locator("main")).to_contain_text("Chưa trả gì qua payOS")
+    page.goto(f"/billing/return/payos?code=00&id={link_id}&cancel=false&status=PAID")
+    expect(page.get_by_role("heading", name="Thanh toán thành công")).to_have_count(0)
+    assert page.request.get("/api/v1/me/credits").json()["wallet_runs"] == 0
     page.goto("/credits")
     page.get_by_role("tab", name="Đơn mua lượt").click()
     expect(page.locator("#panel-orders")).not_to_contain_text("129.000")

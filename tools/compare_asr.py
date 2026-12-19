@@ -129,18 +129,18 @@ def main() -> int:
 
     if args.json:
         print(json.dumps({"rows": rows, "summary": summary}, ensure_ascii=False, indent=1))
-        return 0
-    print(f"{'model':<12}{'file':<28}{'giây':>6}{'điểm':>7}  band  conf   lệch chữ  lý do")
-    for r in rows:
-        score = f"{r['score']:.2f}" if r["score"] is not None else "—"
-        conf = f"{r['asr_conf_mean']:.3f}" if r["asr_conf_mean"] is not None else "—"
-        print(
-            f"{r['model']:<12}{r['file'][:27]:<28}{r['seconds']:>6}{score:>7}  "
-            f"{r['band'] or '—':<4}  {conf}  {r['text_diff']:>7}   {','.join(r['reasons'])}"
-        )
-    print()
-    for s in summary:
-        print(json.dumps(s, ensure_ascii=False))
+    else:
+        print(f"{'model':<12}{'file':<28}{'giây':>6}{'điểm':>7}  band  conf   lệch chữ  lý do")
+        for r in rows:
+            score = f"{r['score']:.2f}" if r["score"] is not None else "—"
+            conf = f"{r['asr_conf_mean']:.3f}" if r["asr_conf_mean"] is not None else "—"
+            print(
+                f"{r['model']:<12}{r['file'][:27]:<28}{r['seconds']:>6}{score:>7}  "
+                f"{r['band'] or '—':<4}  {conf}  {r['text_diff']:>7}   {','.join(r['reasons'])}"
+            )
+        print()
+        for s in summary:
+            print(json.dumps(s, ensure_ascii=False))
     return 0
 
 

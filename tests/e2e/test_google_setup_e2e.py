@@ -10,7 +10,7 @@ would carry to Google (the PKCE challenge, state and nonce) and what it keeps
 Google settings (the card left the Cấu hình area); `GET /api/v1/admin/google`
 still answers them and is tested in `tests/test_google_flow.py`.
 
-Test case ids (TC-GG-Exx) are listed in `docs/test/TEST_PLAN_D036.md`.
+Test case ids (TC-GG-Exx) are listed in `docs/test/plans/TEST_PLAN_D036.md`.
 
 Run:  pytest -m e2e   (developer machines only; CI skips this layer)
 """

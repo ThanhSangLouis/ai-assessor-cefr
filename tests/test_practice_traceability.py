@@ -1,7 +1,7 @@
 """The D023 test plan and the D023 test code must name the same test cases.
 
 Rubric TC2.5 asks for test cases traceable to acceptance criteria. The plan in
-`docs/test/TEST_PLAN_D023.md` maps every case to an AC; this check keeps that
+`docs/test/plans/TEST_PLAN_D023.md` maps every case to an AC; this check keeps that
 map honest in both directions, so a test cannot be added without being traced
 and a traced case cannot silently disappear from the code.
 """
@@ -16,7 +16,7 @@ import pytest
 pytestmark = pytest.mark.unit
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PLAN = ROOT / "docs" / "test" / "TEST_PLAN_D023.md"
+PLAN = ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D023.md"
 LAYERS = {
     "TC-PR-U": ROOT / "tests" / "test_practice_unit.py",
     "TC-PR-E": ROOT / "tests" / "e2e" / "test_practice_e2e.py",

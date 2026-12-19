@@ -5,7 +5,7 @@ webhook never came and whose payer never came back is still credited; a buyer
 cannot open payment links without end; the administrator sees every order.
 payOS is the fake of `test_d095_payos.py`: nothing leaves the machine.
 
-Test case ids (TC-PG-Ixx) are listed in `docs/test/TEST_PLAN_D099.md`.
+Test case ids (TC-PG-Ixx) are listed in `docs/test/plans/TEST_PLAN_D099.md`.
 """
 
 from __future__ import annotations

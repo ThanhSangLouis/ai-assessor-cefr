@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import copy
 import re
+import tempfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -17,9 +18,13 @@ from playwright.sync_api import sync_playwright
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://localhost:8000")
-    parser.add_argument("--output", default="/tmp/adventure-checks")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        help="directory for artifacts (default: a private temporary directory)",
+    )
     args = parser.parse_args()
-    output = Path(args.output)
+    output = args.output or Path(tempfile.mkdtemp(prefix="adventure-checks-"))
     output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)

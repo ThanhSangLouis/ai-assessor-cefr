@@ -6,7 +6,7 @@ a payment link, shows a page with a "transferred" button, sends the browser
 back the way payOS does and answers the read-back. The application under test
 is the real one, with real money switched on. No request reaches payOS.
 
-Test case ids (TC-PG-Exx) are listed in `docs/test/TEST_PLAN_D099.md`.
+Test case ids (TC-PG-Exx) are listed in `docs/test/plans/TEST_PLAN_D099.md`.
 
 Run:  pytest -m e2e   (developer machines only; CI skips this layer)
 """
