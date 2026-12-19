@@ -112,8 +112,13 @@ export function byReason(rows: readonly QueueRow[], reason: string): QueueRow[] 
   return rows.filter((r) => !reason || (r.reasons ?? []).includes(reason));
 }
 
+export function compareQueueKeys(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
 /** The reasons on screen, sorted: the filter lists only what the waiting responses carry. */
-export const reasonsSeen = (rows: readonly QueueRow[]): string[] => Array.from(new Set(rows.flatMap((r) => r.reasons ?? []))).sort();
+export const reasonsSeen = (rows: readonly QueueRow[]): string[] => Array.from(new Set(rows.flatMap((r) => r.reasons ?? []))).sort(compareQueueKeys);
 
 /** The oldest response nobody holds: the queue is ordered oldest first. */
 export const nextFree = (rows: readonly QueueRow[]): QueueRow | undefined => rows.find((r) => !r.locked_by);

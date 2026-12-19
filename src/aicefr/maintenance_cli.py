@@ -73,20 +73,22 @@ def _orphans(args: argparse.Namespace) -> int:
     files = orphaned_recordings(repo, Path(args.uploads) if args.uploads else None, lessons)
     if not files:
         print("Không có tệp ghi âm mồ côi.")
-        return 0
-    total = sum(blobs.size(f.name) or 0 for f in files)
-    print(f"Có {len(files)} tệp ghi âm không có bản ghi nào trỏ tới ({total / 1048576:.1f} MiB):")
-    for f in files[:20]:
-        print(f"  {f}")
-    if len(files) > 20:
-        print(f"  … và {len(files) - 20} tệp nữa")
-    if args.delete:
-        for f in files:
-            blobs.delete(f.name)
-        print(f"Đã xoá {len(files)} tệp.")
     else:
-        print("Thêm --delete để xoá. Đây là giọng nói của người thật, không tệp nào được")
-        print("liệt kê ở bất kỳ báo cáo nào, nên không yêu cầu xoá nào chạm tới chúng.")
+        total = sum(blobs.size(f.name) or 0 for f in files)
+        print(
+            f"Có {len(files)} tệp ghi âm không có bản ghi nào trỏ tới ({total / 1048576:.1f} MiB):"
+        )
+        for f in files[:20]:
+            print(f"  {f}")
+        if len(files) > 20:
+            print(f"  … và {len(files) - 20} tệp nữa")
+        if args.delete:
+            for f in files:
+                blobs.delete(f.name)
+            print(f"Đã xoá {len(files)} tệp.")
+        else:
+            print("Thêm --delete để xoá. Đây là giọng nói của người thật, không tệp nào được")
+            print("liệt kê ở bất kỳ báo cáo nào, nên không yêu cầu xoá nào chạm tới chúng.")
     return 0
 
 

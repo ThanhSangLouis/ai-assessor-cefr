@@ -6,6 +6,7 @@ import argparse
 import copy
 import json
 import re
+import tempfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -15,9 +16,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--widths", nargs="+", type=int, default=[390, 1440, 1920])
     parser.add_argument("--counts", nargs="+", type=int, default=[1, 3, 5, 15, 50])
-    parser.add_argument("--output", default="/tmp/adventure-worlds-checks")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        help="directory for artifacts (default: a private temporary directory)",
+    )
     args = parser.parse_args()
-    output = Path(args.output)
+    output = args.output or Path(tempfile.mkdtemp(prefix="adventure-worlds-checks-"))
     output.mkdir(exist_ok=True)
     checks, errors = [], []
     with sync_playwright() as p:

@@ -6,7 +6,7 @@ a fake recogniser and synthetic tones, never a human voice. Attempts on chosen
 days are stored straight through the repository, the way the lesson tests
 arrange a history; the clock of the lesson API is pinned by `freeze`.
 
-Test case ids (TC-TT-Ixx) are listed in `docs/test/TEST_PLAN_D032.md`; tests
+Test case ids (TC-TT-Ixx) are listed in `docs/test/plans/TEST_PLAN_D032.md`; tests
 named after an acceptance criterion carry the name given in SRS section 3.9f.
 """
 

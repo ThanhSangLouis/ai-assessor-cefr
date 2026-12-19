@@ -64,6 +64,7 @@ def test_asr_error_reports_failure(request_obj, tone, sr):
     r = ResponseProcessor(BrokenAsr(), vad=EnergyVad()).process(request_obj, tone, sr)
     assert r.status is ResponseStatus.FAILED
     assert ReasonCode.ASR_FAILED in r.reasons
+    assert r.assessment is None
 
 
 def test_empty_transcript_goes_to_teacher(request_obj, tone, sr):

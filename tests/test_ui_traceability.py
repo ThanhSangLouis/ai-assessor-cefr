@@ -2,7 +2,7 @@
 
 Same check as test_practice_traceability.py, for the interface redesign: a test
 cannot be added to the UI E2E module without a row in
-`docs/test/TEST_PLAN_UI.md`, a planned case cannot vanish from the code, and
+`docs/test/plans/TEST_PLAN_UI.md`, a planned case cannot vanish from the code, and
 every acceptance criterion of SPEC_WEB "Đợt 5" has at least one case.
 """
 
@@ -16,7 +16,7 @@ import pytest
 pytestmark = pytest.mark.unit
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PLAN = ROOT / "docs" / "test" / "TEST_PLAN_UI.md"
+PLAN = ROOT / "docs" / "test" / "plans" / "TEST_PLAN_UI.md"
 SPEC = ROOT / "docs" / "sdd" / "SPEC_WEB.md"
 E2E = ROOT / "tests" / "e2e" / "test_ui_e2e.py"
 INTEGRATION = ROOT / "tests" / "test_progress_and_stats.py"

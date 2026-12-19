@@ -6,7 +6,7 @@ so every count is exact and every result can be checked by hand.
 
 Tests named after an acceptance criterion carry the exact name given in SRS
 section 3.9b (FR-45..FR-50). Defects found while writing this suite were fixed
-and their tests kept as regression tests; `docs/test/TEST_PLAN_D025.md`
+and their tests kept as regression tests; `docs/test/plans/TEST_PLAN_D025.md`
 section 8 lists them.
 """
 

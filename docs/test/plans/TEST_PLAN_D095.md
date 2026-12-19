@@ -30,7 +30,7 @@
 | AC-100.2 | TC-PO-U04, TC-PO-I01 |
 | AC-100.3 | TC-PO-U05, TC-PO-I02 |
 | AC-100.4 | TC-PO-U04, TC-PO-I03 |
-| AC-100.5 | TC-PO-U06, TC-PO-I04 |
+| AC-100.5 | TC-PO-U06, TC-PO-I04, TC-PO-I05 |
 | AC-100.6 | TC-PO-U03 |
 
 ## 4. Test case
@@ -55,12 +55,13 @@
 | TC-PO-I02 | `test_the_payos_webhook_alone_credits_the_runs_once` | AC-100.3 | Chữ ký sai 400; sai số tiền, link khác: 200 và không cộng; đúng: cộng 10 lượt một lần; gửi lại và mẫu của bảng điều khiển không cộng thêm |
 | TC-PO-I03 | `test_a_return_address_alone_proves_nothing` | AC-100.4 | Địa chỉ ghi PAID khi payOS chưa nhận tiền không cộng lượt; link lạ không hỏi payOS; `left=1` không hỏi payOS, đơn vẫn chờ |
 | TC-PO-I04 | `test_payos_is_offered_only_when_real_money_is_switched_on` | AC-100.5 | Thiếu `AICEFR_PAYMENTS_LIVE`: danh sách cổng chỉ có cổng thử, đặt qua payOS bị từ chối, ví không đổi |
+| TC-PO-I05 | `test_tc_bl_a05_disabled_billing_refuses_a_valid_credit_pack` | AC-100.5 | Khi tắt bán gói lượt (`AICEFR_BILLING=off`), yêu cầu tạo đơn mua gói hợp lệ bị từ chối và không tạo đơn |
 
 ## 5. Kết quả
 
 | Lệnh | Kết quả |
 | --- | --- |
 | `pytest tests/test_d095_payos_unit.py` | 7 passed |
-| `pytest tests/test_d095_payos.py` | 4 passed |
+| `pytest tests/test_d095_payos.py` | 5 passed |
 
 **Giới hạn (`NOT_RUN`):** chưa thử với payOS thật. payOS không có môi trường thử; muốn thử thật phải bật `AICEFR_PAYMENTS_LIVE`, điền ba khoá của kênh thanh toán và chuyển một khoản nhỏ bằng tiền thật. Công thức chữ ký webhook theo trang "Kiểm tra dữ liệu với signature" của payOS ngày 07/11/2026; đối chiếu lại nếu payOS đổi tài liệu.

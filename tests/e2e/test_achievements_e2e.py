@@ -4,7 +4,7 @@ Runs on the lesson path's own server (`test_lessons_e2e.py`): the energy voice
 detector and a fake recogniser that hears the first sample lesson's passage,
 so a step recorded here is measured like a spoken one.
 
-Test case ids (TC-TT-Exx) are listed in `docs/test/TEST_PLAN_D032.md`.
+Test case ids (TC-TT-Exx) are listed in `docs/test/plans/TEST_PLAN_D032.md`.
 
 Run:  pytest -m e2e   (developer machines only; CI skips this layer)
 """
@@ -40,14 +40,18 @@ def test_a_first_recording_is_congratulated_then_listed_as_reached(student, live
     # the full list stays on the results page.
     student.goto("/my-progress#achievements")
 
-    tile = student.locator(".rs-medal", has_text="Lượt nói đầu tiên")
+    achievements = student.get_by_role("region", name="Thành tựu", exact=True)
+    expect(student.get_by_role("region", name="Kết quả theo thời gian")).to_be_visible()
+    tile = achievements.locator(".rs-medal", has_text="Lượt nói đầu tiên")
     expect(tile).to_have_class(re.compile(r"\bearned\b"))
     # D105: no "new" mark; the toast above said it once.
     expect(student.locator(".ach-fresh")).to_have_count(0)
-    locked = student.locator(".rs-medal", has_text="Ba ngày liền")
+    locked = achievements.locator(".rs-medal", has_text="Ba ngày liền")
     expect(locked).to_have_class(re.compile(r"\blocked\b"))
-    expect(locked.get_by_role("progressbar")).to_have_attribute("aria-valuemax", "3")
-    assert "band" not in student.locator("#achievements").inner_text().lower()
+    streak = locked.get_by_role("progressbar")
+    expect(streak).to_have_attribute("aria-valuemax", "3")
+    expect(streak).to_have_attribute("aria-valuenow", "1")
+    expect(achievements.locator(".score, .score-band")).to_have_count(0)
 
 
 def test_the_week_shows_the_streak_and_the_rest_day(student, live_server):

@@ -11,6 +11,9 @@ Run:  pytest -m e2e   (developer machines only; CI skips this layer)
 
 from __future__ import annotations
 
+import csv
+from uuid import uuid4
+
 import pytest
 
 pytest.importorskip("playwright.sync_api")
@@ -24,6 +27,61 @@ from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
 )
 
 pytestmark = pytest.mark.e2e
+
+
+def test_tc_study_b01_empty_study_shows_that_nobody_has_joined(context, live_server):
+    page = context.new_page()
+    page.route(
+        "**/api/v1/admin/usability*",
+        lambda route: route.fulfill(
+            json={"rounds": [], "sessions": [], "tasks": [], "figures": {}}
+        ),
+    )
+    login(page, live_server, live_server.account("admin"), "/admin/usability")
+    expect(page.get_by_text("Chưa có ai tham gia.", exact=True)).to_be_visible()
+
+
+def test_tc_study_n02_and_n03_select_round_then_download_its_sus(context, live_server):
+    from aicefr.storage.auth_repository import AuthRepository
+    from aicefr.storage.usability_repository import UsabilityRepository
+
+    repo = UsabilityRepository(live_server.db_path)
+    auth = AuthRepository(live_server.db_path)
+    codes = {}
+    for round_no in (1, 2):
+        email = live_server.account("student")
+        owner = auth.get_by_email(email)["account_id"]
+        study = repo.start(round_no, "student", uuid4().hex, "desktop")
+        linked = repo.link(study["session_id"], owner, set())
+        codes[round_no] = linked["code"]
+        repo.save_sus(
+            study["session_id"],
+            {"answers": [5, 1] * 5, "score": 100, "hardest": None, "fix_first": None},
+        )
+
+    page = context.new_page()
+    login(page, live_server, live_server.account("admin"), "/admin/usability")
+    selector = page.get_by_role("button", name="Vòng:", exact=False)
+    selector.click()
+    page.get_by_role("option", name="Vòng 1", exact=True).click()
+    expect(page.get_by_role("heading", name="Từng việc · vòng 1")).to_be_visible()
+    expect(page.get_by_text(codes[1], exact=True)).to_be_visible()
+    selector.click()
+    page.get_by_role("option", name="Vòng 2", exact=True).click()
+    expect(page.get_by_role("heading", name="Từng việc · vòng 2")).to_be_visible()
+    expect(page.get_by_text(codes[2], exact=True)).to_be_visible()
+    expect(page.get_by_text(codes[1], exact=True)).to_have_count(0)
+
+    with page.expect_download() as downloaded:
+        page.get_by_role("link", name="CSV SUS").click()
+    with downloaded.value.path().open(encoding="utf-8-sig", newline="") as file:
+        reader = csv.DictReader(file)
+        assert {"code", "round", "q1", "q10", "score"} <= set(reader.fieldnames or [])
+        rows = [row for row in reader if row["code"] in codes.values()]
+    assert [row["code"] for row in rows] == [codes[2]]
+    assert rows[0]["round"] == "2"
+    assert [rows[0]["q1"], rows[0]["q10"]] == ["5", "1"]
+    assert float(rows[0]["score"]) == 100
 
 
 def test_a_participant_starts_and_the_panel_leads_them_task_by_task(context, live_server):

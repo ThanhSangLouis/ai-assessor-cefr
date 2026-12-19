@@ -141,14 +141,14 @@ def main(argv: list[str] | None = None) -> int:
     text = markdown(summaries, args.runs)
     if not args.out:
         sys.stdout.write(text)
-        return 0
-    out = pathlib.Path(args.out)
-    out.write_text(text, encoding="utf-8")
-    out.with_suffix(".json").write_text(
-        json.dumps({"runs": args.runs, "summaries": summaries}, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    print(f"Đã ghi {out} và {out.with_suffix('.json')}")
+    else:
+        out = pathlib.Path(args.out)
+        out.write_text(text, encoding="utf-8")
+        out.with_suffix(".json").write_text(
+            json.dumps({"runs": args.runs, "summaries": summaries}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        print(f"Đã ghi {out} và {out.with_suffix('.json')}")
     return 0
 
 

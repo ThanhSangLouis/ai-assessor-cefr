@@ -1,0 +1,23 @@
+https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/49566938875
+f68a01e50900875da324cadd210e352c59f70ee0
+
+https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/49566938875/job/152621618352
+Lint = success
+Dinh dang, lint, kiem thu	Lint	﻿2026-12-15T14:46:14.6247127Z ##[group]Run ruff check src tests tools scripts
+Dinh dang, lint, kiem thu	Lint	2026-12-15T14:46:14.6950501Z All checks passed!
+
+https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/49566938875/job/152621618535
+ESLint = success
+Lint JavaScript (ESLint)	ESLint	﻿2026-12-15T14:46:12.9816779Z ##[group]Run npx eslint src/aicefr/api/static
+
+https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/49566938875/job/152621618716
+ESLint = success
+Frontend React (tsc, ESLint, Vitest, build)	ESLint	﻿2026-12-15T14:46:19.0091642Z ##[group]Run npm run lint
+Frontend React (tsc, ESLint, Vitest, build)	ESLint	2026-12-15T14:46:19.0820742Z > eslint src
+
+https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/49566938875/job/152621618758
+Do trung lap = success
+Trung lap ma (jscpd, nguong 3 %)	Do trung lap	﻿2026-12-15T14:45:54.9644297Z ##[group]Run npx --yes jscpd@4.3.0 --config .jscpd.json
+Trung lap ma (jscpd, nguong 3 %)	Do trung lap	2026-12-15T14:46:02.3787954Z │ Format     │ Files analyzed │ Total lines │ Total tokens │ Clones found │ Duplicated lines │ Duplicated tokens │
+Trung lap ma (jscpd, nguong 3 %)	Do trung lap	2026-12-15T14:46:02.3798414Z │ Total:     │ 450            │ 80769       │ 847854       │ 18           │ 150 (0.19%)      │ 2170 (0.26%)      │
+Trung lap ma (jscpd, nguong 3 %)	Do trung lap	2026-12-15T14:46:02.3799833Z Found 18 clones.

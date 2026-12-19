@@ -47,6 +47,12 @@ và `tests/test_web.py`; đợt này sửa hai ca ở đó cho khớp cách làm
 | TC-UI-E16 | `test_back_from_a_report_returns_to_the_submit_page_for_another_take` | UX-06 | Hồi quy | D126. Nộp file, tới báo cáo, bấm Back: về trang Nộp bài (không bị đẩy lại báo cáo cũ), bộ ghi âm ở trạng thái ban đầu, nộp lần nữa ra báo cáo của một bài khác |
 | TC-UI-E17 | `test_saying_the_task_again_from_a_report_sends_a_new_answer_to_be_scored` | UX-06 | Hồi quy | D126. Trên báo cáo, "Nói lại đề này" dẫn tới `/?task=<mã đề>`: đúng đề đó, đã ở bước ghi âm; nộp xong có báo cáo mới và danh sách bài có hai bài của đề này |
 | TC-UI-E18 | `test_a_learner_report_is_the_result_the_words_and_the_recording` | UX-06 | Thuận | D126. Người học: đúng ba thẻ; có điểm; dòng "ước lượng" ẩn trên màn hình và hiện khi in, bản in có đủ điểm và thẻ vốn từ (trước đây in ra trang trắng); khối "Cần luyện trước" chỉ có nhận xét của khía cạnh yếu nhất kèm tên và một ưu tiên, ba nút với một nút chính; không có ô số đo, nhận xét, danh sách khoảnh khắc, mục tiêu bằng số, chi tiết kỹ thuật. Giảng viên mở cùng báo cáo: các phần đó vẫn còn (đủ hai nhận xét), không có khối "Cần luyện trước", không có nút nói lại. Điểm và nhận xét đặt sẵn trong trình duyệt |
+| TC-UI-E19 | `test_preparation_can_be_cancelled_or_finished_early` | UX-03 | Thuận | Bắt đầu đếm ngược chuẩn bị: Huỷ đưa bộ ghi về trạng thái chờ; Nói ngay bắt đầu ghi âm ngay |
+| TC-UI-E20 | `test_tc_submit_n03_and_n04_replace_and_pause_a_take` | UX-04 | Thuận | Chọn tệp, bấm Chọn file khác để thay tệp mới và nghe lại rồi tạm dừng |
+| TC-UI-E21 | `test_tc_submit_e01_cancelling_a_prompt_change_keeps_the_take` | UX-05 | Biên | Đã chọn tệp ghi âm, bấm đổi đề rồi huỷ thì bản ghi vừa chọn vẫn được giữ |
+| TC-UI-E22 | `test_tc_sp_a05_failed_upload_stays_on_the_submit_page` | UX-04 | Âm | Khi máy chủ báo lỗi lúc nộp tệp, màn hình báo lỗi và vẫn ở trang Nộp bài cùng bản ghi đã chọn |
+| TC-UI-E23 | `test_tc_result_n04_play_the_submitted_recording` | UX-06 | Thuận | Trên báo cáo kết quả, trình phát phát và tạm dừng được bản ghi đã nộp |
+| TC-UI-E24 | `test_a_report_without_a_score_explains_why` | UX-06 | Âm | Bài ở trạng thái chờ duyệt hoặc bị từ chối chỉ hiện lý do tương ứng, không hiện điểm hay band giả |
 
 ## 3. Ma trận phủ tiêu chí
 
@@ -54,10 +60,10 @@ và `tests/test_web.py`; đợt này sửa hai ca ở đó cho khớp cách làm
 | --- | --- |
 | UX-01 | TC-UI-I01, TC-UI-E01, TC-UI-E02 |
 | UX-02 | TC-UI-E11, TC-UI-E13, TC-UI-E14 |
-| UX-03 | TC-UI-E03 |
-| UX-04 | TC-UI-E04 |
-| UX-05 | TC-UI-E05 |
-| UX-06 | TC-UI-E04, TC-UI-E12, TC-UI-E15, TC-UI-E16, TC-UI-E17, TC-UI-E18 |
+| UX-03 | TC-UI-E03, TC-UI-E19 |
+| UX-04 | TC-UI-E04, TC-UI-E20, TC-UI-E22 |
+| UX-05 | TC-UI-E05, TC-UI-E21 |
+| UX-06 | TC-UI-E04, TC-UI-E12, TC-UI-E15, TC-UI-E16, TC-UI-E17, TC-UI-E18, TC-UI-E23, TC-UI-E24 |
 | UX-07 | TC-UI-E06 |
 | UX-08 | TC-UI-E08 |
 | UX-09 | TC-UI-E08 |

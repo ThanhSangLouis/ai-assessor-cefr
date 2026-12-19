@@ -174,7 +174,7 @@ Tệp: `tests/test_practice_integration.py`.
 
 Tệp: `tests/e2e/test_practice_e2e.py`.
 
-TC-PR-E02, E03, E09 và E14 bỏ ngày 31/10/2026 cùng trang nhiệm vụ (D068): nhiệm vụ luyện tập gộp vào lộ trình; các ca còn lại nộp bài luyện qua API rồi kiểm trang kết quả. TC-PR-E01 và TC-PR-E07 đã bỏ ngày 06/10/2026: D025 thay trang chính luyện tập (gợi ý, vòng mục tiêu, lộ trình 15 ô) bằng lộ trình bài học. Ca tương ứng nay là TC-LS-E01 và TC-LS-E04 trong `docs/test/TEST_PLAN_D025.md`. Mã các ca còn lại giữ nguyên.
+TC-PR-E02, E03, E09 và E14 bỏ ngày 31/10/2026 cùng trang nhiệm vụ (D068): nhiệm vụ luyện tập gộp vào lộ trình; các ca còn lại nộp bài luyện qua API rồi kiểm trang kết quả. TC-PR-E01 và TC-PR-E07 đã bỏ ngày 06/10/2026: D025 thay trang chính luyện tập (gợi ý, vòng mục tiêu, lộ trình 15 ô) bằng lộ trình bài học. Ca tương ứng nay là TC-LS-E01 và TC-LS-E04 trong `docs/test/plans/TEST_PLAN_D025.md`. Mã các ca còn lại giữ nguyên.
 
 ## 7. Kết quả lần chạy ngày 06/10/2026
 

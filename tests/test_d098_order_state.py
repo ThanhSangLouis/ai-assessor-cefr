@@ -5,7 +5,7 @@ service asks it before settling and the store guards its atomic update with the
 same table. These tests pin the table, the drawing of it in the SDD, and the
 store's behaviour when messages about one order arrive in any order.
 
-Test case ids (TC-OS-xx) are listed in `docs/test/TEST_PLAN_D098.md`.
+Test case ids (TC-OS-xx) are listed in `docs/test/plans/TEST_PLAN_D098.md`.
 """
 
 from __future__ import annotations

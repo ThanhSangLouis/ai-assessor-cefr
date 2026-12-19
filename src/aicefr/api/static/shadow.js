@@ -8,7 +8,8 @@
 // learner here -- "Nói lại đề này" does that.
 (function () {
   const synth = window.speechSynthesis;
-  const escapeHtml = window.escapeHtml;
+  // The shell module installs its helpers after this deferred script loads.
+  const escapeHtml = (text) => window.escapeHtml(text);
   const GAP_FACTOR = 1.3; // the pause after a sentence, relative to its reading time
   const MIN_GAP_MS = 1500;
 

@@ -1,7 +1,7 @@
 """The D025 test plan and the D025 test code must name the same test cases.
 
 Same rule as for D023 (`test_practice_traceability.py`): the plan in
-`docs/test/TEST_PLAN_D025.md` maps every case to an acceptance criterion or a
+`docs/test/plans/TEST_PLAN_D025.md` maps every case to an acceptance criterion or a
 requirement, and this check keeps that map honest in both directions. It also
 checks the other promise of the SRS: every acceptance criterion of FR-45..FR-50
 names a test, and that test exists.
@@ -17,7 +17,7 @@ import pytest
 pytestmark = pytest.mark.unit
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PLAN = ROOT / "docs" / "test" / "TEST_PLAN_D025.md"
+PLAN = ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D025.md"
 SRS = ROOT / "docs" / "srs" / "SRS.md"
 LAYERS = {
     "TC-LS-U": ROOT / "tests" / "test_lessons_unit.py",

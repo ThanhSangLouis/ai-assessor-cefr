@@ -1,0 +1,14 @@
+Gitleaks 8.24.3 — 15/12/2026
+Scope: wt-dev working tree (working-tree candidate; HEAD f68a01e5 + local edits)
+Command: docker run --rm -v <wt-dev>:/repo -w /repo zricethezav/gitleaks:v8.24.3 dir --redact=100 .
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+INF scanned ~109598603 bytes (109.60 MB) in 8.08s
+INF no leaks found
+JSON report: gitleaks-working-tree-2026-12-15.json (0 findings)
+Allowlist: four reviewed false-positive fingerprints in .gitleaksignore.
