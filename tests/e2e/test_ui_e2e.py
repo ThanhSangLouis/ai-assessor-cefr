@@ -46,7 +46,6 @@ def login_home(page, server, name: str, home: str) -> None:
 def student_page(context, live_server, path: str = "/"):
     page = context.new_page()
     login(page, live_server, live_server.account(), path)
-    page.goto(path)
     return page
 
 
@@ -70,7 +69,8 @@ def recorder_ready(page) -> bool:
 
 def submit_assessment(page, live_server) -> str:
     """Upload a file on the submit page, listen-back step, submit; return the id."""
-    page.goto("/")
+    if urlparse(page.url).path != "/":
+        page.goto("/")
     expect(page.locator(".task")).not_to_have_count(0)
     page.get_by_role("button", name="Nói về đề này").click()  # D093: one step at a time
     page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
@@ -79,6 +79,8 @@ def submit_assessment(page, live_server) -> str:
     expect(page.locator("#step-nav-3")).to_have_attribute("aria-current", "step")
     page.get_by_role("button", name="Nộp bài và chấm").click()
     page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
+    # Wait for the lazy-loaded report itself before callers can navigate away.
+    expect(page.locator("#report-summary")).to_be_visible(timeout=30_000)
     return urlparse(page.url).path.rsplit("/", 1)[1]
 
 
@@ -297,9 +299,13 @@ def test_tc_result_n04_play_the_submitted_recording(context, live_server):
     submit_assessment(page, live_server)
     audio = page.locator("#report-evidence audio")
     expect(audio).to_be_attached()
-    audio.evaluate("audio => audio.play()")
-    wait_until(page, "document.querySelector('#report-evidence audio').currentTime > 0")
-    audio.evaluate("audio => audio.pause()")
+    # Use the rendered player after its metadata has loaded, like a learner.
+    play = page.get_by_role("button", name="Phát bài nói", exact=True)
+    expect(play).to_be_visible(timeout=15_000)
+    play.click()
+    wait_until(page, "document.querySelector('#report-evidence audio')?.currentTime > 0")
+    page.get_by_role("button", name="Tạm dừng", exact=True).click()
+    expect(audio).to_have_js_property("paused", True)
     paused_at = audio.evaluate("audio => audio.currentTime")
     assert (
         audio.evaluate(
