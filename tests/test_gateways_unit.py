@@ -6,7 +6,7 @@ adapter's tests with it; payOS's own adapter is tested in
 deployment's settings build, that real money is never a default, and that the
 caller never carries a gateway's keys to wherever a redirect points.
 
-Test case ids (TC-CT-Uxx) are listed in `docs/test/TEST_PLAN_D035.md`.
+Test case ids (TC-CT-Uxx) are listed in `docs/test/plans/TEST_PLAN_D035.md`.
 """
 
 from __future__ import annotations

@@ -183,23 +183,22 @@ def main() -> int:
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
 
+    if not (args.root or args.synthesize):
+        ap.error("can --root")
     if args.synthesize:
         synthesize(args.synthesize)
         print(f"da tao clip tong hop o {args.synthesize}")
-        if not args.root:
-            return 0
-    if not args.root:
-        ap.error("can --root")
-    result = run(args.root, build_processor(args.engine), args.task)
-    fsr, frr = result["false_score_rate"], result["false_refusal_rate"]
-    print(f"{result['n_clips']} clip")
-    print(f"ty le lot        {fsr['k']}/{fsr['n']}  Wilson95 {fsr['wilson95']}")
-    print(f"ty le tu choi nham {frr['k']}/{frr['n']}  Wilson95 {frr['wilson95']}")
-    if args.engine == "fake":
-        print("CANH BAO: engine gia lap chep moi clip thanh cung mot cau -- chi kiem co che.")
-    if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
+    if args.root:
+        result = run(args.root, build_processor(args.engine), args.task)
+        fsr, frr = result["false_score_rate"], result["false_refusal_rate"]
+        print(f"{result['n_clips']} clip")
+        print(f"ty le lot        {fsr['k']}/{fsr['n']}  Wilson95 {fsr['wilson95']}")
+        print(f"ty le tu choi nham {frr['k']}/{frr['n']}  Wilson95 {frr['wilson95']}")
+        if args.engine == "fake":
+            print("CANH BAO: engine gia lap chep moi clip thanh cung mot cau -- chi kiem co che.")
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
     return 0
 
 

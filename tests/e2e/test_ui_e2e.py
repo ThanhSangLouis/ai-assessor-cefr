@@ -3,7 +3,7 @@
 Each test walks one of the paths the redesign changed, as a user would: log in
 through the form, click, record with the fake microphone or pick a file, and
 read what is on screen. Test case ids (TC-UI-Exx) are listed in
-`docs/test/TEST_PLAN_UI.md`.
+`docs/test/plans/TEST_PLAN_UI.md`.
 
 The server, browser and login helpers come from `test_practice_e2e.py` rather
 than from a `conftest.py` (that module's docstring says why). Importing them
@@ -46,12 +46,11 @@ def login_home(page, server, name: str, home: str) -> None:
 def student_page(context, live_server, path: str = "/"):
     page = context.new_page()
     login(page, live_server, live_server.account(), path)
-    page.goto(path)
     return page
 
 
-def nav_texts(page) -> list[str]:
-    return [t.strip() for t in page.locator(".site-nav a").all_inner_texts()]
+def navigation_links(page):
+    return page.locator(".site-nav a")
 
 
 def recorder_ready(page) -> bool:
@@ -70,7 +69,8 @@ def recorder_ready(page) -> bool:
 
 def submit_assessment(page, live_server) -> str:
     """Upload a file on the submit page, listen-back step, submit; return the id."""
-    page.goto("/")
+    if urlparse(page.url).path != "/":
+        page.goto("/")
     expect(page.locator(".task")).not_to_have_count(0)
     page.get_by_role("button", name="Nói về đề này").click()  # D093: one step at a time
     page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
@@ -79,6 +79,8 @@ def submit_assessment(page, live_server) -> str:
     expect(page.locator("#step-nav-3")).to_have_attribute("aria-current", "step")
     page.get_by_role("button", name="Nộp bài và chấm").click()
     page.wait_for_url(re.compile(r"/responses/[0-9a-f]+$"), timeout=30_000)
+    # Wait for the lazy-loaded report itself before callers can navigate away.
+    expect(page.locator("#report-summary")).to_be_visible(timeout=30_000)
     return urlparse(page.url).path.rsplit("/", 1)[1]
 
 
@@ -90,7 +92,9 @@ def test_each_role_sees_only_its_own_navigation_and_lands_on_its_home(context, l
     login_home(student, live_server, live_server.account(), "/practice")
     # D068: one "Kết quả" entry; D075: no "Bài được giao" any more; D109: "Lớp của
     # tôi"; "Lượt của tôi" shows only where runs are counted.
-    assert nav_texts(student) == ["Lộ trình học", "Nộp bài", "Kết quả", "Lớp của tôi"]
+    expect(navigation_links(student)).to_have_text(
+        ["Lộ trình học", "Nộp bài", "Kết quả", "Lớp của tôi"]
+    )
     expect(student.locator(".site-nav a[href='/my-assignments']")).to_have_count(0)
 
     teacher = context.browser.new_context(base_url=live_server.base_url).new_page()
@@ -98,13 +102,15 @@ def test_each_role_sees_only_its_own_navigation_and_lands_on_its_home(context, l
         login_home(teacher, live_server, live_server.account("teacher"), "/teach/review")
         # D054 added the classes, D076 the prompts by band; D078 took the blind rating
         # away. SCRUM-165: ordered by use; staff spend no runs, so no "Lượt của tôi".
-        assert nav_texts(teacher) == [
-            "Hàng đợi duyệt",
-            "Thống kê",
-            "Lớp học",
-            "Đề đánh giá",
-            "Lộ trình luyện",
-        ]
+        expect(navigation_links(teacher)).to_have_text(
+            [
+                re.compile(r"^Hàng đợi duyệt"),
+                "Thống kê",
+                "Lớp học",
+                "Đề đánh giá",
+                "Lộ trình luyện",
+            ]
+        )
         expect(teacher.locator(".site-nav a[href='/rate']")).to_have_count(0)
         teacher.get_by_role("link", name=re.compile("SpeakUp")).click()
         teacher.wait_for_url(lambda url: urlparse(url).path == "/teach/review")
@@ -115,22 +121,25 @@ def test_each_role_sees_only_its_own_navigation_and_lands_on_its_home(context, l
     admin = context.browser.new_context(base_url=live_server.base_url).new_page()
     try:
         login_home(admin, live_server, live_server.account("admin"), "/admin")
-        assert nav_texts(admin) == [
-            "Tổng quan",
-            "Tài khoản",
-            "Đơn hàng",
-            "AI viết lại",
-            "Mô hình",
-            "Cấu hình",
-            "Thực nghiệm",
-            "Hàng đợi duyệt",
-            "Thống kê",
-            "Lớp học",
-            "Đề đánh giá",
-            "Lộ trình luyện",
-        ]
-        groups = admin.locator(".app-sidebar .nav-group").all_inner_texts()
-        assert [g.strip().casefold() for g in groups] == ["quản trị", "giảng dạy"]
+        expect(navigation_links(admin)).to_have_text(
+            [
+                "Tổng quan",
+                "Tài khoản",
+                "Đơn hàng",
+                "AI viết lại",
+                "Mô hình",
+                "Cấu hình",
+                "Thực nghiệm",
+                re.compile(r"^Hàng đợi duyệt"),
+                "Thống kê",
+                "Lớp học",
+                "Đề đánh giá",
+                "Lộ trình luyện",
+            ]
+        )
+        expect(admin.locator(".app-sidebar .nav-group")).to_have_text(
+            [re.compile("quản trị", re.I), re.compile("giảng dạy", re.I)]
+        )
         expect(admin.locator(".site-nav a[href='/credits']")).to_have_count(0)
     finally:
         admin.context.close()
@@ -155,10 +164,80 @@ def test_account_menu_holds_theme_and_sign_out(context, live_server):
 # ---------------------------------------------------------------- recorder
 
 
+def student_with_recording(context, live_server):
+    page = context.new_page()
+    # The browser uses its fake mic. These tests stop before any upload.
+    page.route("**/api/v1/health", lambda route: route.fulfill(json={"recording_enabled": True}))
+    login(page, live_server, live_server.account("student"), "/")
+    return page
+
+
+@pytest.mark.parametrize(
+    ("action", "state"),
+    [
+        pytest.param("Huỷ", "idle", id="TC_SUBMIT_N01"),
+        pytest.param("Nói ngay", "recording", id="TC_SUBMIT_N02"),
+    ],
+)
+def test_preparation_can_be_cancelled_or_finished_early(context, live_server, action, state):
+    page = student_with_recording(context, live_server)
+    page.get_by_role("button", name="Nói về đề này").click()
+    prepare = page.get_by_role("button", name=re.compile(r"Ghi âm sau \d+ giây"))
+    prepare.click()
+    page.get_by_role("button", name=action, exact=True).click()
+    expect(page.get_by_role("button", name="Nói ngay", exact=True)).to_be_hidden()
+    expect(page.locator("#rec")).to_have_attribute("data-state", state)
+    if state == "recording":
+        expect(page.get_by_role("button", name="Dừng ghi âm")).to_be_visible()
+    else:
+        expect(prepare).to_be_visible()
+
+
+def test_tc_submit_n03_and_n04_replace_and_pause_a_take(context, live_server):
+    page = student_page(context, live_server)
+    page.get_by_role("button", name="Nói về đề này").click()
+    recording = (live_server.files / "full-35s.wav").read_bytes()
+    file_input = page.locator("#audio")
+    file_input.set_input_files({"name": "bai-a.wav", "mimeType": "audio/wav", "buffer": recording})
+    take = page.locator("#rec-take")
+    expect(take).to_contain_text("bai-a.wav")
+
+    page.get_by_role("button", name="Chọn file khác").click()
+    file_input.set_input_files({"name": "bai-b.wav", "mimeType": "audio/wav", "buffer": recording})
+    expect(take).to_contain_text("bai-b.wav")
+    expect(take).not_to_contain_text("bai-a.wav")
+    play = page.get_by_role("button", name="Phát bài nói")
+    play.click()
+    expect(page.locator(".sb-times span").first).not_to_have_text("0:00")
+    page.get_by_role("button", name="Tạm dừng").click()
+    expect(play).to_be_visible()
+
+
+def test_tc_submit_e01_cancelling_a_prompt_change_keeps_the_take(context, live_server):
+    page = student_page(context, live_server)
+    page.get_by_role("button", name="Nói về đề này").click()
+    task_id = page.locator("#task_id").input_value()
+    page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    page.get_by_role("button", name="Đổi đề", exact=True).click()
+    expect(page.locator("#task_id")).to_have_value(task_id)
+    expect(page.locator("#rec-take")).to_contain_text("full-35s.wav")
+    expect(page.get_by_role("button", name="Phát bài nói")).to_be_visible()
+
+
+def test_tc_sp_a05_failed_upload_stays_on_the_submit_page(context, live_server):
+    page = student_page(context, live_server)
+    page.get_by_role("button", name="Nói về đề này").click()
+    page.set_input_files("#audio", str(live_server.files / "full-35s.wav"))
+    page.route("**/api/v1/responses", lambda route: route.abort("internetdisconnected"))
+    page.get_by_role("button", name="Nộp bài và chấm").click()
+    expect(page.get_by_text("Không kết nối được máy chủ. Bài chưa được gửi đi.")).to_be_visible()
+    expect(page).to_have_url("/")
+    expect(page.locator("#rec-take")).to_contain_text("full-35s.wav")
+
+
 def test_recording_waits_for_listen_back_before_anything_is_sent(context, live_server):
-    page = student_page(context, live_server, "/")
-    if not recorder_ready(page):
-        pytest.skip("máy chủ thiếu ffmpeg nên giao diện tắt ghi âm trực tiếp")
+    page = student_with_recording(context, live_server)
     sent = []
     page.on("request", lambda r: sent.append(r.url) if "/api/v1/responses" in r.url else None)
 
@@ -213,6 +292,28 @@ def test_uploaded_file_is_heard_back_then_submitted_to_a_report(context, live_se
     expect(page.locator(".page-head")).not_to_contain_text("Mã bài")
     expect(page.locator(".page-tools a[download]")).to_have_count(0)
     expect(page.locator(".site-nav a[aria-current='page']")).to_have_text(re.compile("Kết quả"))
+
+
+def test_tc_result_n04_play_the_submitted_recording(context, live_server):
+    page = student_page(context, live_server)
+    submit_assessment(page, live_server)
+    audio = page.locator("#report-evidence audio")
+    expect(audio).to_be_attached()
+    # Use the rendered player after its metadata has loaded, like a learner.
+    play = page.get_by_role("button", name="Phát bài nói", exact=True)
+    expect(play).to_be_visible(timeout=15_000)
+    play.click()
+    wait_until(page, "document.querySelector('#report-evidence audio')?.currentTime > 0")
+    page.get_by_role("button", name="Tạm dừng", exact=True).click()
+    expect(audio).to_have_js_property("paused", True)
+    paused_at = audio.evaluate("audio => audio.currentTime")
+    assert (
+        audio.evaluate(
+            "async audio => { await new Promise(resolve => setTimeout(resolve, 250)); "
+            "return audio.paused && audio.currentTime; }"
+        )
+        == paused_at
+    )
 
 
 def test_back_from_a_report_returns_to_the_submit_page_for_another_take(context, live_server):
@@ -479,6 +580,7 @@ def test_a_learner_report_is_the_result_the_words_and_the_recording(context, liv
     ]
     summary = page.locator("#report-summary")
     expect(summary.locator(".score")).to_have_text("3.20")
+    expect(summary.locator(".score-band")).to_have_text("B1")
     # The "estimate" line is for the printed report, not for the screen.
     caption = summary.locator(".score-caption")
     expect(caption).to_be_hidden()
@@ -530,8 +632,16 @@ def test_a_learner_report_is_the_result_the_words_and_the_recording(context, liv
     expect(listen.get_by_role("heading", level=2)).to_have_text("Nghe lại")
     expect(listen.locator("audio")).to_be_attached()
     expect(listen.locator("#transcript-body")).to_be_hidden()
+    url = page.url
     listen.locator(".speech-script summary").click()
     expect(listen.locator("#transcript-body")).to_be_visible()
+    listen.locator(".speech-script summary").click()
+    expect(listen.locator("#transcript-body")).to_be_hidden()
+    expect(page).to_have_url(url)
+
+    actions.get_by_text("Bài mới", exact=True).click()
+    expect(page).to_have_url("/")
+    expect(page.locator("#sb-choose")).to_be_visible()
 
     # The teacher opens the same report and still reads how the machine got there.
     staff = context.browser.new_context(base_url=live_server.base_url).new_page()
@@ -559,6 +669,34 @@ def test_a_learner_report_is_the_result_the_words_and_the_recording(context, liv
     staff.context.close()
 
 
+@pytest.mark.parametrize(
+    ("status", "reason", "message"),
+    [
+        pytest.param(
+            "REVIEW_REQUIRED",
+            "ASR_LOW_CONFIDENCE",
+            "Giảng viên sẽ xem lại bài.",
+            id="TC_RESULT_E01",
+        ),
+        pytest.param("REJECTED", "AUDIO_TOO_SHORT", "Bản ghi chưa dùng được.", id="TC_SP_A09"),
+    ],
+)
+def test_a_report_without_a_score_explains_why(context, live_server, status, reason, message):
+    page = student_page(context, live_server)
+    rid = submit_assessment(page, live_server)
+
+    def report(route):
+        body = route.fetch().json()
+        body.update(status=status, assessment=None, reasons=[reason])
+        route.fulfill(json=body)
+
+    page.route(f"**/api/v1/responses/{rid}", report)
+    page.reload()
+    summary = page.locator("#report-summary")
+    expect(summary.get_by_text(message, exact=False)).to_be_visible()
+    expect(summary.locator(".score, .score-band")).to_have_count(0)
+
+
 def test_chosen_prompt_sits_above_the_record_button(context, live_server):
     page = student_page(context, live_server, "/")
     tasks = page.locator(".task")
@@ -577,7 +715,11 @@ def test_chosen_prompt_sits_above_the_record_button(context, live_server):
 
 def test_my_responses_lists_assessments_without_a_kind_filter(context, live_server):
     page = student_page(context, live_server, "/")
-    submit_assessment(page, live_server)
+    task_id = page.locator(".task input:checked").input_value()
+    catalog = page.request.get("/api/v1/tasks")
+    assert catalog.ok
+    title = next(task["title"] for task in catalog.json() if task["task_id"] == task_id)
+    response_id = submit_assessment(page, live_server)
     # D083: a practice task is refused; there is one kind of response left.
     r = page.request.post(
         "/api/v1/responses",
@@ -593,7 +735,11 @@ def test_my_responses_lists_assessments_without_a_kind_filter(context, live_serv
     assert r.status == 422
 
     page.goto("/my-responses")
-    expect(page.locator(".rs-row")).to_have_count(1)
+    rows = page.locator(".rs-row")
+    expect(rows).to_have_count(1)
+    expect(rows.locator(".rs-task-copy b")).to_have_text(title)
+    expect(rows.locator(".rs-task-copy small")).not_to_be_empty()
+    expect(rows.locator(".rs-row-action")).to_have_attribute("href", f"/responses/{response_id}")
     expect(page.locator("#list-filter")).to_have_count(0)
 
 

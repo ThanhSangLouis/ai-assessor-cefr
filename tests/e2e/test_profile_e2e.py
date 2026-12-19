@@ -4,7 +4,7 @@ A learner picks an avatar and a daily goal and the path page follows, uploads
 a photo from their machine and sets the hour of the study reminder (SCRUM-172);
 changing the password ends the session on another device; an administrator
 opens an account and changes its role. Test case ids (TC-PF-Exx) are listed in
-`docs/test/TEST_PLAN_D029.md`. Sign-in with Google is covered at layer 2 with a
+`docs/test/plans/TEST_PLAN_D029.md`. Sign-in with Google is covered at layer 2 with a
 stand-in for Google's token endpoint: a browser test would need Google itself.
 
 Server, browser and login helpers come from `test_practice_e2e.py`, as in the

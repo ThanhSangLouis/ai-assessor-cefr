@@ -5,7 +5,7 @@ replaced at `aicefr.auth.google._post_form`. Here the stand-in also counts its
 calls, because the point of a signed flow cookie is that a forged one is
 refused before Google is asked anything.
 
-Test case ids (TC-GG-Ixx) are listed in `docs/test/TEST_PLAN_D036.md`; tests
+Test case ids (TC-GG-Ixx) are listed in `docs/test/plans/TEST_PLAN_D036.md`; tests
 named after an acceptance criterion carry the name given in SRS section 3.9i.
 """
 

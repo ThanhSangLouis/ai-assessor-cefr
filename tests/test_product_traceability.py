@@ -46,7 +46,7 @@ class Plan:
 PLANS = [
     Plan(
         "D028",
-        ROOT / "docs" / "test" / "TEST_PLAN_D028.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D028.md",
         {
             "TC-PC-I": ROOT / "tests" / "test_accounts.py",
             "TC-PC-E": ROOT / "tests" / "e2e" / "test_accounts_e2e.py",
@@ -57,7 +57,7 @@ PLANS = [
     ),
     Plan(
         "D029",
-        ROOT / "docs" / "test" / "TEST_PLAN_D029.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D029.md",
         {
             "TC-PF-U": ROOT / "tests" / "test_google_unit.py",
             "TC-PF-I": ROOT / "tests" / "test_profile.py",
@@ -68,7 +68,7 @@ PLANS = [
     ),
     Plan(
         "D032",
-        ROOT / "docs" / "test" / "TEST_PLAN_D032.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D032.md",
         {
             "TC-TT-U": ROOT / "tests" / "test_achievements_unit.py",
             "TC-TT-I": ROOT / "tests" / "test_achievements.py",
@@ -79,7 +79,7 @@ PLANS = [
     ),
     Plan(
         "D075",
-        ROOT / "docs" / "test" / "TEST_PLAN_D075.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D075.md",
         {
             "TC-TL-I": ROOT / "tests" / "test_billing.py",
             "TC-TL-A": ROOT / "tests" / "test_d075_lesson_draft.py",
@@ -90,7 +90,7 @@ PLANS = [
     ),
     Plan(
         "D035",
-        ROOT / "docs" / "test" / "TEST_PLAN_D035.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D035.md",
         {
             "TC-CT-U": ROOT / "tests" / "test_gateways_unit.py",
             "TC-CT-I": ROOT / "tests" / "test_gateways.py",
@@ -103,7 +103,7 @@ PLANS = [
     Plan(
         # AC-74.7 (the Google card of the config area) went with SCRUM-172.
         "D036",
-        ROOT / "docs" / "test" / "TEST_PLAN_D036.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D036.md",
         {
             "TC-GG-U": ROOT / "tests" / "test_google_flow_unit.py",
             "TC-GG-I": ROOT / "tests" / "test_google_flow.py",
@@ -114,7 +114,7 @@ PLANS = [
     ),
     Plan(
         "D039-D042",
-        ROOT / "docs" / "test" / "TEST_PLAN_D039_D042.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D039_D042.md",
         {
             "TC-LE-U": ROOT / "tests" / "test_learning_evidence_unit.py",
             "TC-LE-I": ROOT / "tests" / "test_learning_evidence.py",
@@ -125,7 +125,7 @@ PLANS = [
     ),
     Plan(
         "D045-D047",
-        ROOT / "docs" / "test" / "TEST_PLAN_D045_D047.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D045_D047.md",
         {
             "TC-LP-U": ROOT / "tests" / "test_path_composer_unit.py",
             "TC-LP-I": ROOT / "tests" / "test_learning_plans.py",
@@ -138,7 +138,7 @@ PLANS = [
     ),
     Plan(
         "D049",
-        ROOT / "docs" / "test" / "TEST_PLAN_D049.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D049.md",
         {
             "TC-ME-U": ROOT / "tests" / "test_metering_unit.py",
             "TC-ME-I": ROOT / "tests" / "test_metering.py",
@@ -148,7 +148,7 @@ PLANS = [
     ),
     Plan(
         "D086",
-        ROOT / "docs" / "test" / "TEST_PLAN_D086.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D086.md",
         {
             "TC-LV-U": ROOT / "tests" / "test_d086_live_unit.py",
             "TC-LV-I": ROOT / "tests" / "test_d086_live_events.py",
@@ -158,7 +158,7 @@ PLANS = [
     ),
     Plan(
         "D088",
-        ROOT / "docs" / "test" / "TEST_PLAN_D088.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D088.md",
         {
             "TC-PW-U": ROOT / "tests" / "test_d088_push_unit.py",
             "TC-PW-I": ROOT / "tests" / "test_d088_push.py",
@@ -169,7 +169,7 @@ PLANS = [
     ),
     Plan(
         "D089",
-        ROOT / "docs" / "test" / "TEST_PLAN_D089.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D089.md",
         {
             "TC-DR-U": ROOT / "tests" / "test_d089_drill_unit.py",
             "TC-DR-I": ROOT / "tests" / "test_d089_drill.py",
@@ -179,7 +179,7 @@ PLANS = [
     ),
     Plan(
         "D090",
-        ROOT / "docs" / "test" / "TEST_PLAN_D090.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D090.md",
         {
             "TC-PS-U": ROOT / "tests" / "test_d090_passage_unit.py",
             "TC-PS-I": ROOT / "tests" / "test_d090_passage.py",
@@ -189,7 +189,7 @@ PLANS = [
     ),
     Plan(
         "D094",
-        ROOT / "docs" / "test" / "TEST_PLAN_D094.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D094.md",
         {
             "TC-LM-U": ROOT / "tests" / "test_d094_lesson_metering_unit.py",
             "TC-LM-I": ROOT / "tests" / "test_d094_lesson_metering.py",
@@ -199,7 +199,7 @@ PLANS = [
     ),
     Plan(
         "D095",
-        ROOT / "docs" / "test" / "TEST_PLAN_D095.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D095.md",
         {
             "TC-PO-U": ROOT / "tests" / "test_d095_payos_unit.py",
             "TC-PO-I": ROOT / "tests" / "test_d095_payos.py",
@@ -209,14 +209,14 @@ PLANS = [
     ),
     Plan(
         "D096",
-        ROOT / "docs" / "test" / "TEST_PLAN_D096.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D096.md",
         {"TC-PE-I": ROOT / "tests" / "test_d096_payment_email.py"},
         "101",
         6,
     ),
     Plan(
         "D099",
-        ROOT / "docs" / "test" / "TEST_PLAN_D099.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D099.md",
         {
             "TC-PG-U": ROOT / "tests" / "test_d099_payment_safety_unit.py",
             "TC-PG-I": ROOT / "tests" / "test_d099_payment_safety.py",
@@ -227,14 +227,14 @@ PLANS = [
     ),
     Plan(
         "D101",
-        ROOT / "docs" / "test" / "TEST_PLAN_D101.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D101.md",
         {"TC-FD-I": ROOT / "tests" / "test_d101_free_runs_and_delete.py"},
         "10[34]",
         15,
     ),
     Plan(
         "D113",
-        ROOT / "docs" / "test" / "TEST_PLAN_D113.md",
+        ROOT / "docs" / "test" / "plans" / "TEST_PLAN_D113.md",
         {"TC-LD-U": ROOT / "tests" / "test_d113_lesson_ladder.py"},
         "105",
         8,

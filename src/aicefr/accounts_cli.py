@@ -105,14 +105,14 @@ def _list(args: argparse.Namespace) -> int:
     rows = AuthRepository(args.db).list_accounts()
     if not rows:
         print("Chưa có tài khoản nào.")
-        return 0
-    print(f"{'Email':<32} {'Vai trò':<10} {'Sai':<5} {'Khóa đến':<22} Tình trạng")
-    for r in rows:
-        state = "đã tắt" if r["disabled"] else "đang dùng"
-        print(
-            f"{r['email']:<32} {r['role']:<10} {r['failed_attempts']:<5} "
-            f"{r['locked_until'] or '—':<22} {state}"
-        )
+    else:
+        print(f"{'Email':<32} {'Vai trò':<10} {'Sai':<5} {'Khóa đến':<22} Tình trạng")
+        for r in rows:
+            state = "đã tắt" if r["disabled"] else "đang dùng"
+            print(
+                f"{r['email']:<32} {r['role']:<10} {r['failed_attempts']:<5} "
+                f"{r['locked_until'] or '—':<22} {state}"
+            )
     return 0
 
 

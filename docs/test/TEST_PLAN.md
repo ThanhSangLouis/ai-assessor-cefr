@@ -3,7 +3,7 @@
 **Hệ thống:** SpeakUp, hệ thống AI hỗ trợ đánh giá năng lực nói tiếng Anh theo CEFR.
 **Phiên bản tài liệu:** 1.0, ngày 28/11/2026, đo trên `main` `2dfa4fc`.
 
-Tài liệu này là khung chung. Test case chi tiết của từng tính năng nằm ở 27 kế hoạch con `TEST_PLAN_D*.md` trong cùng thư mục (mục 7). Danh sách lỗi và trạng thái sửa nằm ở [DEFECTS.md](DEFECTS.md).
+Tài liệu này là khung chung. Xem [cấu trúc hồ sơ](README.md), [testcase theo màn hình](testcases/README.md) và danh mục kế hoạch theo đợt ở mục 7. Danh sách lỗi và trạng thái sửa nằm ở [DEFECTS.md](DEFECTS.md).
 
 ## 1. Mục tiêu
 
@@ -55,52 +55,80 @@ Dữ liệu kiểm thử là fixture do nhóm tạo, giọng tổng hợp (TTS),
 **Ra (được merge):**
 - Mọi job CI xanh: lint, định dạng, ESLint, typecheck, test unit, test e2e, Docker, gitleaks. PR vào `production` thêm tầng tích hợp trên MongoDB và Redis thật.
 - PR vào `dev` có đổi logic nghiệp vụ: người mở PR chạy tầng tích hợp trên máy (SCRUM-201: CI chỉ chạy tầng này ở PR vào `production`).
-- Độ phủ ≥ 70 % (CI chặn ở PR vào `production`, đo trên tầng unit và tầng tích hợp). Hiện tại **91,07 %**.
+- Độ phủ ≥ 70 % (CI chặn ở PR vào `production`, đo trên tầng unit và tầng tích hợp). Mốc CI #783 ngày 15/12 đạt **93,09%**. Mức thấp nhất của bảy package cốt lõi là 72,29%, xem [bảng coverage](../evidence/tc2-5-testing/README.md#độ-phủ-mô-đun-cốt-lõi-ci-783-15122026).
 - Không còn defect mức Cao đang mở trong phạm vi PR.
 
 ## 6. Kết quả gần nhất
 
 | Lần chạy | Kết quả |
 | --- | --- |
+| TC2.5 cục bộ 18/12/2026, `wt-dev` | 198/198 mã TC đối chiếu 158 hàm; 174 passed, 0 failed, 0 skipped. Truy vết 95 passed. |
+| [CI #783](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/49566938875), 15/12/2026 | CI xanh, coverage Python 93,09% trên cây mã phát hành `cdddb442`. |
 | CI `main` `2dfa4fc`, 26/11/2026 ([run 45749465088](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/45749465088)) | 1.802 passed, 49 skipped (E2E thiếu trình duyệt); trên MongoDB/Redis: 1.814 passed, 37 skipped; độ phủ 91,07 %; ruff sạch; gitleaks không phát hiện |
 | Báo cáo độ phủ | Artifact `bao-cao-do-phu` (`coverage.xml`) của run trên |
 | ESLint, 28/11/2026 | 0 lỗi, 0 cảnh báo trên 41 tệp ([trước khi sửa: 5 lỗi, 3 cảnh báo](../evidence/tc2-4-code-quality/reports/eslint-before-2026-11-28.txt)) |
 
 ## 7. Kế hoạch con theo tính năng
 
+### 7.1. Testcase theo màn hình và luồng nghiệp vụ
+
+[Tra testcase theo màn hình](testcases/README.md) để mở trực tiếp 41 file chi tiết. [Hướng dẫn tự kiểm](SELF_TEST.md) có các bước dùng giao diện và Postman.
+
+Các bộ ca ghi điều kiện, dữ liệu, bước thực hiện, kết quả mong đợi và đối chiếu test tự động. Trạng thái thực thi của lượt thiết kế là **Chưa chạy**.
+
+| Nhóm | Bộ testcase | Số ca thiết kế |
+| --- | --- | ---: |
+| 1 | Nộp bài, chấm Speaking và xem kết quả | 60 |
+| 2 | Giảng viên duyệt, quản lý đề và theo dõi trình độ | 40 |
+| 3 | Tài khoản, phân quyền và lớp học | 30 |
+| 4 | Luyện tập và lộ trình học | 26 |
+| 5 | Lượt sử dụng và thanh toán payOS | 11 |
+| 6 | Quản trị và vận hành | 31 |
+| | **Tổng** | **198** |
+
+Đây là 198 mã ca duy nhất của bộ hiện hành. Đọc cột **Đối chiếu với test tự động** trong từng file và chạy [bộ test tự động TC2.5](testcases/README.md#chạy-bộ-test-tự-động) để kiểm phạm vi này. Khi lập báo cáo, đếm theo mã TC thay vì số dòng kết quả pytest, vì một test có thể kiểm nhiều mã hoặc chạy với nhiều bộ dữ liệu.
+
+### 7.2. Kế hoạch và kết quả theo đợt phát triển
+
 Mỗi tệp liệt kê rủi ro, test case có mã (ví dụ `TC-SR-I03`), tầng và tên hàm test. Ca lỗi được đặt cùng ca đúng.
 
 | Tệp | Tính năng |
 | --- | --- |
-| [TEST_PLAN_D023](TEST_PLAN_D023.md) | Chế độ luyện tập |
-| [TEST_PLAN_D025](TEST_PLAN_D025.md) | Lộ trình bài học do giáo viên soạn |
-| [TEST_PLAN_D028](TEST_PLAN_D028.md) | Hoàn thiện sản phẩm |
-| [TEST_PLAN_D029](TEST_PLAN_D029.md) | Hồ sơ cá nhân, đăng nhập Google, quản lý tài khoản |
-| [TEST_PLAN_D031](TEST_PLAN_D031.md) | Phông Roboto, logo, chiều sâu và chuyển động |
-| [TEST_PLAN_D032](TEST_PLAN_D032.md) | Thành tựu và nhịp luyện |
-| [TEST_PLAN_D034](TEST_PLAN_D034.md) | Gói dịch vụ và thanh toán |
-| [TEST_PLAN_D035](TEST_PLAN_D035.md) | Nhiều cổng thanh toán (Stripe, MoMo; đã gỡ ở D097) |
-| [TEST_PLAN_D036](TEST_PLAN_D036.md) | Luồng đăng nhập Google không giả được |
-| [TEST_PLAN_D037](TEST_PLAN_D037.md) | Ảnh nền vẽ bằng mã |
-| [TEST_PLAN_D039_D042](TEST_PLAN_D039_D042.md) | Bằng chứng học tập |
-| [TEST_PLAN_D043](TEST_PLAN_D043.md) | Ba dịch vụ (D043, D044) |
-| [TEST_PLAN_D045_D047](TEST_PLAN_D045_D047.md) | Lược đồ có phiên bản, lộ trình ghép, triển khai |
-| [TEST_PLAN_D049](TEST_PLAN_D049.md) | Tính lượt trên kênh NetID |
-| [TEST_PLAN_D065](TEST_PLAN_D065.md) | Tự đăng ký, quên mật khẩu |
-| [TEST_PLAN_D075](TEST_PLAN_D075.md) | Trả theo lượt; giảng viên soạn bài bằng AI |
-| [TEST_PLAN_D086](TEST_PLAN_D086.md) | Thông báo trực tiếp (SSE) |
-| [TEST_PLAN_D088](TEST_PLAN_D088.md) | Cài như ứng dụng (PWA), thông báo đẩy |
-| [TEST_PLAN_D089](TEST_PLAN_D089.md) | Luyện lại từ máy nghe chưa rõ |
-| [TEST_PLAN_D090](TEST_PLAN_D090.md) | Đoạn đọc quanh từ đang luyện |
-| [TEST_PLAN_D094](TEST_PLAN_D094.md) | Tính lượt cho bản ghi trong lộ trình |
-| [TEST_PLAN_D095](TEST_PLAN_D095.md) | Bán gói lượt qua payOS |
-| [TEST_PLAN_D096](TEST_PLAN_D096.md) | Email cho luồng thanh toán |
-| [TEST_PLAN_D098](TEST_PLAN_D098.md) | Vòng đời đơn gói lượt (mẫu State) |
-| [TEST_PLAN_D099](TEST_PLAN_D099.md) | Lưới an toàn khi bán lượt bằng tiền thật |
-| [TEST_PLAN_D101](TEST_PLAN_D101.md) | Lượt miễn phí cần email đã xác minh; sinh viên tự xoá tài khoản |
-| [TEST_PLAN_SCRUM212](TEST_PLAN_SCRUM212.md) | Phân trang và lọc theo thời gian ở danh sách học viên |
-| [TEST_PLAN_UI](TEST_PLAN_UI.md) | Làm lại giao diện (D024) |
-| [TEST_PLAN_SCRUM211](TEST_PLAN_SCRUM211.md) | Hướng dẫn lần đầu cho học viên |
+| [TEST_PLAN_D023](plans/TEST_PLAN_D023.md) | Chế độ luyện tập |
+| [TEST_PLAN_D025](plans/TEST_PLAN_D025.md) | Lộ trình bài học do giáo viên soạn |
+| [TEST_PLAN_D028](plans/TEST_PLAN_D028.md) | Hoàn thiện sản phẩm |
+| [TEST_PLAN_D029](plans/TEST_PLAN_D029.md) | Hồ sơ cá nhân, đăng nhập Google, quản lý tài khoản |
+| [TEST_PLAN_D031](plans/TEST_PLAN_D031.md) | Phông Roboto, logo, chiều sâu và chuyển động |
+| [TEST_PLAN_D032](plans/TEST_PLAN_D032.md) | Thành tựu và nhịp luyện |
+| [TEST_PLAN_D035](plans/TEST_PLAN_D035.md) | Nhiều cổng thanh toán (Stripe, MoMo; đã gỡ ở D097) |
+| [TEST_PLAN_D036](plans/TEST_PLAN_D036.md) | Luồng đăng nhập Google không giả được |
+| [TEST_PLAN_D037](plans/TEST_PLAN_D037.md) | Ảnh nền vẽ bằng mã |
+| [TEST_PLAN_D039_D042](plans/TEST_PLAN_D039_D042.md) | Bằng chứng học tập |
+| [TEST_PLAN_D043](plans/TEST_PLAN_D043.md) | Ba dịch vụ (D043, D044) |
+| [TEST_PLAN_D045_D047](plans/TEST_PLAN_D045_D047.md) | Lược đồ có phiên bản, lộ trình ghép, triển khai |
+| [TEST_PLAN_D049](plans/TEST_PLAN_D049.md) | Tính lượt trên kênh NetID |
+| [TEST_PLAN_D065](plans/TEST_PLAN_D065.md) | Tự đăng ký, quên mật khẩu |
+| [TEST_PLAN_D075](plans/TEST_PLAN_D075.md) | Trả theo lượt; giảng viên soạn bài bằng AI |
+| [TEST_PLAN_D086](plans/TEST_PLAN_D086.md) | Thông báo trực tiếp (SSE) |
+| [TEST_PLAN_D088](plans/TEST_PLAN_D088.md) | Cài như ứng dụng (PWA), thông báo đẩy |
+| [TEST_PLAN_D089](plans/TEST_PLAN_D089.md) | Luyện lại từ máy nghe chưa rõ |
+| [TEST_PLAN_D090](plans/TEST_PLAN_D090.md) | Đoạn đọc quanh từ đang luyện |
+| [TEST_PLAN_D094](plans/TEST_PLAN_D094.md) | Tính lượt cho bản ghi trong lộ trình |
+| [TEST_PLAN_D095](plans/TEST_PLAN_D095.md) | Bán gói lượt qua payOS |
+| [TEST_PLAN_D096](plans/TEST_PLAN_D096.md) | Email cho luồng thanh toán |
+| [TEST_PLAN_D098](plans/TEST_PLAN_D098.md) | Vòng đời đơn gói lượt (mẫu State) |
+| [TEST_PLAN_D099](plans/TEST_PLAN_D099.md) | Lưới an toàn khi bán lượt bằng tiền thật |
+| [TEST_PLAN_D101](plans/TEST_PLAN_D101.md) | Lượt miễn phí cần email đã xác minh; sinh viên tự xoá tài khoản |
+| [TEST_PLAN_D113](plans/TEST_PLAN_D113.md) | Bài học theo bậc, mô tả tranh và khung câu |
+| [TEST_PLAN_D115](plans/TEST_PLAN_D115.md) | Giao diện React và hồi quy các trang quản trị, học viên, giảng viên |
+| [TEST_PLAN_D119](plans/TEST_PLAN_D119.md) | Trình độ hiện tại tính từ các bài gần nhất |
+| [TEST_PLAN_SCRUM212](plans/TEST_PLAN_SCRUM212.md) | Phân trang và lọc theo thời gian ở danh sách học viên |
+| [TEST_PLAN_UI](plans/TEST_PLAN_UI.md) | Làm lại giao diện (D024) |
+| [TEST_PLAN_SCRUM211](plans/TEST_PLAN_SCRUM211.md) | Hướng dẫn lần đầu cho học viên |
+
+### 7.3. Hồ sơ đã thay thế
+
+[D034 — Gói dịch vụ cũ](archive/TEST_PLAN_D034.md) lưu minh chứng lịch sử. Dùng [D075](plans/TEST_PLAN_D075.md) và [bộ ca thanh toán hiện hành](testcases/README.md) khi rà TC2.5.
 
 ## 8. Rủi ro của chính việc kiểm thử
 

@@ -5,11 +5,11 @@ from __future__ import annotations
 import copy
 import json
 import re
+import tempfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-OUT = Path("/tmp/adventure-display-audit")
 WIDTHS = [
     320,
     360,
@@ -39,7 +39,8 @@ WIDTHS = [
 
 
 def run():
-    OUT.mkdir(exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix="adventure-display-audit-"))
+    print(f"Audit artifacts: {output}", flush=True)
     findings = []
     checks = []
     errors = []
@@ -190,7 +191,7 @@ def run():
                 checks.append({"mode": mode, "width": width, **result})
                 if width in [390, 701, 1101, 1440, 1920]:
                     page.locator(".rm-level").first.screenshot(
-                        path=str(OUT / f"{mode}-{width}.png")
+                        path=str(output / f"{mode}-{width}.png")
                     )
             print(mode, "checked", len(widths), "widths", flush=True)
         # Large and small datasets at selected desktop/mobile sizes, both explicit themes.
@@ -270,7 +271,7 @@ def run():
                     for mascot in page.locator(".rm-mascot").all():
                         mascot.scroll_into_view_if_needed()
                     page.screenshot(
-                        path=str(OUT / f"six-worlds-{mode}-{width}.png"), full_page=True
+                        path=str(output / f"six-worlds-{mode}-{width}.png"), full_page=True
                     )
         # Short laptop windows and large text, plus actual preference persistence.
         for mode in ["light", "dark"]:
@@ -334,11 +335,11 @@ def run():
             "javascript_errors": errors,
             "data_writes": False,
         }
-        (OUT / "report.json").write_text(json.dumps(report, indent=2))
+        (output / "report.json").write_text(json.dumps(report, indent=2))
         print("FINDINGS", json.dumps(findings), flush=True)
         print("JS errors", errors, flush=True)
         browser.close()
-        assert not findings and not errors, "See " + str(OUT / "report.json")
+        assert not findings and not errors, "See " + str(output / "report.json")
 
 
 if __name__ == "__main__":

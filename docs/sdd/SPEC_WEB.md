@@ -644,7 +644,7 @@ Tiêu chí chấp nhận:
 | **UX-10** | Quản trị kích hoạt mô hình tương thích và sửa ngưỡng QC, cả hai hỏi lại trước khi làm; tab đang mở nằm trong URL |
 | **UX-11** | Đồng thuận: rút lại phải xác nhận; ký xong có lối đi tiếp; tải được toàn bộ dữ liệu cá nhân |
 
-Kiểm thử: TC-UI-E01..E11 và TC-UI-I01 trong `docs/test/TEST_PLAN_UI.md`;
+Kiểm thử: TC-UI-E01..E11 và TC-UI-I01 trong `docs/test/plans/TEST_PLAN_UI.md`;
 `tests/test_ui_traceability.py` giữ kế hoạch và mã khớp nhau.
 
 Ghi chú thực hiện:

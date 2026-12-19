@@ -3,7 +3,7 @@
 Runs on the lesson path's own server (`test_lessons_e2e.py`), whose database
 this module can arrange directly, the way the achievement tests arrange a week.
 
-Test case ids (TC-LE-Exx) are listed in `docs/test/TEST_PLAN_D039_D042.md`.
+Test case ids (TC-LE-Exx) are listed in `docs/test/plans/TEST_PLAN_D039_D042.md`.
 
 Run:  pytest -m e2e   (developer machines only; CI skips this layer)
 """

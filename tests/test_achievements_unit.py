@@ -4,7 +4,7 @@ No application, no database. Days are Vietnam calendar days; the timestamps
 are written in UTC as the database stores them, at 03:00 UTC (10:00 in
 Vietnam) so no test sits on a day boundary.
 
-Test case ids (TC-TT-Uxx) are listed in `docs/test/TEST_PLAN_D032.md`.
+Test case ids (TC-TT-Uxx) are listed in `docs/test/plans/TEST_PLAN_D032.md`.
 """
 
 from __future__ import annotations

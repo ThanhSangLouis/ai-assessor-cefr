@@ -5,14 +5,14 @@ from __future__ import annotations
 import copy
 import json
 import re
+import tempfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 
 def main():
-    output = Path("/tmp/forest-day-night-checks")
-    output.mkdir(exist_ok=True)
+    output = Path(tempfile.mkdtemp(prefix="forest-day-night-checks-"))
     checks, errors = [], []
     with sync_playwright() as p:
         browser = p.chromium.launch()

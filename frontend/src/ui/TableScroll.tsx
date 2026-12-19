@@ -6,9 +6,18 @@ import type { ReactNode } from "react";
  * React then fails to remove it ("removeChild: not a child of this node"). A table in a
  * React screen is therefore always written inside the box, which wrapTables leaves alone.
  */
-export function TableScroll({ children, label = "Bảng dữ liệu, cuộn ngang để xem hết" }: { children: ReactNode; label?: string }) {
+export function TableScroll({
+  children,
+  label = "Bảng dữ liệu, cuộn ngang để xem hết",
+  className,
+}: {
+  children: ReactNode;
+  label?: string;
+  /** Extra classes for the box, e.g. a fixed height a screen wants for its table. */
+  className?: string;
+}) {
   return (
-    <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
+    <div className={className ? `table-scroll ${className}` : "table-scroll"} tabIndex={0} role="region" aria-label={label}>
       {children}
     </div>
   );

@@ -7,7 +7,7 @@ so and settles nothing, a gateway never settles another gateway's order nor an
 order of the other money mode, and the settings' problems are logged. payOS's
 server is the fake of `test_d095_payos.py`; nothing leaves the machine.
 
-Test case ids (TC-CT-Ixx) are listed in `docs/test/TEST_PLAN_D035.md`;
+Test case ids (TC-CT-Ixx) are listed in `docs/test/plans/TEST_PLAN_D035.md`;
 tests named after an acceptance criterion carry the name given in SRS section 3.9h.
 """
 

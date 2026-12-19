@@ -12,7 +12,7 @@ swaps that sentence for one test. Dates that depend on "today" are pinned by
 
 Tests named after an acceptance criterion carry the exact name given in SRS
 section 3.9b (FR-45..FR-50). Defects found while writing this suite were fixed
-and their tests kept as regression tests; `docs/test/TEST_PLAN_D025.md`
+and their tests kept as regression tests; `docs/test/plans/TEST_PLAN_D025.md`
 section 8 lists them.
 """
 
@@ -504,6 +504,7 @@ def test_last_free_round_result_carries_the_comparison_with_round_one(m):
 def test_students_cannot_edit_paths(m):
     student = login_as(m, "SV-001")
     lesson_json = m.lessons.draft(SAMPLE)[0].model_dump(mode="json")
+    path_title = m.lessons.paths()[0]["title"]
 
     answers = [
         student.post("/api/v1/teach/paths", json={"title": "Lộ trình riêng"}),
@@ -519,7 +520,7 @@ def test_students_cannot_edit_paths(m):
     ]
 
     assert [r.status_code for r in answers] == [403] * len(answers)
-    assert [p["path_id"] for p in m.lessons.paths()] == [SAMPLE_PATH_ID]
+    assert [(p["path_id"], p["title"]) for p in m.lessons.paths()] == [(SAMPLE_PATH_ID, path_title)]
     lesson, meta = m.lessons.draft(SAMPLE)
     assert lesson.title == "Khu phố của tôi"
     assert meta["published_version"] == 1 and meta["draft_changed"] is False

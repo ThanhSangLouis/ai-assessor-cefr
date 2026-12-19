@@ -3,7 +3,7 @@
 Each test walks a path as its user would: an administrator hands out accounts
 on printed slips, a new user's first login asks for a password of their own, a
 student prepares for thirty seconds before answering. Test case ids (TC-PC-Exx) are
-listed in `docs/test/TEST_PLAN_D028.md`.
+listed in `docs/test/plans/TEST_PLAN_D028.md`.
 
 Server, browser and login helpers come from `test_practice_e2e.py`, as in the
 other E2E modules (its docstring says why there is no conftest.py here).

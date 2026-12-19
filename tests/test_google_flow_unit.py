@@ -4,7 +4,7 @@ Pure functions only. The PKCE transform is checked against the worked example
 of RFC 7636, Appendix B, so "S256" here means what the standard means by it,
 not what this module happens to compute.
 
-Test case ids (TC-GG-Uxx) are listed in `docs/test/TEST_PLAN_D036.md`.
+Test case ids (TC-GG-Uxx) are listed in `docs/test/plans/TEST_PLAN_D036.md`.
 """
 
 from __future__ import annotations

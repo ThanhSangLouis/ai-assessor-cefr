@@ -3,12 +3,12 @@
 import copy
 import json
 import re
+import tempfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-out = Path("/tmp/navigation-review")
-out.mkdir(exist_ok=True)
+out = Path(tempfile.mkdtemp(prefix="navigation-review-"))
 with sync_playwright() as p:
     b = p.chromium.launch()
     c = b.new_context(base_url="http://localhost:8000", viewport={"width": 1440, "height": 900})
@@ -108,4 +108,5 @@ with sync_playwright() as p:
     assert not errors, errors
     (out / "results.json").write_text(json.dumps(results, indent=2))
     print("64 page/theme/viewport checks passed; six locked trophy markers verified")
+    print(f"Review artifacts: {out}")
     b.close()

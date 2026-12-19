@@ -127,7 +127,14 @@ curl -sI https://<AICEFR_DOMAIN>/ | grep -i strict-transport   # có HSTS
 curl -sI http://<AICEFR_DOMAIN>/                             # 308 chuyển sang https
 ```
 
-Thử trên máy của bạn trước khi lên VPS: đặt `AICEFR_DOMAIN=localhost` (Caddy dùng CA nội bộ của nó), rồi `python tools/compose_smoke.py --base-url https://localhost --insecure`. Lưu ý trình duyệt sẽ nhớ HSTS cho `localhost`.
+Thử trên máy của bạn trước khi lên VPS: đặt `AICEFR_DOMAIN=localhost` để Caddy dùng CA nội bộ, rồi cung cấp chứng chỉ CA cho smoke test:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-local-ca.crt
+python tools/compose_smoke.py --base-url https://localhost --ca-file ./caddy-local-ca.crt
+```
+
+Smoke test vẫn kiểm tra tên máy chủ và chuỗi chứng chỉ. Lưu ý trình duyệt sẽ nhớ HSTS cho `localhost`.
 
 ## 8. Sao lưu định kỳ
 

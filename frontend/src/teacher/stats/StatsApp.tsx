@@ -72,7 +72,7 @@ export function StatsApp({ isAdmin }: { isAdmin: boolean }) {
       <p className="print-only" id="print-stamp">
         {stamp}
       </p>
-      <div className="card" id="stats-panel" aria-live="polite">
+      <div className="card" id="stats-panel" aria-live="polite" aria-busy={stats.isPlaceholderData || undefined}>
         {stats.isPending ? (
           <Loading />
         ) : stats.isError ? (
@@ -122,8 +122,14 @@ function ActivityPanel({ classId, ready }: { classId: string; ready: boolean }) 
             <b>{int(sum("reviewed"))}</b> lượt giảng viên duyệt.
           </p>
           <ActivityChart rows={q.data.buckets} series={SERIES} granularity={q.data.granularity} unit="lượt" label="Hoạt động của lớp" />
-          <TableScroll label="Số lượt theo thời gian">
-            <table>
+          {/* A box of fixed height and fixed column widths: 1 row or 25, day or week labels, the card
+              keeps its size and the pager below stays under the pointer. */}
+          <TableScroll label="Số lượt theo thời gian" className="activity-scroll">
+            <table className="activity-table">
+              <colgroup>
+                <col style={{ width: "34%" }} />
+                <col span={3} style={{ width: "22%" }} />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Thời gian</th>
@@ -144,7 +150,10 @@ function ActivityPanel({ classId, ready }: { classId: string; ready: boolean }) 
               </tbody>
             </table>
           </TableScroll>
-          <TablePager at={paging.at} pages={paging.pages} total={rows.length} from={paging.from} count={paging.shown.length} onPage={paging.setPage} label="Trang bảng số lượt theo thời gian" />
+          {/* The pager's place is kept when one page holds every row, so nothing moves up. */}
+          <div className="pager-slot">
+            <TablePager at={paging.at} pages={paging.pages} total={rows.length} from={paging.from} count={paging.shown.length} onPage={paging.setPage} label="Trang bảng số lượt theo thời gian" />
+          </div>
         </>
       )}
     </section>
