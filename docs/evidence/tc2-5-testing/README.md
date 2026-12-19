@@ -3,6 +3,30 @@
 **Nguồn tiêu chí:** rubric PDF tại `docs/evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf`.
 **Trạng thái:** cập nhật 12/12/2026 (SCRUM-210, PR [#230](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/230)). Có kế hoạch tổng, test case theo tính năng kèm ca lỗi, mã test chạy trong CI, độ phủ, danh sách defect. Chờ GVHD xác nhận.
 
+## Kiểm tra lại ngày 19/12/2026 (SCRUM-230)
+
+Bộ 198 testcase được liên kết tới SRS trong 41 file. Có 36 ca liên kết AC trực tiếp, 71 ca liên quan AC, 87 ca truy vết FR/UC/NFR chưa có AC riêng và 4 ca theo giao thức thực nghiệm SCRUM-209. Cả 198 ca có ánh xạ test tự động. Lượt chạy cục bộ ngày 19/12 trên `a9d1190f` gồm danh sách pytest TC2.5 và bốn nhóm truy vết, kết quả **270 passed** trong 463,97 giây.
+
+Lượt [CI đầu tiên](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50431396991) đã hoàn thành coverage **93,07% (15.631/16.794 dòng)**, toàn bộ sáu nhóm MongoDB/Redis, unit, Chromium và frontend đều đạt. Hai ca Firefox thất bại do kiểm thử điều hướng khi module React còn tải và thao tác phát audio trước khi player ổn định. Bản sửa `a92980d8` đồng bộ thao tác tải trang và sử dụng nút phát/tạm dừng trên giao diện. Hai ca chạy lại cục bộ Firefox đều đạt (2 passed). [PR #263](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/263) và [CI đầy đủ trên bản sửa](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50432397712) ghi nhận lần kiểm mới.
+
+Lượt [CI #806](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171) trên `f206aaddff7eb92f2364f527e1c3b405b469225e` hoàn tất **21/21 job success**, sau khi bổ sung audio sink cho Firefox ở [PR #264](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/264). Tổng **3,937 passed, 0 failed, 188 skipped** theo lượt chạy, tỷ lệ pass 100%. Coverage **93,07% (15.631/16.794 dòng)**; package cốt lõi thấp nhất audio 72,29%. [Ảnh giao diện CI](ci-2026-12-19-summary.svg), [trích log dạng SVG](test-ci-806.svg), [log gốc trích xuất](ci-2026-12-19-excerpts.txt), [bảng coverage và test](coverage-ci-806-summary.json).
+
+| Job | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| [Unit](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380212) | 993 | 0 | 25 |
+| [Tích hợp 1/6](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380440) | 380 | 0 | 27 |
+| [Tích hợp 2/6](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380407) | 344 | 0 | 28 |
+| [Tích hợp 3/6](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380313) | 366 | 0 | 25 |
+| [Tích hợp 4/6](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380257) | 383 | 0 | 26 |
+| [Tích hợp 5/6](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380458) | 381 | 0 | 29 |
+| [Tích hợp 6/6](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380337) | 366 | 0 | 26 |
+| [Chromium 1/2](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380288) | 88 | 0 | 0 |
+| [Chromium 2/2](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380358) | 110 | 0 | 0 |
+| [Firefox 1/2](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380231) | 86 | 0 | 1 |
+| [Firefox 2/2](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380471) | 108 | 0 | 1 |
+| [Vitest](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171/job/155612380353) | 332 | 0 | 0 |
+| **Tổng lượt chạy** | **3,937** | **0** | **188** |
+
 ## Hồ sơ cần có
 
 Test plan, test case, test code, kết quả chạy, coverage, defect log và trạng thái sửa.
