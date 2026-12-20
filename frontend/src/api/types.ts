@@ -256,9 +256,6 @@ export interface UsabilityStep {
   started: boolean;
   completed: boolean;
   seconds: number | null;
-  hinted: boolean;
-  errors: number;
-  answer: string | null;
   note: string | null;
 }
 
@@ -271,11 +268,11 @@ export interface UsabilitySus {
 }
 
 export interface UsabilitySession {
-  code: string;
+  name: string | null;
+  email: string | null;
   round: number;
   device: string;
   started_at: string;
-  finished_at: string | null;
   steps: UsabilityStep[];
   sus: UsabilitySus | null;
 }
@@ -305,9 +302,9 @@ export interface UsabilityFigures {
 }
 
 export interface UsabilityRecording {
-  code: string;
+  name: string | null;
+  email: string | null;
   response_id: string;
-  status: string | null;
   submitted_at: string | null;
   model_band: string | null;
   teacher_band: string | null;
@@ -329,6 +326,8 @@ export interface UsabilityReport {
   sessions: UsabilitySession[];
   recordings: UsabilityRecording[];
   tasks: { key: string; goal: string; standard_s: number }[];
+  /** The join code shown to participants at the class task; null when none is set. */
+  class_code: string | null;
 }
 
 export interface Responses {
@@ -347,6 +346,7 @@ export interface Responses {
   "/api/v1/admin/credits/grant": { post: { credited: boolean; wallet_runs: number } };
   "/api/v1/admin/models": { get: Model[] | { models: Model[] } };
   "/api/v1/admin/usability": { get: UsabilityReport };
+  "/api/v1/admin/usability/class-code": { put: { class_code: string | null; class_name: string | null } };
   "/api/v1/admin/models/{name}/activate": { post: { active_model: string; previous_model?: string | null; note?: string } };
   "/api/v1/admin/config": { get: QcConfig; post: { qc_config_version: string } };
   "/api/v1/admin/google": { get: GoogleSetup };

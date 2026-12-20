@@ -3737,6 +3737,8 @@ body:has(#signup-h) .figma-field {
 .figma-show-pw {
   position: absolute;
   right: 0;
+  /* Not the full-width button of a phone screen (button { width: 100% } under 640px). */
+  width: auto;
   bottom: 12px;
   top: auto;
   transform: none;

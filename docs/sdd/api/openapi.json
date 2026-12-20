@@ -3370,6 +3370,63 @@
     }
    }
   },
+  "/api/v1/classes/{class_id}/members/{account_id}/responses": {
+   "get": {
+    "tags": [
+     "teacher"
+    ],
+    "summary": "Member Responses",
+    "description": "Every response of one student of the class, newest first, even before there are\nenough for a level. Archived (D108) or another teacher's class: 404.",
+    "operationId": "member_responses_api_v1_classes__class_id__members__account_id__responses_get",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Class Id"
+      }
+     },
+     {
+      "name": "account_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Account Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response Member Responses Api V1 Classes  Class Id  Members  Account Id  Responses Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/classes/{class_id}/members": {
    "post": {
     "tags": [
@@ -4705,30 +4762,6 @@
     }
    }
   },
-  "/api/v1/usability/me/hint": {
-   "post": {
-    "tags": [
-     "usability"
-    ],
-    "summary": "Show Hint",
-    "description": "Show the hint of the task on screen; the task then counts as done with help.",
-    "operationId": "show_hint_api_v1_usability_me_hint_post",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "type": "object",
-         "title": "Response Show Hint Api V1 Usability Me Hint Post"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/api/v1/usability/me/skip": {
    "post": {
     "tags": [
@@ -4756,50 +4789,6 @@
          "additionalProperties": true,
          "type": "object",
          "title": "Response Skip Task Api V1 Usability Me Skip Post"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/v1/usability/me/answer": {
-   "post": {
-    "tags": [
-     "usability"
-    ],
-    "summary": "Answer Task",
-    "description": "The answer to a task that ends with a question; a wrong one counts as an error.",
-    "operationId": "answer_task_api_v1_usability_me_answer_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/UsabilityAnswerIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "type": "object",
-         "title": "Response Answer Task Api V1 Usability Me Answer Post"
         }
        }
       }
@@ -4935,7 +4924,7 @@
      "admin"
     ],
     "summary": "Usability Report",
-    "description": "Every session, the figures of each round and the participants' recordings.",
+    "description": "The sessions sent in, the figures of each round and the participants' recordings.",
     "operationId": "usability_report_api_v1_admin_usability_get",
     "parameters": [
      {
@@ -4985,13 +4974,57 @@
     }
    }
   },
+  "/api/v1/admin/usability/class-code": {
+   "put": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Set Usability Class Code",
+    "description": "The class the test sends people to: its join code shows in the panel at S2.",
+    "operationId": "set_usability_class_code_api_v1_admin_usability_class_code_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UsabilityClassCodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Set Usability Class Code Api V1 Admin Usability Class Code Put"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/admin/usability/export": {
    "get": {
     "tags": [
      "admin"
     ],
     "summary": "Usability Export",
-    "description": "The rows of the report as CSV: one per task done, per SUS form, or per recording.",
+    "description": "The rows of the report as CSV, keyed by email to match the survey sheet: one row\nper participant and round (tasks, SUS, notes), or one per recording.",
     "operationId": "usability_export_api_v1_admin_usability_export_get",
     "parameters": [
      {
@@ -5000,12 +5033,11 @@
       "required": false,
       "schema": {
        "enum": [
-        "tasks",
-        "sus",
+        "people",
         "recordings"
        ],
        "type": "string",
-       "default": "tasks",
+       "default": "people",
        "title": "Kind"
       }
      },
@@ -10273,20 +10305,18 @@
     "type": "object",
     "title": "UpgradeOrderIn"
    },
-   "UsabilityAnswerIn": {
+   "UsabilityClassCodeIn": {
     "properties": {
-     "answer": {
+     "code": {
       "type": "string",
-      "maxLength": 4,
-      "minLength": 2,
-      "title": "Answer"
+      "maxLength": 20,
+      "title": "Code",
+      "description": "Mã vào lớp; để trống là bỏ mã.",
+      "default": ""
      }
     },
     "type": "object",
-    "required": [
-     "answer"
-    ],
-    "title": "UsabilityAnswerIn"
+    "title": "UsabilityClassCodeIn"
    },
    "UsabilityNoteIn": {
     "properties": {

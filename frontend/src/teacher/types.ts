@@ -26,6 +26,17 @@ export interface LevelResponse {
   teacher_verified?: boolean;
 }
 
+/** One response of a class member, as the roster lists it: every one, scored or not. */
+export interface MemberResponse {
+  response_id: string;
+  task_title?: string | null;
+  created_at: string;
+  status: string;
+  overall_band?: string | null;
+  overall_score?: number | null;
+  teacher_verified: boolean;
+}
+
 /** D119: the mean of a learner's most recent scored responses, as ONE band. */
 export interface Level {
   band: string;

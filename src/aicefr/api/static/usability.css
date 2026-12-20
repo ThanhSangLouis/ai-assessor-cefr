@@ -1,30 +1,108 @@
 /* The usability test (SCRUM-209, TC2.7): the start page and the task panel. */
 
 /* ------------------------------------------------------------ start page */
-.ut-start { display: grid; place-items: start center; padding: var(--sp-6) var(--sp-4); }
+/* One card: the promise, the steps in their order, then agree and go. */
+.ut-start { display: grid; place-items: start center; padding: clamp(var(--sp-4), 6vw, var(--sp-8, 4rem)) var(--sp-4); }
 .ut-card {
-  width: min(100%, 40rem);
+  width: min(100%, 44rem);
   display: grid;
-  gap: var(--sp-4);
-  padding: var(--sp-6);
+  gap: var(--sp-5);
+  padding: clamp(var(--sp-5), 4vw, var(--sp-7, 2.5rem));
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--bg-elevated);
+  box-shadow: 0 12px 32px -18px rgb(0 0 0 / 0.35);
 }
-.ut-card h1 { margin: 0; font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); line-height: 1.2; text-wrap: balance; }
-.ut-eyebrow { margin: 0; color: var(--brand); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.02em; }
-.ut-lead { margin: 0; color: var(--fg-muted); max-width: 62ch; }
-.ut-points { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
-.ut-points li { display: grid; grid-template-columns: 20px 1fr; gap: var(--sp-2); align-items: start; }
-.ut-points .icon { width: 18px; height: 18px; margin-top: 3px; color: var(--ok); }
-.ut-data { padding: var(--sp-3) var(--sp-4); border-radius: 12px; background: var(--bg-sunken); }
-.ut-data summary { cursor: pointer; font-weight: 600; }
-.ut-data p { margin: var(--sp-2) 0 0; color: var(--fg-muted); font-size: 0.9375rem; }
-.ut-form { display: grid; gap: var(--sp-3); justify-items: start; }
-.ut-agree { display: flex; gap: var(--sp-2); align-items: center; margin: 0; font-weight: 500; cursor: pointer; }
-.ut-agree input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--brand); }
-.ut-form button { min-width: 10rem; }
-.ut-msg { margin: 0; color: var(--fg-muted); min-height: 1.4em; }
+.ut-hero { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
+.ut-card h1 {
+  margin: 0 0 var(--sp-2);
+  font-family: Poppins, Roboto, system-ui, sans-serif;
+  font-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.125rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--brand);
+  text-wrap: balance;
+}
+.ut-lead { margin: 0; color: var(--fg-muted); font-size: 1rem; max-width: 46ch; text-wrap: pretty; }
+.ut-mascot { flex: none; width: clamp(72px, 14vw, 112px); height: auto; }
+
+/* The steps: numbered in their real order, joined by a line, the form last. */
+.ut-steps {
+  counter-reset: ut-step;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-4) var(--sp-3);
+  list-style: none;
+  border-radius: 14px;
+  background: var(--bg-sunken);
+}
+.ut-steps li {
+  counter-increment: ut-step;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ut-steps li::before {
+  content: counter(ut-step);
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 2px solid var(--brand);
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.ut-steps li.ut-steps-end::before { background: var(--brand); color: var(--brand-fg, #fff); }
+.ut-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: calc(50% + 18px);
+  width: calc(100% - 36px + var(--sp-2));
+  height: 2px;
+  background: var(--border-strong);
+}
+/* A phone: one step a line, the line running down between the numbers. */
+@media (max-width: 34rem) {
+  .ut-steps { grid-auto-flow: row; gap: var(--sp-3); padding: var(--sp-4); }
+  .ut-steps li { grid-template-columns: 32px 1fr; justify-items: start; align-items: center; gap: var(--sp-3); text-align: left; font-size: 0.9375rem; }
+  .ut-steps li:not(:last-child)::after { top: 34px; left: 15px; width: 2px; height: calc(100% - 34px + var(--sp-3)); }
+}
+
+.ut-how { margin: 0; color: var(--fg-muted); font-size: 0.9375rem; }
+.ut-how strong { color: var(--fg); }
+
+.ut-form { display: grid; gap: var(--sp-3); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
+.ut-agree { display: flex; gap: var(--sp-3); align-items: flex-start; margin: 0; font-weight: 600; cursor: pointer; }
+.ut-agree input[type="checkbox"] { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--brand); cursor: pointer; }
+.ut-agree span { display: grid; gap: 2px; }
+.ut-agree small { color: var(--fg-muted); font-size: 0.8125rem; font-weight: 400; line-height: 1.45; }
+.ut-form button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-height: 48px; font-size: 1rem; font-weight: 700;
+}
+.ut-form button .icon { width: 18px; height: 18px; transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ut-form button:not(:disabled):hover .icon { transform: translateX(3px); }
+/* Disabled until the box is ticked: plainly off, still readable. */
+.ut-form button:disabled { background: var(--brand); color: var(--brand-fg, #fff); border-color: transparent; opacity: 0.4; cursor: not-allowed; }
+.ut-msg { margin: 0; color: var(--fg-muted); min-height: 1.4em; font-size: 0.875rem; }
+@media (prefers-reduced-motion: reduce) {
+  .ut-form button .icon { transition: none; }
+}
 
 /* ------------------------------------------------------------ panel */
 /* Small and out of the way: a card at the bottom right that folds to a pill.
@@ -44,7 +122,8 @@
   box-shadow: var(--shadow-lg);
   font-size: 0.875rem;
 }
-.ut-panel.is-folded { width: auto; padding: 0; border-radius: 999px; overflow: visible; }
+.ut-panel.is-folded { width: auto; padding: 0; border: 0; border-radius: 999px; overflow: visible; background: none; box-shadow: none; }
+.ut-panel.is-folded .ut-pill { box-shadow: var(--shadow-lg); }
 /* Above the tab bar a signed-in student has at the bottom of a phone. */
 @media (max-width: 47.99rem) {
   body.has-sidebar .ut-panel { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
@@ -53,10 +132,11 @@
   width: auto; min-height: 36px; padding: 0 var(--sp-3); border-radius: 999px;
   font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.ut-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.ut-head { display: flex; align-items: center; gap: var(--sp-1); }
+.ut-head .ut-tag { margin-right: auto; }
 .ut-tag { color: var(--brand); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ut-panel button.ut-icon {
-  flex: none; width: 28px; min-width: 28px; height: 28px; padding: 0; border-radius: 8px;
+  flex: none; width: 28px; min-width: 28px; height: 28px; margin: 0; padding: 0; border-radius: 8px;
   background: none; color: var(--fg-muted); box-shadow: none;
 }
 .ut-panel button.ut-icon:hover { background: var(--bg-sunken); color: var(--fg); }
@@ -69,9 +149,42 @@
 .ut-ask { display: flex; gap: var(--sp-2); align-items: center; }
 .ut-ask select { flex: 1 1 auto; min-width: 0; }
 .ut-panel textarea, .ut-sus textarea { width: 100%; box-sizing: border-box; }
-.ut-panel .ut-actions button:not(.link-button) { width: auto; min-height: 34px; padding: 0 var(--sp-3); font-size: 0.8125rem; }
-.ut-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
-.ut-stop { margin-left: auto; font-size: 0.75rem; color: var(--fg-muted); }
+/* The panel's own buttons: compact, and kept clear of the site's full-width and
+   phone-layout button rules by the .ut-panel prefix. */
+.ut-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-top: var(--sp-1); }
+.ut-panel .ut-btn,
+.ut-sus .ut-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: auto; min-height: 36px; margin: 0; padding: 0 14px;
+  border: 1px solid transparent; border-radius: 10px;
+  background: var(--brand); color: var(--brand-fg, #fff); box-shadow: none;
+  font: 600 0.8125rem/1 inherit; text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.ut-panel .ut-btn .icon { width: 16px; height: 16px; transition: transform 0.15s ease; }
+.ut-panel .ut-btn:hover { background: color-mix(in srgb, var(--brand) 88%, #000); color: var(--brand-fg, #fff); text-decoration: none; }
+.ut-panel .ut-btn:hover .icon { transform: translateX(2px); }
+.ut-panel .ut-btn.ut-btn-soft { background: transparent; border-color: var(--border-strong); color: var(--fg); }
+.ut-panel .ut-btn.ut-btn-soft:hover { background: var(--bg-sunken); color: var(--fg); }
+.ut-panel .ut-btn:focus-visible,
+.ut-panel .ut-stop:focus-visible,
+.ut-panel .ut-icon:focus-visible,
+.ut-panel .ut-pill:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.ut-panel button.ut-stop {
+  width: auto; min-height: 28px; margin: 0; padding: 0 6px; border-radius: 6px;
+  border: 0; background: none; box-shadow: none; color: var(--fg-muted);
+  font: 500 0.75rem/1 inherit; text-decoration: none; cursor: pointer;
+}
+.ut-panel button.ut-stop:hover { color: var(--danger); background: none; }
+.ut-done { display: flex; align-items: center; gap: 6px; }
+.ut-done .icon { width: 18px; height: 18px; }
+.ut-panel .ut-icon .icon { width: 18px; height: 18px; }
+.ut-panel .ut-pill { display: inline-flex; align-items: center; gap: 6px; }
+.ut-pill .ut-up { width: 16px; height: 16px; transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .ut-panel .ut-btn, .ut-panel .ut-btn .icon { transition: none; }
+  .ut-panel .ut-btn:hover .icon { transform: none; }
+}
 
 /* ------------------------------------------------------------ SUS form */
 .ut-sus {
@@ -84,12 +197,23 @@
   color: var(--fg);
 }
 .ut-sus::backdrop { background: rgb(0 0 0 / 0.45); }
-.ut-sus h2 { margin: 0 0 var(--sp-2); }
+.ut-sus h2 { margin: 0 0 var(--sp-1); font-family: Poppins, Roboto, system-ui, sans-serif; font-size: 1.375rem; color: var(--brand); letter-spacing: -0.01em; }
 .ut-sus-scale { margin: 0 0 var(--sp-4); color: var(--fg-muted); }
-.ut-sus ol { display: grid; gap: var(--sp-3); margin: 0 0 var(--sp-4); padding-left: 1.4em; }
-.ut-sus fieldset { margin: 0; padding: 0; border: 0; }
-.ut-sus legend { padding: 0; margin-bottom: var(--sp-2); font-weight: 500; }
-.ut-scale { display: flex; gap: var(--sp-2); }
+.ut-sus ol { display: grid; gap: 0; margin: 0 0 var(--sp-4); padding: 0; list-style: none; counter-reset: ut-q; }
+/* One line a question: the words left, the five buttons right, under the scale's two ends. */
+.ut-sus-row {
+  counter-increment: ut-q;
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-2) 0; border-top: 1px solid var(--border);
+}
+.ut-sus-row > span { font-weight: 500; line-height: 1.4; }
+.ut-sus-row > span::before { content: counter(ut-q) ". "; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.ut-sus-ends { display: flex; justify-content: space-between; width: calc(5 * 40px + 4 * 6px); margin: 0 0 var(--sp-1) auto; font-size: 0.75rem; color: var(--fg-muted); }
+@media (max-width: 34rem) {
+  .ut-sus-row { grid-template-columns: 1fr; justify-items: end; }
+  .ut-sus-row > span { justify-self: stretch; }
+}
+.ut-scale { display: flex; gap: 6px; }
 .ut-scale label { position: relative; margin: 0; }
 .ut-scale input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .ut-scale span {
@@ -97,11 +221,13 @@
   border: 1px solid var(--border-strong); border-radius: 10px;
   font-variant-numeric: tabular-nums; font-weight: 600;
 }
+.ut-scale label:hover input:not(:checked) + span { border-color: var(--brand); color: var(--brand); }
 .ut-scale input:checked + span { border-color: var(--brand); background: var(--brand); color: var(--brand-fg, #fff); }
 .ut-scale input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
 .ut-sus .ut-label { margin-top: var(--sp-3); }
 .ut-sus .ut-actions { margin-top: var(--sp-4); }
 
-/* The panel's actions stay on one line: the site's link buttons are full width. */
-.ut-panel .ut-actions .link-button { width: auto; min-height: 0; margin: 0; padding: 4px 2px; display: inline-flex; }
-.ut-panel .ut-actions .ut-stop { margin-left: auto; }
+
+
+/* A teacher or an administrator on the start page: the test is for students. */
+.ut-staff p { margin: 0; color: var(--fg); line-height: 1.5; }

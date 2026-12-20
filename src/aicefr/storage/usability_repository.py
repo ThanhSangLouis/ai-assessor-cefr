@@ -3,8 +3,8 @@
 One collection, `usability_session`: a document per participant per round. It
 keeps the anonymous code (P01...), the round, the track (students only today),
 the account once the participant is signed in, each task with when it was shown,
-when it was done and how, and the SUS form. No name and no email: the code is
-the only name the report and the admin screen know.
+when it was done and how, and the SUS form. The report names a participant by the
+account's name and email (`contacts_of`), read from the account, not copied here.
 
 The browser holds a random token in an HttpOnly cookie; only its SHA-256 is
 stored, as for login sessions.
@@ -20,10 +20,11 @@ import secrets
 import uuid
 from pathlib import Path
 
-from pymongo import ASCENDING, DESCENDING, ReturnDocument
+from pymongo import ASCENDING, ReturnDocument
 
+from aicefr.contracts import Band
 from aicefr.research.usability import NOT_APPLICABLE, Task, tasks_of
-from aicefr.storage.db import MongoStore, next_id
+from aicefr.storage.db import MongoStore, get_setting, next_id, set_setting
 from aicefr.storage.db import now_iso as _now
 from aicefr.storage.migrations import ensure_current
 
@@ -50,6 +51,10 @@ def _step(task: Task) -> dict:
         "answer": None,
         "note": None,
     }
+
+
+# The setting that holds the join code of the class the test sends people to.
+CLASS_CODE_KEY = "usability.class_code"
 
 
 class UsabilityRepository(MongoStore):
@@ -148,6 +153,38 @@ class UsabilityRepository(MongoStore):
         row = self.db["account"].find_one({"account_id": account_id}, {"created_at": 1})
         return row.get("created_at") if row else None
 
+    def class_code(self) -> str | None:
+        """The join code of the test's class, shown in the panel at S2; set by an admin."""
+        return get_setting(self.db, CLASS_CODE_KEY) or None
+
+    def set_class_code(self, code: str | None, by: str) -> None:
+        set_setting(self.db, CLASS_CODE_KEY, code, by)
+
+    def class_name_of_code(self, code: str) -> str | None:
+        """The running class anyone can join with this code, or None."""
+        row = self.db["classroom"].find_one(
+            {"join_code": code, "archived": {"$ne": True}}, {"name": 1}
+        )
+        return row["name"] if row else None
+
+    def google_linked_at(self, account_id: str) -> str | None:
+        """When the account was tied to a Google identity, or None (D029 identities)."""
+        row = self.db["account"].find_one({"account_id": account_id}, {"identities": 1})
+        for link in (row or {}).get("identities") or []:
+            if link.get("provider") == "google":
+                return link.get("linked_at") or ""
+        return None
+
+    def contacts_of(self, account_ids: list[str]) -> dict[str, dict]:
+        """Name and email of each account, for the administrator's report."""
+        rows = self.db["account"].find(
+            {"account_id": {"$in": account_ids}}, {"account_id": 1, "email": 1, "full_name": 1}
+        )
+        found = {
+            r["account_id"]: {"name": r.get("full_name"), "email": r.get("email")} for r in rows
+        }
+        return {a: found.get(a, {"name": None, "email": None}) for a in account_ids}
+
     def member_of_any_class(self, account_id: str) -> bool:
         return (
             self.db["classroom"].find_one(
@@ -157,23 +194,21 @@ class UsabilityRepository(MongoStore):
         )
 
     def evidence_submit(self, account_id: str, since: str) -> str | None:
-        """When the account first submitted a recording at or after `since`."""
+        """When the first recording the account submitted at or after `since` got its band."""
         row = self.db["response"].find_one(
-            {"account_id": account_id, "created_at": {"$gte": since}},
-            {"created_at": 1},
+            {
+                "account_id": account_id,
+                "created_at": {"$gte": since},
+                # A band of the scale, not "$ne": None, which the in-memory store
+                # matches when `assessment` itself is null.
+                "assessment.overall_band": {"$in": [b.value for b in Band]},
+            },
+            {"created_at": 1, "assessment.scored_at": 1},
             sort=[("created_at", ASCENDING)],
         )
-        return row["created_at"] if row else None
-
-    def latest_band(self, account_id: str) -> str | None:
-        """The band of the account's latest response, a teacher's change included; None
-        while it is still being scored, as the result page then shows no band either."""
-        row = self.db["response"].find_one(
-            {"account_id": account_id},
-            {"assessment.overall_band": 1},
-            sort=[("created_at", DESCENDING), ("_id", DESCENDING)],
-        )
-        return (row.get("assessment") or {}).get("overall_band") if row else None
+        if not row:
+            return None
+        return (row.get("assessment") or {}).get("scored_at") or row["created_at"]
 
     def recordings_of(self, account_ids: list[str]) -> list[dict]:
         """The participants' responses: model band, teacher band, scoring time inputs."""

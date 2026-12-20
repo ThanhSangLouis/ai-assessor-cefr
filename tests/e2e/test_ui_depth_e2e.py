@@ -223,6 +223,19 @@ def test_a_teacher_opens_the_responses_behind_a_level_and_confirms_one(context, 
         expect(other).to_contain_text("chưa đủ bài")
         expect(other.locator(".badge.is-near, button[data-level]")).to_have_count(0)
 
+        # "Bài nói" lists every response, even before there is a level.
+        talks_row = teacher.locator("tr[id^='talks-']")
+        quiet_talks = other.get_by_role("button", name="Bài nói")
+        quiet_talks.click()
+        expect(talks_row).to_contain_text("chưa nộp bài nào")
+        quiet_talks.click()
+        talks = row.get_by_role("button", name="Bài nói")
+        talks.click()
+        expect(talks).to_have_attribute("aria-expanded", "true")
+        expect(talks_row.locator(".level-response")).to_have_count(3)
+        talks.click()
+        expect(talks_row).to_have_count(0)
+
         opener = row.get_by_role("button", name="Xem 3 bài")
         expect(opener).to_have_attribute("aria-expanded", "false")
         listed = teacher.locator("tr.level-detail .level-response")

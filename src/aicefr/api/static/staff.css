@@ -1373,3 +1373,8 @@ body.staff .class-ways { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1)
 @media (max-width: 560px) {
   body.staff .class-ways { margin-left: -8px; }
 }
+
+/* ------------------------------------------------------------ admin: the test's class code */
+.ut-admin-code { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin: 0 0 var(--sp-4); }
+.ut-admin-code label { margin: 0; font-weight: 600; }
+.ut-admin-code input { width: 10rem; text-transform: uppercase; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }

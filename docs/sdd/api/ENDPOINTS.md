@@ -7,10 +7,10 @@ Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
 | `student` | 55 |
-| `teacher` | 43 |
-| `admin` | 34 |
+| `teacher` | 44 |
+| `admin` | 35 |
 | `auth` | 23 |
-| `usability` | 8 |
+| `usability` | 6 |
 | `me` | 4 |
 | `billing` | 1 |
 
@@ -51,6 +51,7 @@ Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML 
 | GET | `/api/v1/admin/prices` | admin | core | Prices |
 | PUT | `/api/v1/admin/prices` | admin | core | Set Prices |
 | GET | `/api/v1/admin/usability` | admin | core | Usability Report |
+| PUT | `/api/v1/admin/usability/class-code` | admin | core | Set Usability Class Code |
 | GET | `/api/v1/admin/usability/export` | admin | core | Usability Export |
 | GET | `/api/v1/audit` | admin | core | Audit Entries |
 | POST | `/api/v1/auth/forgot/email` | auth | core | Forgot By Email |
@@ -68,6 +69,7 @@ Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML 
 | DELETE | `/api/v1/classes/{class_id}/invites/{account_id}` | teacher | core | Withdraw Invite |
 | POST | `/api/v1/classes/{class_id}/members` | teacher | core | Add Members |
 | DELETE | `/api/v1/classes/{class_id}/members/{account_id}` | teacher | core | Remove Member |
+| GET | `/api/v1/classes/{class_id}/members/{account_id}/responses` | teacher | core | Member Responses |
 | POST | `/api/v1/classes/{class_id}/restore` | teacher | core | Restore Class |
 | POST | `/api/v1/classes/{class_id}/teachers` | admin | core | Add Teacher |
 | DELETE | `/api/v1/classes/{class_id}/teachers/{account_id}` | admin | core | Remove Teacher |
@@ -185,8 +187,6 @@ Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML 
 | POST | `/api/v1/teach/units/{unit_id}/lessons` | teacher | core | Teach New Lesson |
 | POST | `/api/v1/teach/units/{unit_id}/move` | teacher | core | Teach Move Unit |
 | GET | `/api/v1/usability/me` | usability | core | My State |
-| POST | `/api/v1/usability/me/answer` | usability | core | Answer Task |
-| POST | `/api/v1/usability/me/hint` | usability | core | Show Hint |
 | POST | `/api/v1/usability/me/leave` | usability | core | Leave |
 | POST | `/api/v1/usability/me/note` | usability | core | Note Task |
 | POST | `/api/v1/usability/me/skip` | usability | core | Skip Task |
