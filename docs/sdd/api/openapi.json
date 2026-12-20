@@ -3370,6 +3370,63 @@
     }
    }
   },
+  "/api/v1/classes/{class_id}/members/{account_id}/responses": {
+   "get": {
+    "tags": [
+     "teacher"
+    ],
+    "summary": "Member Responses",
+    "description": "Every response of one student of the class, newest first, even before there are\nenough for a level. Archived (D108) or another teacher's class: 404.",
+    "operationId": "member_responses_api_v1_classes__class_id__members__account_id__responses_get",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Class Id"
+      }
+     },
+     {
+      "name": "account_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Account Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response Member Responses Api V1 Classes  Class Id  Members  Account Id  Responses Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/classes/{class_id}/members": {
    "post": {
     "tags": [
