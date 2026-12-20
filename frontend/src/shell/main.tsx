@@ -22,6 +22,8 @@ function mount(id: string, node: ReactNode) {
   flushSync(() => root.render(<StrictMode>{node}</StrictMode>));
 }
 
-mount("shell-top", <Top boot={boot} />);
-mount("shell-notices", <Notices boot={boot} />);
-mount("shell-bottom", <Bottom boot={boot} />);
+if (boot.nav !== "usability") {
+  mount("shell-top", <Top boot={boot} />);
+  mount("shell-notices", <Notices boot={boot} />);
+  mount("shell-bottom", <Bottom boot={boot} />);
+}

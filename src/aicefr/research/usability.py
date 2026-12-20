@@ -63,7 +63,7 @@ TASKS: tuple[Task, ...] = (
         120,
         "account",
         "/signup",
-        label="Tạo tài khoản",
+        label="Tạo tài khoản bằng Google",
     ),
     Task(
         "S2",
@@ -73,18 +73,18 @@ TASKS: tuple[Task, ...] = (
         60,
         "join",
         "/my-classes",
-        label="Vào lớp",
+        label="Tham gia lớp học",
     ),
     Task(
         "S7",  # its key is older than its place: keys stay, so stored sessions keep meaning
         STUDENT,
         "Hãy học một bài trong lộ trình học của bạn.",
         "Bấm Bắt đầu ở bài đang mở. Mỗi bước: ghi âm, Nộp lượt này, Bước tiếp. "
-        "Xong bước Ghép câu từ từ khóa là đạt.",
+        "Nộp lượt nói ở bước 3 là xong; bài có ít hơn 3 bước thì làm đến bước cuối.",
         300,
         "lesson",
         "/practice",
-        label="Học 1 bài",
+        label="Học một bài",
     ),
     Task(
         "S3",
@@ -94,7 +94,7 @@ TASKS: tuple[Task, ...] = (
         240,
         "submit",
         "/",
-        label="Nộp bài chấm điểm",
+        label="Nộp bài nói và xem điểm",
     ),
 )
 

@@ -10,7 +10,7 @@ sitting beside the participant:
 |-------------|-------------------------------------------------------------------|
 | account | an account made during the session is signed in            |
 | join    | the student joined a class (audit `class.join`)             |
-| lesson  | they recorded a "keywords" step of a lesson (learning svc)  |
+| lesson  | they recorded the third or a later step of a lesson        |
 | submit  | a recording of theirs was scored                            |
 | visit   | they opened one of the task's pages                         |
 
@@ -118,15 +118,9 @@ def _evidence(step: dict, check: str, account_id: str, path: str | None) -> str 
     if check == "join":
         return repo.evidence_audit(account_id, "class.join", since)
     if check == "lesson":
-        # Lesson steps live in the learning service: asked through its facade. The
-        # lesson counts once they reach the "keywords" step (the third of the ladder)
-        # and record it, passed or not; the steps after it are optional in the test.
-        times = [
-            a["created_at"]
-            for a in svc().peers.learning.attempts(account_id=account_id)
-            if a["created_at"] >= since and a["result"]["kind"] == "keywords"
-        ]
-        return min(times) if times else None
+        return svc().peers.learning.lesson_step_attempt_since(
+            account_id=account_id, since=since, step_number=3
+        )
     if check == "submit":
         return repo.evidence_submit(account_id, since)
     if check == "visit":

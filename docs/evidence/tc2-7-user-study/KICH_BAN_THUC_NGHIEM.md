@@ -10,13 +10,15 @@
 
 1. Nhóm gửi đường link `https://speakup.fit/usability?round=1` (vòng 2 đổi thành `round=2`), hoặc người tham gia bấm **Tham gia thử nghiệm** trên trang chủ (vòng 1). Vòng 1 bấm Bắt đầu thì mở trang Đăng ký; vòng 2 dành cho người đã có tài khoản nên mở trang Đăng nhập.
 2. Người tham gia đọc trang giới thiệu, tích "Tôi đồng ý tham gia", bấm **Bắt đầu**. Cần tài khoản Google (Gmail): một người chỉ một tài khoản, không lập nhiều tài khoản email để làm lại.
-3. Mỗi việc tự mở đúng trang của nó. Một khung nhỏ ở góc màn hình hiện **một việc mỗi lần**: mục tiêu và chỗ cần bấm. Khung đi theo sang mọi trang và thu nhỏ được thành nút "Việc 2/4"; rời trang của việc thì khung có nút "Mở màn hình" để quay lại.
-4. Hệ thống tự nhận ra việc đã xong từ dữ liệu sản phẩm (bảng dưới) và chuyển sang việc kế. Sau mỗi việc, người tham gia có thể ghi một câu góp ý.
+3. Mỗi việc tự mở đúng trang của nó. Khung **Thực nghiệm** nêu mục tiêu và cách làm ngay trên màn hình. Bấm **Chỉ vị trí** để đánh dấu nút hoặc ô cần dùng. Khung có thể thu gọn, chuyển vị trí và mở lại. Nếu đi nhầm trang, bấm **Mở màn hình** để quay lại. Số bước trên khung tính cả phiếu cuối buổi.
+4. Hệ thống tự nhận ra việc đã xong từ dữ liệu sản phẩm (bảng dưới) và chuyển sang việc kế. Sau mỗi việc, người tham gia có thể nhập góp ý rồi bấm **Gửi**, hoặc để trống và bấm **Làm tiếp**.
 5. Kẹt thì bấm **Bỏ qua** (tính là "không hoàn thành").
-6. Xong hết thì điền **phiếu SUS** 10 câu và một ô góp ý không bắt buộc ngay trong SpeakUp (không dùng Google Form).
+6. Bấm **Mở phiếu** để trả lời 10 câu SUS ngay trong SpeakUp. Sau 5 câu đầu, bấm **Tiếp tục**. Có thể **Quay lại** để sửa câu trả lời hoặc thêm góp ý ở cuối phiếu. Bấm **Gửi đánh giá** và chờ thông báo **Đã gửi đánh giá**.
 7. Người tham gia có thể bấm **Dừng** bất cứ lúc nào; những gì đã ghi vẫn giữ.
 
 Chỉ sinh viên tham gia.
+
+**Minh họa SCRUM-231** — [Chỉ vị trí trên điện thoại](img/SCRUM-231-signup.png) · [Nút ghi âm](img/SCRUM-231-microphone.png) · [Phiếu SUS](img/SCRUM-231-sus.png). Ảnh chụp trên máy local với trạng thái thử. Khi so sánh hai vòng, cần ghi rõ phiên bản hướng dẫn và tiêu chí hoàn thành S7 của từng vòng.
 
 **Người tham gia: 30 sinh viên, hai nhóm khác nhau.**
 
@@ -54,7 +56,7 @@ Hai nhóm giống nhau về thành phần: xếp danh sách người đồng ý 
 | --- | --- | --- | --- |
 | S1 | Hãy tạo tài khoản SpeakUp bằng Google. | Tài khoản đăng nhập trên trình duyệt này được tạo hoặc liên kết Google **sau** lúc bắt đầu. Chỉ tài khoản có Google mới được tham gia: tài khoản email và mật khẩu phải liên kết Google trước (khung việc có nút Liên kết Google) | 2 phút |
 | S2 | Thầy cô gửi bạn mã lớp trong lời mời tham gia. Hãy vào lớp đó. | Nhật ký có `class.join` của tài khoản | 1 phút |
-| S7 | Hãy học một bài trong lộ trình học của bạn. | Ghi âm tới bước "Ghép câu từ từ khóa" (bước 3) của một bài, đạt hay chưa đạt đều tính; các bước sau làm thêm tuỳ ý | 5 phút |
+| S7 | Hãy học một bài trong lộ trình học của bạn. | Nộp lượt nói ở bước 3 hoặc một bước sau đó của bài học; bài có ít hơn 3 bước thì nộp ở bước cuối. Đạt hay chưa đạt đều tính | 5 phút |
 | S3 | Hãy làm một bài nói để hệ thống đánh giá trình độ, rồi chờ xem điểm. | Có bài nộp mới **đã chấm xong** (có band) | 4 phút |
 
 Thứ tự hiện là S1, S2, S7, S3; mã giữ nguyên để phiên cũ vẫn đọc được. S4 (đọc band), S5 (luyện lại lỗi) và S6 (xem tiến bộ) đã bỏ tháng 12/2026; phiên cũ đang dở ở các việc này được bỏ qua.

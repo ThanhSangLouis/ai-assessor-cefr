@@ -114,10 +114,52 @@ def test_a_participant_starts_and_the_panel_leads_them_task_by_task(context, liv
     # and the panel opens its screen straight away.
     page.wait_for_url("**/my-classes")
     panel = page.get_by_role("complementary", name="Việc thực nghiệm")
-    expect(panel).to_contain_text("Việc 1/3")
-    expect(panel).to_contain_text("Hãy vào lớp đó")
+    expect(panel).to_contain_text("Bước 1/4")
+    expect(panel).to_contain_text("Tham gia lớp học")
     expect(panel).to_contain_text("Ở ô Vào lớp bằng mã")  # where to look, no button
-    expect(panel.get_by_role("button", name="Gợi ý")).to_have_count(0)
+    locate = panel.get_by_role("button", name="Chỉ vị trí")
+    # Use a real pointer: locator.click() waits for a moving control to stop.
+    page.emulate_media(reduced_motion="no-preference")
+    expect(panel).to_have_css("animation-iteration-count", "infinite")
+    page.evaluate("document.fonts.ready")
+    page.evaluate("document.activeViewTransition?.finished")
+    locate.hover(force=True)
+    expect(locate).to_be_visible()
+    expect(panel).to_have_css("animation-play-state", "running")
+    locate.click(force=True)
+    expect(page.locator("#code")).to_have_attribute("data-ut-highlight", "true")
+    expect(panel).to_have_css("animation-name", "ut-float")
+    expect(panel).to_have_css("animation-play-state", "running")
+    page.emulate_media(reduced_motion="reduce")
+    expect(panel).to_have_css("animation-name", "none")
+    ring = page.locator(".ut-spot-ring")
+    expect(ring).to_be_visible()
+    expect(page.locator(".ut-spot-shade")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(ring).to_have_count(0)
+    locate.click()
+    page.mouse.click(4, 4)
+    expect(ring).to_have_count(0)
+    locate.click()
+    desktop = page.viewport_size
+    page.set_viewport_size({"width": 375, "height": 667})
+    page.wait_for_function("""() => {
+        const input = document.querySelector('#code');
+        const rect = input.getBoundingClientRect();
+        const ring = document.querySelector('.ut-spot-ring').getBoundingClientRect();
+        const panel = document.querySelector('.ut-card-panel').getBoundingClientRect();
+        return ring.left < rect.left && ring.right > rect.right &&
+            ring.top < rect.top && ring.bottom > rect.bottom &&
+            (panel.top > ring.bottom || panel.bottom < ring.top);
+    }""")
+    page.locator("#code").click()
+    expect(page.locator("#code")).to_be_focused()
+    expect(ring).to_have_count(0)
+    page.set_viewport_size(desktop)
+    locate.click()
+    panel.get_by_role("button", name="Tắt đánh dấu").click()
+    expect(ring).to_have_count(0)
+    expect(page.locator("[data-ut-highlight]")).to_have_count(0)
     # Already on the task's screen: no button to it. Elsewhere, one click back.
     expect(panel.get_by_role("link", name="Mở màn hình")).to_have_count(0)
     page.goto("/my-progress")
@@ -131,15 +173,73 @@ def test_a_participant_starts_and_the_panel_leads_them_task_by_task(context, liv
     panel.get_by_role("button", name="Gửi", exact=True).click()
     # The next task opens its own screen once the note is sent: the learning path.
     page.wait_for_url("**/practice")
-    expect(panel).to_contain_text("Hãy học một bài")
+    expect(panel).to_contain_text("Học một bài")
 
     # The panel follows to another page and can be folded out of the way.
     page.goto("/my-progress")
-    expect(panel).to_contain_text("Hãy học một bài")
+    expect(panel).to_contain_text("Học một bài")
     panel.get_by_role("button", name="Thu nhỏ khung việc").click()
-    expect(panel).not_to_contain_text("Hãy học một bài")
+    expect(panel).not_to_contain_text("Học một bài")
     panel.get_by_role("button", name="Mở khung việc").click()
-    expect(panel).to_contain_text("Hãy học một bài")
+    expect(panel).to_contain_text("Học một bài")
+
+
+def test_sus_keeps_answers_in_order_across_pages_and_retries(context, live_server):
+    page = context.new_page()
+    page.emulate_media(reduced_motion="reduce")
+    email = live_server.account()
+    google(live_server, email)
+    login(page, live_server, email, "/practice")
+    page.goto("/usability?round=2")
+    page.get_by_label("Tôi đồng ý tham gia").check()
+    page.get_by_role("button", name="Bắt đầu").click()
+    page.wait_for_url("**/my-classes")
+
+    sent = []
+
+    def respond(route):
+        sent.append(route.request.post_data_json)
+        if len(sent) == 1:
+            route.abort()
+        else:
+            route.fulfill(json={"state": "thanks", "done": 4, "total": 4})
+
+    page.route(
+        "**/api/v1/usability/me?*",
+        lambda route: route.fulfill(json={"state": "sus", "done": 4, "total": 4}),
+    )
+    page.route("**/api/v1/usability/me/sus", respond)
+    page.goto("/my-progress")
+    page.get_by_role("button", name="Mở phiếu").click()
+    sheet = page.get_by_role("dialog", name="Bạn thấy SpeakUp thế nào?")
+    expect(sheet.get_by_role("radiogroup")).to_have_count(5)
+    expect(sheet.get_by_role("textbox")).to_have_count(0)
+    for i in (0, 1, 3, 4):
+        sheet.locator(f'input[name=q{i}][value="{i + 1}"]').check()
+    sheet.get_by_role("button", name="Tiếp tục").click()
+    expect(sheet.locator("input[name=q2]").first).to_be_focused()
+    sheet.locator('input[name=q2][value="3"]').check()
+    sheet.get_by_role("button", name="Tiếp tục").click()
+    expect(sheet.get_by_role("progressbar")).to_have_attribute("value", "5")
+    sheet.get_by_role("textbox").fill("Thử lưu góp ý")
+    sheet.get_by_role("button", name="Quay lại").click()
+    sheet.locator('input[name=q0][value="4"]').check()
+    sheet.get_by_role("button", name="Tiếp tục").click()
+    sheet.get_by_role("button", name="Để sau").click()
+    page.get_by_role("button", name="Mở phiếu").click()
+    expect(sheet.get_by_role("textbox")).to_have_value("Thử lưu góp ý")
+    submit = sheet.get_by_role("button", name="Gửi đánh giá")
+    submit.click()
+    expect(sheet.locator("input[name=q5]").first).to_be_focused()
+    assert not sent
+    for i in range(5, 10):
+        sheet.locator(f'input[name=q{i}][value="{10 - i}"]').check()
+    submit.click()
+    expect(sheet.get_by_role("status")).to_contain_text("Mất kết nối")
+    submit.click()
+    expect(page.get_by_text("Đã gửi đánh giá", exact=True)).to_be_visible()
+    expected = {"answers": [4, 2, 3, 4, 5, 5, 4, 3, 2, 1], "hardest": "Thử lưu góp ý"}
+    assert sent == [expected, expected]
 
 
 def test_a_participant_who_has_not_sent_the_form_stays_out_of_the_report(

@@ -83,10 +83,10 @@ def test_a_visit_task_counts_only_its_own_pages():
 @pytest.mark.unit
 def test_the_tasks_are_four_in_the_order_asked():
     assert [t.label for t in tasks_of("student")] == [
-        "Tạo tài khoản",
-        "Vào lớp",
-        "Học 1 bài",
-        "Nộp bài chấm điểm",
+        "Tạo tài khoản bằng Google",
+        "Tham gia lớp học",
+        "Học một bài",
+        "Nộp bài nói và xem điểm",
     ]
 
 
@@ -199,7 +199,7 @@ def test_a_newcomer_goes_through_every_task_alone(m):
     s7 = me(c)["task"]
     assert (s7["key"], s7["href"]) == ("S7", "/practice")
 
-    # S7: the lesson counts at its "keywords" step; an earlier step is not enough.
+    # S7: a later step counts; the first step alone is not enough.
     assert me(c, "/practice/lessons/" + SAMPLE)["task"]["key"] == "S7"  # opening is not learning
     record(c, SAMPLE, READ)
     assert me(c)["task"]["key"] == "S7"
@@ -284,6 +284,25 @@ def test_a_returning_student_skips_what_is_already_behind_them(m):
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize(
+    ("lesson_id", "third_kind"),
+    [("lesson-pr-flu-a1", "starter"), (SAMPLE, "gap")],
+)
+def test_lesson_task_accepts_the_third_step_of_any_lesson(m, lesson_id, third_kind):
+    code = class_code(m)
+    student = login_as(m, "SV-201")
+    assert student.post("/api/v1/me/classes/join", json={"code": code}).is_success
+    assert start(student)["task"]["key"] == "S7"
+
+    for kind in ("read-aloud", "repeat"):
+        record(student, lesson_id, f"{lesson_id}-{kind}-1")
+        assert me(student)["task"]["key"] == "S7"
+
+    record(student, lesson_id, f"{lesson_id}-{third_kind}-1")
+    assert me(student)["task"]["key"] == "S3"
+
+
+@pytest.mark.integration
 def test_a_session_begun_before_s4_was_dropped_moves_past_it(m):
     student = login_as(m, "SV-300")
     start(student)
@@ -320,7 +339,7 @@ def test_who_may_take_part_and_who_reads_the_results(m):
 def test_the_start_page_and_the_panel_are_served(m):
     page = TestClient(m.app).get("/usability?round=2")
     assert page.status_code == 200 and 'data-screen="usability"' in page.text
-    assert 'data-round="2"' in page.text and "Thử SpeakUp trong" in bundle_text()
+    assert 'data-round="2"' in page.text and "Trải nghiệm SpeakUp" in bundle_text()
     # D136: the shell draws the task panel when the boot data says so.
     student = login_as(m, "SV-500")
     assert shell_boot(student.get("/practice").text)["usability"] is False

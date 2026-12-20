@@ -8,14 +8,12 @@ import { usabilityCall } from "../shell/Usability";
 
 export function UsabilityStart({
   round,
-  tasks,
   minutes,
   steps,
   signedIn,
   staff = false,
 }: {
   round: number;
-  tasks: number;
   minutes: number;
   steps: string[];
   signedIn: boolean;
@@ -40,6 +38,7 @@ export function UsabilityStart({
       return;
     }
     // A new session: its tasks open their pages afresh, whatever an earlier one left.
+    sessionStorage.removeItem("ut-collapsed");
     sessionStorage.removeItem("ut-last");
     sessionStorage.removeItem("ut-opened");
     // Signed in without Google: tie Google to this account first (the test takes Google only).
@@ -56,13 +55,12 @@ export function UsabilityStart({
     <div className="ut-start" data-round={round}>
       <div className="ut-card">
         <header className="ut-hero">
-          <div>
-            <h1>Thử SpeakUp trong {minutes} phút</h1>
-            <p className="ut-lead">
-              {tasks} việc ngắn, rồi một phiếu 10 câu. Đánh giá phần mềm, không đánh giá bạn.
-            </p>
+          <img src="/static/art/speakup_logo.svg" alt="SpeakUp" width={150} />
+          <h1>Trải nghiệm SpeakUp</h1>
+          <div className="ut-meta">
+            <span><Icon name="clock" />{minutes} phút</span>
+            <span><Icon name="mic" />Cần micro</span>
           </div>
-          <img className="ut-mascot" src="/static/art/speakup_mascot.png" alt="" width={112} height={100} />
         </header>
 
         {steps.length > 0 && (
@@ -70,13 +68,9 @@ export function UsabilityStart({
             {steps.map((label) => (
               <li key={label}>{label}</li>
             ))}
-            <li className="ut-steps-end">Phiếu 10 câu</li>
+            <li>Đánh giá trải nghiệm (10 câu)</li>
           </ol>
         )}
-
-        <p className="ut-how">
-          Cần tài khoản Google. Mỗi việc tự mở đúng trang, khung góc màn hình ghi việc cần làm. Kẹt thì bấm <strong>Bỏ qua</strong>.
-        </p>
 
         {staff ? (
           <div className="ut-form ut-staff" role="status">
@@ -95,22 +89,19 @@ export function UsabilityStart({
             </button>
           </div>
         ) : (
-        <form id="ut-form" className="ut-form" onSubmit={(e) => void start(e)}>
-          <label className="ut-agree">
-            <input type="checkbox" id="ut-agree" required checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-            <span>
-              Tôi đồng ý tham gia
-              <small>Ghi thời gian từng việc, phiếu và góp ý, kèm tên và email tài khoản. Bài nói không dùng để huấn luyện mô hình.</small>
-            </span>
-          </label>
-          <button type="submit" id="ut-go" disabled={!agree || busy}>
-            Bắt đầu
-            <Icon name="arrow-right" />
-          </button>
-          <p className="ut-msg" id="ut-msg" role="status" aria-live="polite">
-            {msg}
-          </p>
-        </form>
+          <form id="ut-form" className="ut-form" onSubmit={(e) => void start(e)}>
+            <label className="ut-agree">
+              <input type="checkbox" id="ut-agree" required checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+              Tôi đồng ý tham gia trải nghiệm
+            </label>
+            <button type="submit" id="ut-go" disabled={!agree || busy}>
+              Bắt đầu
+              <Icon name="arrow-right" />
+            </button>
+            <p className="ut-msg" id="ut-msg" role="status" aria-live="polite">
+              {msg}
+            </p>
+          </form>
         )}
       </div>
     </div>
