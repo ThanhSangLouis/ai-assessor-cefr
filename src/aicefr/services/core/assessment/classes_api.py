@@ -27,7 +27,7 @@ from aicefr.contracts import CLASS_INVITED, CLASS_JOINED
 from aicefr.infra.limits import InMemoryRateLimiter
 from aicefr.report.level import current_level, window_start
 from aicefr.scoring.band_map import thresholds_of
-from aicefr.services.core.assessment.context import active_model_name, svc
+from aicefr.services.core.assessment.context import active_model_name, students_of_class, svc
 from aicefr.storage.auth_repository import Account, Role
 from aicefr.storage.db import now_iso
 
@@ -188,23 +188,25 @@ def _levels_of(members: list[str]) -> dict[str, dict]:
     now = datetime.now(UTC)
     rows = svc().repo.level_rows(members, window_start(now))
     levels = {a: current_level(rows[a], limits, now) for a in members}
-    tasks = svc().tasks
-    titles: dict[str, str | None] = {}
-
-    def titled(r: dict) -> dict:
-        if r["task_id"] not in titles:
-            task = tasks.get(r["task_id"])
-            titles[r["task_id"]] = task.title if task else None
-        return {**r, "task_title": titles[r["task_id"]]}
-
     return {
         a: {
             **{k: lv[k] for k in ("band", "score", "near_boundary", "count")},
-            "responses": [titled(r) for r in lv["responses"]],
+            "responses": _titled(lv["responses"]),
         }
         for a, lv in levels.items()
         if lv["status"] == "ok"
     }
+
+
+def _titled(rows: list[dict]) -> list[dict]:
+    """The rows with the title of their task, each task looked up once."""
+    tasks = svc().tasks
+    titles: dict[str, str | None] = {}
+    for r in rows:
+        if r["task_id"] not in titles:
+            task = tasks.get(r["task_id"])
+            titles[r["task_id"]] = task.title if task else None
+    return [{**r, "task_title": titles[r["task_id"]]} for r in rows]
 
 
 @router.get("/api/v1/classes/{class_id}", tags=["teacher"])
@@ -225,6 +227,15 @@ def class_detail(class_id: str, account: Account = STAFF_ONLY) -> dict:
         # D109: invited and not yet answered; they give the teacher nothing yet.
         "invited": _people(s.classrooms.invited_of(class_id)),
     }
+
+
+@router.get("/api/v1/classes/{class_id}/members/{account_id}/responses", tags=["teacher"])
+def member_responses(class_id: str, account_id: str, account: Account = STAFF_ONLY) -> list[dict]:
+    """Every response of one student of the class, newest first, even before there are
+    enough for a level. Archived (D108) or another teacher's class: 404."""
+    if account_id not in students_of_class(account, class_id):
+        raise HTTPException(404, "sinh viên này không ở trong lớp")
+    return _titled(svc().repo.list_by_account(account_id))
 
 
 @router.post("/api/v1/classes/{class_id}/members", tags=["teacher"])

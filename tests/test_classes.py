@@ -331,3 +331,32 @@ def test_the_review_queue_narrows_to_one_class_and_says_how_many_wait(m):
     teacher.post(f"/api/v1/classes/{two}/archive")
     assert queue(teacher, class_id=two).status_code == 404
     assert ids(queue(teacher)) == mine
+
+
+def test_a_teacher_opens_every_response_of_one_student_of_the_class(m):
+    # The roster lists a student's responses even before there are enough for a level.
+    teacher = login_as(m, "GV-01", "teacher")
+    other = login_as(m, "GV-02", "teacher")
+    admin = login_as(m, "QT-01", "admin")
+    student, outsider = login_as(m, "SV-001"), login_as(m, "SV-002")
+    first, second = submit_assessment(student), submit_assessment(student)
+    submit_assessment(outsider)
+    cid = join(teacher, student)
+    sid = student.get("/api/v1/me").json()["account_id"]
+    oid = outsider.get("/api/v1/me").json()["account_id"]
+
+    def responses(client, account_id: str = sid):
+        return client.get(f"/api/v1/classes/{cid}/members/{account_id}/responses")
+
+    rows = responses(teacher).json()
+    assert [r["response_id"] for r in rows] == [second, first]  # newest first
+    assert all(r["task_title"] for r in rows)
+    assert responses(teacher, oid).status_code == 404  # not in this class
+    assert responses(other).status_code == 404
+    assert responses(student).status_code == 403
+    assert len(responses(admin).json()) == 2
+
+    # D108: an archived class gives its teachers nothing; an administrator still reads it.
+    teacher.post(f"/api/v1/classes/{cid}/archive")
+    assert responses(teacher).status_code == 404
+    assert len(responses(admin).json()) == 2

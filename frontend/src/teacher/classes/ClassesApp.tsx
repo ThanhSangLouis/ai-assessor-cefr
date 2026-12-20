@@ -20,7 +20,8 @@ import { loadError, say } from "../support";
 import type { ClassDetail, ClassRow, Member } from "../types";
 import { NO_BAND, groupsWithNone, type BandGroup } from "./bands";
 import { splitByArchived } from "./listGroups";
-import { useClassChanges, useClassDetail, useClassList, useCreateClass, usePublishedPaths } from "./useClassMutations";
+import { statusName } from "../../student/legacy";
+import { useClassChanges, useClassDetail, useClassList, useCreateClass, useMemberResponses, usePublishedPaths } from "./useClassMutations";
 
 const LEDE = "Giảng viên duyệt bài của sinh viên trong lớp mình và thêm sinh viên bằng email.";
 const teacherNames = (c: ClassRow) => (c.teachers ?? []).map((t) => t.name).join(", ");
@@ -380,7 +381,7 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
           </>
         )}
         {c.members.length ? (
-          <MemberTable members={c.members} classId={classId} onRemove={(id) => run(changes.remove.mutateAsync(id))} />
+          <MemberTable members={c.members} classId={classId} archived={!!c.archived} onRemove={(id) => run(changes.remove.mutateAsync(id))} />
         ) : (
           <p className="muted">Chưa có ai.</p>
         )}
@@ -473,7 +474,7 @@ function BandText({ member }: { member: Member }) {
 
 /** Each student, and under them (when opened) the responses their level was read from, newest first. */
 /** SCRUM-212: a class of many students, 25 a page. */
-function MemberTable({ members, classId, onRemove }: { members: Member[]; classId: string; onRemove: (accountId: string) => void }) {
+function MemberTable({ members, classId, archived, onRemove }: { members: Member[]; classId: string; archived: boolean; onRemove: (accountId: string) => void }) {
   const paging = usePaging(members);
   return (
     <>
@@ -487,7 +488,7 @@ function MemberTable({ members, classId, onRemove }: { members: Member[]; classI
               <th />
             </tr>
           </thead>
-          <MemberRows members={paging.shown} classId={classId} onRemove={onRemove} />
+          <MemberRows members={paging.shown} classId={classId} archived={archived} onRemove={onRemove} />
         </table>
       </TableScroll>
       <TablePager at={paging.at} pages={paging.pages} total={members.length} from={paging.from} count={paging.shown.length} onPage={paging.setPage} label="Trang danh sách sinh viên" />
@@ -495,9 +496,11 @@ function MemberTable({ members, classId, onRemove }: { members: Member[]; classI
   );
 }
 
-function MemberRows({ members, classId, onRemove }: { members: Member[]; classId: string; onRemove: (accountId: string) => void }) {
+function MemberRows({ members, classId, archived, onRemove }: { members: Member[]; classId: string; archived: boolean; onRemove: (accountId: string) => void }) {
   const [open, setOpen] = useState<string[]>([]);
   const toggle = (id: string) => setOpen((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const [talks, setTalks] = useState<string[]>([]);
+  const toggleTalks = (id: string) => setTalks((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const from = `?roster=${encodeURIComponent(classId)}`;
   return (
     <tbody>
@@ -505,8 +508,17 @@ function MemberRows({ members, classId, onRemove }: { members: Member[]; classId
         const level = m.level;
         const list = level?.responses ?? [];
         const shown = open.includes(m.account_id);
+        const talking = talks.includes(m.account_id);
         return (
-          <MemberRow key={m.account_id} member={m} onRemove={onRemove} shown={shown} toggle={() => toggle(m.account_id)}>
+          <MemberRow
+            key={m.account_id}
+            member={m}
+            onRemove={onRemove}
+            shown={shown}
+            toggle={() => toggle(m.account_id)}
+            talking={archived ? null : talking}
+            toggleTalks={() => toggleTalks(m.account_id)}
+          >
             {list.length > 0 && (
               <tr className="level-detail" id={`level-${m.account_id}`} hidden={!shown}>
                 <td colSpan={4}>
@@ -524,6 +536,7 @@ function MemberRows({ members, classId, onRemove }: { members: Member[]; classId
                 </td>
               </tr>
             )}
+            {talking && !archived && <MemberTalks classId={classId} member={m} from={from} />}
           </MemberRow>
         );
       })}
@@ -531,16 +544,51 @@ function MemberRows({ members, classId, onRemove }: { members: Member[]; classId
   );
 }
 
+/** Every response of one student, scored or not, each opening on the review screen. */
+function MemberTalks({ classId, member: m, from }: { classId: string; member: Member; from: string }) {
+  const q = useMemberResponses(classId, m.account_id, true);
+  return (
+    <tr className="level-detail" id={`talks-${m.account_id}`}>
+      <td colSpan={4}>
+        {q.isPending ? (
+          <span className="muted">Đang tải…</span>
+        ) : q.isError ? (
+          <span className="muted">{loadError(q.error, "bài nói của sinh viên này")}</span>
+        ) : q.data.length === 0 ? (
+          <span className="muted">Sinh viên này chưa nộp bài nào.</span>
+        ) : (
+          <ul className="plain-list" aria-label={`Các bài nói của ${m.name}`}>
+            {q.data.map((r) => (
+              <li className="level-response" key={r.response_id}>
+                <a href={`/teach/review/${encodeURIComponent(r.response_id)}${from}`}>{r.task_title || "Đề"}</a>
+                <span className="muted small">{localTime(r.created_at)}</span>
+                {r.overall_band ? <Chip band={r.overall_band} /> : <span className="muted small">{statusName(r.status)}</span>}
+                {r.overall_score != null && <span className="muted small">{comma(r.overall_score)} / 6</span>}
+                {r.teacher_verified ? <span className="badge ok">Đã xác nhận</span> : r.overall_band && <span className="badge">Máy chấm</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </td>
+    </tr>
+  );
+}
+
 function MemberRow({
   member: m,
   shown,
   toggle,
+  talking,
+  toggleTalks,
   onRemove,
   children,
 }: {
   member: Member;
   shown: boolean;
   toggle: () => void;
+  /** Whether the student's responses are open; null where they cannot be (an archived class, D108). */
+  talking: boolean | null;
+  toggleTalks: () => void;
   onRemove: (accountId: string) => void;
   children: React.ReactNode;
 }) {
@@ -572,6 +620,11 @@ function MemberRow({
           <BandText member={m} />
         </td>
         <td>
+          {talking !== null && (
+            <button type="button" className="button secondary small" data-talks={m.account_id} aria-expanded={talking} aria-controls={`talks-${m.account_id}`} onClick={toggleTalks}>
+              Bài nói
+            </button>
+          )}{" "}
           <button className="button secondary small" type="button" data-remove={m.account_id} onClick={() => onRemove(m.account_id)}>
             Xoá khỏi lớp
           </button>

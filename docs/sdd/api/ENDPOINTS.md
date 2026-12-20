@@ -2,12 +2,12 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML hoặc đường dẫn khác.
+Tổng: **202 thao tác**, trong đó **169** dưới `/api/` và 33 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
 | `student` | 55 |
-| `teacher` | 43 |
+| `teacher` | 44 |
 | `admin` | 34 |
 | `auth` | 23 |
 | `usability` | 8 |
@@ -16,7 +16,7 @@ Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML 
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 168 |
+| `core` | 169 |
 | `web` | 33 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
@@ -68,6 +68,7 @@ Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML 
 | DELETE | `/api/v1/classes/{class_id}/invites/{account_id}` | teacher | core | Withdraw Invite |
 | POST | `/api/v1/classes/{class_id}/members` | teacher | core | Add Members |
 | DELETE | `/api/v1/classes/{class_id}/members/{account_id}` | teacher | core | Remove Member |
+| GET | `/api/v1/classes/{class_id}/members/{account_id}/responses` | teacher | core | Member Responses |
 | POST | `/api/v1/classes/{class_id}/restore` | teacher | core | Restore Class |
 | POST | `/api/v1/classes/{class_id}/teachers` | admin | core | Add Teacher |
 | DELETE | `/api/v1/classes/{class_id}/teachers/{account_id}` | admin | core | Remove Teacher |

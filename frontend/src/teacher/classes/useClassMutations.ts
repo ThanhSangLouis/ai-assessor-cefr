@@ -2,7 +2,7 @@
 // class, and every change a teacher makes to it. Each write reloads what it changed.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import type { AddedMembers, AddedTeacher, Assigned, ClassDetail, ClassRow, PathRow } from "../types";
+import type { AddedMembers, AddedTeacher, Assigned, ClassDetail, ClassRow, MemberResponse, PathRow } from "../types";
 
 const listKey = ["teach", "classes"] as const;
 const detailKey = (classId: string) => ["teach", "class", classId] as const;
@@ -14,6 +14,17 @@ export const useClassDetail = (classId: string) =>
   useQuery({
     queryKey: detailKey(classId),
     queryFn: () => api.get("/api/v1/classes/{class_id}", { slots: { class_id: classId } }) as Promise<ClassDetail>,
+  });
+
+/** Every response of one member of the class, asked for only when the teacher opens them. */
+export const useMemberResponses = (classId: string, accountId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...detailKey(classId), "responses", accountId],
+    enabled,
+    queryFn: () =>
+      api.get("/api/v1/classes/{class_id}/members/{account_id}/responses", {
+        slots: { class_id: classId, account_id: accountId },
+      }) as Promise<MemberResponse[]>,
   });
 
 /** The published paths a group can be given; asked for only when a class has groups. */
