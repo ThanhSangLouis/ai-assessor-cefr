@@ -438,7 +438,11 @@ export function Bottom({ boot }: { boot: Boot }) {
       {!boot.account && <Footer />}
       {/* Toasts are announced politely: the outcome is heard without the focus moving. */}
       <div className="toast-region" id="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
-      {boot.tour && <Tour owner={boot.account!.id} />}
+      {/* During the usability test the tour would cover the task panel: it opens only on request. */}
+      {boot.tour && (
+        // Not over a usability test, nor over its start page.
+        <Tour owner={boot.account!.id} auto={!boot.usability && location.pathname !== "/usability"} />
+      )}
       {boot.usability && <UsabilityPanel />}
     </>
   );

@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from react_bundle import boot as shell_boot
 from react_bundle import bundle_text
 from test_billing import boot
-from test_lessons_integration import PASSWORD, scored
+from test_lessons_integration import KEYWORDS, PASSWORD, READ, SAMPLE, record, scored
 from test_lessons_integration import account_id as account_of
 from test_lessons_integration import login_as as _login_as
 
@@ -25,6 +25,7 @@ from aicefr.research.usability import (
     HELPED,
     NOT_APPLICABLE,
     SKIPPED,
+    Task,
     completed,
     model_figures,
     round_figures,
@@ -73,13 +74,20 @@ def test_a_task_past_twice_its_standard_time_is_not_completed():
 
 @pytest.mark.unit
 def test_a_visit_task_counts_only_its_own_pages():
-    s7, s5, s6 = (t for t in tasks_of("student") if t.key in ("S7", "S5", "S6"))
-    assert visited(s7, "/practice/lessons/l-1?from=path") and not visited(s7, "/practice")
-    assert visited(s5, "/responses/abc123/drill")
-    # A lesson is S7's: opening one must not close S5 the moment S7 is done.
-    assert not visited(s5, "/practice/lessons/l-1")
-    assert not visited(s5, "/practice")
-    assert visited(s6, "/my-progress/") and not visited(s6, "/my-progress/other")
+    # No task of today's list checks a visit; the mechanism stays for the next one.
+    task = Task("SX", "student", "goal", "hint", 60, "visit", "/x", (r"/responses/[^/]+/drill",))
+    assert visited(task, "/responses/abc123/drill/?from=x")
+    assert not visited(task, "/responses/abc123") and not visited(task, "/practice")
+
+
+@pytest.mark.unit
+def test_the_tasks_are_four_in_the_order_asked():
+    assert [t.label for t in tasks_of("student")] == [
+        "Tạo tài khoản",
+        "Vào lớp",
+        "Học 1 bài",
+        "Nộp bài chấm điểm",
+    ]
 
 
 @pytest.mark.unit
@@ -135,7 +143,15 @@ def m(tmp_path, monkeypatch):
 
 
 def login_as(m, name: str, role: str = "student") -> TestClient:
-    return _login_as(m, name, role, school=False)
+    c = _login_as(m, name, role, school=False)
+    if role == "student":
+        # Only Google accounts take part in the test: the participants here have one.
+        google(m, name)
+    return c
+
+
+def google(m, name: str) -> None:
+    m.app.state.auth_repo.link_identity(account_of(m, name), "google", f"sub-{name}")
 
 
 def start(c: TestClient, round_no: int = 1) -> dict:
@@ -161,35 +177,45 @@ def test_a_newcomer_goes_through_every_task_alone(m):
     code = class_code(m)
     c = TestClient(m.app)
     first = start(c)
-    assert (first["code"], first["task"]["key"], first["total"]) == (None, "S1", 6)
+    assert (first["code"], first["task"]["key"], first["total"]) == (None, "S1", 4)
+    assert first["task"]["href"] == "/signup"
 
     # S1: the account is made after the participant agreed, so it counts as theirs.
     m.app.state.auth_repo.create_account(email_of("SV-100"), PASSWORD, Role.STUDENT)
     assert c.post(
         "/api/v1/auth/login", json={"email": email_of("SV-100"), "password": PASSWORD}
     ).is_success
+    # An email-and-password account is not enough: the panel asks for Google first.
+    waiting = me(c)
+    assert (waiting["state"], waiting["task"]["key"], waiting["code"]) == ("google", "S1", None)
+    google(m, "SV-100")
     now = me(c)
     assert (now["code"], now["task"]["key"], now["done"]) == ("P01", "S2", 1)
     assert now["task"]["hint"]  # where to look, shown with the goal
+    assert now["task"]["href"] == "/my-classes"  # and one click to that screen
 
     # S2: joining by the code shows in the audit log.
     assert c.post("/api/v1/me/classes/join", json={"code": code}).is_success
-    assert me(c)["task"]["key"] == "S3"
+    s7 = me(c)["task"]
+    assert (s7["key"], s7["href"]) == ("S7", "/practice")
 
-    # S3: a stored recording. It is saved scored at B1 here, as the worker would.
-    acc = account_of(m, "SV-100")
-    m.repo.save(scored("ut-1", Band.B1, [Criterion.RANGE]), "P3", account_id=acc)
+    # S7: the lesson counts at its "keywords" step; an earlier step is not enough.
+    assert me(c, "/practice/lessons/" + SAMPLE)["task"]["key"] == "S7"  # opening is not learning
+    record(c, SAMPLE, READ)
     assert me(c)["task"]["key"] == "S7"
+    record(c, SAMPLE, KEYWORDS)
+    assert me(c)["task"]["key"] == "S3"
+    assert c.post("/api/v1/usability/me/note", json={"key": "S7", "note": "=1+1"}).is_success
 
-    # S7: a lesson of the path. The same page does not close S5 as well.
-    assert me(c, "/practice")["task"]["key"] == "S7"  # the path itself is not a lesson
-    assert me(c, "/practice/lessons/l-1")["task"]["key"] == "S5"
-    assert me(c, "/practice/lessons/l-1")["task"]["key"] == "S5"
-    assert me(c, "/practice/phrases")["task"]["key"] == "S6"
-    assert c.post("/api/v1/usability/me/note", json={"key": "S5", "note": "=1+1"}).is_success
+    # S3: a recording stored but not scored yet does not count; scored, it does.
+    acc = account_of(m, "SV-100")
+    pending = scored("ut-0", Band.B1, []).model_copy(update={"assessment": None})
+    m.repo.save(pending, "P3", account_id=acc)
+    assert me(c)["task"]["key"] == "S3"
+    m.repo.save(scored("ut-1", Band.B1, [Criterion.RANGE]), "P3", account_id=acc)
 
-    # S6, then the form; the form is refused before every task is behind.
-    assert me(c, "/my-progress")["state"] == "sus"
+    # Then the form; it is refused before every task is behind.
+    assert me(c)["state"] == "sus"
     sent = c.post("/api/v1/usability/me/sus", json={"answers": [5, 1] * 5, "hardest": "ít"})
     assert sent.status_code == 200 and sent.json()["score"] == 100.0
     assert sent.json()["state"] == "thanks"
@@ -197,16 +223,19 @@ def test_a_newcomer_goes_through_every_task_alone(m):
     assert again.status_code == 409
 
     admin = login_as(m, "QT-01", "admin")
+    # Someone who started and never sent the form is left out of the report.
+    start(login_as(m, "SV-101"))
     report = admin.get("/api/v1/admin/usability").json()
     f = report["figures"]["1"]
-    assert (f["participants"], f["finished"], f["tasks"]) == (1, 1, 6)
+    assert (f["participants"], f["finished"], f["tasks"]) == (1, 1, 4)
+    assert [s["email"] for s in report["sessions"]] == [email_of("SV-100")]
     assert f["completion_rate"] == 1.0 and f["sus_mean"] == 100.0
-    assert [t["key"] for t in report["tasks"]] == ["S1", "S2", "S3", "S7", "S5", "S6"]
+    assert [t["key"] for t in report["tasks"]] == ["S1", "S2", "S7", "S3"]
     row = report["sessions"][0]
     # Named by the account, to match the survey sheet; never its id or token.
     assert row["email"] == email_of("SV-100")
     assert "account_id" not in row and "token_hash" not in row
-    assert [r["model_band"] for r in report["recordings"]] == ["B1"]
+    assert [r["model_band"] for r in report["recordings"]] == [None, "B1"]
     assert report["recordings"][0]["email"] == email_of("SV-100")
 
     people = admin.get("/api/v1/admin/usability/export?kind=people&round=1")
@@ -215,9 +244,34 @@ def test_a_newcomer_goes_through_every_task_alone(m):
     assert header.startswith("name,email,round,device,started_at,S1_outcome,S1_seconds")
     assert f",{email_of('SV-100')},1,desktop," in line
     assert ",5,1,5,1,5,1,5,1,5,1,100.0,ít," in line
-    assert "'=1+1" not in line and "S5: =1+1" in line  # the notes cell starts with "S5:"
+    assert "'=1+1" not in line and "S7: =1+1" in line  # the notes cell starts with "S7:"
     recordings = admin.get("/api/v1/admin/usability/export?kind=recordings").text
     assert email_of("SV-100") in recordings and ",B1," in recordings
+
+
+@pytest.mark.integration
+def test_the_class_code_set_by_an_admin_shows_at_the_class_task(m):
+    code = class_code(m)
+    admin = login_as(m, "QT-01", "admin")
+    put = "/api/v1/admin/usability/class-code"
+    assert admin.put(put, json={"code": "ZZZZZZ"}).status_code == 422  # no class has it
+    saved = admin.put(put, json={"code": code.lower()})
+    assert saved.status_code == 200 and saved.json()["class_code"] == code
+    assert admin.get("/api/v1/admin/usability").json()["class_code"] == code
+    student = login_as(m, "SV-700")
+    assert student.put(put, json={"code": code}).status_code == 403
+
+    task = start(student)["task"]
+    assert task["key"] == "S2" and f"Mã lớp: {code}" in task["hint"]
+
+
+@pytest.mark.integration
+def test_round_two_begins_at_the_sign_in_page(m):
+    c = TestClient(m.app)
+    one, two = start(c, 1)["task"], start(TestClient(m.app), 2)["task"]
+    assert (one["key"], one["href"]) == ("S1", "/signup")
+    assert (two["key"], two["href"]) == ("S1", "/login")
+    assert "đăng nhập" in two["goal"]
 
 
 @pytest.mark.integration
@@ -226,7 +280,7 @@ def test_a_returning_student_skips_what_is_already_behind_them(m):
     student = login_as(m, "SV-200")
     student.post("/api/v1/me/classes/join", json={"code": code})
     now = start(student)
-    assert (now["task"]["key"], now["total"], now["done"]) == ("S3", 4, 0)
+    assert (now["task"]["key"], now["total"], now["done"]) == ("S7", 2, 0)
 
 
 @pytest.mark.integration
@@ -266,7 +320,7 @@ def test_who_may_take_part_and_who_reads_the_results(m):
 def test_the_start_page_and_the_panel_are_served(m):
     page = TestClient(m.app).get("/usability?round=2")
     assert page.status_code == 200 and 'data-screen="usability"' in page.text
-    assert 'data-round="2"' in page.text and "Thực nghiệm · vòng" in bundle_text()
+    assert 'data-round="2"' in page.text and "Thử SpeakUp trong" in bundle_text()
     # D136: the shell draws the task panel when the boot data says so.
     student = login_as(m, "SV-500")
     assert shell_boot(student.get("/practice").text)["usability"] is False

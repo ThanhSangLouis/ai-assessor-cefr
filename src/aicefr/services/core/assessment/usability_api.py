@@ -10,7 +10,8 @@ sitting beside the participant:
 |-------------|-------------------------------------------------------------------|
 | account | an account made during the session is signed in            |
 | join    | the student joined a class (audit `class.join`)             |
-| submit  | a recording of theirs was stored                            |
+| lesson  | they recorded a "keywords" step of a lesson (learning svc)  |
+| submit  | a recording of theirs was scored                            |
 | visit   | they opened one of the task's pages                         |
 
 Only students take part: the rubric asks for ten users of the target group, and
@@ -53,6 +54,7 @@ from aicefr.research.usability import (
 )
 from aicefr.services.core.assessment.context import svc
 from aicefr.storage.auth_repository import Account, Role
+from aicefr.storage.classroom_repository import clean_code
 from aicefr.storage.db import now_iso as _now
 from aicefr.storage.usability_repository import (
     MAX_NOTE,
@@ -115,6 +117,16 @@ def _evidence(step: dict, check: str, account_id: str, path: str | None) -> str 
         return _now()
     if check == "join":
         return repo.evidence_audit(account_id, "class.join", since)
+    if check == "lesson":
+        # Lesson steps live in the learning service: asked through its facade. The
+        # lesson counts once they reach the "keywords" step (the third of the ladder)
+        # and record it, passed or not; the steps after it are optional in the test.
+        times = [
+            a["created_at"]
+            for a in svc().peers.learning.attempts(account_id=account_id)
+            if a["created_at"] >= since and a["result"]["kind"] == "keywords"
+        ]
+        return min(times) if times else None
     if check == "submit":
         return repo.evidence_submit(account_id, since)
     if check == "visit":
@@ -150,6 +162,13 @@ def _advance(sess: dict, path: str | None) -> dict:
     return sess
 
 
+SIGN_IN_TASK = {
+    "goal": "Hãy đăng nhập tài khoản SpeakUp của bạn.",
+    "hint": "Bấm Đăng nhập bằng Google, chọn Gmail bạn đã dùng ở vòng trước.",
+    "href": "/login",
+}
+
+
 def _view(sess: dict, account: Account | None) -> dict:
     """What the panel shows: the task on screen, never the next one."""
     steps, at = sess["steps"], sess["at"]
@@ -169,6 +188,9 @@ def _view(sess: dict, account: Account | None) -> dict:
     if sess["account_id"] is None:
         if account is not None and account.role is not Role.STUDENT:
             out["state"] = "wrong_role"
+        elif sess["round"] >= 2:
+            # Round 2 takes people who made their account in round 1: they sign in.
+            out["task"] = {**_task_view(steps[0]), **SIGN_IN_TASK}
         else:
             out["task"] = _task_view(steps[0])  # S1 is making the account
         return out
@@ -181,10 +203,16 @@ def _view(sess: dict, account: Account | None) -> dict:
 
 def _task_view(step: dict) -> dict:
     task = BY_KEY[step["key"]]
+    hint = task.hint
+    code = _repo().class_code() if task.check == "join" else None
+    if code:
+        # The code itself, so nobody has to look for the invitation.
+        hint = f"Mã lớp: {code}. Nhập mã vào ô Vào lớp bằng mã rồi bấm Vào lớp."
     return {
         "key": task.key,
         "goal": task.goal,
-        "hint": task.hint,
+        "hint": hint,
+        "href": task.href,
     }
 
 
@@ -198,16 +226,18 @@ def _not_applicable(sess: dict, account: Account, fresh: bool) -> set[str]:
     return skip
 
 
-def _link(sess: dict, account: Account) -> dict:
-    """Tie the session to the account; an account made during the session closes S1 then."""
+def _link(sess: dict, account: Account, google_at: str) -> dict:
+    """Tie the session to the account; an account made or tied to Google now closes S1."""
     repo = _repo()
     made = repo.account_created_at(account.account_id)
     first = sess["steps"][0]
     # S1 was shown only to someone who began signed out (start); an account
-    # older than that moment was not made for the test.
-    fresh = bool(made) and first["started_at"] is not None and made >= first["started_at"]
+    # older than that moment, already tied to Google, was not made for the test.
+    begun = first["started_at"]
+    when = max((t for t in (made, google_at) if t and begun and t >= begun), default=None)
+    fresh = when is not None
     if fresh and first["outcome"] is None:
-        first["finished_at"] = max(made, first["started_at"])
+        first["finished_at"] = when
         first["outcome"] = DONE
         repo.save_steps(sess["session_id"], sess["steps"], sess["at"])
     return repo.link(sess["session_id"], account.account_id, _not_applicable(sess, account, fresh))
@@ -217,7 +247,12 @@ def _refresh(request: Request, account: Account | None, path: str | None = None)
     sess = _mine(request)
     if sess["account_id"] is None and account is not None:
         if account.role is Role.STUDENT:
-            sess = _link(sess, account)
+            # Only a Google account takes part: it is a real person's mailbox, so
+            # one person cannot run the test as many made-up email accounts.
+            google_at = _repo().google_linked_at(account.account_id)
+            if google_at is None:
+                return {**_view(sess, None), "state": "google"}
+            sess = _link(sess, account, google_at)
     elif sess["account_id"] is not None and (
         account is None or account.account_id != sess["account_id"]
     ):
@@ -355,6 +390,11 @@ def _teacher_band(reviews: list[dict]) -> str | None:
     return last.get("new_band") or last.get("old_band")
 
 
+def _submitted(round_no: int | None = None) -> list[dict]:
+    """Only the sessions whose SUS form was sent: one left half-way is noise in the report."""
+    return [s for s in _repo().all(round_no) if s.get("account_id") and s.get("sus")]
+
+
 def _who(sessions: list[dict]) -> dict[str, dict]:
     """Name and email of each participant's account, to match the survey sheet."""
     return _repo().contacts_of(sorted({s["account_id"] for s in sessions}))
@@ -410,11 +450,10 @@ def usability_report(
     ),
     account: Account = ADMIN_ONLY,
 ) -> dict:
-    """Every session, the figures of each round and the participants' recordings."""
-    repo = _repo()
-    sessions = [s for s in repo.all(round) if s.get("account_id")]
+    """The sessions sent in, the figures of each round and the participants' recordings."""
+    sessions = _submitted(round)
     who = _who(sessions)
-    rounds = repo.rounds()
+    rounds = sorted({s["round"] for s in _submitted()})
     recordings = _recordings(sessions, who)
     return {
         "rounds": rounds,
@@ -427,7 +466,26 @@ def usability_report(
         "sessions": [_session_row(s, who) for s in sessions],
         "recordings": recordings,
         "tasks": [{"key": t.key, "goal": t.goal, "standard_s": t.standard_s} for t in TASKS],
+        "class_code": _repo().class_code(),
     }
+
+
+class UsabilityClassCodeIn(BaseModel):
+    code: str = Field("", max_length=20, description="Mã vào lớp; để trống là bỏ mã.")
+
+
+@router.put("/api/v1/admin/usability/class-code", tags=["admin"])
+def set_usability_class_code(body: UsabilityClassCodeIn, account: Account = ADMIN_ONLY) -> dict:
+    """The class the test sends people to: its join code shows in the panel at S2."""
+    repo = _repo()
+    code = clean_code(body.code)
+    name = None
+    if code:
+        name = repo.class_name_of_code(code)
+        if name is None:
+            raise HTTPException(422, "Không có lớp nào đang mở mã này.")
+    repo.set_class_code(code or None, account.account_id)
+    return {"class_code": code or None, "class_name": name}
 
 
 def _cell(value: object) -> object:
@@ -461,7 +519,7 @@ def usability_export(
 ) -> Response:
     """The rows of the report as CSV, keyed by email to match the survey sheet: one row
     per participant and round (tasks, SUS, notes), or one per recording."""
-    sessions = [s for s in _repo().all(round) if s.get("account_id")]
+    sessions = _submitted(round)
     who = _who(sessions)
     if kind == "people":
         keys = [t.key for t in TASKS]
@@ -484,8 +542,8 @@ def usability_export(
                     ],
                     *(sus.get("answers") or [None] * 10),
                     sus.get("score"),
-                    sus.get("hardest"),
-                    sus.get("fix_first"),
+                    # One comment box today; older forms had two questions.
+                    " · ".join(filter(None, (sus.get("hardest"), sus.get("fix_first")))) or None,
                     notes or None,
                 ]
             )
@@ -499,8 +557,7 @@ def usability_export(
                 *[f"{k}_{c}" for k in keys for c in ("outcome", "seconds")],
                 *[f"q{i}" for i in range(1, 11)],
                 "sus",
-                "hardest",
-                "fix_first",
+                "comment",
                 "notes",
             ],
             rows,

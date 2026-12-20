@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
+import { notify } from "../../lib/shell";
 import type { UsabilityFigures, UsabilityReport, UsabilitySession, UsabilityStep } from "../../api/types";
 import { Badge, Empty, ErrorBox, Loading, Panel } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
@@ -41,7 +42,7 @@ function Rounds({ data }: { data: UsabilityReport }) {
   const rounds = Object.keys(data.figures);
   const f = (r: string): UsabilityFigures => data.figures[r]!;
   const rows: { label: string; value: (x: UsabilityFigures) => string; ok?: (x: UsabilityFigures) => boolean | null }[] = [
-    { label: "Người tham gia", value: (x) => `${x.participants} (${x.finished} gửi phiếu)` },
+    { label: "Người đã nộp phiếu", value: (x) => String(x.participants) },
     {
       label: `Hoàn thành việc (đích ≥ ${TARGET_COMPLETION * 100} %)`,
       value: (x) => pct(x.completion_rate),
@@ -154,6 +155,44 @@ function People({ sessions, tasks }: { sessions: UsabilitySession[]; tasks: Usab
  * SCRUM-209, TC2.7: the usability test run inside SpeakUp. The figures by round, then
  * each participant by name and email (to match the survey sheet); the CSV holds the rows.
  */
+/** The class the test sends people to: its code shows in the participant's panel. */
+function ClassCode({ saved }: { saved: string | null }) {
+  const qc = useQueryClient();
+  const [code, setCode] = useState(saved ?? "");
+  const save = useMutation({
+    mutationFn: () => api.put("/api/v1/admin/usability/class-code", { code }),
+    onSuccess: (d) => {
+      setCode(d.class_code ?? "");
+      notify(d.class_code ? `Đã lưu mã của “${d.class_name}”.` : "Đã bỏ mã lớp.", "ok");
+      void qc.invalidateQueries({ queryKey: ["admin", "usability"] });
+    },
+    onError: (e) => notify(e.message, "error"),
+  });
+  return (
+    <form
+      className="ut-admin-code"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <label htmlFor="ut-class-code">Mã lớp hiện cho người tham gia</label>
+      <input
+        id="ut-class-code"
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        placeholder="VD: K7M2QX"
+        autoCapitalize="characters"
+        spellCheck={false}
+        maxLength={20}
+      />
+      <button type="submit" className="small" disabled={save.isPending} aria-busy={save.isPending || undefined}>
+        Lưu
+      </button>
+    </form>
+  );
+}
+
 export function UsabilityTab() {
   const [round, setRound] = useState("");
   const q = useQuery({
@@ -176,9 +215,10 @@ export function UsabilityTab() {
         titleId="usability-rounds-h"
         actions={<Select label="Vòng" value={round} options={options} onChange={setRound} />}
       >
+        {data && <ClassCode key={data.class_code ?? ""} saved={data.class_code} />}
         {q.isPending && <Loading rows={4} />}
         {q.isError && <ErrorBox error={q.error} retry={() => q.refetch()} />}
-        {data && !data.sessions.length && <Empty icon="target">Chưa có ai tham gia.</Empty>}
+        {data && !data.sessions.length && <Empty icon="target">Chưa có ai nộp phiếu.</Empty>}
         {data && data.sessions.length > 0 && <Rounds data={data} />}
       </Panel>
 

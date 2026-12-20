@@ -4924,7 +4924,7 @@
      "admin"
     ],
     "summary": "Usability Report",
-    "description": "Every session, the figures of each round and the participants' recordings.",
+    "description": "The sessions sent in, the figures of each round and the participants' recordings.",
     "operationId": "usability_report_api_v1_admin_usability_get",
     "parameters": [
      {
@@ -4957,6 +4957,50 @@
          "type": "object",
          "additionalProperties": true,
          "title": "Response Usability Report Api V1 Admin Usability Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/usability/class-code": {
+   "put": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Set Usability Class Code",
+    "description": "The class the test sends people to: its join code shows in the panel at S2.",
+    "operationId": "set_usability_class_code_api_v1_admin_usability_class_code_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UsabilityClassCodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Set Usability Class Code Api V1 Admin Usability Class Code Put"
         }
        }
       }
@@ -10260,6 +10304,19 @@
     },
     "type": "object",
     "title": "UpgradeOrderIn"
+   },
+   "UsabilityClassCodeIn": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "maxLength": 20,
+      "title": "Code",
+      "description": "Mã vào lớp; để trống là bỏ mã.",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "title": "UsabilityClassCodeIn"
    },
    "UsabilityNoteIn": {
     "properties": {

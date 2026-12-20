@@ -38,7 +38,7 @@ def test_tc_study_b01_empty_study_shows_that_nobody_has_joined(context, live_ser
         ),
     )
     login(page, live_server, live_server.account("admin"), "/admin/usability")
-    expect(page.get_by_text("Chưa có ai tham gia.", exact=True)).to_be_visible()
+    expect(page.get_by_text("Chưa có ai nộp phiếu.", exact=True)).to_be_visible()
 
 
 def test_tc_study_n02_and_n03_select_round_then_download_its_people(context, live_server):
@@ -83,22 +83,45 @@ def test_tc_study_n02_and_n03_select_round_then_download_its_people(context, liv
     assert float(rows[0]["sus"]) == 100
 
 
+def google(live_server, email: str) -> None:
+    """Tie a Google identity to the account, as the Google round trip would."""
+    from aicefr.storage.auth_repository import AuthRepository
+
+    auth = AuthRepository(live_server.db_path)
+    auth.link_identity(auth.get_by_email(email)["account_id"], "google", f"sub-{email}")
+
+
 def test_a_participant_starts_and_the_panel_leads_them_task_by_task(context, live_server):
     page = context.new_page()
-    login(page, live_server, live_server.account(), "/practice")
+    email = live_server.account()
+    login(page, live_server, email, "/practice")
     page.goto("/usability?round=1")
     start = page.get_by_role("button", name="Bắt đầu")
     expect(start).to_be_disabled()
     page.get_by_label("Tôi đồng ý tham gia").check()
     start.click()
 
-    # An account older than the session: S1 does not apply, the class comes first.
-    page.wait_for_url("**/practice")
+    # A password account goes to tie Google first (no keys here: it lands on /account).
+    page.wait_for_url("**/account**")
     panel = page.get_by_role("complementary", name="Việc thực nghiệm")
-    expect(panel).to_contain_text("Việc 1/5")
+    expect(panel.get_by_role("link", name="Liên kết Google")).to_have_attribute(
+        "href", "/auth/google/start?mode=link"
+    )
+    google(live_server, email)
+    page.goto("/practice")
+
+    # An account older than the session: S1 does not apply, the class comes first,
+    # and the panel opens its screen straight away.
+    page.wait_for_url("**/my-classes")
+    panel = page.get_by_role("complementary", name="Việc thực nghiệm")
+    expect(panel).to_contain_text("Việc 1/3")
     expect(panel).to_contain_text("Hãy vào lớp đó")
-    expect(panel).to_contain_text("Mở mục Lớp của tôi")  # where to look, no button
+    expect(panel).to_contain_text("Ở ô Vào lớp bằng mã")  # where to look, no button
     expect(panel.get_by_role("button", name="Gợi ý")).to_have_count(0)
+    # Already on the task's screen: no button to it. Elsewhere, one click back.
+    expect(panel.get_by_role("link", name="Mở màn hình")).to_have_count(0)
+    page.goto("/my-progress")
+    expect(panel.get_by_role("link", name="Mở màn hình")).to_have_attribute("href", "/my-classes")
 
     # Giving up a task asks first, then why, and the next goal follows.
     page.once("dialog", lambda d: d.accept())
@@ -106,34 +129,39 @@ def test_a_participant_starts_and_the_panel_leads_them_task_by_task(context, liv
     expect(panel).to_contain_text("Đã bỏ qua")
     panel.get_by_label("Vì sao?").fill("Không biết mã lớp ở đâu")
     panel.get_by_role("button", name="Gửi", exact=True).click()
-    expect(panel).to_contain_text("Hãy làm một bài nói")
+    # The next task opens its own screen once the note is sent: the learning path.
+    page.wait_for_url("**/practice")
+    expect(panel).to_contain_text("Hãy học một bài")
 
     # The panel follows to another page and can be folded out of the way.
     page.goto("/my-progress")
-    expect(panel).to_contain_text("Hãy làm một bài nói")
+    expect(panel).to_contain_text("Hãy học một bài")
     panel.get_by_role("button", name="Thu nhỏ khung việc").click()
-    expect(panel).not_to_contain_text("Hãy làm một bài nói")
+    expect(panel).not_to_contain_text("Hãy học một bài")
     panel.get_by_role("button", name="Mở khung việc").click()
-    expect(panel).to_contain_text("Hãy làm một bài nói")
+    expect(panel).to_contain_text("Hãy học một bài")
 
 
-def test_the_administrator_reads_the_session(context, browser, live_server):
+def test_a_participant_who_has_not_sent_the_form_stays_out_of_the_report(
+    context, browser, live_server
+):
     page = context.new_page()
-    login(page, live_server, live_server.account(), "/practice")
+    email = live_server.account()
+    google(live_server, email)
+    login(page, live_server, email, "/practice")
     page.goto("/usability?round=2")
     page.get_by_label("Tôi đồng ý tham gia").check()
     page.get_by_role("button", name="Bắt đầu").click()
-    page.wait_for_url("**/practice")
+    page.wait_for_url("**/my-classes")
 
     admin_ctx = browser.new_context(base_url=live_server.base_url, locale="vi-VN")
     try:
         admin = admin_ctx.new_page()
         login(admin, live_server, live_server.account("admin"), "/admin/usability")
         expect(admin.get_by_role("heading", name="Thực nghiệm", level=1)).to_be_visible()
-        expect(admin.locator("#usability-rounds")).to_contain_text("Vòng 2")
-        expect(admin.get_by_role("link", name="CSV người tham gia")).to_have_attribute(
-            "href", "/api/v1/admin/usability/export?kind=people"
-        )
+        expect(admin.locator("#usability-rounds")).to_be_visible()
+        # Started but not sent in: not listed, so the report holds finished sessions only.
+        expect(admin.get_by_text(email, exact=False)).to_have_count(0)
         # No panel on a staff page, even in a browser that once took part.
         expect(admin.get_by_role("complementary", name="Việc thực nghiệm")).to_have_count(0)
     finally:

@@ -229,6 +229,11 @@ export function Landing({ minDuration, maxDuration, maxMib }: { minDuration: num
               <a className="hm-btn hm-btn-ghost" href="#how-it-works">
                 Xem cách hoạt động
               </a>
+              {/* The usability test without the team's link (SCRUM-209). shortcut: always round 1
+                  (the page's default); add ?round= here when round 2 starts. */}
+              <a className="hm-btn hm-btn-ghost" href="/usability">
+                Tham gia thử nghiệm
+              </a>
             </div>
             <ul className="hm-facts">
               {["Không cần cài đặt", "Đề từ A1 đến C2", "Máy tính hay điện thoại đều được"].map((t) => (

@@ -2157,10 +2157,30 @@ export interface paths {
         };
         /**
          * Usability Report
-         * @description Every session, the figures of each round and the participants' recordings.
+         * @description The sessions sent in, the figures of each round and the participants' recordings.
          */
         get: operations["usability_report_api_v1_admin_usability_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/usability/class-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Usability Class Code
+         * @description The class the test sends people to: its join code shows in the panel at S2.
+         */
+        put: operations["set_usability_class_code_api_v1_admin_usability_class_code_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4457,6 +4477,15 @@ export interface components {
         UpgradeOrderIn: {
             /** Gateway */
             gateway?: string | null;
+        };
+        /** UsabilityClassCodeIn */
+        UsabilityClassCodeIn: {
+            /**
+             * Code
+             * @description Mã vào lớp; để trống là bỏ mã.
+             * @default
+             */
+            code: string;
         };
         /** UsabilityNoteIn */
         UsabilityNoteIn: {
@@ -8117,6 +8146,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_usability_class_code_api_v1_admin_usability_class_code_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsabilityClassCodeIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
