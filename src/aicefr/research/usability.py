@@ -1,11 +1,11 @@
 """The usability test run inside SpeakUp (SCRUM-209, rubric TC2.7).
 
-A participant opens `/usability?round=N`, agrees, and gets an anonymous code
-(P01, P02...). A panel then shows one task at a time: only its goal, never the
-clicks, because the test measures whether the screens lead a newcomer on their
-own. The server sees each task done in the data the product already keeps (an
-account linked, a class joined, a response stored, a page
-opened) and times it from the moment the task was shown.
+A participant opens `/usability?round=N`, agrees, and signs in; the report
+names them by their account's name and email, to match the survey sheet. A panel
+then shows one task at a time, its goal with where to look underneath. The
+server sees each task done in the data the product already keeps (an account
+linked, a class joined, a lesson step recorded, a response scored) and times it from
+the moment the task was shown.
 
 This module is the pure part: the tasks, how a task's outcome is counted, the
 SUS score (Brooke, 1996) and the figures of a round. The repository stores the
@@ -25,8 +25,8 @@ TRACKS = (STUDENT,)
 # What happened to a task. A task left `skipped` or still open at the end is not
 # completed; `n/a` (a returning participant who already has an account or a
 # class) is left out of every rate.
-DONE = "done"  # completed without the hint
-HELPED = "helped"  # completed after opening the hint
+DONE = "done"
+HELPED = "helped"  # older sessions: completed after opening the hint, then on request
 SKIPPED = "skipped"
 NOT_APPLICABLE = "n/a"
 OUTCOMES = (DONE, HELPED, SKIPPED, NOT_APPLICABLE)
@@ -36,7 +36,6 @@ OUTCOMES = (DONE, HELPED, SKIPPED, NOT_APPLICABLE)
 OVERTIME_FACTOR = 2
 
 BANDS = ("A1", "A2", "B1", "B2", "C1", "C2")
-NO_RESULT = "none"  # "I have not seen a result yet"
 
 
 @dataclass(frozen=True)
@@ -44,73 +43,62 @@ class Task:
     key: str
     track: str
     goal: str  # read by the participant: what to achieve, never where to click
-    hint: str  # shown only on request; opening it counts as help
+    hint: str  # where to look, shown under the goal
     standard_s: int  # the team's own time plus about 100 %
-    # How the server sees it done: "account", "join", "submit", "band", "visit".
+    # How the server sees it done: "account", "join", "lesson", "submit", "visit".
     check: str
+    href: str  # the screen where the task is done; the panel opens it in one click
     paths: tuple[str, ...] = ()  # for "visit": the page paths that count
+    label: str = ""  # two or three words, on the start page's list of steps
 
 
+# December 2026: four tasks, then the form. S4 (name the band), S5 (drill a mistake)
+# and S6 (find the progress) were dropped; a session that still holds one skips it.
 TASKS: tuple[Task, ...] = (
     Task(
         "S1",
         STUDENT,
-        "Hãy tạo tài khoản SpeakUp cho bạn.",
-        "Tìm nút Đăng ký ở góc trên của trang.",
+        "Hãy tạo tài khoản SpeakUp bằng Google.",
+        "Bấm Đăng ký bằng Google rồi chọn tài khoản Gmail của bạn.",
         120,
         "account",
+        "/signup",
+        label="Tạo tài khoản",
     ),
     Task(
         "S2",
         STUDENT,
         "Thầy cô gửi bạn mã lớp trong lời mời tham gia. Hãy vào lớp đó.",
-        "Mở mục Lớp của tôi trong menu, rồi nhập mã lớp.",
+        "Ở ô Vào lớp bằng mã, nhập mã lớp rồi bấm Vào lớp.",
         60,
         "join",
+        "/my-classes",
+        label="Vào lớp",
+    ),
+    Task(
+        "S7",  # its key is older than its place: keys stay, so stored sessions keep meaning
+        STUDENT,
+        "Hãy học một bài trong lộ trình học của bạn.",
+        "Bấm Bắt đầu ở bài đang mở. Mỗi bước: ghi âm, Nộp lượt này, Bước tiếp. "
+        "Xong bước Ghép câu từ từ khóa là đạt.",
+        300,
+        "lesson",
+        "/practice",
+        label="Học 1 bài",
     ),
     Task(
         "S3",
         STUDENT,
-        "Hãy làm một bài nói để hệ thống đánh giá trình độ, rồi nộp bài.",
-        "Mở mục Nộp bài trong menu, ghi âm câu trả lời rồi bấm nộp.",
-        180,
+        "Hãy làm một bài nói để hệ thống đánh giá trình độ, rồi chờ xem điểm.",
+        "Chọn một đề, bấm Nói về đề này, ghi âm rồi bấm Nộp bài và chấm. Chờ tới khi thấy band.",
+        240,
         "submit",
-    ),
-    Task(
-        "S4",
-        STUDENT,
-        "Hãy xem kết quả bài vừa nộp. Bạn được band nào?",
-        "Mở mục Kết quả trong menu, rồi mở bài vừa nộp.",
-        120,
-        "band",
-    ),
-    Task(
-        "S5",
-        STUDENT,
-        "Hãy luyện lại một lỗi mà hệ thống chỉ ra trong bài của bạn.",
-        "Trong trang kết quả của bài, tìm nút luyện lại hoặc bài học gợi ý.",
-        180,
-        "visit",
-        (
-            r"/responses/[^/]+/(drill|retell)",
-            r"/practice/(lessons/[^/]+|passage|phrases|review)",
-        ),
-    ),
-    Task(
-        "S6",
-        STUDENT,
-        "Hãy tìm xem từ đầu tới giờ bạn đã tiến bộ thế nào.",
-        "Mở mục Kết quả trong menu.",
-        60,
-        "visit",
-        (r"/my-progress", r"/responses/[^/]+/progress"),
+        "/",
+        label="Nộp bài chấm điểm",
     ),
 )
 
 BY_KEY = {t.key: t for t in TASKS}
-
-# Tasks that end with a question the participant answers in the panel.
-ANSWERED = ("band",)
 
 
 def tasks_of(track: str) -> tuple[Task, ...]:

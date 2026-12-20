@@ -357,13 +357,24 @@ def page_usability(
     from aicefr.research.usability import STUDENT, tasks_of
 
     round_no = min(max(round, 1), 9)
+    labels = [t.label for t in tasks_of(STUDENT)]
+    if round_no >= 2:
+        labels[0] = "Đăng nhập"  # round 2 takes the accounts made in round 1
     return page(
         request,
         title="Thực nghiệm · SpeakUp",
         account=account,
         nav="usability",
         entry="public",
-        root=public_root("usability", round=round_no, tasks=len(tasks_of(STUDENT)), minutes=15),
+        root=public_root(
+            "usability",
+            round=round_no,
+            tasks=len(tasks_of(STUDENT)),
+            minutes=15,
+            steps="|".join(labels),
+            # A teacher or an administrator is told at once that the test is for students.
+            role=account.role.value if account else "",
+        ),
     )
 
 

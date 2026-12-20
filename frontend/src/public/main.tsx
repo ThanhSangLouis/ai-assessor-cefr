@@ -38,7 +38,9 @@ async function screen(root: HTMLElement): Promise<ReactNode> {
           round={Number(d.round) || 1}
           tasks={Number(d.tasks) || 0}
           minutes={Number(d.minutes) || 15}
+          steps={(d.steps ?? "").split("|").filter(Boolean)}
           signedIn={document.body.classList.contains("has-sidebar")}
+          staff={d.role === "teacher" || d.role === "admin"}
         />
       );
     }

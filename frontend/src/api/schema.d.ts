@@ -2068,26 +2068,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/usability/me/hint": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Show Hint
-         * @description Show the hint of the task on screen; the task then counts as done with help.
-         */
-        post: operations["show_hint_api_v1_usability_me_hint_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/usability/me/skip": {
         parameters: {
             query?: never;
@@ -2102,26 +2082,6 @@ export interface paths {
          * @description Give up the task on screen; it counts as not completed.
          */
         post: operations["skip_task_api_v1_usability_me_skip_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/usability/me/answer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Answer Task
-         * @description The answer to a task that ends with a question; a wrong one counts as an error.
-         */
-        post: operations["answer_task_api_v1_usability_me_answer_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2197,10 +2157,30 @@ export interface paths {
         };
         /**
          * Usability Report
-         * @description Every session, the figures of each round and the participants' recordings.
+         * @description The sessions sent in, the figures of each round and the participants' recordings.
          */
         get: operations["usability_report_api_v1_admin_usability_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/usability/class-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Usability Class Code
+         * @description The class the test sends people to: its join code shows in the panel at S2.
+         */
+        put: operations["set_usability_class_code_api_v1_admin_usability_class_code_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2217,7 +2197,8 @@ export interface paths {
         };
         /**
          * Usability Export
-         * @description The rows of the report as CSV: one per task done, per SUS form, or per recording.
+         * @description The rows of the report as CSV, keyed by email to match the survey sheet: one row
+         *     per participant and round (tasks, SUS, notes), or one per recording.
          */
         get: operations["usability_export_api_v1_admin_usability_export_get"];
         put?: never;
@@ -4497,10 +4478,14 @@ export interface components {
             /** Gateway */
             gateway?: string | null;
         };
-        /** UsabilityAnswerIn */
-        UsabilityAnswerIn: {
-            /** Answer */
-            answer: string;
+        /** UsabilityClassCodeIn */
+        UsabilityClassCodeIn: {
+            /**
+             * Code
+             * @description Mã vào lớp; để trống là bỏ mã.
+             * @default
+             */
+            code: string;
         };
         /** UsabilityNoteIn */
         UsabilityNoteIn: {
@@ -8023,28 +8008,6 @@ export interface operations {
             };
         };
     };
-    show_hint_api_v1_usability_me_hint_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
     skip_task_api_v1_usability_me_skip_post: {
         parameters: {
             query?: never;
@@ -8055,41 +8018,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UsabilitySkipIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    answer_task_api_v1_usability_me_answer_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UsabilityAnswerIn"];
             };
         };
         responses: {
@@ -8241,10 +8169,45 @@ export interface operations {
             };
         };
     };
+    set_usability_class_code_api_v1_admin_usability_class_code_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsabilityClassCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     usability_export_api_v1_admin_usability_export_get: {
         parameters: {
             query?: {
-                kind?: "tasks" | "sus" | "recordings";
+                kind?: "people" | "recordings";
                 round?: number | null;
             };
             header?: never;

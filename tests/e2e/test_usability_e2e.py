@@ -1,7 +1,7 @@
 """Layer 3 -- E2E for the usability test run inside SpeakUp (SCRUM-209, TC2.7).
 
 A participant opens the link, agrees and starts; the task panel then follows
-them from page to page with one goal at a time, the hint only on request, and
+them from page to page with one goal at a time with where to look, and
 moves on by itself when the data shows the task done. The administrator reads
 the session on the "Thực nghiệm" tab. The flow and the figures are checked at
 layer 2 in `tests/test_scrum209_usability.py`.
@@ -38,22 +38,22 @@ def test_tc_study_b01_empty_study_shows_that_nobody_has_joined(context, live_ser
         ),
     )
     login(page, live_server, live_server.account("admin"), "/admin/usability")
-    expect(page.get_by_text("Chưa có ai tham gia.", exact=True)).to_be_visible()
+    expect(page.get_by_text("Chưa có ai nộp phiếu.", exact=True)).to_be_visible()
 
 
-def test_tc_study_n02_and_n03_select_round_then_download_its_sus(context, live_server):
+def test_tc_study_n02_and_n03_select_round_then_download_its_people(context, live_server):
     from aicefr.storage.auth_repository import AuthRepository
     from aicefr.storage.usability_repository import UsabilityRepository
 
     repo = UsabilityRepository(live_server.db_path)
     auth = AuthRepository(live_server.db_path)
-    codes = {}
+    emails = {}
     for round_no in (1, 2):
         email = live_server.account("student")
         owner = auth.get_by_email(email)["account_id"]
         study = repo.start(round_no, "student", uuid4().hex, "desktop")
-        linked = repo.link(study["session_id"], owner, set())
-        codes[round_no] = linked["code"]
+        repo.link(study["session_id"], owner, set())
+        emails[round_no] = email
         repo.save_sus(
             study["session_id"],
             {"answers": [5, 1] * 5, "score": 100, "hardest": None, "fix_first": None},
@@ -64,43 +64,64 @@ def test_tc_study_n02_and_n03_select_round_then_download_its_sus(context, live_s
     selector = page.get_by_role("button", name="Vòng:", exact=False)
     selector.click()
     page.get_by_role("option", name="Vòng 1", exact=True).click()
-    expect(page.get_by_role("heading", name="Từng việc · vòng 1")).to_be_visible()
-    expect(page.get_by_text(codes[1], exact=True)).to_be_visible()
+    people = page.locator("#usability-people-h").locator("xpath=ancestor::section[1]")
+    expect(page.get_by_text(emails[1], exact=False).first).to_be_visible()
     selector.click()
     page.get_by_role("option", name="Vòng 2", exact=True).click()
-    expect(page.get_by_role("heading", name="Từng việc · vòng 2")).to_be_visible()
-    expect(page.get_by_text(codes[2], exact=True)).to_be_visible()
-    expect(page.get_by_text(codes[1], exact=True)).to_have_count(0)
+    expect(page.get_by_text(emails[2], exact=False).first).to_be_visible()
+    expect(people.get_by_text(emails[1], exact=False)).to_have_count(0)
 
     with page.expect_download() as downloaded:
-        page.get_by_role("link", name="CSV SUS").click()
+        page.get_by_role("link", name="CSV người tham gia").click()
     with downloaded.value.path().open(encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
-        assert {"code", "round", "q1", "q10", "score"} <= set(reader.fieldnames or [])
-        rows = [row for row in reader if row["code"] in codes.values()]
-    assert [row["code"] for row in rows] == [codes[2]]
+        assert {"name", "email", "round", "q1", "q10", "sus"} <= set(reader.fieldnames or [])
+        rows = [row for row in reader if row["email"] in emails.values()]
+    assert [row["email"] for row in rows] == [emails[2]]
     assert rows[0]["round"] == "2"
     assert [rows[0]["q1"], rows[0]["q10"]] == ["5", "1"]
-    assert float(rows[0]["score"]) == 100
+    assert float(rows[0]["sus"]) == 100
+
+
+def google(live_server, email: str) -> None:
+    """Tie a Google identity to the account, as the Google round trip would."""
+    from aicefr.storage.auth_repository import AuthRepository
+
+    auth = AuthRepository(live_server.db_path)
+    auth.link_identity(auth.get_by_email(email)["account_id"], "google", f"sub-{email}")
 
 
 def test_a_participant_starts_and_the_panel_leads_them_task_by_task(context, live_server):
     page = context.new_page()
-    login(page, live_server, live_server.account(), "/practice")
+    email = live_server.account()
+    login(page, live_server, email, "/practice")
     page.goto("/usability?round=1")
     start = page.get_by_role("button", name="Bắt đầu")
     expect(start).to_be_disabled()
     page.get_by_label("Tôi đồng ý tham gia").check()
     start.click()
 
-    # An account older than the session: S1 does not apply, the class comes first.
-    page.wait_for_url("**/practice")
+    # A password account goes to tie Google first (no keys here: it lands on /account).
+    page.wait_for_url("**/account**")
     panel = page.get_by_role("complementary", name="Việc thực nghiệm")
-    expect(panel).to_contain_text("Việc 1/5")
+    expect(panel.get_by_role("link", name="Liên kết Google")).to_have_attribute(
+        "href", "/auth/google/start?mode=link"
+    )
+    google(live_server, email)
+    page.goto("/practice")
+
+    # An account older than the session: S1 does not apply, the class comes first,
+    # and the panel opens its screen straight away.
+    page.wait_for_url("**/my-classes")
+    panel = page.get_by_role("complementary", name="Việc thực nghiệm")
+    expect(panel).to_contain_text("Việc 1/3")
     expect(panel).to_contain_text("Hãy vào lớp đó")
-    expect(panel).not_to_contain_text("Mở mục Lớp của tôi")
-    panel.get_by_role("button", name="Gợi ý").click()
-    expect(panel).to_contain_text("Mở mục Lớp của tôi")
+    expect(panel).to_contain_text("Ở ô Vào lớp bằng mã")  # where to look, no button
+    expect(panel.get_by_role("button", name="Gợi ý")).to_have_count(0)
+    # Already on the task's screen: no button to it. Elsewhere, one click back.
+    expect(panel.get_by_role("link", name="Mở màn hình")).to_have_count(0)
+    page.goto("/my-progress")
+    expect(panel.get_by_role("link", name="Mở màn hình")).to_have_attribute("href", "/my-classes")
 
     # Giving up a task asks first, then why, and the next goal follows.
     page.once("dialog", lambda d: d.accept())
@@ -108,34 +129,39 @@ def test_a_participant_starts_and_the_panel_leads_them_task_by_task(context, liv
     expect(panel).to_contain_text("Đã bỏ qua")
     panel.get_by_label("Vì sao?").fill("Không biết mã lớp ở đâu")
     panel.get_by_role("button", name="Gửi", exact=True).click()
-    expect(panel).to_contain_text("Hãy làm một bài nói")
+    # The next task opens its own screen once the note is sent: the learning path.
+    page.wait_for_url("**/practice")
+    expect(panel).to_contain_text("Hãy học một bài")
 
     # The panel follows to another page and can be folded out of the way.
     page.goto("/my-progress")
-    expect(panel).to_contain_text("Hãy làm một bài nói")
+    expect(panel).to_contain_text("Hãy học một bài")
     panel.get_by_role("button", name="Thu nhỏ khung việc").click()
-    expect(panel).not_to_contain_text("Hãy làm một bài nói")
+    expect(panel).not_to_contain_text("Hãy học một bài")
     panel.get_by_role("button", name="Mở khung việc").click()
-    expect(panel).to_contain_text("Hãy làm một bài nói")
+    expect(panel).to_contain_text("Hãy học một bài")
 
 
-def test_the_administrator_reads_the_session(context, browser, live_server):
+def test_a_participant_who_has_not_sent_the_form_stays_out_of_the_report(
+    context, browser, live_server
+):
     page = context.new_page()
-    login(page, live_server, live_server.account(), "/practice")
+    email = live_server.account()
+    google(live_server, email)
+    login(page, live_server, email, "/practice")
     page.goto("/usability?round=2")
     page.get_by_label("Tôi đồng ý tham gia").check()
     page.get_by_role("button", name="Bắt đầu").click()
-    page.wait_for_url("**/practice")
+    page.wait_for_url("**/my-classes")
 
     admin_ctx = browser.new_context(base_url=live_server.base_url, locale="vi-VN")
     try:
         admin = admin_ctx.new_page()
         login(admin, live_server, live_server.account("admin"), "/admin/usability")
         expect(admin.get_by_role("heading", name="Thực nghiệm", level=1)).to_be_visible()
-        expect(admin.locator("#usability-rounds")).to_contain_text("Vòng 2")
-        expect(admin.get_by_role("link", name="CSV SUS")).to_have_attribute(
-            "href", "/api/v1/admin/usability/export?kind=sus"
-        )
+        expect(admin.locator("#usability-rounds")).to_be_visible()
+        # Started but not sent in: not listed, so the report holds finished sessions only.
+        expect(admin.get_by_text(email, exact=False)).to_have_count(0)
         # No panel on a staff page, even in a browser that once took part.
         expect(admin.get_by_role("complementary", name="Việc thực nghiệm")).to_have_count(0)
     finally:

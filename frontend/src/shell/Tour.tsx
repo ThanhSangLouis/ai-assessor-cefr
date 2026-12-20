@@ -72,9 +72,9 @@ interface Place {
   card: CSSProperties | null;
 }
 
-export function Tour({ owner }: { owner: string }) {
+export function Tour({ owner, auto = true }: { owner: string; auto?: boolean }) {
   const key = `su-tour-v1:${owner}`;
-  const [open, setOpen] = useState(() => !seen(key));
+  const [open, setOpen] = useState(() => auto && !seen(key));
   const [index, setIndex] = useState(0);
   const [place, setPlace] = useState<Place>({ spot: null, card: null });
   const cardRef = useRef<HTMLElement>(null);
