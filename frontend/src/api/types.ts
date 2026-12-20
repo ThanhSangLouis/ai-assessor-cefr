@@ -256,9 +256,6 @@ export interface UsabilityStep {
   started: boolean;
   completed: boolean;
   seconds: number | null;
-  hinted: boolean;
-  errors: number;
-  answer: string | null;
   note: string | null;
 }
 
@@ -271,11 +268,11 @@ export interface UsabilitySus {
 }
 
 export interface UsabilitySession {
-  code: string;
+  name: string | null;
+  email: string | null;
   round: number;
   device: string;
   started_at: string;
-  finished_at: string | null;
   steps: UsabilityStep[];
   sus: UsabilitySus | null;
 }
@@ -305,9 +302,9 @@ export interface UsabilityFigures {
 }
 
 export interface UsabilityRecording {
-  code: string;
+  name: string | null;
+  email: string | null;
   response_id: string;
-  status: string | null;
   submitted_at: string | null;
   model_band: string | null;
   teacher_band: string | null;

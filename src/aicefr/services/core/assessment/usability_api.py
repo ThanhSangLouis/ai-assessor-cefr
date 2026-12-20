@@ -11,7 +11,6 @@ sitting beside the participant:
 | account | an account made during the session is signed in            |
 | join    | the student joined a class (audit `class.join`)             |
 | submit  | a recording of theirs was stored                            |
-| band    | they named the band of their latest scored recording        |
 | visit   | they opened one of the task's pages                         |
 
 Only students take part: the rubric asks for ten users of the target group, and
@@ -19,8 +18,10 @@ two or three teachers would give figures too small to say anything. A teacher's
 review of the participants' recordings is still read, to set the model's band
 beside a teacher's.
 
-The administrator reads every session, the figures of each round and the
-participants' recordings (model band, teacher band, scoring time) at
+The participant is named by the account's name and email (December 2026), so the
+report matches the survey sheet row by row. The administrator reads every session,
+the figures of each round and the participants' recordings (model band,
+teacher band, scoring time) at
 `GET /api/v1/admin/usability`, and the same rows as CSV for the report.
 """
 
@@ -36,15 +37,13 @@ from pydantic import BaseModel, Field
 
 from aicefr.api.deps import ADMIN_ONLY, get_settings, optional_account
 from aicefr.research.usability import (
-    ANSWERED,
-    BANDS,
     BY_KEY,
     DONE,
     HELPED,
-    NO_RESULT,
     NOT_APPLICABLE,
     SKIPPED,
     STUDENT,
+    TASKS,
     completed,
     model_figures,
     round_figures,
@@ -129,6 +128,8 @@ def _advance(sess: dict, path: str | None) -> dict:
     changed = False
     while at < len(steps):
         step = steps[at]
+        if step["outcome"] is None and step["key"] not in BY_KEY:
+            step["outcome"] = NOT_APPLICABLE  # a task dropped since the session began
         if step["outcome"] is not None:
             at += 1
             changed = True
@@ -136,14 +137,11 @@ def _advance(sess: dict, path: str | None) -> dict:
         if step["started_at"] is None:
             step["started_at"] = _now()
             changed = True
-        check = BY_KEY[step["key"]].check
-        if check in ANSWERED:
-            break
-        when = _evidence(step, check, sess["account_id"], path)
+        when = _evidence(step, BY_KEY[step["key"]].check, sess["account_id"], path)
         if when is None:
             break
         step["finished_at"] = max(when, step["started_at"])
-        step["outcome"] = HELPED if step["hinted"] else DONE
+        step["outcome"] = DONE
         at += 1
         changed = True
     if changed:
@@ -186,9 +184,7 @@ def _task_view(step: dict) -> dict:
     return {
         "key": task.key,
         "goal": task.goal,
-        "hint": task.hint if step["hinted"] else None,
-        "asks": task.check if task.check in ANSWERED else None,
-        "errors": step["errors"],
+        "hint": task.hint,
     }
 
 
@@ -212,7 +208,7 @@ def _link(sess: dict, account: Account) -> dict:
     fresh = bool(made) and first["started_at"] is not None and made >= first["started_at"]
     if fresh and first["outcome"] is None:
         first["finished_at"] = max(made, first["started_at"])
-        first["outcome"] = HELPED if first["hinted"] else DONE
+        first["outcome"] = DONE
         repo.save_steps(sess["session_id"], sess["steps"], sess["at"])
     return repo.link(sess["session_id"], account.account_id, _not_applicable(sess, account, fresh))
 
@@ -279,19 +275,6 @@ def _current(request: Request, account: Account | None) -> tuple[dict, dict]:
     return sess, sess["steps"][sess["at"]]
 
 
-@router.post("/api/v1/usability/me/hint", tags=["usability"])
-def show_hint(request: Request, account: Account | None = Depends(optional_account)) -> dict:
-    """Show the hint of the task on screen; the task then counts as done with help."""
-    sess = _mine(request)
-    if sess["account_id"] is None:
-        step = sess["steps"][0]
-    else:
-        sess, step = _current(request, account)
-    step["hinted"] = True
-    _repo().save_steps(sess["session_id"], sess["steps"], sess["at"])
-    return {"hint": BY_KEY[step["key"]].hint}
-
-
 class UsabilitySkipIn(BaseModel):
     note: str | None = Field(None, max_length=MAX_NOTE)
 
@@ -305,34 +288,6 @@ def skip_task(
     step.update(outcome=SKIPPED, finished_at=_now(), note=(body.note or "").strip() or None)
     _repo().save_steps(sess["session_id"], sess["steps"], sess["at"] + 1)
     return _refresh(request, account)
-
-
-class UsabilityAnswerIn(BaseModel):
-    answer: str = Field(min_length=2, max_length=4)
-
-
-@router.post("/api/v1/usability/me/answer", tags=["usability"])
-def answer_task(
-    body: UsabilityAnswerIn, request: Request, account: Account | None = Depends(optional_account)
-) -> dict:
-    """The answer to a task that ends with a question; a wrong one counts as an error."""
-    sess, step = _current(request, account)
-    check = BY_KEY[step["key"]].check
-    if check not in ANSWERED:
-        raise HTTPException(409, "việc này không cần trả lời")
-    if body.answer not in (*BANDS, NO_RESULT):
-        raise HTTPException(422, "câu trả lời không hợp lệ")
-    # Still being scored: "no result yet" is then the right answer.
-    right = _repo().latest_band(sess["account_id"]) or NO_RESULT
-    step["answer"] = body.answer
-    correct = body.answer == right
-    if correct:
-        step.update(finished_at=_now(), outcome=HELPED if step["hinted"] else DONE)
-        _repo().save_steps(sess["session_id"], sess["steps"], sess["at"] + 1)
-    else:
-        step["errors"] += 1
-        _repo().save_steps(sess["session_id"], sess["steps"], sess["at"])
-    return {"correct": correct, **_refresh(request, account)}
 
 
 class UsabilityNoteIn(BaseModel):
@@ -400,18 +355,21 @@ def _teacher_band(reviews: list[dict]) -> str | None:
     return last.get("new_band") or last.get("old_band")
 
 
-def _recordings(sessions: list[dict]) -> list[dict]:
+def _who(sessions: list[dict]) -> dict[str, dict]:
+    """Name and email of each participant's account, to match the survey sheet."""
+    return _repo().contacts_of(sorted({s["account_id"] for s in sessions}))
+
+
+def _recordings(sessions: list[dict], who: dict[str, dict]) -> list[dict]:
     """The participants' recordings: what the model said, what a teacher said, how long it took."""
-    code_of = {s["account_id"]: s["code"] for s in sessions if s.get("account_id")}
     rows = []
-    for r in _repo().recordings_of(sorted(code_of)):
+    for r in _repo().recordings_of(sorted(who)):
         a = r.get("assessment") or {}
         reviews = r.get("reviews") or []
         rows.append(
             {
-                "code": code_of[r["account_id"]],
+                **who[r["account_id"]],
                 "response_id": r["response_id"],
-                "status": r.get("status"),
                 "submitted_at": r.get("created_at"),
                 # What the learner was shown first: the band before any teacher's change.
                 "model_band": (reviews[0].get("old_band") if reviews else None)
@@ -423,7 +381,7 @@ def _recordings(sessions: list[dict]) -> list[dict]:
     return rows
 
 
-def _session_row(sess: dict) -> dict:
+def _session_row(sess: dict, who: dict[str, dict]) -> dict:
     steps = [
         {
             "key": s["key"],
@@ -431,19 +389,15 @@ def _session_row(sess: dict) -> dict:
             "started": s["started_at"] is not None,
             "completed": completed(s),
             "seconds": seconds_between(s["started_at"], s["finished_at"]),
-            "hinted": s["hinted"],
-            "errors": s["errors"],
-            "answer": s["answer"],
             "note": s["note"],
         }
         for s in sess["steps"]
     ]
     return {
-        "code": sess["code"] or "(chưa đăng nhập)",
+        **who[sess["account_id"]],
         "round": sess["round"],
         "device": sess["device"],
         "started_at": sess["started_at"],
-        "finished_at": sess["finished_at"],
         "steps": steps,
         "sus": sess["sus"],
     }
@@ -459,8 +413,9 @@ def usability_report(
     """Every session, the figures of each round and the participants' recordings."""
     repo = _repo()
     sessions = [s for s in repo.all(round) if s.get("account_id")]
+    who = _who(sessions)
     rounds = repo.rounds()
-    recordings = _recordings(sessions)
+    recordings = _recordings(sessions, who)
     return {
         "rounds": rounds,
         "figures": {
@@ -469,11 +424,9 @@ def usability_report(
             if round is None or n == round
         },
         "model": model_figures(recordings),
-        "sessions": [_session_row(s) for s in sessions],
+        "sessions": [_session_row(s, who) for s in sessions],
         "recordings": recordings,
-        "tasks": [
-            {"key": t.key, "goal": t.goal, "standard_s": t.standard_s} for t in BY_KEY.values()
-        ],
+        "tasks": [{"key": t.key, "goal": t.goal, "standard_s": t.standard_s} for t in TASKS],
     }
 
 
@@ -492,94 +445,77 @@ def _csv(header: list[str], rows: list[list]) -> str:
     return out.getvalue()
 
 
+def _outcome(step: dict | None) -> str | None:
+    if step is None or step["outcome"] is None:
+        return None
+    if step["outcome"] == NOT_APPLICABLE:
+        return NOT_APPLICABLE
+    return "done" if step["completed"] else "not_done"
+
+
 @router.get("/api/v1/admin/usability/export", tags=["admin"], response_class=PlainTextResponse)
 def usability_export(
-    kind: Literal["tasks", "sus", "recordings"] = Query("tasks"),
+    kind: Literal["people", "recordings"] = Query("people"),
     round: int | None = Query(None, ge=1, le=MAX_ROUND),
     account: Account = ADMIN_ONLY,
 ) -> Response:
-    """The rows of the report as CSV: one per task done, per SUS form, or per recording."""
+    """The rows of the report as CSV, keyed by email to match the survey sheet: one row
+    per participant and round (tasks, SUS, notes), or one per recording."""
     sessions = [s for s in _repo().all(round) if s.get("account_id")]
-    if kind == "tasks":
-        body = _csv(
-            [
-                "code",
-                "round",
-                "device",
-                "task",
-                "outcome",
-                "completed",
-                "seconds",
-                "hinted",
-                "errors",
-                "answer",
-                "note",
-            ],
-            [
+    who = _who(sessions)
+    if kind == "people":
+        keys = [t.key for t in TASKS]
+        rows = []
+        for row in (_session_row(s, who) for s in sessions):
+            by_key = {x["key"]: x for x in row["steps"]}
+            sus = row["sus"] or {}
+            notes = "; ".join(f"{x['key']}: {x['note']}" for x in row["steps"] if x["note"])
+            rows.append(
                 [
-                    row["code"],
+                    row["name"],
+                    row["email"],
                     row["round"],
                     row["device"],
-                    s["key"],
-                    s["outcome"],
-                    s["completed"],
-                    s["seconds"],
-                    s["hinted"],
-                    s["errors"],
-                    s["answer"],
-                    s["note"],
+                    row["started_at"],
+                    *[
+                        v
+                        for k in keys
+                        for v in (_outcome(by_key.get(k)), (by_key.get(k) or {}).get("seconds"))
+                    ],
+                    *(sus.get("answers") or [None] * 10),
+                    sus.get("score"),
+                    sus.get("hardest"),
+                    sus.get("fix_first"),
+                    notes or None,
                 ]
-                for row in map(_session_row, sessions)
-                for s in row["steps"]
-            ],
-        )
-    elif kind == "sus":
+            )
         body = _csv(
             [
-                "code",
+                "name",
+                "email",
                 "round",
+                "device",
+                "started_at",
+                *[f"{k}_{c}" for k in keys for c in ("outcome", "seconds")],
                 *[f"q{i}" for i in range(1, 11)],
-                "score",
+                "sus",
                 "hardest",
                 "fix_first",
+                "notes",
             ],
-            [
-                [
-                    s["code"],
-                    s["round"],
-                    *s["sus"]["answers"],
-                    s["sus"]["score"],
-                    s["sus"]["hardest"],
-                    s["sus"]["fix_first"],
-                ]
-                for s in sessions
-                if s.get("sus")
-            ],
+            rows,
         )
     else:
-        body = _csv(
-            [
-                "code",
-                "response_id",
-                "status",
-                "submitted_at",
-                "model_band",
-                "teacher_band",
-                "scoring_s",
-            ],
-            [
-                [
-                    r["code"],
-                    r["response_id"],
-                    r["status"],
-                    r["submitted_at"],
-                    r["model_band"],
-                    r["teacher_band"],
-                    r["scoring_s"],
-                ]
-                for r in _recordings(sessions)
-            ],
-        )
+        cols = [
+            "name",
+            "email",
+            "response_id",
+            "submitted_at",
+            "model_band",
+            "teacher_band",
+            "scoring_s",
+        ]
+        body = _csv(cols, [[r[c] for c in cols] for r in _recordings(sessions, who)])
     name = f"usability-{kind}" + (f"-round{round}" if round else "") + ".csv"
     return Response(
         body,

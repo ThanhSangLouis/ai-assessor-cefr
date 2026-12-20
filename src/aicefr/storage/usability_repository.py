@@ -3,8 +3,8 @@
 One collection, `usability_session`: a document per participant per round. It
 keeps the anonymous code (P01...), the round, the track (students only today),
 the account once the participant is signed in, each task with when it was shown,
-when it was done and how, and the SUS form. No name and no email: the code is
-the only name the report and the admin screen know.
+when it was done and how, and the SUS form. The report names a participant by the
+account's name and email (`contacts_of`), read from the account, not copied here.
 
 The browser holds a random token in an HttpOnly cookie; only its SHA-256 is
 stored, as for login sessions.
@@ -20,7 +20,7 @@ import secrets
 import uuid
 from pathlib import Path
 
-from pymongo import ASCENDING, DESCENDING, ReturnDocument
+from pymongo import ASCENDING, ReturnDocument
 
 from aicefr.research.usability import NOT_APPLICABLE, Task, tasks_of
 from aicefr.storage.db import MongoStore, next_id
@@ -148,6 +148,16 @@ class UsabilityRepository(MongoStore):
         row = self.db["account"].find_one({"account_id": account_id}, {"created_at": 1})
         return row.get("created_at") if row else None
 
+    def contacts_of(self, account_ids: list[str]) -> dict[str, dict]:
+        """Name and email of each account, for the administrator's report."""
+        rows = self.db["account"].find(
+            {"account_id": {"$in": account_ids}}, {"account_id": 1, "email": 1, "full_name": 1}
+        )
+        found = {
+            r["account_id"]: {"name": r.get("full_name"), "email": r.get("email")} for r in rows
+        }
+        return {a: found.get(a, {"name": None, "email": None}) for a in account_ids}
+
     def member_of_any_class(self, account_id: str) -> bool:
         return (
             self.db["classroom"].find_one(
@@ -164,16 +174,6 @@ class UsabilityRepository(MongoStore):
             sort=[("created_at", ASCENDING)],
         )
         return row["created_at"] if row else None
-
-    def latest_band(self, account_id: str) -> str | None:
-        """The band of the account's latest response, a teacher's change included; None
-        while it is still being scored, as the result page then shows no band either."""
-        row = self.db["response"].find_one(
-            {"account_id": account_id},
-            {"assessment.overall_band": 1},
-            sort=[("created_at", DESCENDING), ("_id", DESCENDING)],
-        )
-        return (row.get("assessment") or {}).get("overall_band") if row else None
 
     def recordings_of(self, account_ids: list[str]) -> list[dict]:
         """The participants' responses: model band, teacher band, scoring time inputs."""

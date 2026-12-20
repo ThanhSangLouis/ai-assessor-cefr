@@ -1,12 +1,11 @@
 // The usability test inside SpeakUp (SCRUM-209, TC2.7): the task panel every page shows
-// while this browser takes part. It says one goal at a time and never where to click;
+// while this browser takes part. It says one goal at a time, where to look underneath;
 // the server sees a task done in the product's own data, so the panel only asks it, on
 // each page and every few seconds, what to show. The start page is public/Usability.tsx.
 import { useEffect, useRef, useState } from "react";
 
 export const USABILITY_API = "/api/v1/usability";
 const POLL_MS = 5000;
-const BANDS = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const SUS = [
   "Tôi nghĩ tôi sẽ muốn dùng hệ thống này thường xuyên.",
   "Tôi thấy hệ thống phức tạp không cần thiết.",
@@ -48,7 +47,7 @@ interface State {
   code?: string;
   done: number;
   total: number;
-  task?: { key: string; goal: string; hint?: string; asks?: boolean } | null;
+  task?: { key: string; goal: string; hint: string } | null;
   last?: { key: string; noted?: boolean; outcome?: string } | null;
 }
 
@@ -58,14 +57,12 @@ export function UsabilityPanel() {
   const [state, setState] = useState<State | null>(null);
   const [gone, setGone] = useState(false);
   const [collapsed, setCollapsed] = useState(folded);
-  const [feedback, setFeedback] = useState("");
   // The task just closed, waiting for an optional note, and whether it was given up.
   const [ask, setAsk] = useState<{ key: string; skipped: boolean } | null>(null);
   const [sus, setSus] = useState(false);
   const busy = useRef(false);
   const lastKey = useRef<string | null>(null);
   const box = useRef<HTMLElement>(null);
-  const answer = useRef<HTMLSelectElement>(null);
   const note = useRef<HTMLTextAreaElement>(null);
 
   const take = (data: State) => {
@@ -75,7 +72,6 @@ export function UsabilityPanel() {
       setAsk({ key: data.last.key, skipped: data.last.outcome === "skipped" });
     }
     if (key !== prev) {
-      setFeedback("");
       // A new goal is shown even if the panel was folded out of the way.
       if (prev) {
         setCollapsed(false);
@@ -124,23 +120,10 @@ export function UsabilityPanel() {
       if (name === "fold") {
         sessionStorage.setItem("ut-collapsed", collapsed ? "0" : "1");
         setCollapsed(!collapsed);
-      } else if (name === "hint") {
-        const { ok } = await usabilityCall("/me/hint", {});
-        busy.current = false;
-        if (ok) await refresh();
       } else if (name === "skip") {
         if (!window.confirm("Bỏ qua việc này?")) return;
         const { ok, data } = await usabilityCall("/me/skip", {});
         if (ok) take(data as unknown as State);
-      } else if (name === "answer") {
-        const value = answer.current?.value;
-        if (!value) return;
-        const { ok, data } = await usabilityCall("/me/answer", { answer: value });
-        if (ok) {
-          // Before take(): a new task clears the feedback of the one before.
-          setFeedback(data.correct ? "" : "Chưa đúng. Bạn xem lại rồi trả lời lần nữa.");
-          take(data as unknown as State);
-        }
       } else if (name === "note" || name === "nonote") {
         const text = name === "note" ? (note.current?.value.trim() ?? "") : "";
         if (text && ask) await usabilityCall("/me/note", { key: ask.key, note: text });
@@ -217,39 +200,13 @@ export function UsabilityPanel() {
     body = (
       <>
         <p className="ut-goal">{task.goal}</p>
-        {task.asks && (
-          <div className="ut-ask">
-            <select ref={answer} id="ut-answer" aria-label="Band của bạn" defaultValue="">
-              <option value="">Chọn band…</option>
-              {BANDS.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-              <option value="none">Chưa thấy kết quả</option>
-            </select>
-            <button type="button" onClick={() => void act("answer")}>
-              Trả lời
-            </button>
-          </div>
-        )}
-        {feedback && <p className="ut-feedback">{feedback}</p>}
-        {task.hint && <p className="ut-hint">{task.hint}</p>}
+        <p className="ut-hint">{task.hint}</p>
       </>
     );
-    actions = (
-      <>
-        {!task.hint && (
-          <button type="button" className="secondary" onClick={() => void act("hint")}>
-            Gợi ý
-          </button>
-        )}
-        {state.code && (
-          <button type="button" className="link-button" onClick={() => void act("skip")}>
-            Bỏ qua
-          </button>
-        )}
-      </>
+    actions = state.code && (
+      <button type="button" className="link-button" onClick={() => void act("skip")}>
+        Bỏ qua
+      </button>
     );
   }
 

@@ -2,8 +2,8 @@
 
 The pure part (the SUS score, what counts as completed, the figures of a round)
 is checked first; then the whole flow on a real MongoDB: a newcomer agrees, makes
-an account, joins a class, submits, names the band, practises, finds the
-progress page and fills the SUS form, with nobody beside them, and the
+an account, joins a class, submits, learns a lesson of the path, practises,
+finds the progress page and fills the SUS form, with nobody beside them, and the
 administrator reads the figures and the CSV.
 """
 
@@ -73,9 +73,11 @@ def test_a_task_past_twice_its_standard_time_is_not_completed():
 
 @pytest.mark.unit
 def test_a_visit_task_counts_only_its_own_pages():
-    s5, s6 = (t for t in tasks_of("student") if t.key in ("S5", "S6"))
+    s7, s5, s6 = (t for t in tasks_of("student") if t.key in ("S7", "S5", "S6"))
+    assert visited(s7, "/practice/lessons/l-1?from=path") and not visited(s7, "/practice")
     assert visited(s5, "/responses/abc123/drill")
-    assert visited(s5, "/practice/lessons/l-1?from=result")
+    # A lesson is S7's: opening one must not close S5 the moment S7 is done.
+    assert not visited(s5, "/practice/lessons/l-1")
     assert not visited(s5, "/practice")
     assert visited(s6, "/my-progress/") and not visited(s6, "/my-progress/other")
 
@@ -88,7 +90,7 @@ def test_round_figures_leave_out_tasks_that_do_not_apply():
                 _step("S1", NOT_APPLICABLE, 0),
                 _step("S2", DONE, 30),
                 _step("S3", HELPED, 60, errors=0),
-                _step("S4", DONE, 40, errors=2),
+                _step("S7", DONE, 40, errors=2),
             ],
             "sus": {"score": 85.0},
         },
@@ -97,7 +99,7 @@ def test_round_figures_leave_out_tasks_that_do_not_apply():
     ]
     f = round_figures(sessions)
     assert (f["participants"], f["finished"], f["tasks"], f["open"]) == (2, 1, 4, 1)
-    assert f["completion_rate"] == 0.5  # S2 and S4 alone, unaided
+    assert f["completion_rate"] == 0.5  # S2 and S7 alone, unaided
     assert f["completion_rate_with_help"] == 0.75
     assert f["errors_per_task"] == 0.5
     assert f["sus_mean"] == 85.0
@@ -168,7 +170,7 @@ def test_a_newcomer_goes_through_every_task_alone(m):
     ).is_success
     now = me(c)
     assert (now["code"], now["task"]["key"], now["done"]) == ("P01", "S2", 1)
-    assert now["task"]["hint"] is None  # the goal only, until asked
+    assert now["task"]["hint"]  # where to look, shown with the goal
 
     # S2: joining by the code shows in the audit log.
     assert c.post("/api/v1/me/classes/join", json={"code": code}).is_success
@@ -177,18 +179,12 @@ def test_a_newcomer_goes_through_every_task_alone(m):
     # S3: a stored recording. It is saved scored at B1 here, as the worker would.
     acc = account_of(m, "SV-100")
     m.repo.save(scored("ut-1", Band.B1, [Criterion.RANGE]), "P3", account_id=acc)
-    s4 = me(c)
-    assert (s4["task"]["key"], s4["task"]["asks"]) == ("S4", "band")
+    assert me(c)["task"]["key"] == "S7"
 
-    # S4: a wrong band is an error, the right one closes the task.
-    wrong = c.post("/api/v1/usability/me/answer", json={"answer": "A2"}).json()
-    assert wrong["correct"] is False and wrong["task"]["errors"] == 1
-    right = c.post("/api/v1/usability/me/answer", json={"answer": "B1"}).json()
-    assert right["correct"] is True and right["task"]["key"] == "S5"
-
-    # S5 with the hint: done, but helped.
-    assert c.post("/api/v1/usability/me/hint").json()["hint"]
-    assert me(c, "/practice")["task"]["key"] == "S5"  # not one of its pages
+    # S7: a lesson of the path. The same page does not close S5 as well.
+    assert me(c, "/practice")["task"]["key"] == "S7"  # the path itself is not a lesson
+    assert me(c, "/practice/lessons/l-1")["task"]["key"] == "S5"
+    assert me(c, "/practice/lessons/l-1")["task"]["key"] == "S5"
     assert me(c, "/practice/phrases")["task"]["key"] == "S6"
     assert c.post("/api/v1/usability/me/note", json={"key": "S5", "note": "=1+1"}).is_success
 
@@ -204,19 +200,24 @@ def test_a_newcomer_goes_through_every_task_alone(m):
     report = admin.get("/api/v1/admin/usability").json()
     f = report["figures"]["1"]
     assert (f["participants"], f["finished"], f["tasks"]) == (1, 1, 6)
-    assert f["completion_rate"] == round(5 / 6, 4)  # S5 needed the hint
-    assert f["errors_per_task"] == round(1 / 6, 2) and f["sus_mean"] == 100.0
+    assert f["completion_rate"] == 1.0 and f["sus_mean"] == 100.0
+    assert [t["key"] for t in report["tasks"]] == ["S1", "S2", "S3", "S7", "S5", "S6"]
     row = report["sessions"][0]
-    assert row["code"] == "P01" and "account_id" not in row and "token_hash" not in row
+    # Named by the account, to match the survey sheet; never its id or token.
+    assert row["email"] == email_of("SV-100")
+    assert "account_id" not in row and "token_hash" not in row
     assert [r["model_band"] for r in report["recordings"]] == ["B1"]
-    assert report["model"]["recordings"] == 1
+    assert report["recordings"][0]["email"] == email_of("SV-100")
 
-    tasks_csv = admin.get("/api/v1/admin/usability/export?kind=tasks&round=1")
-    assert tasks_csv.headers["content-disposition"].endswith('usability-tasks-round1.csv"')
-    assert "P01,1,desktop,S5,helped" in tasks_csv.text
-    assert "'=1+1" in tasks_csv.text  # a note never runs as a formula
-    assert "P01,1,5,1,5,1" in admin.get("/api/v1/admin/usability/export?kind=sus").text
-    assert email_of("SV-100") not in tasks_csv.text
+    people = admin.get("/api/v1/admin/usability/export?kind=people&round=1")
+    assert people.headers["content-disposition"].endswith('usability-people-round1.csv"')
+    header, line = people.text.splitlines()[:2]
+    assert header.startswith("name,email,round,device,started_at,S1_outcome,S1_seconds")
+    assert f",{email_of('SV-100')},1,desktop," in line
+    assert ",5,1,5,1,5,1,5,1,5,1,100.0,ít," in line
+    assert "'=1+1" not in line and "S5: =1+1" in line  # the notes cell starts with "S5:"
+    recordings = admin.get("/api/v1/admin/usability/export?kind=recordings").text
+    assert email_of("SV-100") in recordings and ",B1," in recordings
 
 
 @pytest.mark.integration
@@ -229,16 +230,18 @@ def test_a_returning_student_skips_what_is_already_behind_them(m):
 
 
 @pytest.mark.integration
-def test_the_band_question_while_the_recording_is_being_scored(m):
+def test_a_session_begun_before_s4_was_dropped_moves_past_it(m):
     student = login_as(m, "SV-300")
     start(student)
     acc = account_of(m, "SV-300")
-    # Past S2 by skipping it, and a recording stored but not scored yet.
-    student.post("/api/v1/usability/me/skip", json={"note": "không có mã lớp"})
-    m.repo.save(scored("ut-3", Band.B2, []).model_copy(update={"assessment": None}), "P3", acc)
-    assert me(student)["task"]["key"] == "S4"
-    answer = student.post("/api/v1/usability/me/answer", json={"answer": "none"}).json()
-    assert answer["correct"] is True
+    col = m.repo.db["usability_session"]
+    sess = col.find_one({"account_id": acc})
+    at, steps = sess["at"], sess["steps"]
+    # The participant sits on the old S4 (name the band) when the new code ships.
+    old = {**steps[at], "key": "S4"}
+    col.update_one({"account_id": acc}, {"$set": {"steps": [*steps[:at], old, *steps[at:]]}})
+    assert me(student)["task"]["key"] == "S2"  # no 500 on the dropped key
+    assert col.find_one({"account_id": acc})["steps"][at]["outcome"] == "n/a"
 
 
 @pytest.mark.integration

@@ -2,7 +2,7 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **202 thao tác**, trong đó **169** dưới `/api/` và 33 trang HTML hoặc đường dẫn khác.
+Tổng: **200 thao tác**, trong đó **167** dưới `/api/` và 33 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
@@ -10,13 +10,13 @@ Tổng: **202 thao tác**, trong đó **169** dưới `/api/` và 33 trang HTML 
 | `teacher` | 44 |
 | `admin` | 34 |
 | `auth` | 23 |
-| `usability` | 8 |
+| `usability` | 6 |
 | `me` | 4 |
 | `billing` | 1 |
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 169 |
+| `core` | 167 |
 | `web` | 33 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
@@ -186,8 +186,6 @@ Tổng: **202 thao tác**, trong đó **169** dưới `/api/` và 33 trang HTML 
 | POST | `/api/v1/teach/units/{unit_id}/lessons` | teacher | core | Teach New Lesson |
 | POST | `/api/v1/teach/units/{unit_id}/move` | teacher | core | Teach Move Unit |
 | GET | `/api/v1/usability/me` | usability | core | My State |
-| POST | `/api/v1/usability/me/answer` | usability | core | Answer Task |
-| POST | `/api/v1/usability/me/hint` | usability | core | Show Hint |
 | POST | `/api/v1/usability/me/leave` | usability | core | Leave |
 | POST | `/api/v1/usability/me/note` | usability | core | Note Task |
 | POST | `/api/v1/usability/me/skip` | usability | core | Skip Task |

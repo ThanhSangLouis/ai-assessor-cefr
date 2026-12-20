@@ -1,11 +1,11 @@
 """The usability test run inside SpeakUp (SCRUM-209, rubric TC2.7).
 
-A participant opens `/usability?round=N`, agrees, and gets an anonymous code
-(P01, P02...). A panel then shows one task at a time: only its goal, never the
-clicks, because the test measures whether the screens lead a newcomer on their
-own. The server sees each task done in the data the product already keeps (an
-account linked, a class joined, a response stored, a page
-opened) and times it from the moment the task was shown.
+A participant opens `/usability?round=N`, agrees, and signs in; the report
+names them by their account's name and email, to match the survey sheet. A panel
+then shows one task at a time, its goal with where to look underneath. The
+server sees each task done in the data the product already keeps (an account
+linked, a class joined, a response stored, a page opened) and times it from
+the moment the task was shown.
 
 This module is the pure part: the tasks, how a task's outcome is counted, the
 SUS score (Brooke, 1996) and the figures of a round. The repository stores the
@@ -25,8 +25,8 @@ TRACKS = (STUDENT,)
 # What happened to a task. A task left `skipped` or still open at the end is not
 # completed; `n/a` (a returning participant who already has an account or a
 # class) is left out of every rate.
-DONE = "done"  # completed without the hint
-HELPED = "helped"  # completed after opening the hint
+DONE = "done"
+HELPED = "helped"  # older sessions: completed after opening the hint, then on request
 SKIPPED = "skipped"
 NOT_APPLICABLE = "n/a"
 OUTCOMES = (DONE, HELPED, SKIPPED, NOT_APPLICABLE)
@@ -36,7 +36,6 @@ OUTCOMES = (DONE, HELPED, SKIPPED, NOT_APPLICABLE)
 OVERTIME_FACTOR = 2
 
 BANDS = ("A1", "A2", "B1", "B2", "C1", "C2")
-NO_RESULT = "none"  # "I have not seen a result yet"
 
 
 @dataclass(frozen=True)
@@ -44,9 +43,9 @@ class Task:
     key: str
     track: str
     goal: str  # read by the participant: what to achieve, never where to click
-    hint: str  # shown only on request; opening it counts as help
+    hint: str  # where to look, shown under the goal
     standard_s: int  # the team's own time plus about 100 %
-    # How the server sees it done: "account", "join", "submit", "band", "visit".
+    # How the server sees it done: "account", "join", "submit", "visit".
     check: str
     paths: tuple[str, ...] = ()  # for "visit": the page paths that count
 
@@ -77,23 +76,25 @@ TASKS: tuple[Task, ...] = (
         "submit",
     ),
     Task(
-        "S4",
+        "S7",  # after S3 in the order; S4 (name the band) was dropped in December 2026
         STUDENT,
-        "Hãy xem kết quả bài vừa nộp. Bạn được band nào?",
-        "Mở mục Kết quả trong menu, rồi mở bài vừa nộp.",
+        "Hãy học một bài trong lộ trình học của bạn.",
+        "Mở mục Lộ trình học trong menu, rồi bấm vào bài đang mở trên lộ trình.",
         120,
-        "band",
+        "visit",
+        (r"/practice/lessons/[^/]+",),
     ),
     Task(
         "S5",
         STUDENT,
         "Hãy luyện lại một lỗi mà hệ thống chỉ ra trong bài của bạn.",
-        "Trong trang kết quả của bài, tìm nút luyện lại hoặc bài học gợi ý.",
+        "Mở mục Kết quả, mở bài vừa nộp, rồi bấm nút luyện lại dưới lỗi.",
         180,
         "visit",
+        # Not the lessons: those are S7's, and opening one would close S5 at once.
         (
             r"/responses/[^/]+/(drill|retell)",
-            r"/practice/(lessons/[^/]+|passage|phrases|review)",
+            r"/practice/(passage|phrases|review)",
         ),
     ),
     Task(
@@ -108,9 +109,6 @@ TASKS: tuple[Task, ...] = (
 )
 
 BY_KEY = {t.key: t for t in TASKS}
-
-# Tasks that end with a question the participant answers in the panel.
-ANSWERED = ("band",)
 
 
 def tasks_of(track: str) -> tuple[Task, ...]:
