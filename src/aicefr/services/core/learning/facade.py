@@ -53,6 +53,29 @@ class LearningFacade:
         ]
 
     @exposed
+    def lesson_step_attempt_since(
+        self, account_id: str, since: str, step_number: int
+    ) -> str | None:
+        """First new attempt at or beyond the requested step of a published lesson.
+
+        Use the lesson version the learner actually saw. For shorter lessons,
+        reaching the last step is enough.
+        """
+        targets: dict[tuple[str, int], set[str]] = {}
+        for attempt in self.lessons.attempts(account_id=account_id):
+            if attempt["created_at"] < since or attempt.get("review_item_id"):
+                continue
+            key = (attempt["lesson_id"], attempt["lesson_version"])
+            if key not in targets:
+                published = self.lessons.published(*key)
+                steps = published[0].steps if published else []
+                start = min(step_number, len(steps)) - 1
+                targets[key] = {step.step_id for step in steps[start:]}
+            if attempt["step_id"] in targets[key]:
+                return attempt["created_at"]
+        return None
+
+    @exposed
     def achievements(self, account_id: str) -> dict[str, dict]:
         return self.lessons.achievements(account_id)
 
