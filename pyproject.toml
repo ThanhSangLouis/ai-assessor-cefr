@@ -124,6 +124,8 @@ aicefr = [
   "api/static/billing/*/*/*.webp",
   # Roboto, served by the app itself (D031), and its licence.
   "api/static/fonts/*.woff2",
+  # SCRUM-231: Be Vietnam Pro, the usability screens' font.
+  "api/static/fonts/*.ttf",
   "api/static/fonts/*.txt",
   # SCRUM-190: the prompts of the language-model features, one file each.
   "coach/prompts/*.prompt.md",
