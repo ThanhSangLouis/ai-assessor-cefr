@@ -221,7 +221,7 @@ def _not_applicable(sess: dict, account: Account, fresh: bool) -> set[str]:
 
 
 def _link(sess: dict, account: Account, google_at: str) -> dict:
-    """Tie the session to the account; an account made or tied to Google now closes S1."""
+    """Tie the session to the account; signing in after a signed-out start closes S1."""
     repo = _repo()
     made = repo.account_created_at(account.account_id)
     first = sess["steps"][0]
@@ -230,8 +230,10 @@ def _link(sess: dict, account: Account, google_at: str) -> dict:
     begun = first["started_at"]
     when = max((t for t in (made, google_at) if t and begun and t >= begun), default=None)
     fresh = when is not None
-    if fresh and first["outcome"] is None:
-        first["finished_at"] = when
+    if begun and first["outcome"] is None:
+        # Begun signed out: signing in to an account they already had (round 2's
+        # sign-in task, or a second go at round 1) completes S1 too, timed to now.
+        first["finished_at"] = when or _now()
         first["outcome"] = DONE
         repo.save_steps(sess["session_id"], sess["steps"], sess["at"])
     return repo.link(sess["session_id"], account.account_id, _not_applicable(sess, account, fresh))
