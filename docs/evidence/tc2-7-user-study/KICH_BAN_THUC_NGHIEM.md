@@ -29,7 +29,7 @@ Chỉ sinh viên tham gia.
 | Link | `round=1` | `round=2` |
 | Giao diện | Bản đang chạy trên production khi vòng 1 bắt đầu; ghi mã commit vào biên bản | Đúng bản của vòng 1, chỉ thêm các sửa ngày 20–21/12 |
 
-Vòng 2 không dùng lại người của vòng 1: người đã có tài khoản và đã vào lớp thì hệ thống bỏ qua S1, S2, nên vòng 2 chỉ còn 2 việc, không so được với 4 việc của vòng 1; người làm lần hai đã quen đường, kết quả tốt lên nhờ quen chứ không nhờ bản sửa.
+Vòng 2 không dùng lại người của vòng 1: người đã vào lớp thì hệ thống bỏ qua S2, và S1 của họ là đăng nhập chứ không phải tạo tài khoản, nên không so được với vòng 1; người làm lần hai đã quen đường, kết quả tốt lên nhờ quen chứ không nhờ bản sửa.
 
 Hai nhóm giống nhau về thành phần: xếp danh sách người đồng ý theo năm học và ngành, rồi chia xen kẽ A, B, A, B. Mỗi nhóm có **ít nhất một nửa là người ngoài lớp** (khoá dưới, khoa khác, trường khác, người đang ôn thi chứng chỉ tiếng Anh). Trang quản trị và CSV ghi tên và email tài khoản của người tham gia (để nối với danh sách mời); CSV đó không đưa lên Git. Danh sách đưa vào báo cáo dùng mã `P01`, `P02`… với các cột:
 
@@ -43,7 +43,7 @@ Hai nhóm giống nhau về thành phần: xếp danh sách người đồng ý 
 
 **Quan sát trực tiếp 2 người mỗi vòng** qua Google Meet: người tham gia chia sẻ màn hình, vừa làm vừa nói to điều mình đang nghĩ; người quan sát tắt mic, chỉ ghi chép, không nhắc; ghi hình nếu người tham gia đồng ý. Hai người này vẫn dùng link thực nghiệm nên số liệu của họ vẫn được tính.
 
-**Chuẩn bị:** một lớp thực nghiệm đang bật mã vào lớp (Giảng viên → Lớp học → bật mã). Rồi nhập mã đó ở Quản trị → Thực nghiệm, ô "Mã lớp hiện cho người tham gia": khung việc hiện mã ở việc Vào lớp, người tham gia không phải tìm. Không cần tạo tài khoản trước: người mới tự đăng ký (việc S1). Khi bật thu phí, 3 lượt miễn phí chỉ mở sau khi xác minh email (D101), nên dặn người tham gia xác minh email ngay sau khi đăng ký; chưa xác minh thì S3 không nộp được. Người đã có tài khoản và đã ở trong lớp thì S1, S2 không tính.
+**Chuẩn bị:** một lớp thực nghiệm đang bật mã vào lớp (Giảng viên → Lớp học → bật mã). Rồi nhập mã đó ở Quản trị → Thực nghiệm, ô "Mã lớp hiện cho người tham gia": khung việc hiện mã ở việc Vào lớp, người tham gia không phải tìm. Không cần tạo tài khoản trước: người mới tự đăng ký (việc S1). Khi bật thu phí, 3 lượt miễn phí chỉ mở sau khi xác minh email (D101), nên dặn người tham gia xác minh email ngay sau khi đăng ký; chưa xác minh thì S3 không nộp được. Người đã có tài khoản bấm Bắt đầu khi chưa đăng nhập thì S1 tính xong lúc họ đăng nhập; người đã đăng nhập sẵn thì S1 không tính. Người đã ở trong lớp thì S2 không tính.
 
 **Tin nhắn gửi người tham gia** (Zalo, Messenger hoặc email; thay chỗ trong ngoặc vuông trước khi gửi):
 - **Tin 1, lời mời** (gửi tối 14/12): nhóm làm đồ án SpeakUp, nhờ dùng thử khoảng 15–20 phút trên máy của mình, vào một khung giờ tự chọn (9h, 14h hoặc 20h) trong các ngày 15–19/12 hoặc 22–23/12; nhóm kiểm tra phần mềm, không kiểm tra người làm; người tham gia được gán mã ẩn danh, báo cáo không có tên hay email. Đồng ý thì nhắn lại "OK" kèm ngày và khung giờ, năm học, ngành và trường.
@@ -54,7 +54,7 @@ Hai nhóm giống nhau về thành phần: xếp danh sách người đồng ý 
 
 | Mã | Mục tiêu (khung việc hiển thị) | Xong khi | Thời gian chuẩn |
 | --- | --- | --- | --- |
-| S1 | Hãy tạo tài khoản SpeakUp bằng Google. | Tài khoản đăng nhập trên trình duyệt này được tạo hoặc liên kết Google **sau** lúc bắt đầu. Chỉ tài khoản có Google mới được tham gia: tài khoản email và mật khẩu phải liên kết Google trước (khung việc có nút Liên kết Google) | 2 phút |
+| S1 | Hãy tạo tài khoản SpeakUp bằng Google. | Tài khoản đăng nhập trên trình duyệt này được tạo hoặc liên kết Google **sau** lúc bắt đầu, hoặc người bắt đầu khi chưa đăng nhập đăng nhập vào tài khoản Google có sẵn (vòng 2, hoặc làm lại vòng 1). Chỉ tài khoản có Google mới được tham gia: tài khoản email và mật khẩu phải liên kết Google trước (khung việc có nút Liên kết Google) | 2 phút |
 | S2 | Thầy cô gửi bạn mã lớp trong lời mời tham gia. Hãy vào lớp đó. | Nhật ký có `class.join` của tài khoản | 1 phút |
 | S7 | Hãy học một bài trong lộ trình học của bạn. | Nộp lượt nói ở bước 3 hoặc một bước sau đó của bài học; bài có ít hơn 3 bước thì nộp ở bước cuối. Đạt hay chưa đạt đều tính | 5 phút |
 | S3 | Hãy làm một bài nói để hệ thống đánh giá trình độ, rồi chờ xem điểm. | Có bài nộp mới **đã chấm xong** (có band) | 4 phút |

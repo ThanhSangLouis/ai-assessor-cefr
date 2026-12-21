@@ -275,6 +275,25 @@ def test_round_two_begins_at_the_sign_in_page(m):
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize("round_no", [1, 2])
+def test_signing_in_to_an_existing_account_completes_s1(m, round_no):
+    login_as(m, "SV-210")
+    old = "2026-01-01T00:00:00+00:00"  # made and tied to Google long before this session
+    accounts, acc = m.repo.db["account"], account_of(m, "SV-210")
+    links = [{**i, "linked_at": old} for i in accounts.find_one({"account_id": acc})["identities"]]
+    accounts.update_one({"account_id": acc}, {"$set": {"created_at": old, "identities": links}})
+    c = TestClient(m.app)
+    assert start(c, round_no)["task"]["key"] == "S1"
+    assert c.post(
+        "/api/v1/auth/login", json={"email": email_of("SV-210"), "password": PASSWORD}
+    ).is_success
+    now = me(c)
+    assert (now["task"]["key"], now["total"], now["done"]) == ("S2", 4, 1)
+    s1 = m.repo.db["usability_session"].find_one({"account_id": acc})["steps"][0]
+    assert (s1["outcome"], s1["finished_at"] is not None) == ("done", True)
+
+
+@pytest.mark.integration
 def test_a_returning_student_skips_what_is_already_behind_them(m):
     code = class_code(m)
     student = login_as(m, "SV-200")
