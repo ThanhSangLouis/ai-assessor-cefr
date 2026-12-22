@@ -984,6 +984,12 @@ body.staff .adm-sheet .adm-edit-foot button.secondary:disabled { opacity: 0.5; }
 .adm-packs > .adm-field-error { margin: 8px 0 0; }
 .adm-qc-cell > .adm-field-error { grid-column: 1 / -1; }
 
+/* SCRUM-232: the list of the usability test's participants. */
+#admin-root .adm-table .ut-round { text-align: center; }
+#admin-root .adm-table .ut-note { width: 30%; min-width: 12rem; line-height: 1.45; overflow-wrap: anywhere; }
+/* A long comment makes a tall row: who wrote it stays beside its first line. */
+#admin-root .adm-table tr:has(.ut-note [aria-expanded="true"]) > td { vertical-align: top; }
+body.staff #admin-root .ut-note .link-button { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; font-size: inherit; line-height: inherit; }
 /* SCRUM-209: the model's figures on the participants' recordings. */
 #admin-root .ut-figures { margin: 0; }
 #admin-root .ut-figures > div { padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; }
