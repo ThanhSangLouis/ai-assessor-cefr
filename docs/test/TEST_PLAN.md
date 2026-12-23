@@ -83,10 +83,10 @@ Các bộ ca ghi điều kiện, dữ liệu, bước thực hiện, kết quả
 | 3 | Tài khoản, phân quyền và lớp học | 30 |
 | 4 | Luyện tập và lộ trình học | 26 |
 | 5 | Lượt sử dụng và thanh toán payOS | 11 |
-| 6 | Quản trị và vận hành | 31 |
-| | **Tổng** | **198** |
+| 6 | Quản trị và vận hành | 35 |
+| | **Tổng** | **202** |
 
-Đây là 198 mã ca duy nhất của bộ hiện hành. Đọc cột **Đối chiếu với test tự động** trong từng file và chạy [bộ test tự động TC2.5](testcases/README.md#chạy-bộ-test-tự-động) để kiểm phạm vi này. Khi lập báo cáo, đếm theo mã TC thay vì số dòng kết quả pytest, vì một test có thể kiểm nhiều mã hoặc chạy với nhiều bộ dữ liệu.
+Đây là 202 mã ca duy nhất của bộ hiện hành. Đọc cột **Đối chiếu với test tự động** trong từng file và chạy [bộ test tự động TC2.5](testcases/README.md#chạy-bộ-test-tự-động) để kiểm phạm vi này. Khi lập báo cáo, đếm theo mã TC thay vì số dòng kết quả pytest, vì một test có thể kiểm nhiều mã hoặc chạy với nhiều bộ dữ liệu.
 
 ### 7.2. Kế hoạch và kết quả theo đợt phát triển
 

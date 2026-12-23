@@ -29,6 +29,82 @@ from test_practice_e2e import (  # noqa: E402, F401  (fixtures are used by name)
 pytestmark = pytest.mark.e2e
 
 
+def hold_study(live_server, *forms: tuple[int, str | None], email: str | None = None) -> list[str]:
+    """Leave these forms in the study and no other: (round, comment on the form).
+
+    Each comes from a new account, or all from `email`. Returns the emails, in order.
+    """
+    from aicefr.storage.auth_repository import AuthRepository
+    from aicefr.storage.usability_repository import UsabilityRepository
+
+    repo = UsabilityRepository(live_server.db_path)
+    auth = AuthRepository(live_server.db_path)
+    repo.col("usability_session").delete_many({})
+    emails = []
+    for round_no, comment in forms:
+        emails.append(email or live_server.account("student"))
+        study = repo.start(round_no, "student", uuid4().hex, "desktop")
+        repo.link(study["session_id"], auth.get_by_email(emails[-1])["account_id"], set())
+        repo.save_sus(
+            study["session_id"],
+            {"answers": [4, 2] * 5, "score": 75, "hardest": comment, "fix_first": None},
+        )
+    return emails
+
+
+def open_study(context, live_server):
+    """The administrator on the page, and its card of participants."""
+    page = context.new_page()
+    login(page, live_server, live_server.account("admin"), "/admin/usability")
+    return page, page.locator("#usability-people-h").locator("xpath=ancestor::section[1]")
+
+
+def test_tc_study_n01_every_round_stands_beside_the_others(context, live_server):
+    hold_study(live_server, (1, None), (2, None), (2, None))
+    page, _ = open_study(context, live_server)
+    results = page.get_by_role("region", name="Số liệu theo vòng")
+    expect(results.get_by_role("columnheader")).to_have_text(["Chỉ số", "Vòng 1", "Vòng 2"])
+    people = results.get_by_role("row", name="Người đã nộp phiếu", exact=False)
+    expect(people.get_by_role("cell")).to_have_text(["Người đã nộp phiếu", "1", "2"])
+    sus = results.get_by_role("row", name="SUS trung bình", exact=False)
+    expect(sus.get_by_text("Chưa đạt")).to_have_count(2)
+
+
+def test_tc_study_n04_and_b03_a_person_is_found_by_email_or_the_list_says_nobody(
+    context, live_server
+):
+    first, second = hold_study(live_server, (1, None), (2, None))
+    _, people = open_study(context, live_server)
+    search = people.get_by_role("searchbox", name="Tìm theo tên hoặc email")
+    search.fill(second)
+    expect(people.get_by_text(second)).to_be_visible()
+    expect(people.get_by_text(first)).to_have_count(0)
+    search.fill("không có ai")
+    expect(people.get_by_text("Không tìm thấy ai.")).to_be_visible()
+    search.fill("")
+    expect(people.get_by_text(first)).to_be_visible()
+
+
+def test_tc_study_n05_a_comment_is_read_in_its_row(context, live_server):
+    long = "Khó tìm ô nhập mã lớp vì nút nằm ở cuối trang, " * 2 + "nên đưa lên đầu."
+    _, wordy = hold_study(live_server, (2, "Hướng dẫn hơi dài"), (2, long))
+    _, people = open_study(context, live_server)
+    expect(people.get_by_text("Hướng dẫn hơi dài", exact=True)).to_be_visible()
+    expect(people.get_by_text("nên đưa lên đầu.")).to_have_count(0)
+    people.get_by_role("button", name=f"Xem thêm góp ý của {wordy}").click()
+    expect(people.get_by_text("nên đưa lên đầu.")).to_be_visible()
+
+
+def test_tc_study_b02_the_eleventh_form_is_on_the_second_page(context, live_server):
+    email = live_server.account("student")
+    hold_study(live_server, *[(2, None)] * 11, email=email)
+    _, people = open_study(context, live_server)
+    expect(people.get_by_text(email)).to_have_count(10)
+    people.get_by_role("button", name="Trang sau").click()
+    expect(people.get_by_text(email)).to_have_count(1)
+    expect(people.get_by_role("button", name="Trang sau")).to_be_disabled()
+
+
 def test_tc_study_b01_empty_study_shows_that_nobody_has_joined(context, live_server):
     page = context.new_page()
     page.route(
@@ -47,6 +123,8 @@ def test_tc_study_n02_and_n03_select_round_then_download_its_people(context, liv
 
     repo = UsabilityRepository(live_server.db_path)
     auth = AuthRepository(live_server.db_path)
+    # Forms other tests left would push these two off the first page.
+    repo.col("usability_session").delete_many({})
     emails = {}
     for round_no in (1, 2):
         email = live_server.account("student")
@@ -70,6 +148,9 @@ def test_tc_study_n02_and_n03_select_round_then_download_its_people(context, liv
     page.get_by_role("option", name="Vòng 2", exact=True).click()
     expect(page.get_by_text(emails[2], exact=False).first).to_be_visible()
     expect(people.get_by_text(emails[1], exact=False)).to_have_count(0)
+    # The filter is the list's own: the figures above keep both rounds (SCRUM-232).
+    figures = page.get_by_role("region", name="Số liệu theo vòng")
+    expect(figures.get_by_role("columnheader")).to_have_text(["Chỉ số", "Vòng 1", "Vòng 2"])
 
     with page.expect_download() as downloaded:
         page.get_by_role("link", name="CSV người tham gia").click()
