@@ -38,7 +38,8 @@ Quy tắc bảo vệ:
 4. **Mở PR vào `dev`.**
    - Tiêu đề theo mẫu `[<mã-jira>] <tóm tắt>`.
    - Mô tả ngắn gọn bằng tiếng Việt: tóm tắt thay đổi chính và lý do nếu cần. Đính kèm ảnh khi ảnh giúp người đọc kiểm tra, nhất là với UI.
-   - Mời ít nhất một thành viên khác làm reviewer (ô **Reviewers**) và gán người đó làm assignee.
+   - Với mọi PR, luôn chọn tác giả PR làm assignee duy nhất (ô **Assignees**).
+   - Mời ít nhất một thành viên khác trong nhóm duyệt PR (ô **Reviewers**).
    - Không ghi dòng quảng cáo công cụ AI, ví dụ "Generated with Claude Code", trong mô tả PR.
 
 5. **Review và merge.** PR vào `dev` chỉ được merge khi CI xanh **và** có ít nhất 1 lượt **Approve** của thành viên khác người mở PR. GitHub chặn nút merge cho tới khi đủ hai điều kiện.

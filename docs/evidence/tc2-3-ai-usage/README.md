@@ -2,9 +2,9 @@
 
 **Nguồn tiêu chí:** rubric PDF tại `docs/evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf`. Trạng thái của folder: PARTIAL
 
-## Tổng hợp W01–W14 (SCRUM-230, cập nhật 26/12/2026)
+## Tổng hợp W01–W15 (SCRUM-230, cập nhật 26/12/2026)
 
-[Nhật ký tổng hợp W01–W14](AI-Prompt-Log-Tong-hop-W01-W14.xlsx) có **821 bản ghi**, gồm Thắng 304, Nguyên 141 và Sang 376. Ngày 19/12, bản tổng hợp giữ 667 dòng trước đó và bổ sung 117 dòng có nguồn; ngày 26/12 thêm 38 dòng W14 và bỏ 1 dòng W13 của Sang. Cột I của từng trang thành viên ghi nguồn đối chiếu.
+[Nhật ký tổng hợp W01–W15](Nhom3-DT-TLCN-23110328-23110301-23110272_NhatKySuDungAI.xlsx) có **870 bản ghi** tính đến ngày 26/12/2026, gồm Thắng 325, Nguyên 141 và Sang 404. W15 bổ sung 49 dòng vào 821 dòng của W01–W14. Cột F ghi minh chứng và nguồn đối chiếu. Các prompt W15 đã biên tập được ghi rõ là diễn giải.
 
 | Nguồn bổ sung | Thành viên | Số dòng mới |
 |---|---|---:|
@@ -38,7 +38,7 @@ AI Usage Log, prompt gốc, mục đích dùng AI, file sinh ra, phần người
 
 | Artifact | Vai trò | Tình trạng |
 | --- | --- | --- |
-| [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) | Mười lăm workbook; mỗi file có sheet Thắng, Sang, Nguyên và Tổng hợp | Số dòng từng người, từng tuần: bảng [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) (W01–W14 đếm lại 19/12/2026, tổng 784; ngày 26/12/2026 thêm 38 dòng W14 của Sang và W15, bỏ 1 dòng W13 của Sang, tổng 849). Còn trống: Thắng W09, W15; Nguyên W01, W02, W04, W14, W15 |
+| [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) | 15 tệp, mỗi tệp có các trang Thắng, Nguyên, Sang và Tổng hợp | Tổng cộng 870 dòng. Chưa có bản ghi của Thắng ở W09 và của Nguyên ở W01, W02, W04, W14, W15. |
 | [Kiểm tra task và tạo PR W4 của Nguyên](nguyen/pr-W4-20261012.md) | Ba yêu cầu thực tế ngày 12/10; phạm vi commit và ánh xạ workbook | W05 trong PR: 3 dòng Nguyên/Codex; không khép lịch sử W04 còn thiếu |
 | [Chuyển log Nguyên sang W04](nguyen/chuyen-log-sang-W04-20261012.md) | Ánh xạ 7 dòng từ W05 sang W04 và yêu cầu chuyển file | Ngoại lệ nơi lưu theo chỉ dẫn Nguyên; giữ ngày thực tế 12/10/2026. Từ 19/12/2026 các dòng này nằm ở W05 theo đúng ngày |
 | [Biên tập prompt của Nguyên](nguyen/prompt-log-bien-tap-20261012.md) | Đối chiếu nội dung gốc và phiên bản diễn đạt chuyên nghiệp của W05, hàng 6–12 | Biên tập theo yêu cầu ngày 12/10; bản gốc được giữ để kiểm tra |
@@ -71,10 +71,10 @@ Phân loại theo ngày ghi ở cột A; tên task có W2/W3 không làm thay đ
 | [W12](AI%20Prompt%20Log%20-%20W12%20-%202026-11-30_2026-12-06.xlsx) | 30/11–06/12/2026 | 41 | 3 | 56 | 100 |
 | [W13](AI%20Prompt%20Log%20-%20W13%20-%202026-12-07_2026-12-13.xlsx) | 07–13/12/2026 | 24 | 2 | 52 | 78 |
 | [W14](AI%20Prompt%20Log%20-%20W14%20-%202026-12-14_2026-12-20.xlsx) | 14–20/12/2026 (Thắng tính đến 19/12) | 18 | 0 | 38 | 56 |
-| [W15](AI%20Prompt%20Log%20-%20W15%20-%202026-12-21_2026-12-27.xlsx) | 21–27/12/2026 (tính đến 26/12) | 0 | 0 | 28 | 28 |
-| **Tổng** | | **304** | **141** | **404** | **849** |
+| [W15](AI%20Prompt%20Log%20-%20W15%20-%202026-12-21_2026-12-27.xlsx) | 21–27/12/2026 (tính đến 26/12) | 21 | 0 | 28 | 49 |
+| **Tổng** | | **325** | **141** | **404** | **870** |
 
-**Cập nhật 26/12/2026 — nhật ký của Sang W15, 21–26/12.** Workbook W15 mới, cùng mẫu với W14. Sheet `Sang` có 28 dòng (hàng 6–33) gom theo đầu việc từ 126 lượt gõ của ba phiên Claude Code (`b4b5c989`, `30793f03`, `cabcd85a`), model `claude-opus-5-5` ngày 21/12 và `claude-opus-5-6` từ 22/12. Cột E là prompt viết lại cho rõ, bám yêu cầu gốc; bản nguyên văn giữ trong bản ghi phiên trên máy của Sang, không đưa lên đây vì có địa chỉ máy chủ, khoá và thông tin cá nhân. Minh chứng chính: [PR #271](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/271), [#274](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/274), [#277](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/277), [#278](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/278), [#279](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/279) và hai đợt phát hành [#273](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/273), [#275](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/275). Việc vận hành máy chủ và báo cáo làm ngoài repo được ghi đúng như vậy ở cột F. Chưa ghi vào workbook, vì không có commit hay PR làm minh chứng: các lượt chỉnh dữ liệu trên production (23:25–23:28 ngày 21/12; 16:58–17:00 ngày 26/12), chia sẻ quyền vào máy chủ (22:34–22:37 ngày 23/12), dọn máy cục bộ và ghi chú học riêng. Bản tổng hợp W01–W14 chưa gồm W15.
+**Cập nhật 26/12/2026 — nhật ký của Sang W15, 21–26/12.** Workbook W15 mới, cùng mẫu với W14. Sheet `Sang` có 28 dòng (hàng 6–33) gom theo đầu việc từ 126 lượt gõ của ba phiên Claude Code (`b4b5c989`, `30793f03`, `cabcd85a`), model `claude-opus-5-5` ngày 21/12 và `claude-opus-5-6` từ 22/12. Cột E là prompt viết lại cho rõ, bám yêu cầu gốc; bản nguyên văn giữ trong bản ghi phiên trên máy của Sang, không đưa lên đây vì có địa chỉ máy chủ, khoá và thông tin cá nhân. Minh chứng chính: [PR #271](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/271), [#274](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/274), [#277](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/277), [#278](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/278), [#279](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/279) và hai đợt phát hành [#273](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/273), [#275](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/275). Việc vận hành máy chủ và báo cáo làm ngoài repo được ghi đúng như vậy ở cột F. Chưa ghi vào workbook, vì không có commit hay PR làm minh chứng: các lượt chỉnh dữ liệu trên production (23:25–23:28 ngày 21/12; 16:58–17:00 ngày 26/12), chia sẻ quyền vào máy chủ (22:34–22:37 ngày 23/12), dọn máy cục bộ và ghi chú học riêng.
 
 **Cập nhật 26/12/2026 — lược bớt nhật ký của Sang.** Theo yêu cầu của Sang, bỏ 5 lượt gõ khỏi bản nguyên văn (W07: 1, W09: 1, W12: 1, W13: 2) và sửa bốn dòng gộp tương ứng ở W09, W12, W13, trong đó một dòng W13 bỏ hẳn. Vì vậy nhật ký của bốn tuần này không còn đủ mọi lượt; số dòng, số lượt và số hàng nêu ở các ghi chú cũ bên dưới là số trước khi lược.
 
