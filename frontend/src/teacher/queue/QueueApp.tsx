@@ -8,7 +8,7 @@ import { reasonName } from "../../student/legacy";
 import { localTime } from "../../lib/format";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
-import { ClassFilter, useClassChoice } from "../ClassFilter";
+import { ClassFilter, NO_CLASS, useClassChoice } from "../ClassFilter";
 import { PAGE_SIZE, TablePager, usePaging } from "../Paging";
 import { Loading, PageHead } from "../PageHead";
 import { TableScroll } from "../../ui/TableScroll";
@@ -91,7 +91,7 @@ function Result({ r }: { r: QueueRow }) {
 }
 
 export function QueueApp({ isAdmin }: { isAdmin: boolean }) {
-  const choice = useClassChoice(isAdmin);
+  const choice = useClassChoice(isAdmin, true);
   const queue = useQueue(choice.classId, choice.ready);
   const names = useTaskNames().data as Names | undefined;
   const refresh = useRefresh();
@@ -195,7 +195,9 @@ export function QueueApp({ isAdmin }: { isAdmin: boolean }) {
             <p>
               {choice.picked
                 ? `Lớp ${choice.picked.name} không có bài nào chờ duyệt.`
-                : "Không có bài nào chờ duyệt. Bài mới sẽ tự xuất hiện ở đây khi hệ thống gắn cờ vì không đủ chắc chắn."}
+                : choice.classId === NO_CLASS
+                  ? "Không có bài chờ duyệt nào của sinh viên chưa có lớp."
+                  : "Không có bài nào chờ duyệt. Bài mới sẽ tự xuất hiện ở đây khi hệ thống gắn cờ vì không đủ chắc chắn."}
             </p>
             <div className="button-row">
               <a className="button secondary" href={`/teach/stats${choice.picked ? `?class=${encodeURIComponent(choice.picked.class_id)}` : ""}`}>

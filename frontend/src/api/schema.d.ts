@@ -6367,7 +6367,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
-                /** @description Chỉ một lớp; bỏ trống là mọi lớp được xem. */
+                /** @description Chỉ một lớp; bỏ trống là mọi lớp được xem; `none` (quản trị viên) là sinh viên chưa có lớp đang hoạt động. */
                 class_id?: string | null;
             };
             header?: never;

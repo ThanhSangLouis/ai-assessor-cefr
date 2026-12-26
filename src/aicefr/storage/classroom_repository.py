@@ -210,6 +210,10 @@ class ClassroomRepository(MongoStore):
         rows = self.col("classroom").find({"teacher_ids": teacher_id, **ACTIVE}, {"member_ids": 1})
         return {m for r in rows for m in r.get("member_ids", [])}
 
+    def enrolled(self) -> set[str]:
+        """Every member of a class still running, whoever teaches it."""
+        return set(self.col("classroom").distinct("member_ids", ACTIVE))
+
     def teachers_of(self, student_id: str) -> set[str]:
         """Every teacher of every class the student is a member of (D086), archived
         classes aside (D108)."""

@@ -356,6 +356,28 @@ def test_the_review_queue_narrows_to_one_class_and_says_how_many_wait(m):
     assert ids(queue(teacher)) == mine
 
 
+def test_an_administrator_finds_the_waiting_work_of_students_in_no_class(m):
+    teacher, admin = login_as(m, "GV-01", "teacher"), login_as(m, "QT-01", "admin")
+    placed, alone = login_as(m, "SV-001"), login_as(m, "SV-002")
+    theirs, orphan = submit_assessment(placed), submit_assessment(alone)
+    cid = join(teacher, placed)
+
+    def waiting(client):
+        r = client.get("/api/v1/review/queue", params={"class_id": "none"})
+        return {x["response_id"] for x in r.json()} if r.status_code == 200 else r.status_code
+
+    assert waiting(admin) == {orphan}
+    assert waiting(teacher) == 404  # not a class of theirs, and nothing more is said
+    # An invitation is not a place in the class; accepting it is.
+    teacher.post(f"/api/v1/classes/{cid}/members", json={"people": [email_of("SV-002")]})
+    assert waiting(admin) == {orphan}
+    alone.post(f"/api/v1/me/classes/{cid}/accept")
+    assert waiting(admin) == set()
+    # D108: an archived class has no teacher reading it.
+    teacher.post(f"/api/v1/classes/{cid}/archive")
+    assert waiting(admin) == {theirs, orphan}
+
+
 def test_a_teacher_opens_every_response_of_one_student_of_the_class(m):
     # The roster lists a student's responses even before there are enough for a level.
     teacher = login_as(m, "GV-01", "teacher")

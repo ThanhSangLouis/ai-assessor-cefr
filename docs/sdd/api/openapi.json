@@ -2307,10 +2307,10 @@
          "type": "null"
         }
        ],
-       "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem.",
+       "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem; `none` (quản trị viên) là sinh viên chưa có lớp đang hoạt động.",
        "title": "Class Id"
       },
-      "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem."
+      "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem; `none` (quản trị viên) là sinh viên chưa có lớp đang hoạt động."
      }
     ],
     "responses": {
