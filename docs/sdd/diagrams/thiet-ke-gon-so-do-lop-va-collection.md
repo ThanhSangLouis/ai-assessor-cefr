@@ -89,7 +89,7 @@
 | Đề và bài nói | `Task`, `Response`, `Assessment` | Kết quả chấm là `Assessment`, bộ phận của `Response` (D128): điểm, band, khoảng điểm `ScoreInterval`, chỉ số từng tiêu chí `CriterionIndicator`, nhận xét `Comment`, vốn từ theo band `VocabularyProfile` (D127) |
 | Giảng viên duyệt | `Review` | `Review`: mỗi lần đổi điểm hoặc band, kèm lý do, nằm trong bài nói. Ai đang giữ quyền duyệt, tới lúc nào là `Response.lockedBy`, `lockedUntil` (D104) |
 | Bản nâng cấp và sổ cụm từ | `CoachUpgrade`, `ReviewItem` | Bài nói viết lại một band cao hơn (D069); các cụm từ của nó ôn theo hộp (D070), mỗi cụm từ một `ReviewItem` loại `phrase` (D104) |
-| Lớp học | `Classroom` | Giảng viên, thành viên và người được mời (D109) là ba quan hệ nhiều–nhiều với `Account`, phân biệt bằng tên vai ở đầu đường; `joinCode` là mã sinh viên tự nhập để vào lớp |
+| Lớp học | `Classroom` | Giảng viên, thành viên và người được mời (D109) là ba quan hệ nhiều–nhiều với `Account`, phân biệt bằng tên vai ở đầu đường; `joinCode` là mã sinh viên tự nhập để vào lớp. `AssignedTask` (đề được giao, có hạn) và `ClassNotice` (tin ghim) là bộ phận của lớp (D138) |
 | Lộ trình, bài học | `LessonPath`, `Unit`, `Lesson`, `Step` | Phiên bản đã xuất bản và media là thuộc tính của `Lesson` |
 | Luyện ở bước bài học | `StepAttempt` | Một lượt nói của một học viên ở một bước, ghi phiên bản bài học, kết quả máy chấm và lần giảng viên sửa. Khác `Step` (nội dung bài, nằm trong `Lesson`): một bước có nhiều lượt của nhiều học viên |
 | Ôn tập ngắt quãng | `ReviewItem` | Hộp Leitner, ngày đến hạn; từ của một bước bài học, (D089) của một `WordDrill`, hoặc (D104) một cụm từ của Sổ cụm từ |
@@ -133,7 +133,7 @@ Code vẫn dùng các enum này; sơ đồ chỉ không vẽ chúng.
 | core | `account` | `Account` | danh tính, mã email | D060 gộp `account`, `account_identity`, `seen_marker`; D103 bỏ dấu đã xem |
 | | `speaking_task` | `Task` | | D129: tên `task` trước đó |
 | | `response` | `Response` | `Assessment` (gồm `ScoreInterval`, `CriterionIndicator`, `Comment`, `VocabularyProfile`), `Review`, `CoachUpgrade` (gồm `UpgradeChange`, `UpgradePhrase`), nhãn nghe lại, khoá duyệt; báo cáo chấm là chính các trường của document | D060 gộp `response`, `replay_label`, `review_action`; D104 gộp lại `review_session` |
-| | `classroom` | `Classroom` | giảng viên, thành viên, người được mời, mã vào lớp | D060; `Assignment` gỡ ở D075; `invited_ids` (`invited` trước D129), `join_code` thêm ở D109 |
+| | `classroom` | `Classroom` | giảng viên, thành viên, người được mời, mã vào lớp, đề được giao, tin ghim | D060; `Assignment` gỡ ở D075; `invited_ids` (`invited` trước D129), `join_code` thêm ở D109; `assigned_tasks`, `notice` thêm ở D138 |
 | | `order` | `Order` | sự kiện cổng thanh toán | D060 gộp `billing_order`; D104 gộp lại `payment` |
 | learning | `lesson_path` | `LessonPath` | `Unit` | D060 gộp `lesson_path`, `lesson_unit` thành `path`; D129 gọi lại `lesson_path` |
 | | `lesson` | `Lesson` | `Step`, các phiên bản, media | D060 gộp `lesson`, `lesson_version`, `lesson_media` |

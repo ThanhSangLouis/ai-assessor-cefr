@@ -75,8 +75,8 @@ Phạm vi này kiểm API hoặc logic kỹ thuật; xem mục 2 và 3 để th�
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Thông báo thanh toán không hợp lệ không cộng lượt | Bill, Pay | TC_BL_A03 | [AC-100.3](../../../srs/SRS.md#L1750) — SRS dẫn tên test |
-| Webhook đúng được gửi lại | Bill, Pay, State | TC_BL_E02 | [AC-100.3](../../../srs/SRS.md#L1750) — SRS dẫn tên test |
+| Thông báo thanh toán không hợp lệ không cộng lượt | Bill, Pay | TC_BL_A03 | [AC-100.3](../../../srs/SRS.md#L1759) — SRS dẫn tên test |
+| Webhook đúng được gửi lại | Bill, Pay, State | TC_BL_E02 | [AC-100.3](../../../srs/SRS.md#L1759) — SRS dẫn tên test |
 
 ### Đối chiếu với test tự động
 

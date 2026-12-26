@@ -5,11 +5,9 @@ One collection, `classroom`, one document per class (D060). The document is a
 associations with accounts kept as account ids. A teacher reviews only the
 work of their classes' members (D071).
 
-D075: one centre that places its learners in classes itself. A class sets no
-assessments any more (the assignments of D054 are gone; a class document
-from before keeps its old list, unread), and nobody joins with a code: an
-administrator or a teacher adds members by email. A class from before keeps
-its old join code, unread (migration 10 dropped its index).
+D075: one centre that places its learners in classes itself. The assignments
+of D054 went (a class document from before keeps its old `assignments` list,
+unread), and so did its join codes (migration 10 dropped their index).
 
 D108: an archived class gives its teachers no access any more: they keep
 seeing the class and its roster, but not its members' work, and its members'
@@ -22,6 +20,10 @@ accepts or declines (`invited`), or the student types the class's join code
 (`join_code`, which the teacher turns on, changes or turns off). An
 administrator still adds members directly: the centre places its learners.
 A member may leave a class.
+
+D138: a class says what its teachers need from its members: the prompts they
+are to answer and by when (`assigned_tasks`), and one short notice (`notice`).
+Whether a member has answered is not stored: it is read from their responses.
 """
 
 from __future__ import annotations
@@ -37,6 +39,25 @@ from pymongo.errors import DuplicateKeyError
 from aicefr.storage.db import MongoStore
 from aicefr.storage.db import now_iso as _now
 from aicefr.storage.migrations import ensure_current
+
+
+@dataclass(frozen=True)
+class AssignedTask:
+    """A prompt the class is to answer by a day (D138)."""
+
+    assignment_id: str
+    task_id: str
+    due_on: str  # the last day, in Vietnam
+    assigned_at: str  # only responses from here on count
+
+
+@dataclass(frozen=True)
+class ClassNotice:
+    """The one notice a class shows its members (D138); a new one replaces it."""
+
+    text: str
+    author_id: str
+    posted_at: str
 
 
 @dataclass
@@ -56,6 +77,8 @@ class Classroom:
     member_ids: list[str] = field(default_factory=list)  # account ids, in joining order
     invited_ids: list[str] = field(default_factory=list)  # account ids not yet answered (D109)
     join_code: str | None = None  # None: nobody joins by code (D109)
+    assigned_tasks: list[AssignedTask] = field(default_factory=list)  # D138
+    notice: ClassNotice | None = None  # D138
 
     @classmethod
     def from_doc(cls, doc: dict) -> Classroom:
@@ -69,6 +92,8 @@ class Classroom:
             member_ids=list(doc.get("member_ids", [])),
             invited_ids=list(doc.get("invited_ids", [])),
             join_code=doc.get("join_code"),
+            assigned_tasks=[AssignedTask(**a) for a in doc.get("assigned_tasks", [])],
+            notice=ClassNotice(**doc["notice"]) if doc.get("notice") else None,
         )
 
     def to_doc(self) -> dict:
@@ -93,6 +118,8 @@ class Classroom:
 # A join code: six letters and digits, none that read as another (no 0/O, 1/I/L).
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 6
+
+MAX_ASSIGNED = 30  # prompts set to one class at a time (D138)
 
 
 def new_join_code() -> str:
@@ -132,6 +159,10 @@ class ClassroomRepository(MongoStore):
     def get(self, class_id: str) -> dict | None:
         found = self._load({"class_id": class_id})
         return found.view() if found else None
+
+    def load(self, class_id: str) -> Classroom | None:
+        """The whole class, with its members, what is set to them and its notice."""
+        return self._load({"class_id": class_id})
 
     def of_teacher(self, teacher_id: str | None) -> list[dict]:
         """A teacher's classes; every class when `teacher_id` is None (an administrator)."""
@@ -196,6 +227,53 @@ class ClassroomRepository(MongoStore):
             {"$push": {"member_ids": account_id}, "$pull": {"invited_ids": account_id}},
         )
         return bool(done.modified_count)
+
+    # ------------------------------------------------------------ what is asked (D138)
+
+    def assign(self, class_id: str, task_id: str, due_on: str) -> str | None:
+        """Set a prompt to a running class; its id, or None when the class is archived,
+        has this prompt already or has MAX_ASSIGNED of them."""
+        made = AssignedTask("bg-" + uuid.uuid4().hex[:10], task_id, due_on, _now())
+        done = self.col("classroom").update_one(
+            {
+                "class_id": class_id,
+                "assigned_tasks.task_id": {"$ne": task_id},
+                f"assigned_tasks.{MAX_ASSIGNED - 1}": {"$exists": False},
+                **ACTIVE,
+            },
+            {"$push": {"assigned_tasks": asdict(made)}},
+        )
+        return made.assignment_id if done.modified_count else None
+
+    def set_due(self, class_id: str, assignment_id: str, due_on: str) -> bool:
+        """Move the day of a prompt already set; False when a running class has no such one.
+
+        Not a removal and a new `assign`: that would restart `assigned_at`, and what was
+        handed in would no longer count.
+        """
+        done = self.col("classroom").update_one(
+            {"class_id": class_id, "assigned_tasks.assignment_id": assignment_id, **ACTIVE},
+            {"$set": {"assigned_tasks.$.due_on": due_on}},
+        )
+        return bool(done.matched_count)
+
+    def unassign(self, class_id: str, assignment_id: str) -> bool:
+        done = self.col("classroom").update_one(
+            {"class_id": class_id, "assigned_tasks.assignment_id": assignment_id},
+            {"$pull": {"assigned_tasks": {"assignment_id": assignment_id}}},
+        )
+        return bool(done.modified_count)
+
+    def set_notice(self, class_id: str, text: str, author_id: str) -> bool:
+        """The running class's notice, in place of the one before; False when archived."""
+        done = self.col("classroom").update_one(
+            {"class_id": class_id, **ACTIVE},
+            {"$set": {"notice": asdict(ClassNotice(text, author_id, _now()))}},
+        )
+        return bool(done.matched_count)
+
+    def clear_notice(self, class_id: str) -> None:
+        self.col("classroom").update_one({"class_id": class_id}, {"$set": {"notice": None}})
 
     # ------------------------------------------------------------ joining (D109)
 
@@ -311,7 +389,10 @@ class ClassroomRepository(MongoStore):
 
     def forget_account(self, account_id: str) -> None:
         """Erasure (FR-37): the account leaves every class, as a member, a teacher or
-        an invited student."""
+        an invited student; a notice they wrote goes with them (D138)."""
+        self.col("classroom").update_many(
+            {"notice.author_id": account_id}, {"$set": {"notice": None}}
+        )
         self.col("classroom").update_many(
             {"member_ids": account_id}, {"$pull": {"member_ids": account_id}}
         )

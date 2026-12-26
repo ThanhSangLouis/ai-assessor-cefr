@@ -18,7 +18,7 @@ from conftest import feature_set
 from dbutil import store
 from test_lessons_integration import login_as, m, submit_assessment, wav  # noqa: F401
 
-from aicefr.coach import providers
+from aicefr.coach import phrasebook, providers
 from aicefr.coach.upgrade import UpgradeError, parse
 from aicefr.report.next_band import next_band_plan
 from aicefr.scoring.band_map import thresholds_of, to_band
@@ -205,6 +205,13 @@ def test_the_report_offers_targets_and_an_upgrade_made_once(m, coach_on):
     sent = coach_on[0]
     assert sent["student_transcript"] == TRANSCRIPT and "SV-C01" not in json.dumps(sent)
 
+    # How it is said comes with every read and is not stored with the upgrade.
+    assert made["changes"][0]["ipa"] and made["phrases"][0]["ipa"] == "ɑːn ˈbæləns"
+    assert len(made["rewritten_ipa"]) == len(phrasebook.sentences_of(made["rewritten_text"]))
+    assert "ipa" not in json.dumps(m.repo.upgrade_of(rid))
+    retell = student.get(f"/api/v1/learn/retell/{rid}").json()
+    assert retell["rewritten_ipa"] == made["rewritten_ipa"]
+
     again = student.post(f"/api/v1/responses/{rid}/upgrade").json()
     assert again == made and len(coach_on) == 1  # kept, not paid for twice
     assert student.get(f"/api/v1/responses/{rid}/coach").json()["upgrade"] == made
@@ -315,7 +322,9 @@ def test_the_upgrade_names_the_higher_band_words_it_adds(m, coach_on):
     assert made["to_band"] == before["upgrade_to"]
     task = svc().tasks.get((m.repo.status_of(rid) or {}).get("task_id") or "")
     expected = new_words(made["rewritten_text"], TRANSCRIPT, task.prompt_text if task else "")
+    said_as = made["new_words"].pop("ipa")
     assert made["new_words"] == expected and expected["counts"]
+    assert set(said_as) == {w for words in expected["words"].values() for w in words}
     said = TRANSCRIPT.lower().split()
     for band, words in made["new_words"]["words"].items():
         assert band in ("B1", "B2", "C1", "C2") and made["new_words"]["counts"][band] >= len(words)
@@ -323,8 +332,9 @@ def test_the_upgrade_names_the_higher_band_words_it_adds(m, coach_on):
             assert band_of(word)[1].value == band and word not in said
 
     # The same words on every later read, and nothing of it is stored.
-    assert student.post(f"/api/v1/responses/{rid}/upgrade").json()["new_words"] == expected
-    assert student.get(f"/api/v1/responses/{rid}/coach").json()["upgrade"]["new_words"] == expected
+    kept = {**expected, "ipa": said_as}
+    assert student.post(f"/api/v1/responses/{rid}/upgrade").json()["new_words"] == kept
+    assert student.get(f"/api/v1/responses/{rid}/coach").json()["upgrade"]["new_words"] == kept
     assert "new_words" not in m.repo.upgrade_of(rid)
 
 

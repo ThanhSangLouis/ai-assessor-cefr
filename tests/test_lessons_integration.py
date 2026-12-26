@@ -667,6 +667,7 @@ def test_teacher_preview_attempt_stores_nothing(m):
     assert r.status_code == 200 and body["preview"] is True
     assert body["attempt_id"] is None and body["audio_url"] is None
     assert body["result"]["measured"] and body["result"]["missing"] == ["walk", "bus stop"]
+    assert body["result"]["ipa"] == {"walk": "wɔːk", "bus stop": "bʌs stɑːp"}
     assert m.lessons.attempts() == []
     assert m.lessons.open_reviews(account_id(m, "GV-01")) == []
     assert sorted(p.name for p in uploads.iterdir()) == before

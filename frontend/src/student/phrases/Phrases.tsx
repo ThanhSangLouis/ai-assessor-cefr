@@ -5,6 +5,7 @@
 // records or scores.
 import { usePhraseBook } from "./usePhraseBook";
 import { Icon } from "../../ui/Icon";
+import { Ipa } from "../../ui/Ipa";
 import { speakHtml } from "../legacy";
 import { BOX_TEXT, dueDay, type PhraseBook, type PhraseCard } from "./model";
 
@@ -61,6 +62,7 @@ export function Phrases() {
                     <span lang="en">
                       <b>{c.phrase}</b>
                     </span>{" "}
+                    <Ipa text={c.ipa} />{" "}
                     <span className="muted">{c.meaning_vi}</span>
                     <span className="phrase-box" data-box={c.box}>
                       {BOX_TEXT[c.box] ?? ""} · {dueDay(c.due)}
@@ -113,7 +115,7 @@ function Today({
       </p>
       <article className="phrase-card">
         <p className="phrase-text" lang="en">
-          <b>{card.phrase}</b> <Speak text={card.phrase} />
+          <b>{card.phrase}</b> <Ipa text={card.ipa} /> <Speak text={card.phrase} />
         </p>
         <p className="phrase-meaning">{card.meaning_vi}</p>
         {card.example && (
@@ -122,6 +124,7 @@ function Today({
             <p lang="en">
               {card.example} <Speak text={card.example} />
             </p>
+            <Ipa text={card.example_ipa} />
           </details>
         )}
         <p className="muted small-note">Nói to một câu của riêng bạn có dùng cụm này, về chủ đề bất kỳ.</p>

@@ -72,7 +72,7 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Ngưỡng QC mới đến màn nộp bài | Config, Admin | TC_OP_N03 | [AC-08.1](../../../srs/SRS.md#L445) — AC liên quan |
+| Ngưỡng QC mới đến màn nộp bài | Config, Admin | TC_OP_N03 | [AC-08.1](../../../srs/SRS.md#L447) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

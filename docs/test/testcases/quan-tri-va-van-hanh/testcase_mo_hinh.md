@@ -78,10 +78,10 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Nhận diện mô hình đang chấm | Nhận diện mô hình đang chấm | TC_MODELS_N01 | [FR-36](../../../srs/SRS.md#L837) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Đọc trạng thái hiệu chuẩn | Đọc trạng thái hiệu chuẩn | TC_MODELS_N02 | [FR-36](../../../srs/SRS.md#L837) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Mô hình không tương thích không có nút kích hoạt | Mô hình không tương thích không có nút kích hoạt | TC_MODELS_A01 | [AC-36.2](../../../srs/SRS.md#L845) — AC liên quan |
-| Hủy trước khi đổi mô hình | Hủy trước khi đổi mô hình | TC_MODELS_N03 | [AC-36.2](../../../srs/SRS.md#L845) — AC liên quan |
+| Nhận diện mô hình đang chấm | Nhận diện mô hình đang chấm | TC_MODELS_N01 | [FR-36](../../../srs/SRS.md#L839) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Đọc trạng thái hiệu chuẩn | Đọc trạng thái hiệu chuẩn | TC_MODELS_N02 | [FR-36](../../../srs/SRS.md#L839) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Mô hình không tương thích không có nút kích hoạt | Mô hình không tương thích không có nút kích hoạt | TC_MODELS_A01 | [AC-36.2](../../../srs/SRS.md#L847) — AC liên quan |
+| Hủy trước khi đổi mô hình | Hủy trước khi đổi mô hình | TC_MODELS_N03 | [AC-36.2](../../../srs/SRS.md#L847) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

@@ -3,7 +3,7 @@
 // always spans the whole 1-6 scale instead of shrinking to the data -- shrinking
 // the axis is the easiest way to turn a 0.2-point wobble into a mountain. D078:
 // the right edge names the bands, a dashed line is the border between two.
-import type { Habit, Progress } from "../types";
+import type { Progress } from "../types";
 
 const Y_MIN = 1;
 const Y_MAX = 6;
@@ -105,87 +105,5 @@ export function TrendChart({ rows, limits }: { rows: Row[]; limits: Record<strin
         {shortDate(last.created_at)}
       </text>
     </svg>
-  );
-}
-
-// ---------------------------------------------------------------- habits (D070)
-// One small chart per habit, its own scale, the better direction named. The
-// movement (first third against last third of the assessments) is the server's.
-
-export function HabitChart({ h }: { h: Habit }) {
-  const W = 480;
-  const H = 170;
-  const PAD_L = 12;
-  const PAD_R = 12;
-  const PAD_T = 22;
-  const PAD_B = 30;
-  const pts = h.points;
-  const values = pts.map((p) => p.value);
-  let lo = Math.min(...values);
-  let hi = Math.max(...values);
-  if (hi - lo < 1e-9) {
-    lo -= 1;
-    hi += 1;
-  }
-  const innerW = W - PAD_L - PAD_R;
-  const innerH = H - PAD_T - PAD_B;
-  const x = (i: number) => PAD_L + (pts.length === 1 ? innerW / 2 : (i / (pts.length - 1)) * innerW);
-  const y = (v: number) => PAD_T + innerH - ((v - lo) / (hi - lo)) * innerH;
-  const path = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
-  const step = Math.ceil(pts.length / 8);
-  const first = pts[0];
-  const last = pts[pts.length - 1];
-  if (!first || !last) return null;
-  return (
-    <svg
-      className="trend-chart habit-chart"
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label={`${h.label} qua ${pts.length} bài, bài gần nhất ${last.value} ${h.unit}.`}
-    >
-      {[0, 0.5, 1].map((f) => {
-        const gy = (PAD_T + innerH * f).toFixed(1);
-        return <line key={f} className="grid" x1={PAD_L} y1={gy} x2={W - PAD_R} y2={gy} />;
-      })}
-      <path className="line" d={path} />
-      {pts.map((p, i) => (
-        <circle key={`d${i}`} className="dot" cx={x(i).toFixed(1)} cy={y(p.value).toFixed(1)} r="4">
-          <title>{`${shortDate(p.at)} · ${p.value} ${h.unit}`}</title>
-        </circle>
-      ))}
-      {/* "Bài 1 … Bài n" under the points; with many points only some of them. */}
-      {pts.map((_, i) =>
-        i % step && i !== pts.length - 1 ? null : (
-          <text key={`t${i}`} className="axis-label" x={x(i).toFixed(1)} y={H - 8} textAnchor="middle">
-            Bài {i + 1}
-          </text>
-        ),
-      )}
-      <text className="axis-label" x={x(0).toFixed(1)} y={(y(first.value) - 9).toFixed(1)} textAnchor={pts.length === 1 ? "middle" : "start"}>
-        {first.value}
-      </text>
-      {pts.length > 1 && (
-        <text className="axis-label" x={x(pts.length - 1).toFixed(1)} y={(y(last.value) - 9).toFixed(1)} textAnchor="end">
-          {last.value}
-        </text>
-      )}
-    </svg>
-  );
-}
-
-const comma = (v: number) => String(v).replace(".", ",");
-
-export function HabitMovement({ h }: { h: Habit }) {
-  const m = h.movement;
-  if (!m) return <p className="rs-muted rs-habit-note">Cần ít nhất 3 bài đánh giá để thấy hướng đi.</p>;
-  const went = m.delta > 0 ? "Tăng" : m.delta < 0 ? "Giảm" : "Giữ nguyên";
-  const [dir, chip] = m.toward_better ? ["up", "Đúng hướng"] : m.delta === 0 ? ["flat", "Chưa đổi"] : ["down", "Ngược hướng"];
-  return (
-    <p className="rs-habit-move" data-direction={dir}>
-      <span>{chip}</span> {went} từ {comma(m.first)} đến {comma(m.last)} {h.unit}
-      <small>
-        TB {m.n} bài đầu so với {m.n} bài gần nhất
-      </small>
-    </p>
   );
 }

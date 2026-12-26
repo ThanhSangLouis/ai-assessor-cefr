@@ -80,11 +80,11 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Sổ trống | Sổ trống | TC_PHRASE_B01 | [UC-26](../../../srs/SRS.md#L2402) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Đọc cụm và nghĩa | Đọc cụm và nghĩa | TC_PHRASE_N01 | [UC-26](../../../srs/SRS.md#L2402) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Mở câu mẫu | Mở câu mẫu | TC_PHRASE_N02 | [UC-26](../../../srs/SRS.md#L2402) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Tự đánh giá một cụm | Tự đánh giá một cụm | TC_PHRASE_N03 | [UC-26](../../../srs/SRS.md#L2402) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Ôn hết mục hôm nay | Ôn hết mục hôm nay | TC_PHRASE_B02 | [UC-26](../../../srs/SRS.md#L2402) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Sổ trống | Sổ trống | TC_PHRASE_B01 | [UC-26](../../../srs/SRS.md#L2411) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Đọc cụm và nghĩa | Đọc cụm và nghĩa | TC_PHRASE_N01 | [UC-26](../../../srs/SRS.md#L2411) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Mở câu mẫu | Mở câu mẫu | TC_PHRASE_N02 | [UC-26](../../../srs/SRS.md#L2411) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Tự đánh giá một cụm | Tự đánh giá một cụm | TC_PHRASE_N03 | [UC-26](../../../srs/SRS.md#L2411) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Ôn hết mục hôm nay | Ôn hết mục hôm nay | TC_PHRASE_B02 | [UC-26](../../../srs/SRS.md#L2411) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

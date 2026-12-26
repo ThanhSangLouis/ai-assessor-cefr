@@ -82,10 +82,10 @@ Phạm vi này kiểm API hoặc logic kỹ thuật; xem mục 2 và 3 để th�
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Uptime lấy số lần kiểm tra hoàn tất | Uptime | TC_OP_N04 | [NFR-11](../../../srs/SRS.md#L2877) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Kỳ không có dữ liệu không đưa ra uptime | Uptime | TC_OP_B02 | [NFR-11](../../../srs/SRS.md#L2877) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Hai lần lỗi liên tiếp dùng một cảnh báo | Alert, Workflow | TC_OP_E01 | [NFR-12](../../../srs/SRS.md#L2878) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Đóng cảnh báo khi hệ thống phục hồi | Alert, Workflow | TC_OP_N05 | [NFR-12](../../../srs/SRS.md#L2878) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Uptime lấy số lần kiểm tra hoàn tất | Uptime | TC_OP_N04 | [NFR-11](../../../srs/SRS.md#L2889) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Kỳ không có dữ liệu không đưa ra uptime | Uptime | TC_OP_B02 | [NFR-11](../../../srs/SRS.md#L2889) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Hai lần lỗi liên tiếp dùng một cảnh báo | Alert, Workflow | TC_OP_E01 | [NFR-12](../../../srs/SRS.md#L2890) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Đóng cảnh báo khi hệ thống phục hồi | Alert, Workflow | TC_OP_N05 | [NFR-12](../../../srs/SRS.md#L2890) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

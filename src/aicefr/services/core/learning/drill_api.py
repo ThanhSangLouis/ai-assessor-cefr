@@ -39,6 +39,7 @@ from aicefr.lessons.drill import (
 )
 from aicefr.lessons.model import StepResult, new_id
 from aicefr.lessons.review import first_schedule
+from aicefr.pronunciation.ipa import ipa
 from aicefr.pronunciation.vietnamese import PATTERN_NAMES, PATTERN_TIPS
 from aicefr.services.core.learning.lessons_api import (
     _measure,
@@ -84,7 +85,13 @@ def drill(response_id: str, account: Account = STUDENT_ONLY) -> dict:
     return {
         "response_id": response_id,
         "words": [
-            {**d.view(), **(done[d.word].view() if d.word in done else blank)} for d in pick(words)
+            {
+                **d.view(),
+                "ipa": ipa(d.word),
+                "phrase_ipa": ipa(d.phrase),
+                **(done[d.word].view() if d.word in done else blank),
+            }
+            for d in pick(words)
         ],
         "pass_streak": PASS_STREAK,
         "unsure_share": unsure_share(words),
@@ -153,7 +160,7 @@ def my_drill_words(account: Account = STUDENT_ONLY) -> dict:
     drills = _drills()
     return {
         "open": [
-            {**d.view(), "response_id": d.response_id, "phrase": d.phrase}
+            {**d.view(), "ipa": ipa(d.word), "response_id": d.response_id, "phrase": d.phrase}
             for d in drills.open_words(account.account_id)
         ],
         **drills.counts(account.account_id),
@@ -193,7 +200,7 @@ def passage_state(account: Account = STUDENT_ONLY) -> dict:
     ids = [d.drill_id for d in chosen]
     kept = _drills().passage_for(account.account_id, ids) if chosen else None
     return {
-        "words": [{**d.view(), "phrase": d.phrase} for d in chosen],
+        "words": [{**d.view(), "ipa": ipa(d.word), "phrase": d.phrase} for d in chosen],
         "min_words": passages.MIN_WORDS,
         "enough": len(chosen) >= passages.MIN_WORDS,
         "passage": kept.view() if kept else None,

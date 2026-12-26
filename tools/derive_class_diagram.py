@@ -17,7 +17,7 @@ the report's two figures look alike; only the content changes:
     `Response.criterionIndicators`).
   * `--level core` (Hình 2a): the main attributes only -- the id, every
     attribute that holds a relation, the business state, the fields a rule
-    depends on. It hides the twelve small records of `HIDDEN_IN_CORE`, with
+    depends on. It hides the fourteen small records of `HIDDEN_IN_CORE`, with
     the attributes typed by them and the lines to them.
   * Both (D110): `Order.buyer` (the code's `buyer_id`); no `AuditEntry`,
     `LedgerEntry` and their enums (technical records, kept on the ERD); a
@@ -40,6 +40,8 @@ the report's two figures look alike; only the content changes:
     `StepResult` -> `Step` (was `StepAttempt` -> `Step`) and `PlannedLesson`
     -> `Lesson` (was `LearningPlan` -> `Lesson`). `StepAttempt.override` is
     not drawn, like `overriddenBy`: nothing writes it any more.
+  * Detailed (D138): `AssignedTask` and `ClassNotice`, what a class asks of its
+    students and tells them, both parts of `Classroom`.
   * Both (D128): `Wallet` -> `Account` is 1 : 1. Every account has its one
     wallet; the code makes it at the account's first use of runs.
 
@@ -112,6 +114,12 @@ REPLACE = {
     ("LearningPlan", "goal"): ["- goal: PlanGoal"],
     ("LearningPlan", "lessons"): ["- units: List<PlannedUnit>"],
     ("PriceList", "packs"): ["- packs: List<RunPack>", "- plans: List<PlanOffer>"],
+    # D138: what the class asks of its students and tells them.
+    ("Classroom", "archived"): [
+        "- assignedTasks: List<AssignedTask>",
+        "- notice: ClassNotice",
+        "- archived: bool",
+    ],
     ("ReviewItem", "drill"): ["- drill: WordDrill", "- step: Step"],
     ("ReviewItem", "dueDate"): ["- dueDate: date", "- done: bool"],
     ("StepAttempt", "result"): [
@@ -162,7 +170,11 @@ CORE_ROWS = {
     "CoachUpgrade": ["- fromBand: Band", "- toBand: Band", "- rewrittenText: str",
                      "- changes: List<UpgradeChange>", "- phrases: List<UpgradePhrase>"],
     "Classroom": ["- classId: str", "- name: str", "- joinCode: str", "- teachers: List<Account>",
-                  "- members: List<Account>", "- invited: List<Account>", "- archived: bool"],
+                  "- members: List<Account>", "- invited: List<Account>",
+                  "- assignedTasks: List<AssignedTask>", "- notice: ClassNotice",
+                  "- archived: bool"],
+    "AssignedTask": ["- task: Task", "- dueOn: date"],
+    "ClassNotice": ["- text: str", "- author: Account"],
     "LessonPath": ["- pathId: str", "- title: str", "- bandFrom: Band", "- bandTo: Band",
                    "- status: PathStatus", "- units: List<Unit>"],
     "Unit": ["- unitId: str", "- title: str", "- band: Band", "- criterion: Criterion",
@@ -241,6 +253,10 @@ NEW_ROWS = {
     "CriterionIndicator": ["- criterion: Criterion", "- feature: str", "- value: float",
                            "- percentile: float", "- higherIsBetter: bool"],
     "Comment": ["- criterion: Criterion", "- text: str", "- evidenceRefs: List<str>"],
+    # D138: the parts of `Classroom`, above it in a frame that grows upwards.
+    "AssignedTask": ["- assignmentId: str", "- task: Task", "- dueOn: date",
+                     "- assignedAt: datetime"],
+    "ClassNotice": ["- text: str", "- author: Account", "- postedAt: datetime"],
 }  # fmt: skip
 # An enum the A4 page does not have: how strictly a step is judged.
 STRICTNESS = ["EASY", "NORMAL", "STRICT"]
@@ -324,6 +340,7 @@ HIDDEN_IN_CORE = {
     "Grant", "RunPack", "PlanOffer",
     "UpgradeChange", "UpgradePhrase", "Comment", "CriterionIndicator", "VocabularyProfile",
     "PlanGoal", "PlannedUnit", "PlannedLesson", "StepResult",
+    "AssignedTask", "ClassNotice",
 }  # fmt: skip
 HIDDEN = HIDDEN_IN_CORE if LEVEL == "core" else set()
 
@@ -484,6 +501,9 @@ INTERVAL_Y = PARTS_Y if LEVEL == "core" else 1900
 add_box("Interval", "ScoreInterval", 1550, INTERVAL_Y, rows_for("ScoreInterval"), 180)
 add_box("Comment", "Comment", 900, PARTS_Y, rows_for("Comment"))
 add_box("Vocab", "VocabularyProfile", 900, 1970, rows_for("VocabularyProfile"))
+# D138: the narrow one leaves room on its left for the line Classroom ◆ ClassNotice.
+add_box("Assigned", "AssignedTask", 950, 390, rows_for("AssignedTask"), 180)
+add_box("Notice", "ClassNotice", 900, 220, rows_for("ClassNotice"))
 
 
 def add_enum(bid, name, x, y, values):
@@ -636,6 +656,17 @@ for c in [x for x in model_root if x.get("edge") == "1"]:
                 "endFill": "0",
             }
         )
+    c.set("style", style_str(d))
+
+# D138: Classroom's two new rows would push it out of its frame: the box moves up,
+# its lines to Account stay where they are.
+CLASS_UP = 0 if LEVEL == "core" else 24
+room = by_name["Classroom"]
+geo[room] = (geo[room][0], geo[room][1] - CLASS_UP, geo[room][2])
+cells[room].find("mxGeometry").set("y", str(geo[room][1]))
+for c in [x for x in model_root if x.get("source") == room]:
+    d = style_dict(c.get("style"))
+    d["exitY"] = f"{float(d['exitY']) + CLASS_UP / new_h[room]:.4f}"
     c.set("style", style_str(d))
 
 for c in [x for x in model_root if x.get("edge") == "1"]:
@@ -1105,9 +1136,44 @@ add_edge(
     None,
     None,
 )
+# --- D138: Classroom ◆ AssignedTask and ◆ ClassNotice straight up. AssignedTask ◇
+# Task down the gap right of the frame; ClassNotice ◇ Account over the identity frame.
+for eid, part, x_line in (("n32", "AssignedTask", 1060), ("n33", "ClassNotice", 925)):
+    add_edge(
+        eid,
+        "Classroom",
+        part,
+        (frac_x("Classroom", x_line), 0.0),
+        (frac_x(part, x_line), 1.0),
+        [],
+        "1",
+        "0..*" if part == "AssignedTask" else "0..1",
+        like=("Response", "Review"),
+    )
+y_task = geo[by_name["Task"]][1] + 20
+add_edge(
+    "n34",
+    "AssignedTask",
+    "Task",
+    (1.0, 0.5),
+    (1.0, frac_y("Task", y_task)),
+    [(1172, geo["Assigned"][1] + new_h["Assigned"] / 2), (1172, y_task)],
+    "0..*",
+    "1",
+)
+add_edge(
+    "n35",
+    "ClassNotice",
+    "Account",
+    (1.0, 0.5),
+    (0.5, 0.0),
+    [(ac[0] + ac[2] / 2, geo["Notice"][1] + new_h["Notice"] / 2)],
+    "0..*",
+    "1",
+)
 for eid in (
     "n4", "n6", "n7", "n8", "n9", "n10", "n11", "n13", "n14", "n15",
-    "n20", "n21", "n22", "n23", "n29",
+    "n20", "n21", "n22", "n23", "n29", "n32", "n33",
 ):  # a part of its whole  # fmt: skip
     comp = next(x for x in model_root if x.get("id") == eid)
     cd = style_dict(comp.get("style"))
@@ -1129,6 +1195,8 @@ for lid, (ox, oy) in {
     "n20-s": (24, -12), "n20-t": (12, -16), "n21-s": (24, -12), "n21-t": (-16, -12),
     "n22-s": (24, -12), "n22-t": (-16, -12), "n23-s": (-24, -12), "n23-t": (16, -12),
     "n29-s": (-14, -12), "n29-t": (20, -12), "n31-s": (22, 12), "n31-t": (-16, 12),
+    "n32-s": (12, -16), "n32-t": (14, 14), "n33-s": (-12, -16), "n33-t": (14, 14),
+    "n34-s": (16, -12), "n34-t": (12, -12), "n35-s": (22, -12), "n35-t": (12, -14),
 }.items():  # fmt: skip
     lab = next(x for x in model_root if x.get("id") == lid)
     lab.find("mxGeometry").find("mxPoint").attrib.update({"x": str(ox), "y": str(oy)})
@@ -1185,6 +1253,9 @@ for c in model_root:
         g.set("x", str(float(g.get("x")) + dx))
         g.set("width", str(float(g.get("width")) + dw))
         y0, h0 = float(g.get("y")), float(g.get("height"))
+        if c.get("id") == "zone-classroom" and LEVEL != "core":  # D138: room for its two parts
+            g.set("y", "175")
+            g.set("height", str(y0 + h0 - 175))
         if y0 + h0 < bottom and y0 + h0 > 1700:
             g.set("height", str(bottom - y0))
 

@@ -47,6 +47,8 @@
 | **1.21** | **03/11/2026** | **D090.** +1 FR: FR-98 đoạn đọc viết quanh 3–5 từ đang luyện dở: mô hình ngôn ngữ viết theo band (học viên trả 0,1 lượt mỗi đoạn mới, đọc lại miễn phí) hoặc ghép từ cụm của chính học viên (miễn phí); mỗi lần đọc là một lượt của từng từ. Collection `drill_passage` (lược đồ phiên bản 19). | D090 (APPROVED) |
 | **1.22** | **04/11/2026** | **D091.** Phiên đăng nhập mang bằng JWT (HS256) trong cookie `HttpOnly`, `SameSite=Lax`, ký bằng khoá của bản triển khai; mỗi token vẫn ứng với một bản ghi `session` nên đăng xuất, đổi mật khẩu, tắt tài khoản vẫn thu hồi phiên ngay (BR-09 giữ nguyên). NFR-07 sửa theo; thay QD-07. Phiên mở trước bản này phải đăng nhập lại một lần. | D091 (APPROVED) |
 | **1.33** | **16/11/2026** | **D108.** Lưu trữ lớp là thu lại quyền: giảng viên của lớp đã lưu trữ không còn xem, duyệt bài hay giao lộ trình cho học viên của lớp đó; khôi phục lớp thì có lại. Thêm học viên bằng email của giảng viên hay quản trị viên báo "không phải tài khoản sinh viên". Sửa FR-88, thêm AC-88.4, AC-88.5 | D108 |
+| **1.51** | **26/12/2026** | **D138. Không thêm FR.** Trang lớp của sinh viên: việc được giao, nhận xét của giảng viên, tin ghim; giảng viên giao đề kèm hạn và ghim tin ở trang lớp. Sửa FR-88, AC-88.1, AC-88.2, UC-30, UC-36; thêm AC-88.14 đến AC-88.20 | D138 |
+| **1.50** | **26/12/2026** | **D137. Không thêm FR.** Phiên âm IPA cạnh từ và cụm từ tiếng Anh ở bản AI viết lại, sổ cụm từ và các bài luyện (UC-25, UC-26); trang Tiến độ và bản in bỏ khối "Thói quen nói qua các bài" (sửa AC-97.5) | D137 |
 | **1.49** | **18/12/2026** | **SCRUM-222. Không thêm FR.** Tài liệu sửa cho khớp mã, mã không đổi: hàng đợi duyệt xếp bài nộp sớm nhất trước, đúng như `queue_with_locks` (FR-29, AC-29.1, UC-05 bước 1, US-13); mục 2.1, C-02, 7.1 và 7.3 ghi MongoDB 7 và Redis thay cho SQLite, PostgreSQL, RabbitMQ; quy tắc nghiệp vụ của tính năng đã gỡ gạch đi (BR-04, BR-05 theo D064; BR-18..BR-25, BR-27, BR-37 theo D078; BR-29..BR-31 theo D075), BR-12 viết lại theo tài khoản bằng email (D103), FR-76 ghi đã gỡ (SCRUM-182); ma trận truy vết mục 10 viết lại theo test và tệp có thật, FR-61..FR-64 (D078) và FR-67..FR-70, FR-73 (D075) gạch khỏi ma trận; `test_the_traceability_matrix_names_only_real_files_and_tests` giữ ma trận đúng | SCRUM-222 |
 | **1.48** | **14/12/2026** | **D136. Không thêm FR.** Mọi trang đang phục vụ vẽ bằng React + TypeScript, kể cả khung chung (thanh bên, menu tài khoản, thông báo, hướng dẫn lần đầu, bảng thực nghiệm), trang giới thiệu, bảng band, đăng nhập, đăng ký, quên mật khẩu; bỏ Jinja2. C-03 và phần giao diện viết lại; hành vi, chữ và API không đổi | D136 |
 | **1.47** | **14/12/2026** | **D135. Không thêm FR.** Gỡ cổng thử trong ứng dụng: payOS là cổng duy nhất; AC-71.4, AC-71.5, AC-91.6, AC-100.5 và BR-34 viết lại cho một cổng; đơn gói tháng và nâng gói nay trả được qua payOS | D135 |
@@ -1578,15 +1580,15 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 | **AC-87.2** — *Given* dịch vụ tính lượt không trả lời lúc thanh toán, *When* gọi lại sau, *Then* lượt được cộng (`test_a_pack_paid_while_metering_was_away_is_credited_later`). |
 | **AC-87.3** — *Given* bản không tính lượt, *When* đặt gói, *Then* 409 (`test_no_packs_where_runs_are_not_counted`). |
 
-### FR-88 — Lớp học (D054, D071, D075, D108, D109)
+### FR-88 — Lớp học (D054, D071, D075, D108, D109, D138)
 
-**Mô tả:** Quản trị viên tạo lớp và phân công giảng viên. D109: học viên vào lớp chỉ bằng việc của chính mình, vì giảng viên của lớp xem được bài của học viên: giảng viên mời theo email và học viên chấp nhận hay từ chối ở trang **Lớp của tôi**, hoặc học viên nhập mã lớp 6 ký tự giảng viên đưa (giảng viên bật, đổi, tắt mã); quản trị viên vẫn thêm thẳng theo email; học viên rời lớp được. Lời mời chưa trả lời không cho giảng viên quyền gì. Email: sinh viên được mời nhận thư "Lời mời vào lớp"; khi sinh viên vào lớp, mỗi giảng viên của lớp nhận thư "Học viên mới vào lớp" (chỉ tới email đã xác minh, mỗi sự kiện một thư). Lớp chỉ dùng để giới hạn giảng viên chấm bài của học viên lớp mình (D071) và để nhóm học viên theo band khi giao lộ trình (D074). D075 bỏ giao đề đánh giá (và mã lớp, D109 đặt lại theo cách mới). D108: lớp đã lưu trữ không cho giảng viên quyền nào trên học viên của lớp (xem, duyệt, giao lộ trình, nhận thông báo); kết quả và lịch sử duyệt vẫn giữ, quản trị viên vẫn xem được; giảng viên của lớp hoặc quản trị viên khôi phục lớp thì quyền trở lại. Email của giảng viên hay quản trị viên được báo "không phải tài khoản sinh viên".
+**Mô tả:** Quản trị viên tạo lớp và phân công giảng viên. D109: học viên vào lớp chỉ bằng việc của chính mình, vì giảng viên của lớp xem được bài của học viên: giảng viên mời theo email và học viên chấp nhận hay từ chối ở trang **Lớp của tôi**, hoặc học viên nhập mã lớp 6 ký tự giảng viên đưa (giảng viên bật, đổi, tắt mã); quản trị viên vẫn thêm thẳng theo email; học viên rời lớp được. Lời mời chưa trả lời không cho giảng viên quyền gì. Email: sinh viên được mời nhận thư "Lời mời vào lớp"; khi sinh viên vào lớp, mỗi giảng viên của lớp nhận thư "Học viên mới vào lớp" (chỉ tới email đã xác minh, mỗi sự kiện một thư). Lớp chỉ dùng để giới hạn giảng viên chấm bài của học viên lớp mình (D071) và để nhóm học viên theo band khi giao lộ trình (D074). D075 bỏ giao đề đánh giá và mã lớp; D109 đặt lại mã lớp, D138 đặt lại việc giao đề, đều theo cách mới. D138: giảng viên giao đề kèm ngày hạn và ghim một tin ngắn cho lớp; sinh viên mở trang của lớp thấy tin ghim, việc được giao kèm trạng thái chưa nộp, đã nộp hay đã duyệt, và nhận xét mới nhất của giảng viên lớp đó trên bài của mình. D108: lớp đã lưu trữ không cho giảng viên quyền nào trên học viên của lớp (xem, duyệt, giao lộ trình, nhận thông báo); kết quả và lịch sử duyệt vẫn giữ, quản trị viên vẫn xem được; giảng viên của lớp hoặc quản trị viên khôi phục lớp thì quyền trở lại. Email của giảng viên hay quản trị viên được báo "không phải tài khoản sinh viên".
 **Ưu tiên:** S
 
 | Acceptance Criteria |
 | --- |
-| **AC-88.1** — *Given* một lớp, *When* quản trị viên thêm học viên theo email, *Then* học viên vào lớp ngay, giảng viên thấy họ theo họ tên và lớp không có phần bài đã giao (`test_an_administrator_adds_students_and_the_teacher_sees_them_by_name`). |
-| **AC-88.2** — *Given* một học viên, *When* tạo lớp, xem danh sách lớp của giảng viên hay xem bài được giao, *Then* 403 hoặc 404 (`test_students_cannot_make_classes_and_classes_set_no_assessments`). |
+| **AC-88.1** — *Given* một lớp, *When* quản trị viên thêm học viên theo email, *Then* học viên vào lớp ngay, giảng viên thấy họ theo họ tên và lớp mới chưa giao đề nào (`test_an_administrator_adds_students_and_the_teacher_sees_them_by_name`). |
+| **AC-88.2** — *Given* một học viên, *When* tạo lớp, xem danh sách lớp của giảng viên hay giao đề cho lớp, *Then* 403 (`test_students_cannot_make_classes_or_set_anything_to_them`). |
 | **AC-88.3** — *Given* lớp của giảng viên khác, *When* mở, *Then* 404 (`test_another_teachers_class_is_not_found`). |
 | **AC-88.4** — *Given* học viên trong lớp của giảng viên, *When* lớp bị lưu trữ, *Then* giảng viên nhận 404 khi mở báo cáo và ghi âm, bài không còn trong hàng chờ của họ, danh sách lớp và kết quả vẫn còn; khi khôi phục, giảng viên xem lại được (`test_an_archived_class_gives_its_teachers_no_access_until_restored`). |
 | **AC-88.5** — *Given* thêm học viên, *When* nhập email của một giảng viên, *Then* email đó nằm trong `not_students`, không nằm trong `unknown` (`test_a_staff_address_is_said_not_to_be_a_student`). |
@@ -1598,6 +1600,13 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 | **AC-88.11** — *Given* giảng viên mời một học viên có email đã xác minh, *When* gửi lời mời, *Then* học viên nhận đúng một email có tên lớp, tên giảng viên và đường tới trang Lớp của tôi; mời lại khi chưa trả lời không gửi thêm (`test_an_invited_student_gets_one_email_with_the_way_to_answer`). |
 | **AC-88.12** — *Given* một lớp, *When* học viên chấp nhận lời mời hoặc nhập mã, *Then* giảng viên của lớp nhận email nêu học viên, cách vào và sĩ số; vào lại khi đã là thành viên không gửi (`test_the_teachers_hear_when_a_student_accepts_or_joins_by_code`). |
 | **AC-88.13** — *Given* bus giao lại cùng một sự kiện, *When* xử lý lần hai, *Then* không có email thứ hai (`test_a_second_delivery_of_an_event_sends_no_second_email`). |
+| **AC-88.14** — *Given* giảng viên giao một đề kèm ngày hạn, *When* sinh viên mở trang lớp, *Then* đề ở trạng thái chưa nộp; nộp bài thì thành đã nộp; giảng viên duyệt thì thành đã duyệt (`test_an_assignment_goes_from_to_do_to_submitted_to_reviewed`). Bài nộp trước lúc giao và bài không dùng được không tính (`test_an_answer_from_before_or_one_that_could_not_be_used_does_not_count`). |
+| **AC-88.15** — *Given* một lớp, *When* giảng viên giao đề không có thật, ngày đã qua hay quá 30 đề, *Then* hệ thống từ chối (`test_what_can_be_assigned`, `test_a_class_holds_a_bounded_number_of_assignments`). |
+| **AC-88.16** — *Given* một lớp, *When* giảng viên ghim tin, *Then* sinh viên thấy đúng một tin; tin mới thay tin cũ, gỡ thì mất (`test_a_class_shows_one_notice_until_it_is_replaced_or_taken_down`). |
+| **AC-88.17** — *Given* giảng viên của lớp đã viết nhận xét khi duyệt, *When* sinh viên mở trang lớp, *Then* thấy nhận xét trên bài của mình, không thấy của lớp khác hay của bạn cùng lớp (`test_the_page_gathers_what_this_class_teachers_wrote_and_nothing_else`). |
+| **AC-88.18** — *Given* một lớp, *When* người không phải thành viên mở trang lớp, *Then* 404; thành viên không nhận được mã lớp hay danh sách thành viên (`test_only_a_member_opens_the_class_and_never_reads_its_code_or_its_roster`). |
+| **AC-88.19** — *Given* lớp đã lưu trữ, *When* sinh viên mở trang lớp, *Then* không còn việc nào được giao (`test_an_archived_class_asks_for_nothing_more`). |
+| **AC-88.20** — *Given* lớp có đề đã giao, *When* giảng viên mở trang lớp, *Then* thấy ai đã nộp kèm bài của họ và ai chưa (`test_a_teacher_sees_who_has_answered_and_who_has_not`); *When* đổi hạn, *Then* bài đã nộp vẫn tính (`test_moving_the_day_keeps_what_was_handed_in`). |
 
 **Ghi chú (SCRUM-182, 06/12/2026):** trang lớp gom sinh viên theo band muốn đạt; sinh viên chưa chọn band cũng là một nhóm để giảng viên giao lộ trình (API giao lộ trình vốn nhận mọi thành viên của lớp, `test_a_class_shows_each_learners_bands_and_a_teacher_assigns_a_path`). Danh sách lớp mở bằng cả hàng, câu giải thích của từng khối nằm sau dấu ⓘ, các câu hỏi xác nhận dùng hộp thoại của ứng dụng.
 
@@ -1704,7 +1713,7 @@ Bốn yêu cầu này trả lời bốn câu hỏi mà một hệ thống chấm
 | **AC-97.2** — *Given* bản chép lời có từ máy nghe chưa rõ, *When* lấy danh sách luyện, *Then* mỗi từ có đoạn ghi âm của nó, cụm 3–4 từ quanh nó và mẹo khi chính tả cho phép; từ ngập ngừng, số và từ trùng bị bỏ (`test_the_unclear_words_are_offered_with_their_place_phrase_and_tip`). |
 | **AC-97.3** — *Given* học viên nói lại cụm, *When* máy nghe rõ từ đó hai lượt liền, *Then* từ là đã xong; một lượt chưa rõ đưa từ vào ôn ngắt quãng với ngày đến hạn (`test_two_clear_takes_close_a_word_and_a_miss_sends_it_to_review`). |
 | **AC-97.4** — *Given* một lượt không đo được (im lặng, không phải tiếng Anh), *When* gửi, *Then* lượt đó không tính và học viên được nhắc nói lại (`test_a_take_nothing_could_be_measured_from_does_not_count`). |
-| **AC-97.5** — *Given* học viên có các bài đánh giá, *When* mở trang Tiến độ, *Then* có đường "Từ máy nghe chưa rõ" theo phần trăm số từ mỗi bài (thấp hơn là tốt) và danh sách từ đang luyện dở (`test_progress_shows_the_unclear_share_and_the_open_words`). |
+| **AC-97.5** — *Given* học viên có các bài đánh giá, *When* mở trang Tiến độ, *Then* có danh sách từ đang luyện dở; tỉ lệ từ máy nghe chưa rõ của mỗi bài vẫn có trong `GET /api/v1/me/progress`, không vẽ lên trang (D137) (`test_progress_shows_the_unclear_share_and_the_open_words`). |
 | **AC-97.6** — *Given* quản trị viên xoá dữ liệu một người học, *When* xoá xong, *Then* các từ luyện lại của người đó cũng bị xoá (`test_erasing_a_participant_forgets_their_drills`). |
 
 ### FR-98 — Đoạn đọc viết quanh từ đang luyện dở (D090)
@@ -1906,13 +1915,13 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 | UC-27 | Sinh viên nạp lượt qua payOS | Sinh viên | Cổng thanh toán | FR-85, FR-87, FR-91 (D075) | S |
 | UC-28 | Giảng viên nhờ AI soạn nháp bài học | — *(use case mở rộng của UC-20)* | — | FR-91 (D075) | C |
 | UC-29 | Giảng viên quản lý ngân hàng đề theo band | Giảng viên | — | FR-01, D076, D078 | S |
-| UC-30 | Giảng viên quản lý lớp và giao lộ trình band | Giảng viên, Quản trị viên | — | FR-88 (D054, D071, D075, D108, D109), D074 | S |
+| UC-30 | Giảng viên quản lý lớp và giao lộ trình band | Giảng viên, Quản trị viên | — | FR-88 (D054, D071, D075, D108, D109, D138), D074 | S |
 | UC-31 | Giảng viên xem thống kê lớp theo band | Giảng viên | — | FR-29, D078 *(FR-76 gỡ ngày 06/12/2026, SCRUM-182)* | S |
 | UC-32 | Quản trị viên đặt giá lượt và gói lượt | Quản trị viên | — | FR-85, FR-87, D078 | S |
 | UC-33 | Quản trị viên theo dõi AI viết lại và chọn gói nhà cung cấp | Quản trị viên | — | D072, D073 | S |
 | UC-34 | Quản trị viên cộng lượt cho một tài khoản | Quản trị viên | — | FR-85 (D049) | C |
 | UC-35 | Đặt lại mật khẩu bằng mã gửi qua email | Sinh viên, Giảng viên, Quản trị viên | — | FR-92, FR-93 (D079) | S |
-| UC-36 | Sinh viên vào lớp bằng mã lớp hoặc lời mời | Sinh viên | Giảng viên | FR-88 (D109) | S |
+| UC-36 | Sinh viên vào lớp bằng mã lớp hoặc lời mời | Sinh viên | Giảng viên | FR-88 (D109, D138) | S |
 | UC-37 | Sinh viên tự đăng ký và xác minh email | Sinh viên | — | FR-93, FR-103 (D079, D101) | S |
 | UC-38 | Sinh viên luyện lại từ máy nghe kém rõ | — *(use case mở rộng của UC-04)* | — | FR-97 (D089) | C |
 | UC-39 | Sinh viên đọc đoạn văn AI viết quanh từ đang luyện dở | — *(use case mở rộng của UC-38)* | — | FR-98 (D090, D107) | C |
@@ -2388,7 +2397,7 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 
 1. Hệ thống giữ trước giá một lần viết lại (UC-32).
 2. Hệ thống gửi bản chép lời tới nhà cung cấp mô hình đang chọn (UC-33).
-3. Hệ thống lưu bản viết lại cùng bài, trừ lượt và thêm các cụm từ mới vào sổ cụm từ (UC-26).
+3. Hệ thống lưu bản viết lại cùng bài, trừ lượt và thêm các cụm từ mới vào sổ cụm từ (UC-26). Câu gợi ý, cụm từ, từ mới và từng câu của bản viết lại có phiên âm IPA giọng Mỹ tra từ CMUdict; từ không có trong từ điển thì không hiện phiên âm.
 
 **Luồng thay thế:**
 
@@ -2411,7 +2420,7 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 
 **Luồng chính:**
 
-1. Hệ thống hiện các thẻ đến hạn hôm nay.
+1. Hệ thống hiện các thẻ đến hạn hôm nay, mỗi cụm từ kèm phiên âm IPA (tra lúc đọc, không lưu).
 2. Sinh viên tự đánh giá nhớ hay chưa nhớ từng thẻ.
 3. Hệ thống dời lịch ôn của thẻ theo câu trả lời.
 
@@ -2505,7 +2514,7 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 | --- | --- |
 | **Mã** | UC-30 |
 | **Actor chính** | Giảng viên |
-| **Mô tả** | Tạo lớp, mời học viên bằng email hoặc đưa mã lớp (D109), xem học viên theo band đang học và giao một lộ trình đã xuất bản cho một nhóm band (D054, D071, D074, D075) |
+| **Mô tả** | Tạo lớp, mời học viên bằng email hoặc đưa mã lớp (D109), xem học viên theo band đang học và giao một lộ trình đã xuất bản cho một nhóm band; giao đề kèm hạn và ghim tin cho lớp (D054, D071, D074, D075, D138) |
 | **Tiền điều kiện** | Đã đăng nhập với vai trò giảng viên |
 | **Kích hoạt** | Giảng viên mở trang Lớp học |
 
@@ -2522,6 +2531,8 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 - **2a. Email không có tài khoản:** Báo không tìm thấy, không mời.
 - **2b. Quản trị viên thêm:** Học viên vào lớp ngay, không cần chấp nhận.
 - **4a. Học viên ngoài lớp của giảng viên:** Từ chối.
+- **4b. Giao đề (D138):** Giảng viên chọn một đề và ngày hạn; mọi học viên của lớp thấy đề đó ở trang lớp, giảng viên thấy từng người đã nộp hay chưa và mở được bài đã nộp. Giảng viên đổi hạn được, bài đã nộp vẫn tính; bỏ đề đã giao được; bài đã nộp vẫn giữ.
+- **4c. Ghim tin (D138):** Giảng viên viết một tin tối đa 200 ký tự; tin mới thay tin cũ, gỡ được.
 
 **Hậu điều kiện:** Học viên trong nhóm học theo lộ trình được giao.
 
@@ -2675,6 +2686,7 @@ Quản trị viên xoá tài khoản của **mọi vai trò** trong khung chi ti
 - **1a. Vào bằng mã:** Sinh viên nhập mã 6 ký tự; mã đúng của lớp đang chạy thì vào lớp ngay.
 - **2a. Từ chối:** Lời mời mất, giảng viên không có quyền gì.
 - **1b. Mã sai, đã đổi, đã tắt hay lớp đã lưu trữ:** Báo "mã lớp không đúng hoặc lớp đã kết thúc"; sai quá 10 lần một phút thì chờ một phút.
+- **4b. Xem lớp (D138):** Sinh viên bấm **Xem lớp**, thấy tin ghim, việc được giao kèm hạn và trạng thái, nhận xét mới nhất của giảng viên. Bấm một đề chưa nộp thì mở trang Nộp bài với đề đó; bấm một nhận xét thì mở báo cáo.
 - **4a. Rời lớp:** Sinh viên bấm **Rời lớp** và xác nhận; giảng viên không còn xem bài của sinh viên.
 
 **Hậu điều kiện:** Sinh viên là thành viên lớp; giảng viên của lớp có quyền trên bài của sinh viên đến khi sinh viên rời lớp hoặc lớp bị lưu trữ.

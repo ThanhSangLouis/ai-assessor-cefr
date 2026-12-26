@@ -3,6 +3,7 @@
 // because the component is keyed by the step.
 import { Fragment, useEffect, useState } from "react";
 import { Icon } from "../../ui/Icon";
+import { Ipa } from "../../ui/Ipa";
 import { gapSegments, hintSegments } from "./model";
 import type { Step } from "./types";
 
@@ -115,14 +116,14 @@ function StepContent({ step }: { step: Step }) {
             )}
           </p>
           <p className="eyebrow">Ngân hàng từ</p>
-          <Chips words={step.hint_words} cls="word-chips bank" />
+          <Chips words={step.hint_words} ipa={step.ipa} cls="word-chips bank" />
         </>
       );
     case "keywords":
       return (
         <>
           <KeywordTask instruction={step.instruction} />
-          <KeywordList words={step.keywords} />
+          <KeywordList words={step.keywords} ipa={step.ipa} />
         </>
       );
     case "starter":
@@ -138,7 +139,7 @@ function StepContent({ step }: { step: Step }) {
           {(step.keywords ?? []).length > 0 && (
             <>
               <p className="eyebrow">Nên dùng</p>
-              <Chips words={step.keywords} />
+              <Chips words={step.keywords} ipa={step.ipa} />
             </>
           )}
         </>
@@ -155,7 +156,7 @@ function StepContent({ step }: { step: Step }) {
             </p>
           )}
           <p className="eyebrow">Ngân hàng từ</p>
-          <Chips words={step.hint_words} cls="word-chips bank" />
+          <Chips words={step.hint_words} ipa={step.ipa} cls="word-chips bank" />
         </>
       );
     case "outline":
@@ -198,7 +199,7 @@ function ModelAudio({ src, label = "Giọng mẫu" }: { src: string | null | und
 }
 
 /** Offer a pronunciation when the device has an English voice. */
-function KeywordList({ words }: { words: Step["keywords"] }) {
+function KeywordList({ words, ipa }: { words: Step["keywords"]; ipa: Step["ipa"] }) {
   const [voice, setVoice] = useState<SpeechSynthesisVoice>();
   useEffect(() => {
     if (!("speechSynthesis" in window)) return;
@@ -228,12 +229,12 @@ function KeywordList({ words }: { words: Step["keywords"] }) {
         <b>Dùng các từ sau</b>
         {voice && <span className="keyword-listen">Bấm vào từ để nghe mẫu</span>}
       </div>
-      {!voice ? <Chips words={words} cls={chipClass} /> : (
+      {!voice ? <Chips words={words} ipa={ipa} cls={chipClass} /> : (
       <ul className={chipClass}>
         {words.map((word, i) => (
           <li className="spoken-word" key={i}>
             <button type="button" aria-label={`Nghe từ ${word}`} onClick={() => listen(word)}>
-              <Icon name="volume" /><span lang="en">{word}</span>
+              <Icon name="volume" /><span lang="en">{word}</span> <Ipa text={ipa?.[word]} />
             </button>
           </li>
         ))}
@@ -243,13 +244,13 @@ function KeywordList({ words }: { words: Step["keywords"] }) {
   );
 }
 
-function Chips({ words, cls = "word-chips" }: { words: readonly string[] | undefined; cls?: string }) {
+function Chips({ words, ipa, cls = "word-chips" }: { words: readonly string[] | undefined; ipa?: Step["ipa"]; cls?: string }) {
   if (!words || words.length === 0) return null;
   return (
     <ul className={cls}>
       {words.map((w, i) => (
         <li key={i} lang="en">
-          {w}
+          {w} <Ipa text={ipa?.[w]} />
         </li>
       ))}
     </ul>
@@ -333,7 +334,7 @@ function Outline({ step }: { step: Step }) {
       {(step.keywords ?? []).length > 0 && (
         <>
           <p className="eyebrow">Từ của bài nên dùng</p>
-          <Chips words={step.keywords} />
+          <Chips words={step.keywords} ipa={step.ipa} />
         </>
       )}
       {Number(step.prep_seconds) > 0 && <Prep seconds={Number(step.prep_seconds)} />}

@@ -18,6 +18,7 @@ import { TablePager, usePaging } from "../Paging";
 import { PeoplePicker, type PeoplePickerHandle } from "../PeoplePicker";
 import { loadError, say } from "../support";
 import type { ClassDetail, ClassRow, Member } from "../types";
+import { AssignedCard, NoticeCard } from "./ClassAsks";
 import { NO_BAND, groupsWithNone, type BandGroup } from "./bands";
 import { splitByArchived } from "./listGroups";
 import { statusName } from "../../student/legacy";
@@ -342,6 +343,13 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
             <p className="muted">Đang tắt.</p>
           )}
         </section>
+      )}
+
+      {!c.archived && (
+        <>
+          <AssignedCard c={c} changes={changes} />
+          <NoticeCard c={c} changes={changes} />
+        </>
       )}
 
       <section className="card" aria-labelledby="members-h">

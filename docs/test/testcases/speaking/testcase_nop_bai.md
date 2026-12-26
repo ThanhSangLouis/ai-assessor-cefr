@@ -107,16 +107,16 @@ Lấy điều kiện và dữ liệu theo mã ca ở mục 2. Các ca trong bả
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Hủy đếm ngược chuẩn bị | [Màn Nộp bài](../../../../frontend/src/student/submit/Submit.tsx) | TC_SUBMIT_N01 | [AC-55.2](../../../srs/SRS.md#L1080) — AC liên quan |
-| Bắt đầu nói trước khi hết giờ chuẩn bị | [Màn Nộp bài](../../../../frontend/src/student/submit/Submit.tsx) | TC_SUBMIT_N02 | [AC-55.2](../../../srs/SRS.md#L1080) — AC liên quan |
-| Tạm dừng khi nghe lại | [Bộ ghi và nghe lại](../../../../frontend/src/student/Recorder.tsx) | TC_SUBMIT_N03 | [FR-39](../../../srs/SRS.md#L385), [UC-01](../../../srs/SRS.md#L1977) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Đổi tệp trước khi nộp | [Bộ ghi và nghe lại](../../../../frontend/src/student/Recorder.tsx) | TC_SUBMIT_N04 | [FR-39](../../../srs/SRS.md#L385), [UC-01](../../../srs/SRS.md#L1977) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Giữ bản ghi khi hủy đổi đề | [Màn Nộp bài](../../../../frontend/src/student/submit/Submit.tsx) · `backToTasks` | TC_SUBMIT_E01 | [FR-39](../../../srs/SRS.md#L385), [UC-01](../../../srs/SRS.md#L1977) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Quay lại màn nộp sau khi xem kết quả | [Màn Nộp bài](../../../../frontend/src/student/submit/Submit.tsx) · [Điều hướng kết quả](../../../../frontend/src/student/progress/Progress.tsx) | TC_SUBMIT_E02 | [AC-27.7](../../../srs/SRS.md#L706) — SRS dẫn tên test |
-| Đề đã chọn hiện trên màn ghi âm | [Chọn đề và màn ghi âm](../../../../frontend/src/student/submit/Submit.tsx) | TC_SP_N01 | [UC-01](../../../srs/SRS.md#L1977) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Tải tệp, nghe lại rồi nộp | [Nghe lại và gửi bài](../../../../frontend/src/student/submit/Submit.tsx#L203) | TC_SP_N02 | [AC-39.1](../../../srs/SRS.md#L392), [AC-02.1](../../../srs/SRS.md#L348) — AC liên quan |
-| Không gửi bản ghi quá ngắn | [Nghe lại và gửi bài](../../../../frontend/src/student/submit/Submit.tsx#L203) | TC_SP_B01 | [AC-39.8](../../../srs/SRS.md#L399), [AC-07.1](../../../srs/SRS.md#L433) — AC liên quan |
-| Báo lỗi khi trình duyệt không gửi được bài | [Thông báo khi mất kết nối](../../../../frontend/src/student/submit/Submit.tsx#L218) | TC_SP_A05 | [UC-01](../../../srs/SRS.md#L1977), [FR-02](../../../srs/SRS.md#L341) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Hủy đếm ngược chuẩn bị | [Màn Nộp bài](../../../../frontend/src/student/submit/Submit.tsx) | TC_SUBMIT_N01 | [AC-55.2](../../../srs/SRS.md#L1082) — AC liên quan |
+| Bắt đầu nói trước khi hết giờ chuẩn bị | [Màn Nộp bài](../../../../frontend/src/student/submit/Submit.tsx) | TC_SUBMIT_N02 | [AC-55.2](../../../srs/SRS.md#L1082) — AC liên quan |
+| Tạm dừng khi nghe lại | [Bộ ghi và nghe lại](../../../../frontend/src/student/Recorder.tsx) | TC_SUBMIT_N03 | [FR-39](../../../srs/SRS.md#L387), [UC-01](../../../srs/SRS.md#L1986) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Đổi tệp trước khi nộp | [Bộ ghi và nghe lại](../../../../frontend/src/student/Recorder.tsx) | TC_SUBMIT_N04 | [FR-39](../../../srs/SRS.md#L387), [UC-01](../../../srs/SRS.md#L1986) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Giữ bản ghi khi hủy đổi đề | [Màn Nộp bài](../../../../frontend/src/student/submit/Submit.tsx) · `backToTasks` | TC_SUBMIT_E01 | [FR-39](../../../srs/SRS.md#L387), [UC-01](../../../srs/SRS.md#L1986) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Quay lại màn nộp sau khi xem kết quả | [Màn Nộp bài](../../../../frontend/src/student/submit/Submit.tsx) · [Điều hướng kết quả](../../../../frontend/src/student/progress/Progress.tsx) | TC_SUBMIT_E02 | [AC-27.7](../../../srs/SRS.md#L708) — SRS dẫn tên test |
+| Đề đã chọn hiện trên màn ghi âm | [Chọn đề và màn ghi âm](../../../../frontend/src/student/submit/Submit.tsx) | TC_SP_N01 | [UC-01](../../../srs/SRS.md#L1986) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Tải tệp, nghe lại rồi nộp | [Nghe lại và gửi bài](../../../../frontend/src/student/submit/Submit.tsx#L203) | TC_SP_N02 | [AC-39.1](../../../srs/SRS.md#L394), [AC-02.1](../../../srs/SRS.md#L350) — AC liên quan |
+| Không gửi bản ghi quá ngắn | [Nghe lại và gửi bài](../../../../frontend/src/student/submit/Submit.tsx#L203) | TC_SP_B01 | [AC-39.8](../../../srs/SRS.md#L401), [AC-07.1](../../../srs/SRS.md#L435) — AC liên quan |
+| Báo lỗi khi trình duyệt không gửi được bài | [Thông báo khi mất kết nối](../../../../frontend/src/student/submit/Submit.tsx#L218) | TC_SP_A05 | [UC-01](../../../srs/SRS.md#L1986), [FR-02](../../../srs/SRS.md#L343) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

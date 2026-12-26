@@ -218,7 +218,28 @@ CLASSES = [
             "- teachers: Account [0..*]",
             "- members: Account [0..*]",
             "- invited: Account [0..*]",
+            "- assignedTasks: AssignedTask [0..*]",
+            "- notice: ClassNotice [0..1]",
             "- archived: bool",
+        ],
+    ),
+    _e(
+        "Assigned",
+        "AssignedTask",
+        [
+            "- assignmentId: str",
+            "- task: Task",
+            "- dueOn: date",
+            "- assignedAt: datetime",
+        ],
+    ),
+    _e(
+        "Notice",
+        "ClassNotice",
+        [
+            "- text: str",
+            "- author: Account",
+            "- postedAt: datetime",
         ],
     ),
     _e(
@@ -621,6 +642,11 @@ EDGES = [
     ("Class", "Account", "0..* : members 0..*", "nn"),
     # D109: a student invited and not yet answered is not a member.
     ("Class", "Account", "0..* : invited 0..*", "nn"),
+    # D138: what the class asks of its students and tells them.
+    ("Class", "Assigned", "1 : 0..*", "comp"),
+    ("Class", "Notice", "1 : 0..1", "comp"),
+    ("Assigned", "Task", "0..* : 1", "assoc"),
+    ("Notice", "Account", "0..* : 1", "assoc"),
     ("Path", "Unit", "1 : 0..*", "comp"),
     ("Unit", "Lesson", "1 : 0..*", "comp"),
     ("Lesson", "Step", "1 : 1..12", "comp"),
@@ -696,7 +722,7 @@ ZONES = [
     ("commerce", "Thương mại: ví lượt, gói tháng, đơn mua", 0,
      [(4, ["Wallet", "Grant", "MPlan"]), (5, ["Order", "POffer"]),
       (6, ["OrderSt", "Price", "RPack"])]),
-    ("classroom", "Lớp học", 1, [(0, ["Class"])]),
+    ("classroom", "Lớp học", 1, [(0, ["Class", "Assigned", "Notice"])]),
     ("assessment", "Đánh giá", 1,
      [(1, ["Task", "Upgrade", "UChange", "UPhrase", "Comment", "Vocab"]),
       (2, ["Resp", "Review", "Assess"]),

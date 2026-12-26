@@ -101,16 +101,16 @@ Lấy điều kiện và dữ liệu theo mã ca ở mục 2. Các ca trong bả
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Học viên đăng nhập thành công | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_N01 | [UC-17](../../../srs/SRS.md#L2208), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Giảng viên vào đúng hàng đợi | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_N02 | [UC-17](../../../srs/SRS.md#L2208), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Bỏ trống email | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_A01 | [UC-17](../../../srs/SRS.md#L2208), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Email sai định dạng | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_A02 | [UC-17](../../../srs/SRS.md#L2208), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Bỏ trống mật khẩu | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_A03 | [UC-17](../../../srs/SRS.md#L2208), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Mật khẩu sai một lần | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_A04 | [NFR-07](../../../srs/SRS.md#L2873), [UC-17](../../../srs/SRS.md#L2208) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Hiện rồi ẩn mật khẩu | [Nút hiện mật khẩu](../../../../frontend/src/public/signin.tsx#L98) | TC_LOGIN_N03 | [UC-17](../../../srs/SRS.md#L2208), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Mở màn Quên mật khẩu từ form | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_N04 | [AC-92.3](../../../srs/SRS.md#L1648), [UC-35](../../../srs/SRS.md#L2628) — AC liên quan |
-| Thông báo phiên hết hạn | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_E01 | [AC-32.3](../../../srs/SRS.md#L795) — AC liên quan |
-| Mật khẩu tạm giới hạn quyền truy cập | Auth, Account | TC_AC_A04 | [AC-52.2](../../../srs/SRS.md#L1044) — SRS dẫn tên test |
+| Học viên đăng nhập thành công | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_N01 | [UC-17](../../../srs/SRS.md#L2217), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Giảng viên vào đúng hàng đợi | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_N02 | [UC-17](../../../srs/SRS.md#L2217), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Bỏ trống email | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_A01 | [UC-17](../../../srs/SRS.md#L2217), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Email sai định dạng | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_A02 | [UC-17](../../../srs/SRS.md#L2217), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Bỏ trống mật khẩu | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_A03 | [UC-17](../../../srs/SRS.md#L2217), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Mật khẩu sai một lần | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_A04 | [NFR-07](../../../srs/SRS.md#L2885), [UC-17](../../../srs/SRS.md#L2217) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Hiện rồi ẩn mật khẩu | [Nút hiện mật khẩu](../../../../frontend/src/public/signin.tsx#L98) | TC_LOGIN_N03 | [UC-17](../../../srs/SRS.md#L2217), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Mở màn Quên mật khẩu từ form | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_N04 | [AC-92.3](../../../srs/SRS.md#L1657), [UC-35](../../../srs/SRS.md#L2639) — AC liên quan |
+| Thông báo phiên hết hạn | [Đăng nhập React](../../../../frontend/src/public/Login.tsx) | TC_LOGIN_E01 | [AC-32.3](../../../srs/SRS.md#L797) — AC liên quan |
+| Mật khẩu tạm giới hạn quyền truy cập | Auth, Account | TC_AC_A04 | [AC-52.2](../../../srs/SRS.md#L1046) — SRS dẫn tên test |
 
 ### Đối chiếu với test tự động
 

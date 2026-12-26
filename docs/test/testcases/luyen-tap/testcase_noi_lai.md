@@ -76,9 +76,9 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Mở màn nói lại của đúng bài | Mở màn nói lại của đúng bài | TC_RETELL_N01 | [AC-27.5](../../../srs/SRS.md#L704), [UC-25](../../../srs/SRS.md#L2377) — AC liên quan |
-| Gửi lượt nói đầu tiên | Gửi lượt nói đầu tiên | TC_RETELL_N02 | [AC-27.5](../../../srs/SRS.md#L704), [UC-25](../../../srs/SRS.md#L2377) — AC liên quan |
-| Mở mã bài không tồn tại | Mở mã bài không tồn tại | TC_RETELL_A01 | [AC-27.5](../../../srs/SRS.md#L704), [UC-25](../../../srs/SRS.md#L2377) — AC liên quan |
+| Mở màn nói lại của đúng bài | Mở màn nói lại của đúng bài | TC_RETELL_N01 | [AC-27.5](../../../srs/SRS.md#L706), [UC-25](../../../srs/SRS.md#L2386) — AC liên quan |
+| Gửi lượt nói đầu tiên | Gửi lượt nói đầu tiên | TC_RETELL_N02 | [AC-27.5](../../../srs/SRS.md#L706), [UC-25](../../../srs/SRS.md#L2386) — AC liên quan |
+| Mở mã bài không tồn tại | Mở mã bài không tồn tại | TC_RETELL_A01 | [AC-27.5](../../../srs/SRS.md#L706), [UC-25](../../../srs/SRS.md#L2386) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

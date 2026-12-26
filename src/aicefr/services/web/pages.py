@@ -479,7 +479,7 @@ def page_my_progress(request: Request, account: Account | None = Depends(optiona
 
 @router.get("/my-assignments", response_class=HTMLResponse, tags=["web"])
 def page_my_assignments_gone():
-    """Classes set no assessments any more (D075): the old address goes to the path."""
+    """The address of D054, gone in D075: what is set to a class is on the class's page (D138)."""
     return RedirectResponse("/practice", status_code=301)
 
 
@@ -497,6 +497,26 @@ def page_my_classes(request: Request, account: Account | None = Depends(optional
         "my_classes",
         "my-classes",
         styles=[RESULTS, "student_stage.css", "classes_stage.css"],
+    )
+
+
+@router.get("/my-classes/{class_id}", response_class=HTMLResponse, tags=["web"])
+def page_my_class(
+    request: Request, class_id: str, account: Account | None = Depends(optional_account)
+):
+    """One class of a student's: what its teachers ask and say (D138)."""
+    if (gate := _login_gate(request, account)) is not None:
+        return gate
+    if account.role is not Role.STUDENT:
+        return RedirectResponse(f"/teach/classes/{quote(class_id, safe='')}", status_code=303)
+    return _student(
+        request,
+        "Lớp của tôi",
+        account,
+        "my_classes",
+        "my-class",
+        styles=[RESULTS, "student_stage.css", "classes_stage.css"],
+        class_id=class_id,
     )
 
 

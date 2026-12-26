@@ -4,9 +4,11 @@
 export interface PhraseCard {
   key: string;
   phrase: string;
+  ipa: string;
   meaning_vi: string;
   /** The sentence of the learner's upgraded answer that used the phrase. */
   example: string;
+  example_ipa: string;
   /** 0 new … 5 furthest; 3 and up counts as learned (LEARNED_BOX). */
   box: number;
   /** A day, "2026-11-12". */

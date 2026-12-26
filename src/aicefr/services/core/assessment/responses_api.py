@@ -208,10 +208,11 @@ def get_report(response_id: str, account: Account = Depends(require_login)) -> J
     no right to it.
     """
     repo = svc().repo
-    report = repo.get(response_id)
-    owner = repo.owner_of(response_id)
-    if report is None or not can_view(account, owner):
+    if repo.status_of(response_id) is None or not can_view(account, repo.owner_of(response_id)):
         raise HTTPException(404, "không tìm thấy bài này")
+    report = repo.get(response_id)
+    if report is None:
+        raise HTTPException(409, "bài này không có bản ghi âm và báo cáo chi tiết")
     out = report.model_dump(mode="json")
     a = out.get("assessment")
     if a and a.get("overall_score") is not None:
@@ -344,9 +345,8 @@ def export_my_data(account: Account = Depends(require_login)) -> JSONResponse:
     responses = []
     for row in s.repo.list_by_account(account.account_id):
         report = s.repo.get(row["response_id"])
-        if report is None:
-            continue
-        item = report.model_dump(mode="json")
+        # Without a report, the export still lists what is held about the response.
+        item = dict(row) if report is None else report.model_dump(mode="json")
         item["created_at"] = row["created_at"]
         item["task_id"] = row["task_id"]
         item["review_history"] = [
