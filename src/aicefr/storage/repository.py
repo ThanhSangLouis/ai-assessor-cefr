@@ -1049,6 +1049,11 @@ class Repository(MongoStore):
         total = self.col("response").count_documents(query)
         return [_pick(r, LIST_FIELDS) for r in rows], total  # type: ignore[misc]
 
+    def waiting_owners(self) -> set[str]:
+        """The accounts with a response in the review queue."""
+        query = {"status": ResponseStatus.REVIEW_REQUIRED.value, "account_id": {"$ne": None}}
+        return set(self.col("response").distinct("account_id", query))
+
     def count_waiting_review(
         self, exclude: Collection[str] = (), owners: set[str] | None = None
     ) -> int:

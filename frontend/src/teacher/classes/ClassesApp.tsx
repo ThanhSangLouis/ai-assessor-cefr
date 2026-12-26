@@ -181,6 +181,7 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
   const members = useRef<PeoplePickerHandle>(null);
   const teachers = useRef<PeoplePickerHandle>(null);
   const invited = c.invited ?? [];
+  const [renaming, setRenaming] = useState(false);
 
   // Each change says what it did, and says why when it did not (the server's own sentence).
   async function run<T>(change: Promise<T>, done?: (result: T) => void): Promise<void> {
@@ -190,6 +191,15 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
     } catch (error) {
       say(error, true);
     }
+  }
+
+  async function handleRename(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const name = String(new FormData(e.currentTarget).get("name") ?? "");
+    await run(changes.rename.mutateAsync(name), () => {
+      setRenaming(false);
+      notify("Đã đổi tên lớp.", "ok");
+    });
   }
 
   async function handleArchive(on: boolean) {
@@ -299,7 +309,34 @@ function ClassBody({ c, classId, isAdmin }: { c: ClassDetail; classId: string; i
             )}
           </>
         }
+        tools={
+          !renaming && (
+            <button className="button secondary" type="button" id="class-rename" onClick={() => setRenaming(true)}>
+              <Icon name="pencil" />
+              Đổi tên lớp
+            </button>
+          )
+        }
       />
+      {renaming && (
+        <section className="card" aria-labelledby="rename-h">
+          <div className="card-head">
+            <h2 id="rename-h">Đổi tên lớp</h2>
+          </div>
+          <form id="rename-form" className="inline-form" onSubmit={handleRename}>
+            <label className="field">
+              <span>Tên lớp</span>
+              <input name="name" maxLength={80} required autoFocus defaultValue={c.name} />
+            </label>
+            <button className="button" type="submit" disabled={changes.rename.isPending}>
+              Lưu
+            </button>
+            <button className="button secondary" type="button" onClick={() => setRenaming(false)}>
+              Huỷ
+            </button>
+          </form>
+        </section>
+      )}
       {/* D108: an archived class gives its teachers no access to its members' work. */}
       {c.archived ? (
         <section className="card class-state" aria-labelledby="state-h">

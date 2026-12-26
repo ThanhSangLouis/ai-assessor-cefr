@@ -170,6 +170,9 @@ class ClassroomRepository(MongoStore):
         rows = self.col("classroom").find(query).sort([("created_at", DESCENDING)])
         return [Classroom.from_doc(r).view() for r in rows]
 
+    def rename(self, class_id: str, name: str) -> None:
+        self.col("classroom").update_one({"class_id": class_id}, {"$set": {"name": name}})
+
     def set_archived(self, class_id: str, archived: bool) -> bool:
         """False when the class was in that state already."""
         done = self.col("classroom").update_one(
@@ -206,6 +209,10 @@ class ClassroomRepository(MongoStore):
         """Every member of every class the teacher teaches, archived classes aside (D108)."""
         rows = self.col("classroom").find({"teacher_ids": teacher_id, **ACTIVE}, {"member_ids": 1})
         return {m for r in rows for m in r.get("member_ids", [])}
+
+    def enrolled(self) -> set[str]:
+        """Every member of a class still running, whoever teaches it."""
+        return set(self.col("classroom").distinct("member_ids", ACTIVE))
 
     def teachers_of(self, student_id: str) -> set[str]:
         """Every teacher of every class the student is a member of (D086), archived
