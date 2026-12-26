@@ -2648,7 +2648,7 @@ Bất biến của đợt 2: id, class và chữ trên màn giữ nguyên như b
 | --- | --- | --- |
 | Khung trang | `templates/{classes,teach_tasks,teach_paths}.html` | Giữ `base.html`, `style.css`, `staff.css`; chỉ còn `<div id="teacher-root" data-screen="…">` (Lớp học thêm `data-class-id`, `data-role`). Trang Đề đánh giá giữ tiêu đề ở Jinja vì `tests/test_d076_prompt_bank.py` đọc nó từ máy chủ |
 | Gắn màn | `frontend/src/teacher/main.tsx` | Đọc `data-screen`, tải riêng mã của màn (`classes`, `tasks`, `paths`) |
-| Lớp học | `frontend/src/teacher/classes/` (`ClassesApp.tsx`, `useClassMutations.ts`, `bands.ts`) | Danh sách và tạo lớp; một lớp: mã vào lớp, lời mời, sinh viên, giảng viên, nhóm theo band mục tiêu (D074) và giao lộ trình cho nhóm, lưu trữ lớp (D108); `bands.ts` gom nhóm, có test Vitest |
+| Lớp học | `frontend/src/teacher/classes/` (`ClassesApp.tsx`, `useClassMutations.ts`, `bands.ts`) | Danh sách và tạo lớp; một lớp: đổi tên, mã vào lớp, lời mời, sinh viên, giảng viên, nhóm theo band mục tiêu (D074) và giao lộ trình cho nhóm, lưu trữ lớp (D108); `bands.ts` gom nhóm, có test Vitest |
 | Đề đánh giá | `frontend/src/teacher/tasks/` (`TaskBank.tsx`, `useTaskMutations.ts`, `filter.ts`) | Tab theo band (nhớ ở `localStorage`), tìm kiếm, lọc trạng thái, hộp thoại thêm/sửa; `filter.ts` có test Vitest |
 | Lộ trình | `frontend/src/teacher/paths/` (`PathsApp.tsx`, `dialogs.tsx`, `Compose.tsx`, `usePathMutations.ts`) | Lộ trình, chặng, bài học, xuất bản, nhập/xuất JSON, AI viết nháp bài (D075), Ghép lộ trình (D046) thay `path_plans.js` |
 | Dùng chung | `frontend/src/teacher/{catalog.ts,types.ts,support.ts,Dialog.tsx,PageHead.tsx}`, `frontend/src/ui/TableScroll.tsx` | Danh mục band, chủ đề, tiêu chí; hộp thoại `<dialog class="sheet">` chỉ dựng thân khi mở |

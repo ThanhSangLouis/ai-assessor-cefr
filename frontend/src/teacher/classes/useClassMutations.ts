@@ -49,6 +49,7 @@ export function useClassChanges(classId: string) {
   const reload = () => Promise.all([qc.invalidateQueries({ queryKey: detailKey(classId) }), qc.invalidateQueries({ queryKey: listKey })]);
   const slotsOf = (account_id: string) => ({ class_id: classId, account_id });
   return {
+    rename: useMutation({ mutationFn: (name: string) => api.patch("/api/v1/classes/{class_id}", { name }, { slots }), onSuccess: reload }),
     archive: useMutation({ mutationFn: () => api.post("/api/v1/classes/{class_id}/archive", {}, { slots }), onSuccess: reload }),
     restore: useMutation({ mutationFn: () => api.post("/api/v1/classes/{class_id}/restore", {}, { slots }), onSuccess: reload }),
     newCode: useMutation({ mutationFn: () => api.post("/api/v1/classes/{class_id}/code", {}, { slots }), onSuccess: reload }),

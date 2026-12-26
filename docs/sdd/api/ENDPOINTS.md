@@ -2,12 +2,12 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **208 thao tác**, trong đó **174** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
+Tổng: **209 thao tác**, trong đó **175** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
 | `student` | 56 |
-| `teacher` | 49 |
+| `teacher` | 50 |
 | `admin` | 35 |
 | `auth` | 23 |
 | `usability` | 6 |
@@ -16,7 +16,7 @@ Tổng: **208 thao tác**, trong đó **174** dưới `/api/` và 34 trang HTML 
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 174 |
+| `core` | 175 |
 | `web` | 34 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
@@ -63,6 +63,7 @@ Tổng: **208 thao tác**, trong đó **174** dưới `/api/` và 34 trang HTML 
 | GET | `/api/v1/classes` | teacher | core | List Classes |
 | POST | `/api/v1/classes` | teacher | core | Create Class |
 | GET | `/api/v1/classes/{class_id}` | teacher | core | Class Detail |
+| PATCH | `/api/v1/classes/{class_id}` | teacher | core | Rename Class |
 | POST | `/api/v1/classes/{class_id}/archive` | teacher | core | Archive Class |
 | POST | `/api/v1/classes/{class_id}/assignments` | teacher | core | Assign Task |
 | DELETE | `/api/v1/classes/{class_id}/assignments/{assignment_id}` | teacher | core | Unassign Task |

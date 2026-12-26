@@ -22,9 +22,10 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, date, datetime
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
-from pydantic import AliasChoices, BaseModel, Field, field_validator
+from pydantic import AliasChoices, BaseModel, BeforeValidator, Field
 
 from aicefr.api.deps import ADMIN_ONLY, STAFF_ONLY, STUDENT_ONLY
 from aicefr.contracts import CLASS_INVITED, CLASS_JOINED
@@ -47,8 +48,18 @@ COMMENTS_SHOWN = 5  # the latest comments on a class's page (D138)
 _join_tries = InMemoryRateLimiter()
 
 
-class ClassIn(BaseModel):
-    name: str = Field(min_length=1, max_length=80)
+def _one_line(v: object) -> object:
+    return " ".join(v.split()) if isinstance(v, str) else v
+
+
+OneLine = Annotated[str, BeforeValidator(_one_line)]
+
+
+class NameIn(BaseModel):
+    name: OneLine = Field(min_length=1, max_length=80)
+
+
+class ClassIn(NameIn):
     # D071: an administrator names the teachers (emails); a teacher who makes
     # a class teaches it, and these are added beside them.
     teachers: list[str] = Field(default_factory=list, max_length=20)
@@ -77,12 +88,7 @@ class DueIn(BaseModel):
 
 
 class NoticeIn(BaseModel):
-    text: str = Field(min_length=1, max_length=200)
-
-    @field_validator("text", mode="before")
-    @classmethod
-    def one_line(cls, v: object) -> object:
-        return " ".join(v.split()) if isinstance(v, str) else v
+    text: OneLine = Field(min_length=1, max_length=200)
 
 
 def _owned(class_id: str, account: Account) -> dict:
@@ -166,8 +172,8 @@ def create_class(body: ClassIn, account: Account = STAFF_ONLY) -> dict:
             teachers.append(found["account_id"])
     if unknown:
         raise HTTPException(422, "không phải tài khoản giảng viên: " + ", ".join(unknown))
-    made = s.classrooms.create(body.name.strip(), teachers)
-    s.repo.write_audit(account.account_id, "class.create", made["class_id"], body.name.strip())
+    made = s.classrooms.create(body.name, teachers)
+    s.repo.write_audit(account.account_id, "class.create", made["class_id"], body.name)
     return made
 
 
@@ -409,6 +415,16 @@ def class_detail(class_id: str, account: Account = STAFF_ONLY) -> dict:
         "assignments": [] if room.archived else _assigned_with_counts(room),
         "notice": _notice(room),
     }
+
+
+@router.patch("/api/v1/classes/{class_id}", tags=["teacher"])
+def rename_class(class_id: str, body: NameIn, account: Account = STAFF_ONLY) -> dict:
+    """Give the class another name, archived or not."""
+    s = svc()
+    _owned(class_id, account)
+    s.classrooms.rename(class_id, body.name)
+    s.repo.write_audit(account.account_id, "class.rename", class_id, body.name)
+    return {"name": body.name}
 
 
 @router.get("/api/v1/classes/{class_id}/members/{account_id}/responses", tags=["teacher"])

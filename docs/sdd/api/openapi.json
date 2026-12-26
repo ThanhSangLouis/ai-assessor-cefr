@@ -3636,6 +3636,59 @@
       }
      }
     }
+   },
+   "patch": {
+    "tags": [
+     "teacher"
+    ],
+    "summary": "Rename Class",
+    "description": "Give the class another name, archived or not.",
+    "operationId": "rename_class_api_v1_classes__class_id__patch",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Class Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NameIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Rename Class Api V1 Classes  Class Id  Patch"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/api/v1/classes/{class_id}/members/{account_id}/responses": {
@@ -9388,6 +9441,21 @@
      "direction"
     ],
     "title": "MoveIn"
+   },
+   "NameIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "NameIn"
    },
    "NoticeIn": {
     "properties": {

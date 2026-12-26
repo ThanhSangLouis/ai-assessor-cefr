@@ -170,6 +170,9 @@ class ClassroomRepository(MongoStore):
         rows = self.col("classroom").find(query).sort([("created_at", DESCENDING)])
         return [Classroom.from_doc(r).view() for r in rows]
 
+    def rename(self, class_id: str, name: str) -> None:
+        self.col("classroom").update_one({"class_id": class_id}, {"$set": {"name": name}})
+
     def set_archived(self, class_id: str, archived: bool) -> bool:
         """False when the class was in that state already."""
         done = self.col("classroom").update_one(

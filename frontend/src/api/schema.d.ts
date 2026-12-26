@@ -1567,7 +1567,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Rename Class
+         * @description Give the class another name, archived or not.
+         */
+        patch: operations["rename_class_api_v1_classes__class_id__patch"];
         trace?: never;
     };
     "/api/v1/classes/{class_id}/members/{account_id}/responses": {
@@ -4131,6 +4135,11 @@ export interface components {
         MoveIn: {
             /** Direction */
             direction: number;
+        };
+        /** NameIn */
+        NameIn: {
+            /** Name */
+            name: string;
         };
         /** NoticeIn */
         NoticeIn: {
@@ -7293,6 +7302,43 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_class_api_v1_classes__class_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
