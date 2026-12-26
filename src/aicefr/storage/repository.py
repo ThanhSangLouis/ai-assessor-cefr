@@ -1062,7 +1062,8 @@ class Repository(MongoStore):
 
     def get(self, response_id: str) -> Response | None:
         row = self.col("response").find_one({"response_id": response_id})
-        if row is None:
+        # The pipeline always writes config_version: a record without it holds no report to read.
+        if row is None or "config_version" not in row:
             return None
         report = Response.model_validate({k: row[k] for k in REPORT_KEYS if k in row})
         return report.model_copy(

@@ -42,7 +42,8 @@ export function ReportScreen({ responseId, role, limits }: { responseId: string;
   // Still in the queue or running: the progress page waits for it, and replaces this one in the history.
   const pending = data?.status === "QUEUED" || data?.status === "RUNNING";
   const notFound = report.error instanceof ApiError && report.error.status === 404;
-  const offline = report.isError && !notFound;
+  const noReport = report.error instanceof ApiError && report.error.status === 409;
+  const offline = report.isError && !notFound && !noReport;
 
   useEffect(() => {
     if (pending) location.replace(`/responses/${responseId}/progress`);
@@ -128,6 +129,7 @@ export function ReportScreen({ responseId, role, limits }: { responseId: string;
   const loading = !data || pending || (isStudent && own.isPending);
   let body: ReactNode;
   if (notFound) body = <NotFound />;
+  else if (noReport) body = <NoReport />;
   else if (offline) body = <Offline />;
   else if (loading) body = <Skeleton />;
   else body = <Report data={data} s={shared} player={player} staff={staff} />;
@@ -261,6 +263,19 @@ function NotFound() {
           Nộp bài mới
         </a>
       </div>
+    </div>
+  );
+}
+
+/** The response is on record, but with no recording and no report behind it. */
+function NoReport() {
+  return (
+    <div className="empty-state">
+      <div className="empty-mark" aria-hidden="true">
+        ∅
+      </div>
+      <h2>Bài này không có bản ghi âm</h2>
+      <p>Hệ thống chỉ lưu kết quả, không có báo cáo chi tiết để xem.</p>
     </div>
   );
 }
