@@ -3,10 +3,13 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { notify } from "../../lib/shell";
 import type { UsabilityFigures, UsabilityReport, UsabilitySession, UsabilityStep } from "../../api/types";
+import { Icon } from "../../ui/Icon";
+import { Pager } from "../../ui/Pager";
 import { Badge, Empty, ErrorBox, Loading, Panel } from "../../ui/Panel";
 import { Select } from "../../ui/Select";
 import { TableScroll } from "../../ui/TableScroll";
 import { keys } from "../queries";
+import { noteOf, PAGE_SIZE, shorten, taskName, visibleSessions } from "./rules";
 
 // The targets of the commitment (rubric TC2.7, level 5).
 const TARGET_COMPLETION = 0.9;
@@ -90,63 +93,114 @@ function Rounds({ data }: { data: UsabilityReport }) {
   );
 }
 
-/** One row per participant: who, each task, the SUS score; what they wrote underneath. */
-function People({ sessions, tasks }: { sessions: UsabilitySession[]; tasks: UsabilityReport["tasks"] }) {
+/** What a person wrote, read in place: a long one is cut, and opens where it stands. */
+function Note({ text, who }: { text: string; who: string }) {
+  const [open, setOpen] = useState(false);
+  const short = shorten(text);
+  if (short === text) return <>{text}</>;
   return (
     <>
-      <ol className="muted">
-        {tasks.map((t) => (
-          <li key={t.key}>{t.goal}</li>
-        ))}
-      </ol>
-      <TableScroll label="Từng người tham gia">
-        <table className="adm-table">
-          <thead>
-            <tr>
-              <th>Người</th>
-              <th>Vòng</th>
-              {tasks.map((t, i) => (
-                <th key={t.key} title={t.goal}>
-                  {i + 1}
-                </th>
+      {open ? text : short}{" "}
+      <button
+        type="button"
+        className="link-button"
+        aria-expanded={open}
+        aria-label={`${open ? "Thu gọn" : "Xem thêm"} góp ý của ${who}`}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {open ? "Thu gọn" : "Xem thêm"}
+      </button>
+    </>
+  );
+}
+
+/** One row per participant: who, each task, the SUS score, what they wrote. */
+function Person({ s, tasks }: { s: UsabilitySession; tasks: UsabilityReport["tasks"] }) {
+  return (
+    <tr>
+      <td>
+        <b>{s.name || s.email}</b>
+        {s.name && <span className="cell-sub">{s.email}</span>}
+      </td>
+      <td className="ut-round">{s.round}</td>
+      {tasks.map((t) => (
+        <td key={t.key}>
+          <Outcome step={s.steps.find((x) => x.key === t.key)} />
+        </td>
+      ))}
+      <td className="num">{s.sus ? <b>{s.sus.score}</b> : <span className="muted">–</span>}</td>
+      <td className="ut-note">
+        <Note text={noteOf(s)} who={s.name || s.email || ""} />
+      </td>
+    </tr>
+  );
+}
+
+/** The list alone is searched, filtered and paged: the rounds above always stand side by side. */
+function People({ data, round, onRound }: { data: UsabilityReport; round: string; onRound: (round: string) => void }) {
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
+  const found = visibleSessions(data.sessions, query, round);
+  // A refetch may leave fewer pages than the one on screen.
+  const at = Math.min(page, Math.max(0, Math.ceil(found.length / PAGE_SIZE) - 1));
+  const shown = found.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE);
+  const rounds = [{ value: "", label: "Mọi vòng" }, ...data.rounds.map((r) => ({ value: String(r), label: `Vòng ${r}` }))];
+  return (
+    <>
+      <div className="adm-toolbar">
+        <div className="adm-search">
+          <Icon name="search" />
+          <label className="visually-hidden" htmlFor="ut-search">
+            Tìm theo tên hoặc email
+          </label>
+          <input
+            id="ut-search"
+            type="search"
+            placeholder="Tìm theo tên hoặc email"
+            autoComplete="off"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(0);
+            }}
+          />
+        </div>
+        <Select
+          label="Vòng"
+          value={round}
+          options={rounds}
+          onChange={(v) => {
+            onRound(v);
+            setPage(0);
+          }}
+        />
+      </div>
+      {shown.length === 0 && <p className="muted">Không tìm thấy ai.</p>}
+      {shown.length > 0 && (
+        <TableScroll label="Từng người tham gia">
+          <table className="adm-table">
+            <thead>
+              <tr>
+                <th>Người</th>
+                <th className="ut-round">Vòng</th>
+                {data.tasks.map((t) => (
+                  <th key={t.key} title={t.goal}>
+                    {taskName(t.key)}
+                  </th>
+                ))}
+                <th className="num">SUS</th>
+                <th>Góp ý</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((s) => (
+                <Person key={`${s.round}-${s.email}-${s.started_at}`} s={s} tasks={data.tasks} />
               ))}
-              <th className="num">SUS</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sessions.map((s) => {
-              const notes = [
-                ...s.steps.filter((x) => x.note).map((x) => x.note),
-                s.sus?.hardest,
-                s.sus?.fix_first,
-              ].filter(Boolean);
-              const id = `${s.round}-${s.email}-${s.started_at}`;
-              return [
-                <tr key={id}>
-                  <td>
-                    <b>{s.name || s.email}</b>
-                    {s.name && <span className="cell-sub">{s.email}</span>}
-                  </td>
-                  <td>{s.round}</td>
-                  {tasks.map((t) => (
-                    <td key={t.key}>
-                      <Outcome step={s.steps.find((x) => x.key === t.key)} />
-                    </td>
-                  ))}
-                  <td className="num">{s.sus ? <b>{s.sus.score}</b> : <span className="muted">–</span>}</td>
-                </tr>,
-                notes.length > 0 && (
-                  <tr key={`${id}-notes`}>
-                    <td colSpan={tasks.length + 3} className="muted">
-                      Góp ý: {notes.join(" · ")}
-                    </td>
-                  </tr>
-                ),
-              ];
-            })}
-          </tbody>
-        </table>
-      </TableScroll>
+            </tbody>
+          </table>
+        </TableScroll>
+      )}
+      <Pager label="Trang danh sách người tham gia" page={at} pageSize={PAGE_SIZE} shown={shown.length} total={found.length} onPage={setPage} />
     </>
   );
 }
@@ -164,7 +218,7 @@ function ClassCode({ saved }: { saved: string | null }) {
     onSuccess: (d) => {
       setCode(d.class_code ?? "");
       notify(d.class_code ? `Đã lưu mã của “${d.class_name}”.` : "Đã bỏ mã lớp.", "ok");
-      void qc.invalidateQueries({ queryKey: ["admin", "usability"] });
+      void qc.invalidateQueries({ queryKey: keys.usability });
     },
     onError: (e) => notify(e.message, "error"),
   });
@@ -195,26 +249,13 @@ function ClassCode({ saved }: { saved: string | null }) {
 
 export function UsabilityTab() {
   const [round, setRound] = useState("");
-  const q = useQuery({
-    queryKey: keys.usability(round),
-    queryFn: () => api.get("/api/v1/admin/usability", { query: { round } }),
-  });
+  const q = useQuery({ queryKey: keys.usability, queryFn: () => api.get("/api/v1/admin/usability") });
   const data = q.data;
-  const options = [
-    { value: "", label: "Mọi vòng" },
-    ...(data?.rounds ?? []).map((r) => ({ value: String(r), label: `Vòng ${r}` })),
-  ];
   const csv = (kind: string) => `/api/v1/admin/usability/export?kind=${kind}${round ? `&round=${round}` : ""}`;
 
   return (
     <>
-      <Panel
-        id="usability-rounds"
-        icon="target"
-        title="Kết quả theo vòng"
-        titleId="usability-rounds-h"
-        actions={<Select label="Vòng" value={round} options={options} onChange={setRound} />}
-      >
+      <Panel id="usability-rounds" icon="target" title="Kết quả theo vòng" titleId="usability-rounds-h">
         {data && <ClassCode key={data.class_code ?? ""} saved={data.class_code} />}
         {q.isPending && <Loading rows={4} />}
         {q.isError && <ErrorBox error={q.error} retry={() => q.refetch()} />}
@@ -238,7 +279,7 @@ export function UsabilityTab() {
             </>
           }
         >
-          <People sessions={data.sessions} tasks={data.tasks} />
+          <People data={data} round={round} onRound={setRound} />
         </Panel>
       )}
     </>

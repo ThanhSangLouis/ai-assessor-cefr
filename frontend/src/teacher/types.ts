@@ -65,6 +65,23 @@ export interface ClassDetail {
   members: Member[];
   invited?: Person[];
   teachers: Person[];
+  /** D138: empty for an archived class (D108). */
+  assignments: ClassAssignment[];
+  notice: { text: string; by: string; posted_at: string } | null;
+}
+
+export interface ClassAssignment {
+  assignment_id: string;
+  task_id: string;
+  prompt_text: string;
+  band: string | null;
+  due_on: string;
+  overdue: boolean;
+  open: boolean;
+  submitted: number;
+  reviewed: number;
+  /** One per member who has answered; a member who is not here has not. */
+  answers: { account_id: string; response_id: string; created_at: string; reviewed: boolean }[];
 }
 
 export interface AddedMembers {

@@ -95,16 +95,16 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Đổi tab band | Đổi tab band | TC_TASK_N01 | [UC-29](../../../srs/SRS.md#L2476) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Tìm theo nội dung | Tìm theo nội dung | TC_TASK_N02 | [UC-29](../../../srs/SRS.md#L2476) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Tìm theo từ khóa | Tìm theo từ khóa | TC_TASK_N03 | [UC-29](../../../srs/SRS.md#L2476) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Tìm cụm không khớp đề | Tìm cụm không khớp đề | TC_TASK_A01 | [UC-29](../../../srs/SRS.md#L2476) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Xem đề đã tắt | Xem đề đã tắt | TC_TASK_N04 | [UC-29](../../../srs/SRS.md#L2476) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Tạo đề mới | Tạo đề mới | TC_TASK_N05 | [UC-29](../../../srs/SRS.md#L2476) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Đề 9 ký tự không lưu | Đề 9 ký tự không lưu | TC_TASK_B01 | [UC-29](../../../srs/SRS.md#L2476) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Sửa nội dung đề thử | Sửa nội dung đề thử | TC_TASK_N06 | [UC-29](../../../srs/SRS.md#L2476) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Tắt rồi bật lại đề | Tắt rồi bật lại đề | TC_TASK_N07 | [UC-29](../../../srs/SRS.md#L2476) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Đổi tìm kiếm từ trang hai | Đổi tìm kiếm từ trang hai | TC_TASK_B02 | [UC-29](../../../srs/SRS.md#L2476) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Đổi tab band | Đổi tab band | TC_TASK_N01 | [UC-29](../../../srs/SRS.md#L2485) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Tìm theo nội dung | Tìm theo nội dung | TC_TASK_N02 | [UC-29](../../../srs/SRS.md#L2485) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Tìm theo từ khóa | Tìm theo từ khóa | TC_TASK_N03 | [UC-29](../../../srs/SRS.md#L2485) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Tìm cụm không khớp đề | Tìm cụm không khớp đề | TC_TASK_A01 | [UC-29](../../../srs/SRS.md#L2485) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Xem đề đã tắt | Xem đề đã tắt | TC_TASK_N04 | [UC-29](../../../srs/SRS.md#L2485) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Tạo đề mới | Tạo đề mới | TC_TASK_N05 | [UC-29](../../../srs/SRS.md#L2485) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Đề 9 ký tự không lưu | Đề 9 ký tự không lưu | TC_TASK_B01 | [UC-29](../../../srs/SRS.md#L2485) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Sửa nội dung đề thử | Sửa nội dung đề thử | TC_TASK_N06 | [UC-29](../../../srs/SRS.md#L2485) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Tắt rồi bật lại đề | Tắt rồi bật lại đề | TC_TASK_N07 | [UC-29](../../../srs/SRS.md#L2485) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Đổi tìm kiếm từ trang hai | Đổi tìm kiếm từ trang hai | TC_TASK_B02 | [UC-29](../../../srs/SRS.md#L2485) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

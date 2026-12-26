@@ -96,12 +96,12 @@ Phạm vi này kiểm API hoặc logic kỹ thuật; xem mục 2 và 3 để th�
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Bài ngoài lớp không được duyệt | Review | TC_RV_A01 | [AC-106.13](../../../srs/SRS.md#L1852) — SRS dẫn tên test |
-| Hai giảng viên mở cùng bài | Review | TC_RV_E01 | [AC-29.3](../../../srs/SRS.md#L755) — AC liên quan |
-| Không thể đồng ý với bài chưa có điểm | Review, Store | TC_RV_A02 | [AC-30.6](../../../srs/SRS.md#L772) — AC liên quan |
-| Giảng viên bổ sung điểm cho bài chưa chấm được | Review, Store | TC_RV_N02 | [AC-30.6](../../../srs/SRS.md#L772) — AC liên quan |
-| Đóng bài không thể chấm | Review, Store | TC_RV_N03 | [AC-30.6](../../../srs/SRS.md#L772) — AC liên quan |
-| Điểm giảng viên sát ngưỡng band | Store | TC_RV_B01 | [AC-21.4](../../../srs/SRS.md#L608) — AC liên quan |
+| Bài ngoài lớp không được duyệt | Review | TC_RV_A01 | [AC-106.13](../../../srs/SRS.md#L1861) — SRS dẫn tên test |
+| Hai giảng viên mở cùng bài | Review | TC_RV_E01 | [AC-29.3](../../../srs/SRS.md#L757) — AC liên quan |
+| Không thể đồng ý với bài chưa có điểm | Review, Store | TC_RV_A02 | [AC-30.6](../../../srs/SRS.md#L774) — AC liên quan |
+| Giảng viên bổ sung điểm cho bài chưa chấm được | Review, Store | TC_RV_N02 | [AC-30.6](../../../srs/SRS.md#L774) — AC liên quan |
+| Đóng bài không thể chấm | Review, Store | TC_RV_N03 | [AC-30.6](../../../srs/SRS.md#L774) — AC liên quan |
+| Điểm giảng viên sát ngưỡng band | Store | TC_RV_B01 | [AC-21.4](../../../srs/SRS.md#L610) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

@@ -1,0 +1,1 @@
+import{t as e}from"./compiler-runtime-BZIuLiLt.js";import{t}from"./jsx-runtime-Wy9s6hX0.js";var n=e(),r=t(),i=e=>`/${e}/`.replace(/(?<=\S)(?=[ˈˌ])/g,`⁠`);function a(e){let t=(0,n.c)(2),{text:a}=e,o;return t[0]===a?o=t[1]:(o=a?(0,r.jsx)(`span`,{className:`ipa`,lang:`en-fonipa`,children:i(a)}):null,t[0]=a,t[1]=o),o}export{a as t};

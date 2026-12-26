@@ -1,6 +1,7 @@
-"""Classes (D054, D071, D075, D108, D109): who teaches whom, no assignments; an
-archived class gives its teachers no access until it is restored; a student
-joins only by their own act -- an invitation they accept or the class's code."""
+"""Classes (D054, D071, D075, D108, D109): who teaches whom; an archived class gives
+its teachers no access until it is restored; a student joins only by their own act --
+an invitation they accept or the class's code. What a class asks of its students is
+in test_d138_class_page.py."""
 
 from __future__ import annotations
 
@@ -50,7 +51,7 @@ def test_an_administrator_adds_students_and_the_teacher_sees_them_by_name(m):
     assert added.status_code == 200 and added.json()["added"] == [email_of("SV-001")]
     detail = teacher.get(f"/api/v1/classes/{c['class_id']}").json()
     assert [r["email"] for r in detail["members"]] == [email_of("SV-001")]
-    assert detail["invited"] == [] and "assignments" not in detail  # D075
+    assert detail["invited"] == [] and detail["assignments"] == []
     assert teacher.get("/api/v1/classes").json()[0]["members"] == 1
 
 
@@ -64,16 +65,14 @@ def test_another_teachers_class_is_not_found(m):
     assert admin.get(f"/api/v1/classes/{c['class_id']}").status_code == 200
 
 
-def test_students_cannot_make_classes_and_classes_set_no_assessments(m):
+def test_students_cannot_make_classes_or_set_anything_to_them(m):
     teacher = login_as(m, "GV-01", "teacher")
     student = login_as(m, "SV-001")
     assert student.post("/api/v1/classes", json={"name": "x"}).status_code == 403
     assert student.get("/api/v1/classes").status_code == 403
     c = make_class(teacher)
-    # D075: the assignments are gone.
-    assert student.get("/api/v1/me/assignments").status_code == 404
     url = f"/api/v1/classes/{c['class_id']}/assignments"
-    assert teacher.post(url, json={"task_id": "P3", "due_on": "2030-01-01"}).status_code == 404
+    assert student.post(url, json={"task_id": "P3", "due_on": "2030-01-01"}).status_code == 403
 
 
 def test_the_pages_render(m):
@@ -119,6 +118,30 @@ def test_only_the_class_teachers_or_an_administrator_restore_it(m):
     assert other.post(f"/api/v1/classes/{cid}/restore").status_code == 404
     assert admin.post(f"/api/v1/classes/{cid}/restore").status_code == 200
     assert owner.get(f"/api/v1/classes/{cid}").json()["archived"] is False
+
+
+def test_a_class_is_renamed_by_its_teachers_or_an_administrator(m):
+    teacher, student = login_as(m, "GV-01", "teacher"), login_as(m, "SV-001")
+    admin = login_as(m, "QT-01", "admin")
+    cid = join(teacher, student)
+    url = f"/api/v1/classes/{cid}"
+
+    assert teacher.patch(url, json={"name": "  Tiếng Anh 3 \n nhóm 01 "}).status_code == 200
+    assert teacher.get(url).json()["name"] == "Tiếng Anh 3 nhóm 01"
+    assert student.get(f"/api/v1/me/classes/{cid}").json()["name"] == "Tiếng Anh 3 nhóm 01"
+    assert [x["account_id"] for x in teacher.get(url).json()["members"]]  # only the name changed
+
+    for bad in ("   ", "x" * 81):
+        assert teacher.patch(url, json={"name": bad}).status_code == 422
+        assert teacher.post("/api/v1/classes", json={"name": bad}).status_code == 422
+    other = login_as(m, "GV-02", "teacher")
+    assert other.patch(url, json={"name": "Lớp khác"}).status_code == 404
+    assert student.patch(url, json={"name": "Lớp khác"}).status_code == 403
+
+    teacher.post(f"{url}/archive")
+    assert admin.patch(url, json={"name": "Lớp cũ"}).status_code == 200
+    assert admin.get(url).json()["name"] == "Lớp cũ"
+    assert "class.rename" in [e["action"] for e in admin.get("/api/v1/audit").json()]
 
 
 def test_a_staff_address_is_said_not_to_be_a_student(m):
@@ -331,6 +354,28 @@ def test_the_review_queue_narrows_to_one_class_and_says_how_many_wait(m):
     teacher.post(f"/api/v1/classes/{two}/archive")
     assert queue(teacher, class_id=two).status_code == 404
     assert ids(queue(teacher)) == mine
+
+
+def test_an_administrator_finds_the_waiting_work_of_students_in_no_class(m):
+    teacher, admin = login_as(m, "GV-01", "teacher"), login_as(m, "QT-01", "admin")
+    placed, alone = login_as(m, "SV-001"), login_as(m, "SV-002")
+    theirs, orphan = submit_assessment(placed), submit_assessment(alone)
+    cid = join(teacher, placed)
+
+    def waiting(client):
+        r = client.get("/api/v1/review/queue", params={"class_id": "none"})
+        return {x["response_id"] for x in r.json()} if r.status_code == 200 else r.status_code
+
+    assert waiting(admin) == {orphan}
+    assert waiting(teacher) == 404  # not a class of theirs, and nothing more is said
+    # An invitation is not a place in the class; accepting it is.
+    teacher.post(f"/api/v1/classes/{cid}/members", json={"people": [email_of("SV-002")]})
+    assert waiting(admin) == {orphan}
+    alone.post(f"/api/v1/me/classes/{cid}/accept")
+    assert waiting(admin) == set()
+    # D108: an archived class has no teacher reading it.
+    teacher.post(f"/api/v1/classes/{cid}/archive")
+    assert waiting(admin) == {theirs, orphan}
 
 
 def test_a_teacher_opens_every_response_of_one_student_of_the_class(m):

@@ -2,6 +2,7 @@
 // and where to go next. A teacher's preview ends with the way back to the draft.
 import { useEffect, useRef } from "react";
 import { Icon } from "../../ui/Icon";
+import { Ipa } from "../../ui/Ipa";
 import { dmy } from "../path/model";
 
 export function LessonSummary({
@@ -12,6 +13,7 @@ export function LessonSummary({
   done,
   freeDone,
   missed,
+  ipa,
   next,
   onAgain,
 }: {
@@ -22,6 +24,7 @@ export function LessonSummary({
   done: boolean;
   freeDone: boolean | undefined;
   missed: string[];
+  ipa: Record<string, string>;
   next: { lesson_id: string; title: string } | null | undefined;
   onAgain: () => void;
 }) {
@@ -48,6 +51,7 @@ export function LessonSummary({
             {missed.slice(0, 12).map((w, i) => (
               <li key={i} lang="en">
                 {w}
+                <Ipa text={ipa[w]} />
               </li>
             ))}
           </ul>

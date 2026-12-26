@@ -42,11 +42,11 @@ Mỗi hàng dẫn tới một file theo mẫu `gen-test-case-from-code`. Khi t�
 | Quản trị | `/admin/orders` | [Đơn hàng](quan-tri-va-van-hanh/testcase_don_hang.md) | 7 |
 | Quản trị | `/admin/ai` | [AI viết lại](quan-tri-va-van-hanh/testcase_ai_viet_lai.md) | 5 |
 | Quản trị | `/admin/models` | [Mô hình chấm](quan-tri-va-van-hanh/testcase_mo_hinh.md) | 4 |
-| Quản trị | `/admin/usability` | [Thực nghiệm](quan-tri-va-van-hanh/testcase_thuc_nghiem.md) | 4 |
+| Quản trị | `/admin/usability` | [Thực nghiệm](quan-tri-va-van-hanh/testcase_thuc_nghiem.md) | 8 |
 | Quản trị và vận hành | `Workflow giám sát · tác vụ nền` | [Uptime và cảnh báo](quan-tri-va-van-hanh/testcase_uptime_va_canh_bao.md) | 4 |
 | Quản trị và vận hành | `NFR-02 · trang công khai và API học viên` | [Đo thời gian phản hồi](quan-tri-va-van-hanh/testcase_do_thoi_gian_phan_hoi.md) | 2 |
 
-**Tổng** 41 file chi tiết, 198 mã ca. Mỗi mã có một nơi lưu chính. Chín màn đã có 10 ca gồm Nộp bài, Xem kết quả bài nói, Bài của tôi, Kết quả tổng, Hàng đợi duyệt, Đề đánh giá, Thống kê lớp, Đăng ký và Đăng nhập. [Hướng dẫn tự kiểm trên giao diện và Postman](../SELF_TEST.md).
+**Tổng** 41 file chi tiết, 202 mã ca. Mỗi mã có một nơi lưu chính. Chín màn đã có 10 ca gồm Nộp bài, Xem kết quả bài nói, Bài của tôi, Kết quả tổng, Hàng đợi duyệt, Đề đánh giá, Thống kê lớp, Đăng ký và Đăng nhập. [Hướng dẫn tự kiểm trên giao diện và Postman](../SELF_TEST.md).
 
 ## Chạy bộ test tự động
 
@@ -58,8 +58,8 @@ Chạy từ thư mục gốc dự án sau khi đã cài môi trường test, Pla
 python -m pytest -o addopts= -q "@docs/test/testcases/pytest-tc25.txt"
 ```
 
-Danh sách đối số [pytest-tc25.txt](pytest-tc25.txt) chọn đúng các test liên kết với 198 mã TC. Cập nhật danh sách khi thêm hoặc đổi tên test trong bảng đối chiếu.
+Danh sách đối số [pytest-tc25.txt](pytest-tc25.txt) chọn đúng các test liên kết với 202 mã TC. Cập nhật danh sách khi thêm hoặc đổi tên test trong bảng đối chiếu.
 
 ## Truy vết yêu cầu SRS
 
-Mục 6 trong 41 file liên kết toàn bộ 198 TC đến SRS hoặc đặc tả thực nghiệm SCRUM-209. Cột SRS / AC liên quan phân biệt 36 ca có tên test được dẫn trong AC của SRS, 71 ca đối chiếu hành vi với AC liên quan, 87 ca chi tiết hóa FR/UC/NFR chưa có AC riêng và 4 ca công cụ thực nghiệm theo kịch bản riêng. Mục Expected Result của từng TC là điều kiện nghiệm thu cụ thể của ca; liên kết AC liên quan không đồng nghĩa đã kiểm toàn bộ điều kiện trong AC gốc.
+Mục 6 trong 41 file liên kết toàn bộ 202 TC đến SRS hoặc đặc tả thực nghiệm SCRUM-209. Cột SRS / AC liên quan phân biệt 36 ca có tên test được dẫn trong AC của SRS, 71 ca đối chiếu hành vi với AC liên quan, 87 ca chi tiết hóa FR/UC/NFR chưa có AC riêng và 8 ca công cụ thực nghiệm theo kịch bản riêng. Mục Expected Result của từng TC là điều kiện nghiệm thu cụ thể của ca; liên kết AC liên quan không đồng nghĩa đã kiểm toàn bộ điều kiện trong AC gốc.

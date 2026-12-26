@@ -12,6 +12,7 @@
 // opening every folded section (a closed one would print as a single line).
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
+import { vnShort } from "../../lib/format";
 import { notify, notifyLink } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
 import { CommentsCard } from "./Comments";
@@ -41,7 +42,8 @@ export function ReportScreen({ responseId, role, limits }: { responseId: string;
   // Still in the queue or running: the progress page waits for it, and replaces this one in the history.
   const pending = data?.status === "QUEUED" || data?.status === "RUNNING";
   const notFound = report.error instanceof ApiError && report.error.status === 404;
-  const offline = report.isError && !notFound;
+  const noReport = report.error instanceof ApiError && report.error.status === 409;
+  const offline = report.isError && !notFound && !noReport;
 
   useEffect(() => {
     if (pending) location.replace(`/responses/${responseId}/progress`);
@@ -127,6 +129,7 @@ export function ReportScreen({ responseId, role, limits }: { responseId: string;
   const loading = !data || pending || (isStudent && own.isPending);
   let body: ReactNode;
   if (notFound) body = <NotFound />;
+  else if (noReport) body = <NoReport />;
   else if (offline) body = <Offline />;
   else if (loading) body = <Skeleton />;
   else body = <Report data={data} s={shared} player={player} staff={staff} />;
@@ -190,6 +193,7 @@ function Report({
     return (
       <>
         <Summary data={data} s={s} />
+        {s.isStudent && <TeacherNote data={data} />}
         {staff && <DetailCard data={data} a={a} open />}
       </>
     );
@@ -197,6 +201,7 @@ function Report({
   return (
     <>
       <Summary data={data} s={s} />
+      {s.isStudent && <TeacherNote data={data} />}
       {staff && <CoachCard vocabulary={a.vocabulary} s={s} />}
       {staff && <CommentsCard a={a} s={s} />}
       <EvidenceCard data={data} a={a} s={s} player={player} />
@@ -211,6 +216,21 @@ function Report({
       )}
       {staff && <DetailCard data={data} a={a} open={false} />}
     </>
+  );
+}
+
+/** What the teacher wrote when they decided this response (D138). */
+function TeacherNote({ data }: { data: ReportData }) {
+  if (!data.reviews?.length) return null;
+  return (
+    <section className="card teacher-note" aria-labelledby="teacher-note-h">
+      <h2 id="teacher-note-h">Giảng viên nhận xét</h2>
+      {data.reviews.map((r) => (
+        <p key={r.decided_at}>
+          {r.reason} <small className="muted">{vnShort(r.decided_at)}</small>
+        </p>
+      ))}
+    </section>
   );
 }
 
@@ -243,6 +263,19 @@ function NotFound() {
           Nộp bài mới
         </a>
       </div>
+    </div>
+  );
+}
+
+/** The response is on record, but with no recording and no report behind it. */
+function NoReport() {
+  return (
+    <div className="empty-state">
+      <div className="empty-mark" aria-hidden="true">
+        ∅
+      </div>
+      <h2>Bài này không có bản ghi âm</h2>
+      <p>Hệ thống chỉ lưu kết quả, không có báo cáo chi tiết để xem.</p>
     </div>
   );
 }

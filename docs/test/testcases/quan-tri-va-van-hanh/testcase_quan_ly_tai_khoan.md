@@ -84,8 +84,8 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Học viên không vào API quản trị | Account | TC_OP_A01 | [AC-52.6](../../../srs/SRS.md#L1048) — AC liên quan |
-| Vô hiệu hóa rồi bật lại tài khoản | Admin, Account | TC_OP_N02 | [AC-52.4](../../../srs/SRS.md#L1046) — AC liên quan |
+| Học viên không vào API quản trị | Account | TC_OP_A01 | [AC-52.6](../../../srs/SRS.md#L1050) — AC liên quan |
+| Vô hiệu hóa rồi bật lại tài khoản | Admin, Account | TC_OP_N02 | [AC-52.4](../../../srs/SRS.md#L1048) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

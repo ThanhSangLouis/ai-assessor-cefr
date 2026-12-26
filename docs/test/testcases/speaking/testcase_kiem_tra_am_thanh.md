@@ -73,10 +73,10 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Âm thanh quá ngắn bị từ chối | [Luật kiểm chất lượng âm thanh](../../../../src/aicefr/qc/audio_qc.py) | TC_SP_B03 | [AC-07.1](../../../srs/SRS.md#L433) — AC liên quan |
-| Bản ghi 25 giây cần xem lại | [Luật kiểm chất lượng âm thanh](../../../../src/aicefr/qc/audio_qc.py) | TC_SP_B04 | [FR-07](../../../srs/SRS.md#L416) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Bản ghi 30 giây qua ngưỡng | [Luật kiểm chất lượng âm thanh](../../../../src/aicefr/qc/audio_qc.py) | TC_SP_B05 | [FR-07](../../../srs/SRS.md#L416) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Im lặng hoàn toàn bị từ chối | [Luật kiểm chất lượng âm thanh](../../../../src/aicefr/qc/audio_qc.py) | TC_SP_A06 | [FR-07](../../../srs/SRS.md#L416) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Âm thanh quá ngắn bị từ chối | [Luật kiểm chất lượng âm thanh](../../../../src/aicefr/qc/audio_qc.py) | TC_SP_B03 | [AC-07.1](../../../srs/SRS.md#L435) — AC liên quan |
+| Bản ghi 25 giây cần xem lại | [Luật kiểm chất lượng âm thanh](../../../../src/aicefr/qc/audio_qc.py) | TC_SP_B04 | [FR-07](../../../srs/SRS.md#L418) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Bản ghi 30 giây qua ngưỡng | [Luật kiểm chất lượng âm thanh](../../../../src/aicefr/qc/audio_qc.py) | TC_SP_B05 | [FR-07](../../../srs/SRS.md#L418) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Im lặng hoàn toàn bị từ chối | [Luật kiểm chất lượng âm thanh](../../../../src/aicefr/qc/audio_qc.py) | TC_SP_A06 | [FR-07](../../../srs/SRS.md#L418) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

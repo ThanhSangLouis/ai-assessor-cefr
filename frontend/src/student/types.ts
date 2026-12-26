@@ -22,14 +22,6 @@ export interface ResultRow {
   band_position?: { part: "low" | "mid" | "high" } | null;
 }
 
-export interface Habit {
-  label: string;
-  unit: string;
-  better: "up" | "down";
-  points: { value: number; at: string }[];
-  movement?: { delta: number; first: number; last: number; n: number; toward_better: boolean } | null;
-}
-
 /** D119: the band of the learner's recent responses taken together (report/level.py). */
 export interface Level {
   status: "ok" | "chua_du";
@@ -55,7 +47,6 @@ export interface Progress {
   trend?: { direction?: string; note?: string };
   note?: string;
   band_thresholds?: Record<string, number>;
-  habits?: Habit[];
 }
 
 export interface Achievement {
@@ -86,7 +77,7 @@ export interface DrillOverview {
   practised: number;
   passed: number;
   pass_streak: number;
-  open: { word: string; phrase: string; response_id: string; streak: number }[];
+  open: { word: string; ipa: string; phrase: string; response_id: string; streak: number }[];
 }
 
 export interface ReplayNote {
@@ -114,6 +105,26 @@ export interface ClassRow {
   name: string;
   archived?: boolean;
   teachers?: { name: string }[];
+}
+
+/** A prompt set to the class and where this student is with it (D138). */
+export interface AssignedTask {
+  assignment_id: string;
+  task_id: string;
+  prompt_text: string;
+  band: string | null;
+  due_on: string;
+  overdue: boolean;
+  /** The prompt can still be answered: it is in the bank and the class is running. */
+  open: boolean;
+  state: "todo" | "submitted" | "reviewed";
+  response_id: string | null;
+}
+
+export interface ClassPageData extends ClassRow {
+  notice: { text: string; by: string; posted_at: string } | null;
+  assignments: AssignedTask[];
+  comments: { response_id: string; task_title: string | null; text: string; by: string; decided_at: string }[];
 }
 
 export interface MyClasses {
@@ -152,13 +163,16 @@ export interface Retell {
   prompt: string;
   done?: RetellAttempt[];
   rewritten_text?: string | null;
+  rewritten_ipa?: string[];
 }
 
 // ---------------------------------------------------------------- drill (D089)
 
 export interface DrillWord {
   word: string;
+  ipa: string;
   phrase: string;
+  phrase_ipa: string;
   passed: boolean;
   takes: number;
   streak: number;
@@ -192,6 +206,7 @@ export interface DrillTake {
 
 export interface PassageWord {
   word: string;
+  ipa: string;
   passed: boolean;
   streak: number;
 }

@@ -49,6 +49,10 @@ async function screen(root: HTMLElement): Promise<ReactNode> {
       const { MyClasses } = await import("./classes/MyClasses");
       return <MyClasses />;
     }
+    case "my-class": {
+      const { ClassPage } = await import("./classes/ClassPage");
+      return <ClassPage classId={d.classId ?? ""} />;
+    }
     case "retell": {
       const { Retell } = await import("./practice/Retell");
       return <Retell responseId={d.responseId ?? ""} hint={hint} />;

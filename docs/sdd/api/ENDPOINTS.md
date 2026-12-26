@@ -2,12 +2,12 @@
 
 Sinh bằng `python tools/export_openapi.py` từ chính các route của ứng dụng; không sửa tay. Cột *Dịch vụ* là nơi gateway chuyển yêu cầu tới (`aicefr.platform.gateway.service_for`).
 
-Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML hoặc đường dẫn khác.
+Tổng: **209 thao tác**, trong đó **175** dưới `/api/` và 34 trang HTML hoặc đường dẫn khác.
 
 | Nhóm người gọi (tag) | Số thao tác `/api/` |
 | --- | --- |
-| `student` | 55 |
-| `teacher` | 44 |
+| `student` | 56 |
+| `teacher` | 50 |
 | `admin` | 35 |
 | `auth` | 23 |
 | `usability` | 6 |
@@ -16,8 +16,8 @@ Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML 
 
 | Dịch vụ nhận | Số thao tác |
 | --- | --- |
-| `core` | 168 |
-| `web` | 33 |
+| `core` | 175 |
+| `web` | 34 |
 
 | Phương thức | Đường dẫn | Tag | Dịch vụ | Mô tả |
 | --- | --- | --- | --- | --- |
@@ -63,13 +63,19 @@ Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML 
 | GET | `/api/v1/classes` | teacher | core | List Classes |
 | POST | `/api/v1/classes` | teacher | core | Create Class |
 | GET | `/api/v1/classes/{class_id}` | teacher | core | Class Detail |
+| PATCH | `/api/v1/classes/{class_id}` | teacher | core | Rename Class |
 | POST | `/api/v1/classes/{class_id}/archive` | teacher | core | Archive Class |
+| POST | `/api/v1/classes/{class_id}/assignments` | teacher | core | Assign Task |
+| DELETE | `/api/v1/classes/{class_id}/assignments/{assignment_id}` | teacher | core | Unassign Task |
+| PATCH | `/api/v1/classes/{class_id}/assignments/{assignment_id}` | teacher | core | Move Due Day |
 | DELETE | `/api/v1/classes/{class_id}/code` | teacher | core | Drop Join Code |
 | POST | `/api/v1/classes/{class_id}/code` | teacher | core | New Join Code |
 | DELETE | `/api/v1/classes/{class_id}/invites/{account_id}` | teacher | core | Withdraw Invite |
 | POST | `/api/v1/classes/{class_id}/members` | teacher | core | Add Members |
 | DELETE | `/api/v1/classes/{class_id}/members/{account_id}` | teacher | core | Remove Member |
 | GET | `/api/v1/classes/{class_id}/members/{account_id}/responses` | teacher | core | Member Responses |
+| DELETE | `/api/v1/classes/{class_id}/notice` | teacher | core | Drop Notice |
+| PUT | `/api/v1/classes/{class_id}/notice` | teacher | core | Post Notice |
 | POST | `/api/v1/classes/{class_id}/restore` | teacher | core | Restore Class |
 | POST | `/api/v1/classes/{class_id}/teachers` | admin | core | Add Teacher |
 | DELETE | `/api/v1/classes/{class_id}/teachers/{account_id}` | admin | core | Remove Teacher |
@@ -104,6 +110,7 @@ Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML 
 | GET | `/api/v1/me/badges` | auth | web | My Badges |
 | GET | `/api/v1/me/classes` | student | core | My Classes |
 | POST | `/api/v1/me/classes/join` | student | core | Join By Code |
+| GET | `/api/v1/me/classes/{class_id}` | student | core | My Class |
 | POST | `/api/v1/me/classes/{class_id}/accept` | student | core | Accept Invite |
 | POST | `/api/v1/me/classes/{class_id}/decline` | student | core | Decline Invite |
 | POST | `/api/v1/me/classes/{class_id}/leave` | student | core | Leave Class |
@@ -200,6 +207,7 @@ Tổng: **201 thao tác**, trong đó **168** dưới `/api/` và 33 trang HTML 
 | GET | `/login` | web | web | Page Login |
 | GET | `/my-assignments` | web | web | Page My Assignments Gone |
 | GET | `/my-classes` | web | web | Page My Classes |
+| GET | `/my-classes/{class_id}` | web | web | Page My Class |
 | GET | `/my-progress` | web | web | Page My Progress |
 | GET | `/my-responses` | web | web | Page My Responses |
 | GET | `/payment-terms` | web | web | Page Payment Terms |
