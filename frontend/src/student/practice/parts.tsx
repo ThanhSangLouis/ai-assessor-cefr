@@ -6,14 +6,14 @@ import { useEffect, useRef } from "react";
  * after. shadow.js adds its listeners to the host and cannot remove them, so it is set up
  * once per text, even when an effect runs twice (StrictMode in development).
  */
-export function Shadowing({ text, id, className }: { text: string; id?: string; className?: string }) {
+export function Shadowing({ text, ipa, id, className }: { text: string; ipa?: string[]; id?: string; className?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const drawn = useRef<string | null>(null);
   useEffect(() => {
     if (!host.current || drawn.current === text) return;
     drawn.current = text;
-    void window.setUpShadowing?.(host.current, text);
-  }, [text]);
+    void window.setUpShadowing?.(host.current, text, ipa);
+  }, [text, ipa]);
   return <div id={id} className={className} ref={host} />;
 }
 

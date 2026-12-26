@@ -89,10 +89,10 @@ Phạm vi này kiểm API hoặc logic kỹ thuật; xem mục 2 và 3 để th�
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Chấp nhận lời mời mới trở thành thành viên | Class | TC_AC_N04 | [AC-88.6](../../../srs/SRS.md#L1593) — SRS dẫn tên test |
-| Mã cũ mất hiệu lực khi đổi mã lớp | Class | TC_AC_E01 | [AC-88.8](../../../srs/SRS.md#L1595) — SRS dẫn tên test |
-| Giảng viên ngoài lớp không xem được chi tiết | Class | TC_AC_A05 | [AC-88.3](../../../srs/SRS.md#L1590), [AC-106.13](../../../srs/SRS.md#L1852) — SRS dẫn tên test |
-| Rời lớp thu hồi quyền xem bài qua lớp | Class | TC_AC_N05 | [AC-88.9](../../../srs/SRS.md#L1596) — SRS dẫn tên test |
+| Chấp nhận lời mời mới trở thành thành viên | Class | TC_AC_N04 | [AC-88.6](../../../srs/SRS.md#L1595) — SRS dẫn tên test |
+| Mã cũ mất hiệu lực khi đổi mã lớp | Class | TC_AC_E01 | [AC-88.8](../../../srs/SRS.md#L1597) — SRS dẫn tên test |
+| Giảng viên ngoài lớp không xem được chi tiết | Class | TC_AC_A05 | [AC-88.3](../../../srs/SRS.md#L1592), [AC-106.13](../../../srs/SRS.md#L1861) — SRS dẫn tên test |
+| Rời lớp thu hồi quyền xem bài qua lớp | Class | TC_AC_N05 | [AC-88.9](../../../srs/SRS.md#L1598) — SRS dẫn tên test |
 
 ### Đối chiếu với test tự động
 
@@ -100,10 +100,10 @@ Mức đối chiếu dựa trên mã test hiện có. Kết quả thực thi ghi
 
 | TC ID | Test hiện có | Đối chiếu |
 | :--- | :--- | :--- |
-| TC_AC_N04 | [Lớp học](../../../../tests/test_classes.py#L140) `test_an_invited_student_gives_the_teacher_nothing_until_they_accept` | Khớp |
-| TC_AC_E01 | [Lớp học](../../../../tests/test_classes.py#L187) `test_a_student_joins_by_the_class_code_until_it_changes_or_goes` | Khớp |
-| TC_AC_A05 | [Lớp học](../../../../tests/test_classes.py#L57) `test_another_teachers_class_is_not_found` | Khớp |
-| TC_AC_N05 | [Lớp học](../../../../tests/test_classes.py#L226) `test_a_student_who_leaves_takes_their_work_from_the_teacher` | Khớp |
+| TC_AC_N04 | [Lớp học](../../../../tests/test_classes.py#L139) `test_an_invited_student_gives_the_teacher_nothing_until_they_accept` | Khớp |
+| TC_AC_E01 | [Lớp học](../../../../tests/test_classes.py#L186) `test_a_student_joins_by_the_class_code_until_it_changes_or_goes` | Khớp |
+| TC_AC_A05 | [Lớp học](../../../../tests/test_classes.py#L58) `test_another_teachers_class_is_not_found` | Khớp |
+| TC_AC_N05 | [Lớp học](../../../../tests/test_classes.py#L225) `test_a_student_who_leaves_takes_their_work_from_the_teacher` | Khớp |
 
 ---
 

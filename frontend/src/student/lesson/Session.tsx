@@ -172,6 +172,7 @@ export function Session({ mode, lessonId, steps, data, maxSizeMib }: SessionProp
           done={done}
           freeDone={s.progress?.free_done}
           missed={missedWords(steps, results, mode === "preview")}
+          ipa={Object.assign({}, ...Object.values(results).map((r) => r?.ipa))}
           next={data?.next_lesson}
           onAgain={() => go(0)}
         />

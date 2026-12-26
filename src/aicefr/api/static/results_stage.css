@@ -292,7 +292,7 @@ body:has(.rs-page) .ground { display: none; }
 .rs-bar { height: 6px; margin: 10px 0 5px; border-radius: 20px; background: var(--rs-line); overflow: hidden; }
 .rs-bar > span { display: block; height: 100%; border-radius: 20px; background: linear-gradient(90deg, #22b63d, #77d731); }
 
-/* pronunciation, words, habits, notes */
+/* pronunciation, words, notes */
 .rs-details { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; align-items: stretch; }
 .rs-details > .rs-wide { grid-column: 1 / -1; }
 /* With no words to practise, the pronunciation card takes the whole row. */
@@ -317,31 +317,6 @@ body:has(.rs-page) .ground { display: none; }
   display: flex; justify-content: center; align-items: center; width: 100%; min-height: 48px; box-sizing: border-box;
   padding: 11px 15px; margin-top: auto; border: 1px solid rgba(255, 87, 34, 0.4); border-radius: 11px;
   background: var(--rs-active); color: var(--rs-accent); font-size: 0.8125rem; font-weight: 600; text-decoration: none;
-}
-.rs-habit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-top: 24px; }
-.rs-habit { margin: 0; min-width: 0; padding: 18px 18px 5px; border: 1px solid var(--rs-line); border-radius: 13px; background: var(--rs-surface); }
-.rs-habit figcaption { display: flex; justify-content: space-between; align-items: center; gap: 15px; font-size: 0.875rem; font-weight: 600; }
-.rs-habit figcaption small { display: block; margin-top: 4px; font-size: 0.6875rem; font-weight: 400; color: var(--rs-muted); }
-.rs-habit figcaption strong { font-size: 1.4375rem; font-weight: 600; color: var(--rs-green); }
-.rs-habit-direction { margin: 8px 0 4px !important; font-size: 0.75rem; line-height: 1.7; color: var(--rs-muted); }
-.rs-page .rs-habit .trend-chart { margin: 14px 0; }
-.rs-page .rs-habit .trend-chart text { font-size: 0.8125rem; }
-.rs-habit-move { margin: 10px 0 13px !important; font-size: 0.75rem; line-height: 1.8; }
-.rs-habit-move > span {
-  display: inline-block; padding: 2px 8px; margin-right: 5px; border-radius: 7px;
-  border: 1px solid color-mix(in srgb, var(--rs-green) 30%, var(--rs-line)); background: var(--rs-green-soft); color: var(--rs-green);
-}
-.rs-habit-move[data-direction="down"] > span { color: var(--rs-accent); background: var(--rs-amber-soft); border-color: color-mix(in srgb, var(--rs-accent) 35%, var(--rs-line)); }
-.rs-habit-move[data-direction="flat"] > span { color: var(--rs-muted); background: var(--rs-inset); border-color: var(--rs-line); }
-.rs-habit-move small { display: block; margin-top: 5px; font-size: 0.6875rem; color: var(--rs-muted); }
-.rs-habit-note { font-size: 0.75rem; margin: 12px 0 13px !important; }
-@media (min-width: 901px) {
-  .rs-habit:last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); grid-template-rows: auto auto 1fr; gap: 8px 24px; }
-  .rs-habit:last-child:nth-child(odd) > figcaption { grid-column: 1; grid-row: 1; }
-  .rs-habit:last-child:nth-child(odd) > .rs-habit-direction { grid-column: 1; grid-row: 2; }
-  .rs-habit:last-child:nth-child(odd) > .rs-habit-move,
-  .rs-habit:last-child:nth-child(odd) > .rs-habit-note { grid-column: 1; grid-row: 3; }
-  .rs-page .rs-habit:last-child:nth-child(odd) > .trend-chart { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
 }
 .rs-notes { margin: 0; padding: 0; list-style: none; max-width: 660px; }
 .rs-note { padding-top: 20px; }
@@ -447,11 +422,6 @@ body:has(.rs-page) .ground { display: none; }
   .rs-medal b { font-size: 0.8125rem; }
   .rs-medal-desc { font-size: 0.6875rem; line-height: 1.8; }
   .rs-medal .rs-earned { justify-content: center; font-size: 0.625rem; }
-  .rs-habit-grid { grid-template-columns: 1fr; gap: 16px; }
-  .rs-habit { padding: 16px 12px 4px; }
-  .rs-habit figcaption { font-size: 0.75rem; gap: 12px; }
-  .rs-habit figcaption strong { font-size: 1.375rem; }
-  .rs-page .rs-habit .trend-chart text { font-size: 1.125rem; }
 }
 @media (max-width: 370px) {
   .rs-medals { gap: 9px; }

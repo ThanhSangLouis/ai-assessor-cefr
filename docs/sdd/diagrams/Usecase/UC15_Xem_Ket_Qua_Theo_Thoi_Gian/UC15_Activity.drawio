@@ -61,7 +61,7 @@
         <mxCell id="m2" value="" style="rhombus;fillColor=#ffffff;strokeColor=#263238;strokeWidth=1.5;html=1;" vertex="1" parent="l-sys">
           <mxGeometry x="133" y="709" width="34" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="s4" value="Hiển thị trình độ, biểu đồ điểm&lt;br&gt;theo thời gian, xu hướng, danh&lt;br&gt;sách Từng bài, thành tựu, phát&lt;br&gt;âm và thói quen nói" style="rounded=1;arcSize=22;whiteSpace=wrap;fillColor=#ffffff;spacing=6;html=1;fontFamily=Arial;fontSize=13;fontColor=#17212b;strokeColor=#263238;strokeWidth=1.5;" vertex="1" parent="l-sys">
+        <mxCell id="s4" value="Hiển thị trình độ, biểu đồ điểm&lt;br&gt;theo thời gian, xu hướng, danh&lt;br&gt;sách Từng bài, thành tựu&lt;br&gt;và phát âm" style="rounded=1;arcSize=22;whiteSpace=wrap;fillColor=#ffffff;spacing=6;html=1;fontFamily=Arial;fontSize=13;fontColor=#17212b;strokeColor=#263238;strokeWidth=1.5;" vertex="1" parent="l-sys">
           <mxGeometry x="25" y="768" width="250" height="84" as="geometry" />
         </mxCell>
         <mxCell id="m1" value="" style="rhombus;fillColor=#ffffff;strokeColor=#263238;strokeWidth=1.5;html=1;" vertex="1" parent="l-stu">

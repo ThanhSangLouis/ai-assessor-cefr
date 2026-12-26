@@ -94,6 +94,8 @@ where = ["src"]
 aicefr = [
   # D127: the word list of the vocabulary ceiling, from tools/build_cefr_words.py.
   "scoring/data/*.csv",
+  # CMUdict and its licence: how a word is said (pronunciation/ipa.py).
+  "pronunciation/data/*",
   "api/static/*.css",
   "api/static/*.js",
   # The icon sprite (D027) and the favicons.

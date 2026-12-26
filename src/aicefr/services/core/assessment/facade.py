@@ -8,6 +8,7 @@ in force -- the QC thresholds, the upload size, the model's band thresholds.
 
 from __future__ import annotations
 
+from aicefr.coach.phrasebook import ipa_by_sentence
 from aicefr.platform.rpc import exposed
 from aicefr.qc import audio_qc
 from aicefr.scoring.band_map import thresholds_of
@@ -71,6 +72,7 @@ class AssessmentFacade:
             "max_seconds": task.max_seconds,
             "band": status.get("overall_band"),
             "rewritten_text": upgrade["rewritten_text"] if upgrade else None,
+            "rewritten_ipa": ipa_by_sentence(upgrade["rewritten_text"]) if upgrade else [],
         }
 
     @exposed

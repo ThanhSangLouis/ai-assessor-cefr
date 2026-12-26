@@ -2,7 +2,7 @@
 
 `tests/test_diagrams.py` checks that every class drawn exists. This goes one
 level down, on the three figures (`02_class_detailed.drawio`, its compact page
-`02_class_core.drawio`, which hides twelve small records, and `02_class.drawio`,
+`02_class_core.drawio`, which hides fourteen small records, and `02_class.drawio`,
 the detailed content laid out by `tools/gen_class_diagram.py`). Every attribute
 and operation drawn on an entity is a member of the entity's code class, found
 by rule, with no table of exceptions to keep:
@@ -52,6 +52,8 @@ ENTITY_CLASS = {
     "Review": "contracts.py",
     "CoachUpgrade": "contracts.py",
     "Classroom": "storage/classroom_repository.py",
+    "AssignedTask": "storage/classroom_repository.py",  # D138
+    "ClassNotice": "storage/classroom_repository.py",  # D138
     "LessonPath": "storage/lesson_repository.py",
     "Unit": "storage/lesson_repository.py",
     "Lesson": "lessons/model.py",
@@ -99,6 +101,7 @@ HIDDEN_IN_CORE = {
     "Grant", "RunPack", "PlanOffer",
     "UpgradeChange", "UpgradePhrase", "Comment", "CriterionIndicator", "VocabularyProfile",
     "PlanGoal", "PlannedUnit", "PlannedLesson", "StepResult",
+    "AssignedTask", "ClassNotice",
 }  # fmt: skip
 
 # A drawn type and the type that keeps it in the code.
@@ -129,6 +132,8 @@ EMBEDDED = {
     "CoachUpgrade": "Response",
     "Unit": "LessonPath",
     "Step": "Lesson",
+    "AssignedTask": "Classroom",  # D138: `classroom.assigned_tasks`
+    "ClassNotice": "Classroom",  # D138: `classroom.notice`
     "MonthlyPlan": "Wallet",  # D114: `wallet.plans`
     "RunPack": "PriceList",  # D128: `price_list.packs`
     "PlanOffer": "PriceList",  # D128: `price_list.plans`

@@ -65,7 +65,7 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Từ chưa đạt vào lịch ôn ngày mai | Learn | TC_LN_N05 | [AC-48.1](../../../srs/SRS.md#L984) — SRS dẫn tên test |
+| Từ chưa đạt vào lịch ôn ngày mai | Learn | TC_LN_N05 | [AC-48.1](../../../srs/SRS.md#L986) — SRS dẫn tên test |
 
 ### Đối chiếu với test tự động
 

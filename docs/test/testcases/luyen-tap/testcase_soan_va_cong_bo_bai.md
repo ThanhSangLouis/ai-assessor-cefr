@@ -85,9 +85,9 @@ Phạm vi này kiểm API hoặc logic kỹ thuật; xem mục 2 và 3 để th�
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Bản nháp không thay bản học viên đang thấy | Learn | TC_LN_N02 | [AC-45.1](../../../srs/SRS.md#L945) — SRS dẫn tên test |
-| Học viên không sửa lộ trình | Learn | TC_LN_A02 | [AC-47.3](../../../srs/SRS.md#L973) — SRS dẫn tên test |
-| Xem thử của giảng viên không tạo lịch sử học viên | Learn | TC_LN_E01 | [FR-47](../../../srs/SRS.md#L964) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Bản nháp không thay bản học viên đang thấy | Learn | TC_LN_N02 | [AC-45.1](../../../srs/SRS.md#L947) — SRS dẫn tên test |
+| Học viên không sửa lộ trình | Learn | TC_LN_A02 | [AC-47.3](../../../srs/SRS.md#L975) — SRS dẫn tên test |
+| Xem thử của giảng viên không tạo lịch sử học viên | Learn | TC_LN_E01 | [FR-47](../../../srs/SRS.md#L966) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

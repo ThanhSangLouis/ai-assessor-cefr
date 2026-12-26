@@ -98,6 +98,8 @@
 .pr-actions > * { flex: 1; }
 .pr-page .pr-actions .rs-ghost .icon { width: 16px; height: 16px; }
 .pr-phrase { margin: 0 0 22px !important; font-size: 1.875rem; line-height: 1.6; color: var(--rs-text); overflow-wrap: anywhere; }
+.pr-phrase:has(+ .pr-ipa) { margin-bottom: 0 !important; }
+.pr-ipa { margin: 0 0 22px !important; font-size: 1.125rem; }
 .pr-phrase mark { padding: 0 8px; border-radius: 6px; background: var(--rs-active); color: inherit; }
 .pr-speak .pr-recorder { padding-top: 22px; border-top: 1px solid var(--rs-line); }
 .pr-result:not(:empty) { margin-top: 18px; padding: 16px 18px; border-radius: 12px; background: var(--rs-surface); font-size: 0.875rem; line-height: 1.8; }

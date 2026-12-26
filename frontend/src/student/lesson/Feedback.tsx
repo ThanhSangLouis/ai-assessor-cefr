@@ -5,6 +5,7 @@
 import { useEffect, useRef } from "react";
 import { AnswerPlayer } from "../Recorder";
 import { Icon } from "../../ui/Icon";
+import { Ipa } from "../../ui/Ipa";
 import { dmy } from "../path/model";
 import { clock } from "../report/model";
 import { GAP_NAMES, goalRow, goalComment, attemptTip, feedbackTitle, neutralChange, speakingFeedback, markOf, reviewLine, wordTitle } from "./model";
@@ -279,6 +280,7 @@ function Found({ result, onPlay }: { result: AttemptResult; onPlay: (start: numb
             {missing.map((w, i) => (
               <li key={i} lang="en">
                 {w}
+                <Ipa text={result.ipa?.[w]} />
               </li>
             ))}
           </ul>
@@ -314,7 +316,7 @@ function ReviewOutcome({ items }: { items: ReviewItem[] }) {
           <li key={n}>
             {i.word ? (
               <>
-                «<span lang="en">{i.word}</span>»
+                «<span lang="en">{i.word}</span>» <Ipa text={i.ipa} />
               </>
             ) : (
               "Bài nói này"

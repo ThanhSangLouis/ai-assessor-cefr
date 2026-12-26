@@ -54,6 +54,8 @@ def test_one_card_per_phrase_with_the_sentence_that_used_it():
     first = cards[0]
     assert first["response_id"] == "r1" and first["meaning_vi"] == "cân nhắc mọi mặt"
     assert first["example"] == "On balance, I prefer the class."
+    assert first["ipa"] == "ɑːn ˈbæləns"
+    assert first["example_ipa"] == "ɑːn ˈbæləns aɪ prəˈfɜːr ðə klæs"
     assert first["box"] == 0 and first["due"] == "2026-10-30"  # due from the day it was offered
     assert phrasebook.due_today(cards, TODAY)[0]["key"] == "on balance"
     # A review record (D104) says where a phrase is.
@@ -99,6 +101,7 @@ def test_the_upgrade_fills_the_phrase_book_and_a_review_moves_the_card(m, coach_
     book = student.get("/api/v1/me/phrases").json()
     assert book["total"] == 1 and book["due"][0]["key"] == "on balance"
     assert "on balance" in book["due"][0]["example"].lower()
+    assert book["due"][0]["ipa"] == "ɑːn ˈbæləns"
 
     r = student.post("/api/v1/me/phrases/review", json={"key": "On balance", "remembered": True})
     assert r.status_code == 200 and r.json()["box"] == 1

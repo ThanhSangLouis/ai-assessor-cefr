@@ -84,8 +84,8 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Từ màn xử lý đến kết quả | [Màn xử lý](../../../../frontend/src/student/progress/Progress.tsx) · [API trạng thái](../../../../src/aicefr/services/core/assessment/responses_api.py#L246) | TC_SP_N05 | [AC-05.2](../../../srs/SRS.md#L382) — AC liên quan |
-| Màn xử lý báo bài không tồn tại | [Màn xử lý](../../../../frontend/src/student/progress/Progress.tsx) | TC_SP_A13 | [FR-05](../../../srs/SRS.md#L374), [FR-04](../../../srs/SRS.md#L364) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Từ màn xử lý đến kết quả | [Màn xử lý](../../../../frontend/src/student/progress/Progress.tsx) · [API trạng thái](../../../../src/aicefr/services/core/assessment/responses_api.py#L246) | TC_SP_N05 | [AC-05.2](../../../srs/SRS.md#L384) — AC liên quan |
+| Màn xử lý báo bài không tồn tại | [Màn xử lý](../../../../frontend/src/student/progress/Progress.tsx) | TC_SP_A13 | [FR-05](../../../srs/SRS.md#L376), [FR-04](../../../srs/SRS.md#L366) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

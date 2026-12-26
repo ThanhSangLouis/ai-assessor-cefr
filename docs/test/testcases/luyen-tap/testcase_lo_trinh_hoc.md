@@ -71,8 +71,8 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Tạo lộ trình từ các bài đã công bố | Learn | TC_LN_N01 | [AC-81.4](../../../srs/SRS.md#L1493), [AC-45.3](../../../srs/SRS.md#L947) — SRS dẫn tên test |
-| Bài đầu mở, bài sau cần điều kiện | Learn | TC_LN_B01 | [FR-45](../../../srs/SRS.md#L938), [FR-50](../../../srs/SRS.md#L1009) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Tạo lộ trình từ các bài đã công bố | Learn | TC_LN_N01 | [AC-81.4](../../../srs/SRS.md#L1495), [AC-45.3](../../../srs/SRS.md#L949) — SRS dẫn tên test |
+| Bài đầu mở, bài sau cần điều kiện | Learn | TC_LN_B01 | [FR-45](../../../srs/SRS.md#L940), [FR-50](../../../srs/SRS.md#L1011) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

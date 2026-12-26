@@ -67,6 +67,7 @@ from aicefr.practice.achievements import (
 )
 from aicefr.practice.achievements import count as count_facts
 from aicefr.practice.streak import LOCAL_TZ
+from aicefr.pronunciation.ipa import ipa
 from aicefr.pronunciation.vietnamese import profile as pronunciation_profile
 from aicefr.services import Peers
 from aicefr.services.speech.worker import PROBE_QUEUE, STEP_QUEUE, STEP_TIMEOUT_S
@@ -341,6 +342,8 @@ def _step_view(step: Step) -> dict:
     data = step.for_student()
     data["model_audio_url"] = _media_url(step.model_audio)
     data["image_url"] = _media_url(step.image)
+    # The words offered to use, not the text to read: reading it is what the step checks.
+    data["ipa"] = {w: ipa(w) for w in [*step.hint_words, *step.keywords]}
     return data
 
 
@@ -580,6 +583,12 @@ def _require_unlocked(lesson_id: str, account: Account) -> None:
                 raise HTTPException(403, "Hoàn thành bài trước trong phần này để mở khóa.")
 
 
+def _result_view(result: StepResult) -> dict:
+    """A result as the learner reads it, with how the words to say again are said."""
+    again = [*result.missing, *(g.expected for g in result.gaps if g.status != "correct")]
+    return {**result.model_dump(mode="json"), "ipa": {w: ipa(w) for w in again if w}}
+
+
 def _attempt_view(row: dict) -> dict:
     return {
         "attempt_id": row["attempt_id"],
@@ -587,7 +596,7 @@ def _attempt_view(row: dict) -> dict:
         "round": row["round"],
         "passed": row["passed"],
         "created_at": row["created_at"],
-        "result": row["result"].model_dump(mode="json"),
+        "result": _result_view(row["result"]),
         "audio_url": _audio_url(row["attempt_id"]) if row.get("audio_key") else None,
     }
 
@@ -708,7 +717,7 @@ def retell(response_id: str, account: Account = STUDENT_ONLY) -> dict:
             {
                 "attempt_id": r["attempt_id"],
                 "round": r["round"] or 1,
-                "result": r["result"].model_dump(mode="json"),
+                "result": _result_view(r["result"]),
                 "audio_url": _audio_url(r["attempt_id"]),
             }
             for r in rows
@@ -741,7 +750,7 @@ async def retell_round(
         )
         return {
             "attempt_id": attempt_id,
-            "result": result.model_dump(mode="json"),
+            "result": _result_view(result),
             "audio_url": _audio_url(attempt_id),
         }, result
 
@@ -798,7 +807,7 @@ async def learn_attempt(
         )
         return {
             "attempt_id": attempt_id,
-            "result": result.model_dump(mode="json"),
+            "result": _result_view(result),
             "audio_url": _audio_url(attempt_id),
             "progress": {
                 "passed": after.passed,
@@ -1022,6 +1031,7 @@ async def learn_review_attempt(
                 {
                     "item_id": item["item_id"],
                     "word": item["word"],
+                    "ipa": ipa(item["word"] or ""),
                     "passed": ok,
                     "done": nxt.done,
                     "due": nxt.due.isoformat() if nxt.due else None,
@@ -1029,7 +1039,7 @@ async def learn_review_attempt(
             )
         return {
             "attempt_id": attempt_id,
-            "result": result.model_dump(mode="json"),
+            "result": _result_view(result),
             "audio_url": _audio_url(attempt_id),
             "items": outcome,
             "achievements": _just_reached(account),
@@ -1626,7 +1636,7 @@ async def teach_preview_attempt(
         result = _measure(step, data, kind, round_index, step.answers)
         return {
             "attempt_id": None,
-            "result": result.model_dump(mode="json"),
+            "result": _result_view(result),
             "audio_url": None,
             "preview": True,
         }

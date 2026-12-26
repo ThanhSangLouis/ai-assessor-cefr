@@ -95,16 +95,16 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Bài mới xuất hiện trong lịch sử | Bài mới xuất hiện trong lịch sử | TC_HISTORY_N01 | [AC-04.1](../../../srs/SRS.md#L371) — AC liên quan |
-| Lịch sử của tài khoản mới | Lịch sử của tài khoản mới | TC_HISTORY_B01 | [FR-04](../../../srs/SRS.md#L364), [UC-01](../../../srs/SRS.md#L1977) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Bắt đầu nộp bài từ lịch sử rỗng | Bắt đầu nộp bài từ lịch sử rỗng | TC_HISTORY_N02 | [FR-04](../../../srs/SRS.md#L364), [UC-01](../../../srs/SRS.md#L1977) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Đi học trước từ lịch sử rỗng | Đi học trước từ lịch sử rỗng | TC_HISTORY_N03 | [FR-04](../../../srs/SRS.md#L364), [UC-01](../../../srs/SRS.md#L1977) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Mở đúng bài từ danh sách | Mở đúng bài từ danh sách | TC_HISTORY_N04 | [FR-27](../../../srs/SRS.md#L694) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Gom bài theo ngày | Gom bài theo ngày | TC_HISTORY_N05 | [FR-04](../../../srs/SRS.md#L364), [UC-01](../../../srs/SRS.md#L1977) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Mười một bài được chia trang | Mười một bài được chia trang | TC_HISTORY_B02 | [FR-04](../../../srs/SRS.md#L364), [UC-01](../../../srs/SRS.md#L1977) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Lọc lịch sử theo khoảng có bài | Lọc lịch sử theo khoảng có bài | TC_HISTORY_N06 | [FR-04](../../../srs/SRS.md#L364), [UC-01](../../../srs/SRS.md#L1977) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Khoảng không có bài và quay về toàn bộ | Khoảng không có bài và quay về toàn bộ | TC_HISTORY_A01 | [FR-04](../../../srs/SRS.md#L364), [UC-01](../../../srs/SRS.md#L1977) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Mỗi học viên chỉ thấy bài của mình | Mỗi học viên chỉ thấy bài của mình | TC_HISTORY_N07 | [AC-04.1](../../../srs/SRS.md#L371) — AC liên quan |
+| Bài mới xuất hiện trong lịch sử | Bài mới xuất hiện trong lịch sử | TC_HISTORY_N01 | [AC-04.1](../../../srs/SRS.md#L373) — AC liên quan |
+| Lịch sử của tài khoản mới | Lịch sử của tài khoản mới | TC_HISTORY_B01 | [FR-04](../../../srs/SRS.md#L366), [UC-01](../../../srs/SRS.md#L1986) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Bắt đầu nộp bài từ lịch sử rỗng | Bắt đầu nộp bài từ lịch sử rỗng | TC_HISTORY_N02 | [FR-04](../../../srs/SRS.md#L366), [UC-01](../../../srs/SRS.md#L1986) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Đi học trước từ lịch sử rỗng | Đi học trước từ lịch sử rỗng | TC_HISTORY_N03 | [FR-04](../../../srs/SRS.md#L366), [UC-01](../../../srs/SRS.md#L1986) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Mở đúng bài từ danh sách | Mở đúng bài từ danh sách | TC_HISTORY_N04 | [FR-27](../../../srs/SRS.md#L696) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Gom bài theo ngày | Gom bài theo ngày | TC_HISTORY_N05 | [FR-04](../../../srs/SRS.md#L366), [UC-01](../../../srs/SRS.md#L1986) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Mười một bài được chia trang | Mười một bài được chia trang | TC_HISTORY_B02 | [FR-04](../../../srs/SRS.md#L366), [UC-01](../../../srs/SRS.md#L1986) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Lọc lịch sử theo khoảng có bài | Lọc lịch sử theo khoảng có bài | TC_HISTORY_N06 | [FR-04](../../../srs/SRS.md#L366), [UC-01](../../../srs/SRS.md#L1986) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Khoảng không có bài và quay về toàn bộ | Khoảng không có bài và quay về toàn bộ | TC_HISTORY_A01 | [FR-04](../../../srs/SRS.md#L366), [UC-01](../../../srs/SRS.md#L1986) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Mỗi học viên chỉ thấy bài của mình | Mỗi học viên chỉ thấy bài của mình | TC_HISTORY_N07 | [AC-04.1](../../../srs/SRS.md#L373) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

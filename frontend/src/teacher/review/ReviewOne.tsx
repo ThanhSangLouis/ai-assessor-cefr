@@ -636,7 +636,7 @@ function DecisionForm({ responseId, a, noScore, locked, changes }: DecisionFormP
       <p className="muted small" id="bd-hint" hidden={!bandNeedsScore(a, band, score)}>
         Nhập cả điểm thuộc band này, nếu không bài sẽ không tính vào trình độ của sinh viên.
       </p>
-      <label htmlFor="ly">Lý do quyết định, bắt buộc kể cả khi đồng ý</label>
+      <label htmlFor="ly">Nhận xét gửi sinh viên, bắt buộc kể cả khi đồng ý</label>
       <textarea
         id="ly"
         ref={reasonField}

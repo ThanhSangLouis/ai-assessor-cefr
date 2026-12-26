@@ -4,8 +4,10 @@ import { applyReview, dueDay, type PhraseBook, type PhraseCard } from "./model";
 const card = (key: string, box: number, due: string): PhraseCard => ({
   key,
   phrase: key,
+  ipa: "",
   meaning_vi: "",
   example: "",
+  example_ipa: "",
   box,
   due,
 });

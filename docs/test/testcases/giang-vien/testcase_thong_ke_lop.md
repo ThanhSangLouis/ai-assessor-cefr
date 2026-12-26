@@ -102,16 +102,16 @@ Lấy điều kiện và dữ liệu theo mã ca ở mục 2. Các ca trong bả
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Mở thống kê khi chỉ dạy một lớp | Mở thống kê khi chỉ dạy một lớp | TC_STATS_N01 | [AC-29.4](../../../srs/SRS.md#L756), [UC-31](../../../srs/SRS.md#L2530) — AC liên quan |
-| Xem tổng hợp hai lớp | Xem tổng hợp hai lớp | TC_STATS_N02 | [AC-29.4](../../../srs/SRS.md#L756), [UC-31](../../../srs/SRS.md#L2530) — AC liên quan |
-| Chọn thống kê lớp cụ thể | Chọn thống kê lớp cụ thể | TC_STATS_N03 | [AC-29.4](../../../srs/SRS.md#L756), [UC-31](../../../srs/SRS.md#L2530) — AC liên quan |
-| Tải lại giữ lớp đã chọn | Tải lại giữ lớp đã chọn | TC_STATS_E01 | [AC-29.4](../../../srs/SRS.md#L756), [UC-31](../../../srs/SRS.md#L2530) — AC liên quan |
-| Lớp chưa có bài chấm | Lớp chưa có bài chấm | TC_STATS_B01 | [AC-29.4](../../../srs/SRS.md#L756), [UC-31](../../../srs/SRS.md#L2530) — AC liên quan |
-| Đổi đơn vị thời gian | Đổi đơn vị thời gian | TC_STATS_N04 | [AC-29.4](../../../srs/SRS.md#L756), [UC-31](../../../srs/SRS.md#L2530) — AC liên quan |
-| Dùng khoảng ngày tùy chọn | Dùng khoảng ngày tùy chọn | TC_STATS_N05 | [AC-29.4](../../../srs/SRS.md#L756), [UC-31](../../../srs/SRS.md#L2530) — AC liên quan |
-| Phân bố band của lớp có điểm | Phân bố band của lớp có điểm | TC_STATS_N06 | [AC-29.4](../../../srs/SRS.md#L756), [UC-31](../../../srs/SRS.md#L2530) — AC liên quan |
-| In hoặc lưu PDF theo lớp | In hoặc lưu PDF theo lớp | TC_STATS_N07 | [AC-29.4](../../../srs/SRS.md#L756), [UC-31](../../../srs/SRS.md#L2530) — AC liên quan |
-| Học viên không mở thống kê lớp giảng viên | Học viên không mở thống kê lớp giảng viên | TC_STATS_A01 | [FR-32](../../../srs/SRS.md#L786), [AC-32.1](../../../srs/SRS.md#L793) — AC liên quan |
+| Mở thống kê khi chỉ dạy một lớp | Mở thống kê khi chỉ dạy một lớp | TC_STATS_N01 | [AC-29.4](../../../srs/SRS.md#L758), [UC-31](../../../srs/SRS.md#L2541) — AC liên quan |
+| Xem tổng hợp hai lớp | Xem tổng hợp hai lớp | TC_STATS_N02 | [AC-29.4](../../../srs/SRS.md#L758), [UC-31](../../../srs/SRS.md#L2541) — AC liên quan |
+| Chọn thống kê lớp cụ thể | Chọn thống kê lớp cụ thể | TC_STATS_N03 | [AC-29.4](../../../srs/SRS.md#L758), [UC-31](../../../srs/SRS.md#L2541) — AC liên quan |
+| Tải lại giữ lớp đã chọn | Tải lại giữ lớp đã chọn | TC_STATS_E01 | [AC-29.4](../../../srs/SRS.md#L758), [UC-31](../../../srs/SRS.md#L2541) — AC liên quan |
+| Lớp chưa có bài chấm | Lớp chưa có bài chấm | TC_STATS_B01 | [AC-29.4](../../../srs/SRS.md#L758), [UC-31](../../../srs/SRS.md#L2541) — AC liên quan |
+| Đổi đơn vị thời gian | Đổi đơn vị thời gian | TC_STATS_N04 | [AC-29.4](../../../srs/SRS.md#L758), [UC-31](../../../srs/SRS.md#L2541) — AC liên quan |
+| Dùng khoảng ngày tùy chọn | Dùng khoảng ngày tùy chọn | TC_STATS_N05 | [AC-29.4](../../../srs/SRS.md#L758), [UC-31](../../../srs/SRS.md#L2541) — AC liên quan |
+| Phân bố band của lớp có điểm | Phân bố band của lớp có điểm | TC_STATS_N06 | [AC-29.4](../../../srs/SRS.md#L758), [UC-31](../../../srs/SRS.md#L2541) — AC liên quan |
+| In hoặc lưu PDF theo lớp | In hoặc lưu PDF theo lớp | TC_STATS_N07 | [AC-29.4](../../../srs/SRS.md#L758), [UC-31](../../../srs/SRS.md#L2541) — AC liên quan |
+| Học viên không mở thống kê lớp giảng viên | Học viên không mở thống kê lớp giảng viên | TC_STATS_A01 | [FR-32](../../../srs/SRS.md#L788), [AC-32.1](../../../srs/SRS.md#L795) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

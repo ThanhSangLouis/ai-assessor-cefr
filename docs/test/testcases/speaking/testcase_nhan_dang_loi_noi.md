@@ -71,8 +71,8 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Lỗi nhận dạng làm bài chuyển sang thất bại | [Xử lý ngoại lệ khi chạy pipeline](../../../../src/aicefr/pipeline.py#L268) | TC_SP_A07 | [AC-12.1](../../../srs/SRS.md#L491) — AC liên quan |
-| Ngưỡng nhận diện bài không nói tiếng Anh | [Ngưỡng theo ngôn ngữ](../../../../src/aicefr/contracts.py#L257) | TC_SP_B06 | [FR-12](../../../srs/SRS.md#L484) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Lỗi nhận dạng làm bài chuyển sang thất bại | [Xử lý ngoại lệ khi chạy pipeline](../../../../src/aicefr/pipeline.py#L268) | TC_SP_A07 | [AC-12.1](../../../srs/SRS.md#L493) — AC liên quan |
+| Ngưỡng nhận diện bài không nói tiếng Anh | [Ngưỡng theo ngôn ngữ](../../../../src/aicefr/contracts.py#L257) | TC_SP_B06 | [FR-12](../../../srs/SRS.md#L486) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

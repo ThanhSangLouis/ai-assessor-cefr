@@ -88,12 +88,12 @@ Phạm vi này kiểm API hoặc logic kỹ thuật; xem mục 2 và 3 để th�
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Dùng lượt miễn phí trước lượt mua | Ledger | TC_BL_N01 | [AC-85.2](../../../srs/SRS.md#L1549) — SRS dẫn tên test |
-| Giữ quá số dư bị từ chối | Ledger | TC_BL_A01 | [AC-85.3](../../../srs/SRS.md#L1550) — SRS dẫn tên test |
-| Quyết toán số lượt đã dùng | Ledger, Meter | TC_BL_N02 | [AC-85.5](../../../srs/SRS.md#L1552) — SRS dẫn tên test |
-| Không có kết quả thì hoàn lượt giữ | Ledger | TC_BL_A02 | [AC-85.6](../../../srs/SRS.md#L1553) — AC liên quan |
-| Giữ cùng một mã bài chỉ một lần | Ledger | TC_BL_E01 | [AC-85.4](../../../srs/SRS.md#L1551) — SRS dẫn tên test |
-| Nhiều yêu cầu không làm âm số dư | Ledger | TC_BL_B01 | [AC-85.7](../../../srs/SRS.md#L1554) — SRS dẫn tên test |
+| Dùng lượt miễn phí trước lượt mua | Ledger | TC_BL_N01 | [AC-85.2](../../../srs/SRS.md#L1551) — SRS dẫn tên test |
+| Giữ quá số dư bị từ chối | Ledger | TC_BL_A01 | [AC-85.3](../../../srs/SRS.md#L1552) — SRS dẫn tên test |
+| Quyết toán số lượt đã dùng | Ledger, Meter | TC_BL_N02 | [AC-85.5](../../../srs/SRS.md#L1554) — SRS dẫn tên test |
+| Không có kết quả thì hoàn lượt giữ | Ledger | TC_BL_A02 | [AC-85.6](../../../srs/SRS.md#L1555) — AC liên quan |
+| Giữ cùng một mã bài chỉ một lần | Ledger | TC_BL_E01 | [AC-85.4](../../../srs/SRS.md#L1553) — SRS dẫn tên test |
+| Nhiều yêu cầu không làm âm số dư | Ledger | TC_BL_B01 | [AC-85.7](../../../srs/SRS.md#L1556) — SRS dẫn tên test |
 
 ### Đối chiếu với test tự động
 

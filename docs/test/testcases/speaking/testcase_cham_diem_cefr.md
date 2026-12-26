@@ -79,11 +79,11 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Chấm được bài có đủ đặc trưng | [Trả điểm tổng và năm tiêu chí](../../../../src/aicefr/scoring/scorer.py#L311) | TC_SP_N04 | [AC-18.1](../../../srs/SRS.md#L560) — AC liên quan |
-| Thiếu đặc trưng thì không cho điểm | [Từ chối khi thiếu đặc trưng](../../../../src/aicefr/scoring/scorer.py#L170) | TC_SP_A08 | [FR-18](../../../srs/SRS.md#L553) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Điểm thô bị giới hạn ở hai đầu thang | [Giới hạn điểm trong thang 1–6](../../../../src/aicefr/scoring/scorer.py#L186) | TC_SP_B07 | [FR-18](../../../srs/SRS.md#L553), [FR-21](../../../srs/SRS.md#L591) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Làm tròn trước khi chọn band | [Làm tròn điểm trước khi quy band](../../../../src/aicefr/scoring/scorer.py#L325) | TC_SP_B08 | [AC-21.4](../../../srs/SRS.md#L608) — AC liên quan |
-| Chia cửa sổ theo giới hạn của mô hình | [Giới hạn chấm nguyên bài](../../../../src/aicefr/pipeline.py#L143) | TC_SP_B09 | [AC-21a.6](../../../srs/SRS.md#L633) — AC liên quan |
+| Chấm được bài có đủ đặc trưng | [Trả điểm tổng và năm tiêu chí](../../../../src/aicefr/scoring/scorer.py#L311) | TC_SP_N04 | [AC-18.1](../../../srs/SRS.md#L562) — AC liên quan |
+| Thiếu đặc trưng thì không cho điểm | [Từ chối khi thiếu đặc trưng](../../../../src/aicefr/scoring/scorer.py#L170) | TC_SP_A08 | [FR-18](../../../srs/SRS.md#L555) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Điểm thô bị giới hạn ở hai đầu thang | [Giới hạn điểm trong thang 1–6](../../../../src/aicefr/scoring/scorer.py#L186) | TC_SP_B07 | [FR-18](../../../srs/SRS.md#L555), [FR-21](../../../srs/SRS.md#L593) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Làm tròn trước khi chọn band | [Làm tròn điểm trước khi quy band](../../../../src/aicefr/scoring/scorer.py#L325) | TC_SP_B08 | [AC-21.4](../../../srs/SRS.md#L610) — AC liên quan |
+| Chia cửa sổ theo giới hạn của mô hình | [Giới hạn chấm nguyên bài](../../../../src/aicefr/pipeline.py#L143) | TC_SP_B09 | [AC-21a.6](../../../srs/SRS.md#L635) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

@@ -958,6 +958,21 @@ body.staff .inline-form .field { flex: 1 1 240px; max-width: 420px; gap: 6px; ma
 body.staff .inline-form .field > span { font-size: var(--t-sm); font-weight: 650; }
 body.staff .inline-form .field input { margin: 0; height: 40px; padding-top: 0; padding-bottom: 0; }
 body.staff .inline-form > button { margin: 0; height: 40px; padding-top: 0; padding-bottom: 0; }
+body.staff .inline-form .field select { width: 100%; margin: 0; height: 40px; padding-top: 0; padding-bottom: 0; }
+/* D138: a prompt is a sentence, a band and a day are not. */
+body.staff #assign-form :is(.assign-band, .assign-due) { flex: 0 1 150px; }
+body.staff #assign-form .assign-task { min-width: 0; max-width: none; }
+body.staff #notice-form .notice-field { max-width: none; }
+body.staff #notice-now { padding-bottom: var(--sp-4); margin-bottom: var(--sp-4); }
+body.staff #assigned { margin-top: var(--sp-4); }
+body.staff #assigned > li { padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+body.staff #assigned > li:last-child { border-bottom: 0; }
+body.staff #assigned .assign-row { padding: 0; border: 0; }
+body.staff .assign-acts { display: flex; flex: none; gap: var(--sp-2); }
+body.staff .due-form { margin: var(--sp-3) 0; }
+body.staff .due-form .field { flex: 0 1 180px; }
+body.staff .assign-who > summary { padding: var(--sp-2) 0; font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
+body.staff .assign-who .level-response > :first-child { margin-right: auto; }
 
 /* ------------------------------------------------------------------ people as tags (SCRUM-182, /teach/classes)
    One box that reads as a field: the picked people as tags, then the text to

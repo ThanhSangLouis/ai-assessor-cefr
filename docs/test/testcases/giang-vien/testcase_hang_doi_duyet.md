@@ -107,16 +107,16 @@ Lấy điều kiện và dữ liệu theo mã ca ở mục 2. Các ca trong bả
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Chuyển giữa Lịch và Bảng | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_N01 | [FR-29](../../../srs/SRS.md#L746), [UC-05](../../../srs/SRS.md#L2056) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Lớp không có bài chờ | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_A01 | [FR-29](../../../srs/SRS.md#L746), [UC-05](../../../srs/SRS.md#L2056) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Lọc theo lý do gắn cờ | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_N02 | [AC-29.2](../../../srs/SRS.md#L754) — AC liên quan |
-| Khoảng ngày không có bài | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_B01 | [FR-29](../../../srs/SRS.md#L746), [UC-05](../../../srs/SRS.md#L2056) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Bỏ bộ lọc để tìm lại bài | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_N03 | [FR-29](../../../srs/SRS.md#L746), [UC-05](../../../srs/SRS.md#L2056) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Mở bài cũ nhất còn trống | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_N04 | [AC-29.1](../../../srs/SRS.md#L753) — AC liên quan |
-| Không còn bài chưa có người duyệt | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_E01 | [AC-29.1](../../../srs/SRS.md#L753) — AC liên quan |
-| Về hôm nay sau khi đổi ngày | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_N05 | [FR-29](../../../srs/SRS.md#L746), [UC-05](../../../srs/SRS.md#L2056) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Mở ngày có bài cũ nằm ngoài khoảng | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_E02 | [FR-29](../../../srs/SRS.md#L746), [UC-05](../../../srs/SRS.md#L2056) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Lọc hàng đợi theo lớp | Review | TC_RV_N01 | [FR-29](../../../srs/SRS.md#L746), [UC-30](../../../srs/SRS.md#L2502) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Chuyển giữa Lịch và Bảng | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_N01 | [FR-29](../../../srs/SRS.md#L748), [UC-05](../../../srs/SRS.md#L2065) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Lớp không có bài chờ | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_A01 | [FR-29](../../../srs/SRS.md#L748), [UC-05](../../../srs/SRS.md#L2065) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Lọc theo lý do gắn cờ | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_N02 | [AC-29.2](../../../srs/SRS.md#L756) — AC liên quan |
+| Khoảng ngày không có bài | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_B01 | [FR-29](../../../srs/SRS.md#L748), [UC-05](../../../srs/SRS.md#L2065) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Bỏ bộ lọc để tìm lại bài | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_N03 | [FR-29](../../../srs/SRS.md#L748), [UC-05](../../../srs/SRS.md#L2065) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Mở bài cũ nhất còn trống | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_N04 | [AC-29.1](../../../srs/SRS.md#L755) — AC liên quan |
+| Không còn bài chưa có người duyệt | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_E01 | [AC-29.1](../../../srs/SRS.md#L755) — AC liên quan |
+| Về hôm nay sau khi đổi ngày | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_N05 | [FR-29](../../../srs/SRS.md#L748), [UC-05](../../../srs/SRS.md#L2065) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Mở ngày có bài cũ nằm ngoài khoảng | [Hàng đợi React](../../../../frontend/src/teacher/queue/QueueApp.tsx) | TC_QUEUE_E02 | [FR-29](../../../srs/SRS.md#L748), [UC-05](../../../srs/SRS.md#L2065) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Lọc hàng đợi theo lớp | Review | TC_RV_N01 | [FR-29](../../../srs/SRS.md#L748), [UC-30](../../../srs/SRS.md#L2511) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

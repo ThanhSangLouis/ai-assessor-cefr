@@ -81,10 +81,10 @@ Phạm vi này kiểm API hoặc logic kỹ thuật; xem mục 2 và 3 để th�
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Hai bài đủ điều kiện vẫn chưa có trình độ | Level | TC_RV_B02 | [AC-106.1](../../../srs/SRS.md#L1840) — SRS dẫn tên test |
-| Trình độ là điểm trung bình nhiều bài | Level | TC_RV_N04 | [AC-106.2](../../../srs/SRS.md#L1841) — SRS dẫn tên test |
-| Chỉ lấy bốn bài mới nhất | Level | TC_RV_B03 | [AC-106.3](../../../srs/SRS.md#L1842) — SRS dẫn tên test |
-| Ba lần làm cùng đề tính một bài | Level, Results | TC_RV_E02 | [AC-106.3](../../../srs/SRS.md#L1842) — SRS dẫn tên test |
+| Hai bài đủ điều kiện vẫn chưa có trình độ | Level | TC_RV_B02 | [AC-106.1](../../../srs/SRS.md#L1849) — SRS dẫn tên test |
+| Trình độ là điểm trung bình nhiều bài | Level | TC_RV_N04 | [AC-106.2](../../../srs/SRS.md#L1850) — SRS dẫn tên test |
+| Chỉ lấy bốn bài mới nhất | Level | TC_RV_B03 | [AC-106.3](../../../srs/SRS.md#L1851) — SRS dẫn tên test |
+| Ba lần làm cùng đề tính một bài | Level, Results | TC_RV_E02 | [AC-106.3](../../../srs/SRS.md#L1851) — SRS dẫn tên test |
 
 ### Đối chiếu với test tự động
 

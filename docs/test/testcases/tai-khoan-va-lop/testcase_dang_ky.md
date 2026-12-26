@@ -106,16 +106,16 @@ Lấy điều kiện và dữ liệu theo mã ca ở mục 2. Các ca trong bả
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Bỏ trống email | [Giao diện đăng ký](../../../../frontend/src/public/Signup.tsx) | TC_SIGNUP_A01 | [UC-37](../../../srs/SRS.md#L2684), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Email sai định dạng | [Giao diện đăng ký](../../../../frontend/src/public/Signup.tsx) | TC_SIGNUP_A02 | [UC-37](../../../srs/SRS.md#L2684), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Bỏ trống họ tên | [Giao diện đăng ký](../../../../frontend/src/public/Signup.tsx) | TC_SIGNUP_A03 | [UC-37](../../../srs/SRS.md#L2684), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Hai lần nhập mật khẩu không khớp | [Giao diện đăng ký](../../../../frontend/src/public/Signup.tsx) | TC_SIGNUP_A04 | [UC-37](../../../srs/SRS.md#L2684), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Hiện mật khẩu nhập lại một cách riêng biệt | [Giao diện đăng ký](../../../../frontend/src/public/Signup.tsx) | TC_SIGNUP_N01 | [UC-37](../../../srs/SRS.md#L2684), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Quay về đăng nhập khi đã có tài khoản | [Giao diện đăng ký](../../../../frontend/src/public/Signup.tsx) | TC_SIGNUP_N02 | [UC-37](../../../srs/SRS.md#L2684), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Tài khoản đã đăng nhập mở link đăng ký | [Route đăng ký](../../../../src/aicefr/services/web/pages.py#L281) | TC_SIGNUP_E01 | [UC-37](../../../srs/SRS.md#L2684), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Tự đăng ký thành học viên | Auth | TC_AC_N01 | [UC-37](../../../srs/SRS.md#L2684) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Mật khẩu ngắn không mở tài khoản | Auth | TC_AC_A01 | [UC-37](../../../srs/SRS.md#L2684), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Email đã dùng không tạo tài khoản thứ hai | Auth, Account | TC_AC_A02 | [UC-37](../../../srs/SRS.md#L2684), [FR-32](../../../srs/SRS.md#L786) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Bỏ trống email | [Giao diện đăng ký](../../../../frontend/src/public/Signup.tsx) | TC_SIGNUP_A01 | [UC-37](../../../srs/SRS.md#L2696), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Email sai định dạng | [Giao diện đăng ký](../../../../frontend/src/public/Signup.tsx) | TC_SIGNUP_A02 | [UC-37](../../../srs/SRS.md#L2696), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Bỏ trống họ tên | [Giao diện đăng ký](../../../../frontend/src/public/Signup.tsx) | TC_SIGNUP_A03 | [UC-37](../../../srs/SRS.md#L2696), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Hai lần nhập mật khẩu không khớp | [Giao diện đăng ký](../../../../frontend/src/public/Signup.tsx) | TC_SIGNUP_A04 | [UC-37](../../../srs/SRS.md#L2696), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Hiện mật khẩu nhập lại một cách riêng biệt | [Giao diện đăng ký](../../../../frontend/src/public/Signup.tsx) | TC_SIGNUP_N01 | [UC-37](../../../srs/SRS.md#L2696), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Quay về đăng nhập khi đã có tài khoản | [Giao diện đăng ký](../../../../frontend/src/public/Signup.tsx) | TC_SIGNUP_N02 | [UC-37](../../../srs/SRS.md#L2696), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Tài khoản đã đăng nhập mở link đăng ký | [Route đăng ký](../../../../src/aicefr/services/web/pages.py#L281) | TC_SIGNUP_E01 | [UC-37](../../../srs/SRS.md#L2696), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Tự đăng ký thành học viên | Auth | TC_AC_N01 | [UC-37](../../../srs/SRS.md#L2696) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Mật khẩu ngắn không mở tài khoản | Auth | TC_AC_A01 | [UC-37](../../../srs/SRS.md#L2696), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Email đã dùng không tạo tài khoản thứ hai | Auth, Account | TC_AC_A02 | [UC-37](../../../srs/SRS.md#L2696), [FR-32](../../../srs/SRS.md#L788) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

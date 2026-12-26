@@ -2307,10 +2307,10 @@
          "type": "null"
         }
        ],
-       "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem.",
+       "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem; `none` (quản trị viên) là sinh viên chưa có lớp đang hoạt động.",
        "title": "Class Id"
       },
-      "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem."
+      "description": "Chỉ một lớp; bỏ trống là mọi lớp được xem; `none` (quản trị viên) là sinh viên chưa có lớp đang hoạt động."
      }
     ],
     "responses": {
@@ -3326,6 +3326,274 @@
     }
    }
   },
+  "/api/v1/classes/{class_id}/assignments": {
+   "post": {
+    "tags": [
+     "teacher"
+    ],
+    "summary": "Assign Task",
+    "description": "Set a prompt of the bank to the class, to be answered by a day (D138).",
+    "operationId": "assign_task_api_v1_classes__class_id__assignments_post",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Class Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/aicefr__services__core__assessment__classes_api__AssignIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Assign Task Api V1 Classes  Class Id  Assignments Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/classes/{class_id}/assignments/{assignment_id}": {
+   "patch": {
+    "tags": [
+     "teacher"
+    ],
+    "summary": "Move Due Day",
+    "description": "Give the class another day for a prompt; what was handed in still counts (D138).",
+    "operationId": "move_due_day_api_v1_classes__class_id__assignments__assignment_id__patch",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Class Id"
+      }
+     },
+     {
+      "name": "assignment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Assignment Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DueIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Move Due Day Api V1 Classes  Class Id  Assignments  Assignment Id  Patch"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "teacher"
+    ],
+    "summary": "Unassign Task",
+    "description": "Take a prompt back from the class; what was already submitted stays (D138).",
+    "operationId": "unassign_task_api_v1_classes__class_id__assignments__assignment_id__delete",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Class Id"
+      }
+     },
+     {
+      "name": "assignment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Assignment Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Unassign Task Api V1 Classes  Class Id  Assignments  Assignment Id  Delete"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/classes/{class_id}/notice": {
+   "put": {
+    "tags": [
+     "teacher"
+    ],
+    "summary": "Post Notice",
+    "description": "The class's one notice, in place of the one before (D138).",
+    "operationId": "post_notice_api_v1_classes__class_id__notice_put",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Class Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NoticeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Post Notice Api V1 Classes  Class Id  Notice Put"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "teacher"
+    ],
+    "summary": "Drop Notice",
+    "operationId": "drop_notice_api_v1_classes__class_id__notice_delete",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Class Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Drop Notice Api V1 Classes  Class Id  Notice Delete"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/classes/{class_id}": {
    "get": {
     "tags": [
@@ -3353,6 +3621,59 @@
          "type": "object",
          "additionalProperties": true,
          "title": "Response Class Detail Api V1 Classes  Class Id  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "teacher"
+    ],
+    "summary": "Rename Class",
+    "description": "Give the class another name, archived or not.",
+    "operationId": "rename_class_api_v1_classes__class_id__patch",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Class Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NameIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Rename Class Api V1 Classes  Class Id  Patch"
         }
        }
       }
@@ -3892,6 +4213,51 @@
          "additionalProperties": true,
          "type": "object",
          "title": "Response My Classes Api V1 Me Classes Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me/classes/{class_id}": {
+   "get": {
+    "tags": [
+     "student"
+    ],
+    "summary": "My Class",
+    "description": "What the class's teachers ask of this student and tell them (D138).\n\nA class the student is not in answers 404, as one that does not exist.",
+    "operationId": "my_class_api_v1_me_classes__class_id__get",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Class Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response My Class Api V1 Me Classes  Class Id  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -6790,7 +7156,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/AssignIn"
+        "$ref": "#/components/schemas/aicefr__services__core__learning__plans_api__AssignIn"
        }
       }
      }
@@ -7514,7 +7880,7 @@
      "web"
     ],
     "summary": "Page My Assignments Gone",
-    "description": "Classes set no assessments any more (D075): the old address goes to the path.",
+    "description": "The address of D054, gone in D075: what is set to a class is on the class's page (D138).",
     "operationId": "page_my_assignments_gone_my_assignments_get",
     "responses": {
      "200": {
@@ -7545,6 +7911,49 @@
        "text/html": {
         "schema": {
          "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/my-classes/{class_id}": {
+   "get": {
+    "tags": [
+     "web"
+    ],
+    "summary": "Page My Class",
+    "description": "One class of a student's: what its teachers ask and say (D138).",
+    "operationId": "page_my_class_my_classes__class_id__get",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Class Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -8187,24 +8596,6 @@
     ],
     "title": "AnswerIn"
    },
-   "AssignIn": {
-    "properties": {
-     "account_ids": {
-      "items": {
-       "type": "string"
-      },
-      "type": "array",
-      "maxItems": 200,
-      "minItems": 1,
-      "title": "Account Ids"
-     }
-    },
-    "type": "object",
-    "required": [
-     "account_ids"
-    ],
-    "title": "AssignIn"
-   },
    "AuditEntry": {
     "properties": {
      "actor_id": {
@@ -8622,6 +9013,20 @@
     ],
     "title": "DraftIn"
    },
+   "DueIn": {
+    "properties": {
+     "due_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Due On"
+     }
+    },
+    "type": "object",
+    "required": [
+     "due_on"
+    ],
+    "title": "DueIn"
+   },
    "EraseRequest": {
     "properties": {
      "email": {
@@ -9036,6 +9441,36 @@
      "direction"
     ],
     "title": "MoveIn"
+   },
+   "NameIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "NameIn"
+   },
+   "NoticeIn": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "NoticeIn"
    },
    "PackIn": {
     "properties": {
@@ -10460,6 +10895,27 @@
     ],
     "title": "ValidationError"
    },
+   "aicefr__services__core__assessment__classes_api__AssignIn": {
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Task Id"
+     },
+     "due_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Due On"
+     }
+    },
+    "type": "object",
+    "required": [
+     "task_id",
+     "due_on"
+    ],
+    "title": "AssignIn"
+   },
    "aicefr__services__core__assessment__classes_api__CodeIn": {
     "properties": {
      "code": {
@@ -10489,6 +10945,24 @@
      "code"
     ],
     "title": "CodeIn"
+   },
+   "aicefr__services__core__learning__plans_api__AssignIn": {
+    "properties": {
+     "account_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Account Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "account_ids"
+    ],
+    "title": "AssignIn"
    }
   }
  }

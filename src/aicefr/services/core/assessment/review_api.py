@@ -25,17 +25,24 @@ from aicefr.services.core.assessment.context import (
     svc,
 )
 from aicefr.storage.activity import MAX_DAYS
-from aicefr.storage.auth_repository import Account
+from aicefr.storage.auth_repository import Account, Role
 from aicefr.storage.repository import InvalidStateError
 
 router = APIRouter()
+
+# In place of a class id: the students in no running class, whose work no teacher sees.
+NO_CLASS = "none"
 
 
 @router.get("/api/v1/review/queue", response_model=list[QueueItem], tags=["teacher"])
 def review_queue(
     response: Response,
     limit: int = Query(50, ge=1, le=200),
-    class_id: str | None = Query(None, description="Chỉ một lớp; bỏ trống là mọi lớp được xem."),
+    class_id: str | None = Query(
+        None,
+        description="Chỉ một lớp; bỏ trống là mọi lớp được xem; `none` (quản trị viên) là sinh viên"
+        " chưa có lớp đang hoạt động.",
+    ),
     account: Account = STAFF_ONLY,
 ) -> list[QueueItem]:
     """The review queue, including who is currently looking at each response.
@@ -48,7 +55,13 @@ def review_queue(
     long queue is never read as a short one.
     """
     s = svc()
-    owners = students_in_view(account) if class_id is None else students_of_class(account, class_id)
+    owners: set[str] | None
+    if class_id is None:
+        owners = students_in_view(account)
+    elif class_id == NO_CLASS and account.role is Role.ADMIN:
+        owners = s.repo.waiting_owners() - s.classrooms.enrolled()
+    else:
+        owners = students_of_class(account, class_id)
     rows = s.repo.queue_with_locks(ResponseStatus.REVIEW_REQUIRED, limit, owners=owners)
     waiting = len(rows) if len(rows) < limit else s.repo.count_waiting_review(owners=owners)
     response.headers["X-Total-Count"] = str(waiting)

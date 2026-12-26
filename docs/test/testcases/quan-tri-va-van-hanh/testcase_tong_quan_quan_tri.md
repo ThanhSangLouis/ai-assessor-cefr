@@ -78,8 +78,8 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Tổng quan tải các khối số liệu | Admin | TC_OP_N01 | [FR-52](../../../srs/SRS.md#L1036), [FR-36](../../../srs/SRS.md#L837), [UC-33](../../../srs/SRS.md#L2580) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Màn quản trị dùng được ở chiều rộng 375 px | Admin | TC_OP_B01 | [NFR-15](../../../srs/SRS.md#L2881) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Tổng quan tải các khối số liệu | Admin | TC_OP_N01 | [FR-52](../../../srs/SRS.md#L1038), [FR-36](../../../srs/SRS.md#L839), [UC-33](../../../srs/SRS.md#L2591) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Màn quản trị dùng được ở chiều rộng 375 px | Admin | TC_OP_B01 | [NFR-15](../../../srs/SRS.md#L2893) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

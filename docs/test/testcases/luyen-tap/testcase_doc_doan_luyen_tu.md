@@ -71,9 +71,9 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Xem từ dùng trong đoạn | Xem từ dùng trong đoạn | TC_PASSAGE_N01 | [AC-98.2](../../../srs/SRS.md#L1718), [UC-39](../../../srs/SRS.md#L2736) — AC liên quan |
-| Tạo đoạn từ cụm đã có | Tạo đoạn từ cụm đã có | TC_PASSAGE_N02 | [AC-98.5](../../../srs/SRS.md#L1721) — AC liên quan |
-| Nộp bản đọc để xem kết quả từng từ | Nộp bản đọc để xem kết quả từng từ | TC_PASSAGE_N03 | [AC-98.4](../../../srs/SRS.md#L1720) — AC liên quan |
+| Xem từ dùng trong đoạn | Xem từ dùng trong đoạn | TC_PASSAGE_N01 | [AC-98.2](../../../srs/SRS.md#L1727), [UC-39](../../../srs/SRS.md#L2748) — AC liên quan |
+| Tạo đoạn từ cụm đã có | Tạo đoạn từ cụm đã có | TC_PASSAGE_N02 | [AC-98.5](../../../srs/SRS.md#L1730) — AC liên quan |
+| Nộp bản đọc để xem kết quả từng từ | Nộp bản đọc để xem kết quả từng từ | TC_PASSAGE_N03 | [AC-98.4](../../../srs/SRS.md#L1729) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

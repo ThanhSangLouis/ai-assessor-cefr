@@ -66,8 +66,8 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Độ trễ trang công khai trên 20 người dùng | Perf | TC_OP_B03 | [NFR-02](../../../srs/SRS.md#L2868) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Độ trễ API học viên khi có phiên | Perf | TC_OP_B04 | [NFR-02](../../../srs/SRS.md#L2868) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Độ trễ trang công khai trên 20 người dùng | Perf | TC_OP_B03 | [NFR-02](../../../srs/SRS.md#L2880) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Độ trễ API học viên khi có phiên | Perf | TC_OP_B04 | [NFR-02](../../../srs/SRS.md#L2880) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

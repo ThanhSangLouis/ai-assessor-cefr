@@ -26,7 +26,7 @@ export const keys = {
   orderEvents: (id: string) => ["admin", "order-events", id] as const,
   coach: ["admin", "coach"] as const,
   stats: ["stats"] as const,
-  usability: (round: string) => ["admin", "usability", round] as const,
+  usability: ["admin", "usability"] as const,
 };
 
 export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => api.get("/api/v1/me") });

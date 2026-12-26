@@ -9,6 +9,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { api } from "../../api/client";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
+import { Ipa } from "../../ui/Ipa";
 import type { RecorderControl } from "../legacy";
 import { Recorder } from "../Recorder";
 import { CardTitle, Hero, messageOf, StagePage, useRecordingEnabled } from "../stage";
@@ -189,7 +190,7 @@ export function Passage({ hint }: { hint: string }) {
             {words.map((w) => (
               <li key={w.word}>
                 <span className={`drill-word${w.passed ? " is-done" : ""}`}>
-                  <span lang="en">{w.word}</span>{" "}
+                  <span lang="en">{w.word}</span> <Ipa text={w.ipa} />{" "}
                   {w.passed ? <span className="badge ok">đã rõ</span> : <span className="badge">{`${w.streak}/${s?.pass_streak}`}</span>}
                 </span>
               </li>

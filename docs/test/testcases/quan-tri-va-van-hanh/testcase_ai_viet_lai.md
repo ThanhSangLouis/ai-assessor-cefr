@@ -80,11 +80,11 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Xem lịch sử sử dụng AI | Xem lịch sử sử dụng AI | TC_COACH_N01 | [UC-33](../../../srs/SRS.md#L2580) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Làm mới số liệu | Làm mới số liệu | TC_COACH_N02 | [UC-33](../../../srs/SRS.md#L2580) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Đổi biểu đồ cột sang đường | Đổi biểu đồ cột sang đường | TC_COACH_N03 | [UC-33](../../../srs/SRS.md#L2580) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Xem lịch sử theo khoảng tùy chọn | Xem lịch sử theo khoảng tùy chọn | TC_COACH_N04 | [UC-33](../../../srs/SRS.md#L2580) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Đọc trạng thái khi QA chưa bật AI | Đọc trạng thái khi QA chưa bật AI | TC_COACH_A01 | [UC-33](../../../srs/SRS.md#L2580) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Xem lịch sử sử dụng AI | Xem lịch sử sử dụng AI | TC_COACH_N01 | [UC-33](../../../srs/SRS.md#L2591) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Làm mới số liệu | Làm mới số liệu | TC_COACH_N02 | [UC-33](../../../srs/SRS.md#L2591) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Đổi biểu đồ cột sang đường | Đổi biểu đồ cột sang đường | TC_COACH_N03 | [UC-33](../../../srs/SRS.md#L2591) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Xem lịch sử theo khoảng tùy chọn | Xem lịch sử theo khoảng tùy chọn | TC_COACH_N04 | [UC-33](../../../srs/SRS.md#L2591) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Đọc trạng thái khi QA chưa bật AI | Đọc trạng thái khi QA chưa bật AI | TC_COACH_A01 | [UC-33](../../../srs/SRS.md#L2591) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

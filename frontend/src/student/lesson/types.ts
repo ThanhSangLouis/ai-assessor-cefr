@@ -24,6 +24,8 @@ export interface Step {
   tip?: string | null;
   hint_words?: string[];
   keywords?: string[];
+  /** How each hint word and keyword is said. */
+  ipa?: Record<string, string>;
   model_audio_url?: string | null;
   min_seconds: number;
   max_seconds?: number;
@@ -85,6 +87,8 @@ export interface AttemptResult {
   gaps?: Gap[];
   found?: Found[];
   missing?: string[];
+  /** How each word to say again is said. */
+  ipa?: Record<string, string>;
   signals?: Signal[];
   speaking_s?: number;
   teacher_reviewed?: boolean;
@@ -94,6 +98,7 @@ export interface AttemptResult {
 /** A review item's outcome: the word, whether it passed, whether it is done, and when it comes back. */
 export interface ReviewItem {
   word?: string | null;
+  ipa?: string;
   passed: boolean;
   done?: boolean;
   due?: string | null;

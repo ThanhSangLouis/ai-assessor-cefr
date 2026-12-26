@@ -43,6 +43,11 @@
       .filter(Boolean);
   }
 
+  // How a sentence is said, under it (pronunciation/ipa.py, one per sentence).
+  // The word joiner keeps a line from breaking before a stress mark, as in ui/Ipa.tsx.
+  const said = (ipa) =>
+    ipa ? `<span class="ipa" lang="en-fonipa">${`/${escapeHtml(ipa)}/`.replace(/(?<=\S)(?=[ˈˌ])/g, "\u2060")}</span>` : "";
+
   function say(text, voice, rate) {
     return new Promise((resolve) => {
       const u = new SpeechSynthesisUtterance(text);
@@ -74,7 +79,7 @@
     say(b.dataset.say, voice, Number(b.dataset.rate) || 0.9);
   });
 
-  window.setUpShadowing = async function (host, text) {
+  window.setUpShadowing = async function (host, text, ipa = []) {
     const parts = sentencesOf(text);
     if (!host || !parts.length) return;
     const voice = await voiceReady();
@@ -96,7 +101,7 @@
       '<option value="0.9" selected>vừa</option><option value="1">thường</option></select></label>' +
       "</div>" +
       '<p class="shadow-status muted small-note" aria-live="polite"></p>' +
-      `<ol class="shadow-lines" lang="en">${parts.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>` +
+      `<ol class="shadow-lines" lang="en">${parts.map((s, i) => `<li>${escapeHtml(s)}${said(ipa[i])}</li>`).join("")}</ol>` +
       `<p class="muted small-note">Giọng đọc của trình duyệt (${escapeHtml(voice.name)}), không gửi gì đi. ` +
       "Nhại theo: nghe một câu, nói lại ngay trong khoảng lặng, bắt chước nhịp và chỗ ngắt.</p>";
     const lines = host.querySelectorAll(".shadow-lines li");

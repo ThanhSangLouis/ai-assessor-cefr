@@ -10,12 +10,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { Icon } from "../../ui/Icon";
+import { Ipa } from "../../ui/Ipa";
 import { inRange } from "../../ui/period";
 import { ALL_DAYS, ListPager, PeriodFilter, type PeriodValue } from "../../ui/PeriodFilter";
 import { pronunciationHtml } from "../legacy";
 import { CardTitle, Hero, LoadError, ResponseRow, ResultsNav, score, SkeletonList, StagePage, StatePanel, TableHead, useTaskTitles } from "../stage";
 import type { Achievement, Level, Progress, ReplayNote } from "../types";
-import { HabitChart, HabitMovement, placeOf, shortDate, TrendChart } from "./charts";
+import { placeOf, shortDate, TrendChart } from "./charts";
 import { levelNext, levelView } from "./level";
 import { PrintReport } from "./PrintReport";
 import { trendOf, useAchievements, useDrillOverview, useProgress, usePronunciation } from "./queries";
@@ -331,7 +332,8 @@ function DrillWordsCard() {
                   <div className="rs-word-context">
                     <a href={`/responses/${encodeURIComponent(w.response_id)}/drill`} lang="en">
                       {w.word}
-                    </a>
+                    </a>{" "}
+                    <Ipa text={w.ipa} />
                     <small lang="en">{w.phrase}</small>
                   </div>
                   <span>
@@ -355,38 +357,6 @@ function DrillWordsCard() {
             compact
           />
         )}
-      </div>
-    </section>
-  );
-}
-
-// D070. The habits the next-band targets name, one small chart each.
-function HabitsCard() {
-  const { data } = useProgress();
-  const shown = (data?.habits ?? []).filter((h) => h.points.length);
-  if (!shown.length) return null;
-  return (
-    <section className="rs-card rs-wide" id="habits" aria-labelledby="habits-h">
-      <CardTitle icon="chart" text="Thói quen nói qua các bài" id="habits-h" />
-      <p className="rs-muted">Đề dài ngắn khác nhau; xem nhiều bài cùng nhau, đừng so hai bài lẻ.</p>
-      <div className="rs-habit-grid" id="habits-body">
-        {shown.map((h) => {
-          const last = h.points[h.points.length - 1]!.value;
-          return (
-            <figure key={h.label} className="rs-habit">
-              <figcaption>
-                <span>
-                  {h.label}
-                  <small>{h.unit}</small>
-                </span>
-                <strong>{String(last).replace(".", ",")}</strong>
-              </figcaption>
-              <p className="rs-habit-direction">{h.better === "up" ? "Cao hơn là tốt" : "Thấp hơn là tốt"}</p>
-              <HabitChart h={h} />
-              <HabitMovement h={h} />
-            </figure>
-          );
-        })}
       </div>
     </section>
   );
@@ -460,7 +430,6 @@ export function MyProgress({ name }: { name: string }) {
         <div className="rs-details">
           <PronunciationCard />
           <DrillWordsCard />
-          <HabitsCard />
           <ReplayNotesCard />
         </div>
       </StagePage>

@@ -78,10 +78,10 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Mở danh sách từ cần luyện | Mở danh sách từ cần luyện | TC_DRILL_N01 | [AC-97.2](../../../srs/SRS.md#L1704), [UC-38](../../../srs/SRS.md#L2711) — AC liên quan |
-| Nghe lại đoạn gốc của từ | Nghe lại đoạn gốc của từ | TC_DRILL_N02 | [AC-97.2](../../../srs/SRS.md#L1704), [UC-38](../../../srs/SRS.md#L2711) — AC liên quan |
-| Nghe giọng mẫu chậm | Nghe giọng mẫu chậm | TC_DRILL_N03 | [AC-97.2](../../../srs/SRS.md#L1704), [UC-38](../../../srs/SRS.md#L2711) — AC liên quan |
-| Mã bài không hợp lệ | Mã bài không hợp lệ | TC_DRILL_A01 | [AC-97.1](../../../srs/SRS.md#L1703) — AC liên quan |
+| Mở danh sách từ cần luyện | Mở danh sách từ cần luyện | TC_DRILL_N01 | [AC-97.2](../../../srs/SRS.md#L1713), [UC-38](../../../srs/SRS.md#L2723) — AC liên quan |
+| Nghe lại đoạn gốc của từ | Nghe lại đoạn gốc của từ | TC_DRILL_N02 | [AC-97.2](../../../srs/SRS.md#L1713), [UC-38](../../../srs/SRS.md#L2723) — AC liên quan |
+| Nghe giọng mẫu chậm | Nghe giọng mẫu chậm | TC_DRILL_N03 | [AC-97.2](../../../srs/SRS.md#L1713), [UC-38](../../../srs/SRS.md#L2723) — AC liên quan |
+| Mã bài không hợp lệ | Mã bài không hợp lệ | TC_DRILL_A01 | [AC-97.1](../../../srs/SRS.md#L1712) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

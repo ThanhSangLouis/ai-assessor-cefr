@@ -87,11 +87,11 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Bài nháp không thể làm từ phiên học viên | Learn | TC_LN_A01 | [AC-45.1](../../../srs/SRS.md#L945) — AC liên quan |
-| Lưu đúng phiên bản bài và luật của lần luyện | Learn | TC_LN_N03 | [AC-45.2](../../../srs/SRS.md#L946) — SRS dẫn tên test |
-| Người học điền chỗ trống mà không thấy đáp án trước | Learn | TC_LN_N04 | [AC-46.3](../../../srs/SRS.md#L959) — AC liên quan |
-| Lượt luyện không đi vào hàng đợi đánh giá | Learn | TC_LN_A03 | [AC-49.2](../../../srs/SRS.md#L1007) — SRS dẫn tên test |
-| Không đủ dữ liệu thì mục tiêu chưa đo được | Mission | TC_LN_B02 | [FR-46](../../../srs/SRS.md#L950) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Bài nháp không thể làm từ phiên học viên | Learn | TC_LN_A01 | [AC-45.1](../../../srs/SRS.md#L947) — AC liên quan |
+| Lưu đúng phiên bản bài và luật của lần luyện | Learn | TC_LN_N03 | [AC-45.2](../../../srs/SRS.md#L948) — SRS dẫn tên test |
+| Người học điền chỗ trống mà không thấy đáp án trước | Learn | TC_LN_N04 | [AC-46.3](../../../srs/SRS.md#L961) — AC liên quan |
+| Lượt luyện không đi vào hàng đợi đánh giá | Learn | TC_LN_A03 | [AC-49.2](../../../srs/SRS.md#L1009) — SRS dẫn tên test |
+| Không đủ dữ liệu thì mục tiêu chưa đo được | Mission | TC_LN_B02 | [FR-46](../../../srs/SRS.md#L952) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

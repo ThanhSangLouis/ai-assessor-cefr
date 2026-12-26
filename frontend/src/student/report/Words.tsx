@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ApiError } from "../../api/client";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
+import { Ipa } from "../../ui/Ipa";
 import { speakHtml } from "../legacy";
 import { Shadowing } from "../practice/parts";
 import { BASIC_BANDS, type VocabRow, VOCAB_BANDS, vocabRows } from "./model";
@@ -74,7 +75,7 @@ function VocabularyWords({ v }: { v: VocabularyProfile }) {
 }
 
 /** One band's words: a dozen in the row, the rest it holds behind a toggle, the rest it does not hold only counted. */
-function WordRow({ row }: { row: VocabRow }) {
+function WordRow({ row, ipa }: { row: VocabRow; ipa?: Record<string, string> }) {
   const [open, setOpen] = useState(false);
   return (
     <li>
@@ -83,7 +84,7 @@ function WordRow({ row }: { row: VocabRow }) {
       <div className="vocab-chips">
         {row.shown.map((w, i) => (
           <span key={i} className="word-chip" lang="en">
-            {w}
+            {w} <Ipa text={ipa?.[w]} />
           </span>
         ))}
         {row.folded.length > 0 ? (
@@ -91,7 +92,7 @@ function WordRow({ row }: { row: VocabRow }) {
             <span className="vocab-rest" hidden={!open}>
               {row.folded.map((w, i) => (
                 <span key={i} className="word-chip" lang="en">
-                  {w}
+                  {w} <Ipa text={ipa?.[w]} />
                 </span>
               ))}
               {row.unlisted > 0 && <span className="vocab-more">và {row.unlisted} từ khác</span>}
@@ -205,6 +206,7 @@ function Rewrite({ u, id }: { u: Upgrade; id: string }) {
                 <div><small>Câu của bạn</small><span lang="en">{c.from}</span></div>
                 <div><small>Gợi ý <span dangerouslySetInnerHTML={{ __html: speakHtml(c.to, "Nghe", 0) }} /></small>
                   <span lang="en"><Change from={c.from} to={c.to} /></span>
+                  <Ipa text={c.ipa} />
                 </div>
                 {c.why_vi && <span className="muted">{c.why_vi}</span>}
               </li>
@@ -214,7 +216,7 @@ function Rewrite({ u, id }: { u: Upgrade; id: string }) {
       )}
       <details className="speech-rewrite">
         <summary>Nghe và luyện theo bản viết lại</summary>
-      <Shadowing className="shadow-host" text={u.rewritten_text} />
+      <Shadowing className="shadow-host" text={u.rewritten_text} ipa={u.rewritten_ipa} />
       {added.length > 0 && (
         <>
           <h4 id="coach-new-words" className="anchor-target">
@@ -222,7 +224,7 @@ function Rewrite({ u, id }: { u: Upgrade; id: string }) {
           </h4>
           <ul className="vocab-words">
             {added.map((r) => (
-              <WordRow key={r.band} row={r} />
+              <WordRow key={r.band} row={r} ipa={u.new_words?.ipa} />
             ))}
           </ul>
         </>
@@ -234,7 +236,7 @@ function Rewrite({ u, id }: { u: Upgrade; id: string }) {
           <ul className="coach-phrases">
             {u.phrases.map((p, i) => (
               <li key={i}>
-                <b lang="en">{p.phrase}</b>: {p.meaning_vi}{" "}
+                <b lang="en">{p.phrase}</b> <Ipa text={p.ipa} />: {p.meaning_vi}{" "}
                 <span dangerouslySetInnerHTML={{ __html: speakHtml(p.phrase, "Nghe", 0) }} />
               </li>
             ))}

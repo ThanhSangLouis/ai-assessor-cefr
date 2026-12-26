@@ -93,13 +93,13 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Nhận bài và trả mã trước khi chấm | [Nhận bài và trả 202](../../../../src/aicefr/services/core/assessment/responses_api.py#L53) | TC_SP_N03 | [AC-02.1](../../../srs/SRS.md#L348), [AC-05.1](../../../srs/SRS.md#L381) — AC liên quan |
-| Từ chối nộp khi chưa đăng nhập | [Yêu cầu phiên đăng nhập](../../../../src/aicefr/services/core/assessment/responses_api.py#L53) | TC_SP_A01 | [FR-32](../../../srs/SRS.md#L786), [UC-01](../../../srs/SRS.md#L1977) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Từ chối đề không tồn tại | [Tra mã đề](../../../../src/aicefr/services/core/assessment/responses_api.py#L68) | TC_SP_A02 | [UC-01](../../../srs/SRS.md#L1977), [FR-02](../../../srs/SRS.md#L341) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Tệp giả WAV bị từ chối | [Nhận dạng loại tệp từ nội dung](../../../../src/aicefr/services/core/assessment/responses_api.py#L97) | TC_SP_A03 | [AC-02.2](../../../srs/SRS.md#L349) — AC liên quan |
-| Từ chối khi vượt giới hạn tải tệp | [Dừng đọc khi vượt giới hạn](../../../../src/aicefr/services/core/assessment/responses_api.py#L84) | TC_SP_B02 | [AC-02.3](../../../srs/SRS.md#L350) — AC liên quan |
-| Từ chối nộp khi không còn lượt | [Từ chối khi không giữ được lượt](../../../../src/aicefr/services/core/assessment/responses_api.py#L127) | TC_SP_A04 | [AC-85.9](../../../srs/SRS.md#L1556) — SRS dẫn tên test |
-| Từ chối yêu cầu thiếu bản ghi | [Trường audio bắt buộc](../../../../src/aicefr/services/core/assessment/responses_api.py#L53) | TC_SP_A12 | [UC-01](../../../srs/SRS.md#L1977), [FR-02](../../../srs/SRS.md#L341) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Nhận bài và trả mã trước khi chấm | [Nhận bài và trả 202](../../../../src/aicefr/services/core/assessment/responses_api.py#L53) | TC_SP_N03 | [AC-02.1](../../../srs/SRS.md#L350), [AC-05.1](../../../srs/SRS.md#L383) — AC liên quan |
+| Từ chối nộp khi chưa đăng nhập | [Yêu cầu phiên đăng nhập](../../../../src/aicefr/services/core/assessment/responses_api.py#L53) | TC_SP_A01 | [FR-32](../../../srs/SRS.md#L788), [UC-01](../../../srs/SRS.md#L1986) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Từ chối đề không tồn tại | [Tra mã đề](../../../../src/aicefr/services/core/assessment/responses_api.py#L68) | TC_SP_A02 | [UC-01](../../../srs/SRS.md#L1986), [FR-02](../../../srs/SRS.md#L343) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Tệp giả WAV bị từ chối | [Nhận dạng loại tệp từ nội dung](../../../../src/aicefr/services/core/assessment/responses_api.py#L97) | TC_SP_A03 | [AC-02.2](../../../srs/SRS.md#L351) — AC liên quan |
+| Từ chối khi vượt giới hạn tải tệp | [Dừng đọc khi vượt giới hạn](../../../../src/aicefr/services/core/assessment/responses_api.py#L84) | TC_SP_B02 | [AC-02.3](../../../srs/SRS.md#L352) — AC liên quan |
+| Từ chối nộp khi không còn lượt | [Từ chối khi không giữ được lượt](../../../../src/aicefr/services/core/assessment/responses_api.py#L127) | TC_SP_A04 | [AC-85.9](../../../srs/SRS.md#L1558) — SRS dẫn tên test |
+| Từ chối yêu cầu thiếu bản ghi | [Trường audio bắt buộc](../../../../src/aicefr/services/core/assessment/responses_api.py#L53) | TC_SP_A12 | [UC-01](../../../srs/SRS.md#L1986), [FR-02](../../../srs/SRS.md#L343) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
 
 ### Đối chiếu với test tự động
 

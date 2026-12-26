@@ -67,9 +67,14 @@ function ClassCard({
             </button>
           </>
         ) : (
-          <button type="button" className="rs-ghost cl-leave" data-leave={c.class_id} onClick={(e) => onLeave?.(e.currentTarget)}>
-            Rời lớp
-          </button>
+          <>
+            <a className="rs-primary cl-open" href={`/my-classes/${encodeURIComponent(c.class_id)}`} aria-label={`Xem lớp ${c.name}`}>
+              Xem lớp
+            </a>
+            <button type="button" className="rs-ghost cl-leave" data-leave={c.class_id} onClick={(e) => onLeave?.(e.currentTarget)}>
+              Rời lớp
+            </button>
+          </>
         )}
       </div>
       {error && (

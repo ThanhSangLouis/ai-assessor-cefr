@@ -3,12 +3,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { refreshBadges } from "../legacy";
-import type { Joined, MyClasses } from "../types";
+import type { ClassPageData, Joined, MyClasses } from "../types";
 
 export const classesKey = ["me", "classes"] as const;
 
 export const useMyClasses = () =>
   useQuery({ queryKey: classesKey, queryFn: () => api.get("/api/v1/me/classes") as Promise<MyClasses> });
+
+export const useMyClass = (classId: string) =>
+  useQuery({
+    queryKey: [...classesKey, classId],
+    queryFn: () => api.get("/api/v1/me/classes/{class_id}", { slots: { class_id: classId } }) as Promise<ClassPageData>,
+  });
 
 function useRefresh() {
   const qc = useQueryClient();
