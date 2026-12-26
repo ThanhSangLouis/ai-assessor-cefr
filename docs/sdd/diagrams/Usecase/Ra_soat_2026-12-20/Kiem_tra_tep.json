@@ -1,0 +1,59 @@
+{
+  "checked_at": "2026-12-20",
+  "repo_revision": "3fcf02a8",
+  "documents": [
+    {
+      "chapter": 3,
+      "comments": 7,
+      "text_preserved": true,
+      "original_unchanged": true,
+      "file": "D:\\LAPTRINH\\TLCN\\ai-assessor-cefr\\docs\\sdd\\diagrams\\Usecase\\Ra_soat_2026-12-20\\Chuong_3_Da_danh_dau.docx",
+      "sha256": "6988c6490aea350962d7cd3071b831c9f8f68f44c9fe9180a44880b612d4ea97",
+      "all_other_package_parts_identical": true,
+      "media_parts_preserved": true,
+      "source_sha256": "d6c30e6442c760bcacf4a4076125cbc7829f788645274557fd05fa387ad36f47",
+      "renderer": "Microsoft Word 15.0, ExportAsFixedFormat, document content only",
+      "pdf_pages": 47,
+      "visual_review": "All 92 rendered pages reviewed in contact sheets; selected marked pages inspected at full page resolution. Not a full typography audit of every diagram."
+    },
+    {
+      "chapter": 4,
+      "comments": 9,
+      "text_preserved": true,
+      "original_unchanged": true,
+      "file": "D:\\LAPTRINH\\TLCN\\ai-assessor-cefr\\docs\\sdd\\diagrams\\Usecase\\Ra_soat_2026-12-20\\Chuong_4_Da_danh_dau.docx",
+      "sha256": "799bdc56f19e03c0383b303e8f7f92e04333b3e819acd1ed671bf3ae86c585b1",
+      "all_other_package_parts_identical": true,
+      "media_parts_preserved": true,
+      "source_sha256": "c1133384565f1ba69ebfdcd48e58adcf47ebbb34846648ed5943be92245caf78",
+      "renderer": "Microsoft Word 15.0, ExportAsFixedFormat, document content only",
+      "pdf_pages": 45,
+      "visual_review": "All 92 rendered pages reviewed in contact sheets; selected marked pages inspected at full page resolution. Not a full typography audit of every diagram."
+    }
+  ],
+  "ai_log": {
+    "path": "D:\\LAPTRINH\\TLCN\\ai-assessor-cefr\\docs\\evidence\\tc2-3-ai-usage\\AI Prompt Log - W14 - 2026-12-14_2026-12-20.xlsx",
+    "sheet": "Nguyên",
+    "range": "A6:F6",
+    "unrelated_values_formulas_styles_preserved": true,
+    "native_validation_and_dimensions_preserved": true,
+    "rendered_range": "A5:F6",
+    "owner_confirmed_by_user": true
+  },
+  "not_run": [
+    "Turnitin/iThenticate private corpus scan",
+    "AI detector",
+    "Image plagiarism / reverse image search",
+    "Software tests"
+  ],
+  "source_revision_note": "Originals changed externally mid-session; refreshed before annotation. No original DOCX was written by this task.",
+  "html_report_check": {
+    "engine": "Playwright, Microsoft Edge headless",
+    "total": 16,
+    "chapter3_filter": 7,
+    "style_filter_chapter3": 2,
+    "search_C4_03": 1,
+    "javascript_errors": 0,
+    "local_links_checked": 7
+  }
+}
