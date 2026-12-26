@@ -297,6 +297,7 @@ CLASSES = [
         [
             "- attemptId: str",
             "- learner: Account [1]",
+            "- lesson: Lesson [0..1]",
             "- result: StepResult [1]",
             "- reviewItem: ReviewItem [0..1]",
         ],
@@ -528,7 +529,6 @@ CLASSES = [
             "- high: float",
             "- bandSet: List<Band>",
             "- coverage: float",
-            "+ isSingleBand(): bool",
         ],
     ),
     _e(
@@ -626,6 +626,7 @@ EDGES = [
     ("Lesson", "Step", "1 : 1..12", "comp"),
     ("Attempt", "Account", "0..* : 1", "assoc"),
     ("Attempt", "SResult", "1 : 1", "comp"),
+    ("Attempt", "Lesson", "0..* : 0..1", "assoc"),
     ("SResult", "Step", "0..* : 1", "assoc"),
     ("RevItem", "Account", "0..* : 1", "assoc"),
     ("RevItem", "Lesson", "0..* : 0..1", "assoc"),
@@ -692,7 +693,7 @@ EDGES += [
 # (khoa, tieu de, hang, [(cot, [hop, ...])]); (hop, dy) dat hop cach dinh hang dy.
 ZONES = [
     ("identity", "Định danh", 0, [(2, ["Account"]), (3, ["Role"])]),
-    ("commerce", "Thương mại: ví IDPoint, sổ lượt, đơn nạp lượt", 0,
+    ("commerce", "Thương mại: ví lượt, gói tháng, đơn mua", 0,
      [(4, ["Wallet", "Grant", "MPlan"]), (5, ["Order", "POffer"]),
       (6, ["OrderSt", "Price", "RPack"])]),
     ("classroom", "Lớp học", 1, [(0, ["Class"])]),
