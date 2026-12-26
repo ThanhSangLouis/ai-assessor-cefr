@@ -2,9 +2,9 @@
 
 **Nguồn tiêu chí:** rubric PDF tại `docs/evidence/Rubric_Do_An_Mon_Hoc_CNPM_sinhvien.docx.pdf`. Trạng thái của folder: PARTIAL
 
-## Tổng hợp đến ngày 19/12/2026 (SCRUM-230)
+## Tổng hợp W01–W14 (SCRUM-230, cập nhật 26/12/2026)
 
-[Nhật ký tổng hợp W01–W14](AI-Prompt-Log-Tong-hop-W01-W14.xlsx) có **784 bản ghi**, gồm Thắng 304, Nguyên 141 và Sang 339. Bản tổng hợp giữ 667 dòng trước đó và bổ sung 117 dòng có nguồn. Cột I của từng trang thành viên ghi nguồn đối chiếu.
+[Nhật ký tổng hợp W01–W14](AI-Prompt-Log-Tong-hop-W01-W14.xlsx) có **822 bản ghi**, gồm Thắng 304, Nguyên 141 và Sang 377. Ngày 19/12, bản tổng hợp giữ 667 dòng trước đó và bổ sung 117 dòng có nguồn; ngày 26/12 thêm 38 dòng W14 của Sang. Cột I của từng trang thành viên ghi nguồn đối chiếu.
 
 | Nguồn bổ sung | Thành viên | Số dòng mới |
 |---|---|---:|
@@ -15,18 +15,18 @@
 | Excel W13 trong bản lưu 1ff015ce | Thắng | 16 |
 | Phiên Codex có ngày và mã phiên, W11–W14 | Thắng | 16 |
 
-Mười bốn workbook tuần (W01–W14) đã được đối chiếu từng dòng với bản tổng hợp: mỗi dòng ở bản tổng hợp có đúng một dòng tương ứng ở workbook tuần có ngày của nó, và ngược lại. Tổng 14 workbook là **784 dòng** (Thắng 304, Nguyên 141, Sang 339). Cột Minh chứng ở bản tổng hợp có thêm ghi chú nguồn dạng `Nguồn: AI Prompt Log - W02 … / Thắng!6` để truy ngược về workbook tuần; ghi chú này không có trong workbook tuần.
+Mười bốn workbook tuần (W01–W14) đã được đối chiếu từng dòng với bản tổng hợp: mỗi dòng ở bản tổng hợp có đúng một dòng tương ứng ở workbook tuần có ngày của nó, và ngược lại. Tổng 14 workbook là **822 dòng** (Thắng 304, Nguyên 141, Sang 377). Cột Minh chứng ở bản tổng hợp có thêm ghi chú nguồn dạng `Nguồn: AI Prompt Log - W02 … / Thắng!6` để truy ngược về workbook tuần; ghi chú này không có trong workbook tuần.
 
 Các thay đổi khi đối chiếu (SCRUM-230):
 
 - Thêm vào workbook tuần các dòng còn thiếu: Thắng W01 (1), W11 (33), W12 (41), W13 (18); Nguyên W10 (16).
-- Workbook W14 mới có 18 dòng của Thắng, lấy nguyên văn từ bản tổng hợp.
+- Workbook W14 có 18 dòng của Thắng, lấy nguyên văn từ bản tổng hợp; 38 dòng của Sang thêm ngày 26/12.
 - Tám bản ghi của Nguyên ngày 12/10 chuyển từ W04 về W05 theo đúng ngày ghi ở cột A. Sheet Nguyên W04 hiện trống, W05 có 82 dòng.
 - Điền ngày và tên cho 92 dòng của Thắng ở bản tổng hợp từng bị mất ngày; đưa 14 dòng của W10 Thắng nằm ở hàng 1001–1014 về ngay sau dòng cuối để công thức đếm tính đủ.
 - Chữ trong vùng dữ liệu của cả 14 workbook đặt màu đen, nền xen kẽ kem và trắng.
 - Bảng Tool AI ở sheet `Tổng hợp` đếm theo từ khoá: tên công cụ chứa `Claude`, `Codex` hoặc `Antigravity` thì được tính. Một dòng ghi nhiều công cụ được tính ở từng công cụ, nên tổng ba công cụ có thể lớn hơn tổng prompt. Sheet `Tổng hợp` của W14 dùng cùng mẫu với W13.
 
-Chưa có bản ghi ở: Thắng W09; Nguyên W01, W02, W04 và W14; Sang W14. W14 tính đến ngày 19/12. Chưa có bản ghi không đồng nghĩa với không dùng AI. Các nguồn Git cục bộ chỉ truy được trên máy lưu bản sao.
+Chưa có bản ghi ở: Thắng W09; Nguyên W01, W02, W04 và W14. W14 của Thắng tính đến ngày 19/12. Chưa có bản ghi không đồng nghĩa với không dùng AI. Các nguồn Git cục bộ chỉ truy được trên máy lưu bản sao.
 
 Các bảng và ghi chú lịch sử bên dưới mô tả bộ tệp tuần tại từng thời điểm. Số liệu hiện hành lấy từ bảng tổng hợp và bảng theo tuần bên dưới (cập nhật 26/12/2026).
 
@@ -38,7 +38,7 @@ AI Usage Log, prompt gốc, mục đích dùng AI, file sinh ra, phần người
 
 | Artifact | Vai trò | Tình trạng |
 | --- | --- | --- |
-| [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) | Mười lăm workbook; mỗi file có sheet Thắng, Sang, Nguyên và Tổng hợp | Số dòng từng người, từng tuần: bảng [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) (W01–W14 đếm lại 19/12/2026, tổng 784; thêm W15 ngày 26/12/2026, tổng 812). Còn trống: Thắng W09, W15; Nguyên W01, W02, W04, W14, W15; Sang W14 |
+| [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) | Mười lăm workbook; mỗi file có sheet Thắng, Sang, Nguyên và Tổng hợp | Số dòng từng người, từng tuần: bảng [AI Prompt Log theo tuần](#ai-prompt-log-theo-tuan) (W01–W14 đếm lại 19/12/2026, tổng 784; ngày 26/12/2026 thêm 38 dòng W14 của Sang và W15, tổng 850). Còn trống: Thắng W09, W15; Nguyên W01, W02, W04, W14, W15 |
 | [Kiểm tra task và tạo PR W4 của Nguyên](nguyen/pr-W4-20261012.md) | Ba yêu cầu thực tế ngày 12/10; phạm vi commit và ánh xạ workbook | W05 trong PR: 3 dòng Nguyên/Codex; không khép lịch sử W04 còn thiếu |
 | [Chuyển log Nguyên sang W04](nguyen/chuyen-log-sang-W04-20261012.md) | Ánh xạ 7 dòng từ W05 sang W04 và yêu cầu chuyển file | Ngoại lệ nơi lưu theo chỉ dẫn Nguyên; giữ ngày thực tế 12/10/2026. Từ 19/12/2026 các dòng này nằm ở W05 theo đúng ngày |
 | [Biên tập prompt của Nguyên](nguyen/prompt-log-bien-tap-20261012.md) | Đối chiếu nội dung gốc và phiên bản diễn đạt chuyên nghiệp của W05, hàng 6–12 | Biên tập theo yêu cầu ngày 12/10; bản gốc được giữ để kiểm tra |
@@ -70,11 +70,13 @@ Phân loại theo ngày ghi ở cột A; tên task có W2/W3 không làm thay đ
 | [W11](AI%20Prompt%20Log%20-%20W11%20-%202026-11-23_2026-11-29.xlsx) | 23–29/11/2026 | 33 | 1 | 21 | 55 |
 | [W12](AI%20Prompt%20Log%20-%20W12%20-%202026-11-30_2026-12-06.xlsx) | 30/11–06/12/2026 | 41 | 3 | 56 | 100 |
 | [W13](AI%20Prompt%20Log%20-%20W13%20-%202026-12-07_2026-12-13.xlsx) | 07–13/12/2026 | 24 | 2 | 53 | 79 |
-| [W14](AI%20Prompt%20Log%20-%20W14%20-%202026-12-14_2026-12-20.xlsx) | 14–20/12/2026 (tính đến 19/12) | 18 | 0 | 0 | 18 |
+| [W14](AI%20Prompt%20Log%20-%20W14%20-%202026-12-14_2026-12-20.xlsx) | 14–20/12/2026 (Thắng tính đến 19/12) | 18 | 0 | 38 | 56 |
 | [W15](AI%20Prompt%20Log%20-%20W15%20-%202026-12-21_2026-12-27.xlsx) | 21–27/12/2026 (tính đến 26/12) | 0 | 0 | 28 | 28 |
-| **Tổng** | | **304** | **141** | **367** | **812** |
+| **Tổng** | | **304** | **141** | **405** | **850** |
 
-**Cập nhật 26/12/2026 — nhật ký của Sang W15, 21–26/12.** Workbook W15 mới, cùng mẫu với W14. Sheet `Sang` có 28 dòng (hàng 6–33) gom theo đầu việc từ 124 lượt gõ của ba phiên Claude Code (`b4b5c989`, `30793f03`, `cabcd85a`), model `claude-opus-5-5` ngày 21/12 và `claude-opus-5-6` từ 22/12. Cột E là prompt viết lại cho rõ, bám yêu cầu gốc; bản nguyên văn giữ trong bản ghi phiên trên máy của Sang, không đưa lên đây vì có địa chỉ máy chủ, khoá và thông tin cá nhân. Minh chứng chính: [PR #271](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/271), [#274](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/274), [#277](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/277), [#278](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/278), [#279](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/279) và hai đợt phát hành [#273](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/273), [#275](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/275). Việc vận hành máy chủ và báo cáo làm ngoài repo được ghi đúng như vậy ở cột F. Chưa ghi vào workbook, vì không có commit hay PR làm minh chứng: các lượt chỉnh dữ liệu trên production (23:25–23:28 ngày 21/12; 16:58–17:00 ngày 26/12), chia sẻ quyền vào máy chủ (22:34–22:37 ngày 23/12), dọn máy cục bộ và ghi chú học riêng. Bản tổng hợp W01–W14 chưa gồm W15.
+**Cập nhật 26/12/2026 — nhật ký của Sang W15, 21–26/12.** Workbook W15 mới, cùng mẫu với W14. Sheet `Sang` có 28 dòng (hàng 6–33) gom theo đầu việc từ 126 lượt gõ của ba phiên Claude Code (`b4b5c989`, `30793f03`, `cabcd85a`), model `claude-opus-5-5` ngày 21/12 và `claude-opus-5-6` từ 22/12. Cột E là prompt viết lại cho rõ, bám yêu cầu gốc; bản nguyên văn giữ trong bản ghi phiên trên máy của Sang, không đưa lên đây vì có địa chỉ máy chủ, khoá và thông tin cá nhân. Minh chứng chính: [PR #271](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/271), [#274](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/274), [#277](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/277), [#278](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/278), [#279](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/279) và hai đợt phát hành [#273](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/273), [#275](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/275). Việc vận hành máy chủ và báo cáo làm ngoài repo được ghi đúng như vậy ở cột F. Chưa ghi vào workbook, vì không có commit hay PR làm minh chứng: các lượt chỉnh dữ liệu trên production (23:25–23:28 ngày 21/12; 16:58–17:00 ngày 26/12), chia sẻ quyền vào máy chủ (22:34–22:37 ngày 23/12), dọn máy cục bộ và ghi chú học riêng. Bản tổng hợp W01–W14 chưa gồm W15.
+
+**Cập nhật 26/12/2026 — nhật ký của Sang W14, 14–20/12.** Sheet `Sang` của W14 có 38 dòng (hàng 6–43) gom theo đầu việc từ 262 lượt gõ của hai phiên Claude Code (`b4b5c989`, `30793f03`), model `claude-opus-5-5`; 18 dòng của Thắng giữ nguyên. Bản tổng hợp W01–W14 thêm đúng 38 dòng này ở hàng 345–382. Cột E là prompt viết lại cho rõ, bám yêu cầu gốc; bản nguyên văn giữ trên máy của Sang. Minh chứng chính: [PR #248](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/248), [#253](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/253), [#255](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/255), [#257](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/257), [#268](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/268), [#269](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/269) và ba đợt phát hành [#256](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/256), [#258](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/258), [#267](https://github.com/ThanhSangLouis/ai-assessor-cefr/pull/267). Báo cáo cuối kỳ, slide, phiếu khảo sát và phần học được làm ngoài repo, cột F ghi đúng như vậy. Chưa ghi vào workbook: ba lượt 18:21–18:31 ngày 20/12 về dựng dữ liệu theo bảng khảo sát (script chỉ chạy thử trên MongoDB tạm ở máy cục bộ và không commit; AI không hướng dẫn chạy trên production); hướng dẫn liệt kê tài khoản quản trị (22:16–22:19 ngày 18/12); một lượt nhắc ghi nhật ký (11:47 ngày 19/12); hỏi tiến độ, cách dùng công cụ, tài khoản Claude và việc cá nhân không thuộc dự án.
 
 **Rà ngày 19/12/2026 (SCRUM-230):** đếm lại từng dòng của 14 workbook và đối chiếu với bản tổng hợp, không còn dòng lệch. Các ô 0 cần đối chiếu phiên gốc hoặc xác nhận tuần không dùng AI. W14 đang diễn ra; Nguyên và Sang chưa có bản ghi tuần này.
 
