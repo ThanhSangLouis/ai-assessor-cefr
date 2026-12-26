@@ -122,7 +122,11 @@ REPLACE = {
     ],
     ("ReviewItem", "drill"): ["- drill: WordDrill", "- step: Step"],
     ("ReviewItem", "dueDate"): ["- dueDate: date", "- done: bool"],
-    ("StepAttempt", "result"): ["- result: StepResult", "- reviewItem: ReviewItem"],
+    ("StepAttempt", "result"): [
+        "- lesson: Lesson",
+        "- result: StepResult",
+        "- reviewItem: ReviewItem",
+    ],
 }
 # Step: every business field of the code class, in a reading order.
 STEP_ROWS = [
@@ -158,7 +162,7 @@ CORE_ROWS = {
                    "- indicators: List<CriterionIndicator>", "- comments: List<Comment>",
                    "- vocabulary: VocabularyProfile"],
     "VocabularyProfile": ["- totalWords: int", "- band: Band", "- needed: int"],
-    "ScoreInterval": ["- low: float", "- high: float", "+ isSingleBand(): bool"],
+    "ScoreInterval": ["- low: float", "- high: float"],
     "CriterionIndicator": ["- criterion: Criterion", "- feature: str", "- percentile: float"],
     "Comment": ["- criterion: Criterion", "- text: str"],
     "Review": ["- reviewer: Account", "- oldBand: Band", "- newBand: Band",
@@ -179,8 +183,8 @@ CORE_ROWS = {
                "- passRatio: float", "- steps: List<Step>"],
     "Step": ["- stepId: str", "- kind: StepKind", "- text: str",
              "- strictness: Strictness"],
-    "StepAttempt": ["- attemptId: str", "- learner: Account", "- result: StepResult",
-                    "- reviewItem: ReviewItem"],
+    "StepAttempt": ["- attemptId: str", "- learner: Account", "- lesson: Lesson",
+                    "- result: StepResult", "- reviewItem: ReviewItem"],
     "WordDrill": ["- drillId: str", "- learner: Account", "- response: Response", "- word: str",
                   "- passed: bool"],
     "DrillPassage": ["- passageId: str", "- learner: Account", "- drills: List<WordDrill>",
@@ -245,7 +249,7 @@ NEW_ROWS = {
     "VocabularyProfile": ["- wordListVersion: str", "- totalWords: int", "- band: Band",
                           "- needed: int", "- isShort: bool"],
     "ScoreInterval": ["- low: float", "- high: float", "- bandSet: List<Band>",
-                      "- coverage: float", "+ isSingleBand(): bool"],
+                      "- coverage: float"],
     "CriterionIndicator": ["- criterion: Criterion", "- feature: str", "- value: float",
                            "- percentile: float", "- higherIsBetter: bool"],
     "Comment": ["- criterion: Criterion", "- text: str", "- evidenceRefs: List<str>"],
@@ -777,6 +781,21 @@ add_edge(
     "0..1",
     like=("ReviewItem", "Lesson"),
 )
+# StepAttempt -> Lesson: out of the attempt's right side at its `lesson` row, up
+# the gutter left of Step, into Lesson's bottom left of the line to Step.
+le = geo[by_name["Lesson"]]
+y_out = ra[1] + TITLE + ROW * 2.5
+y_in = le[1] + new_h[by_name["Lesson"]] + 22
+add_edge(
+    "n31",
+    "StepAttempt",
+    "Lesson",
+    (1.0, frac_y("StepAttempt", y_out)),
+    (20 / le[2], 1.0),
+    [(le[0] - 20, y_out), (le[0] - 20, y_in), (le[0] + 20, y_in)],
+    "0..*",
+    "0..1",
+)
 # --- D114: Wallet ◆ MonthlyPlan straight down; MonthlyPlan -> Order (the order
 # that bought it) out of the plan's left side at its `order` row, left to just
 # right of OrderStatus, then up into Order's bottom: clear of Order -> Account,
@@ -1119,7 +1138,7 @@ add_edge(
 )
 # --- D138: Classroom ◆ AssignedTask and ◆ ClassNotice straight up. AssignedTask ◇
 # Task down the gap right of the frame; ClassNotice ◇ Account over the identity frame.
-for eid, part, x_line in (("n31", "AssignedTask", 1060), ("n32", "ClassNotice", 925)):
+for eid, part, x_line in (("n32", "AssignedTask", 1060), ("n33", "ClassNotice", 925)):
     add_edge(
         eid,
         "Classroom",
@@ -1133,7 +1152,7 @@ for eid, part, x_line in (("n31", "AssignedTask", 1060), ("n32", "ClassNotice", 
     )
 y_task = geo[by_name["Task"]][1] + 20
 add_edge(
-    "n33",
+    "n34",
     "AssignedTask",
     "Task",
     (1.0, 0.5),
@@ -1143,7 +1162,7 @@ add_edge(
     "1",
 )
 add_edge(
-    "n34",
+    "n35",
     "ClassNotice",
     "Account",
     (1.0, 0.5),
@@ -1154,7 +1173,7 @@ add_edge(
 )
 for eid in (
     "n4", "n6", "n7", "n8", "n9", "n10", "n11", "n13", "n14", "n15",
-    "n20", "n21", "n22", "n23", "n29", "n31", "n32",
+    "n20", "n21", "n22", "n23", "n29", "n32", "n33",
 ):  # a part of its whole  # fmt: skip
     comp = next(x for x in model_root if x.get("id") == eid)
     cd = style_dict(comp.get("style"))
@@ -1168,16 +1187,16 @@ for eid in (
 for lid, (ox, oy) in {
     "n4-s": (12, 16), "n4-t": (12, -16), "n5-s": (-26, -12), "n5-t": (10, 18),
     "n6-s": (12, 16), "n6-t": (12, -16), "n7-s": (24, -12), "n7-t": (-16, -12),
-    "n8-s": (12, 16), "n8-t": (12, -16), "n2-t": (-14, -12), "n9-s": (12, 16), "n9-t": (12, -16),
+    "n8-s": (12, 16), "n8-t": (12, -16), "n2-t": (-48, -12), "n9-s": (12, 16), "n9-t": (12, -16),
     "n10-s": (-12, -12), "n10-t": (-12, 14), "n11-s": (24, -12), "n11-t": (-12, 14),
     "n12-s": (-14, 14), "n12-t": (12, -12), "n13-s": (24, -12), "n13-t": (-16, -12),
     "n14-s": (24, 12), "n14-t": (-16, -12), "n15-s": (12, 16), "n15-t": (12, -16),
     "n16-s": (-22, -12), "n16-t": (14, -12),
     "n20-s": (24, -12), "n20-t": (12, -16), "n21-s": (24, -12), "n21-t": (-16, -12),
     "n22-s": (24, -12), "n22-t": (-16, -12), "n23-s": (-24, -12), "n23-t": (16, -12),
-    "n29-s": (-14, -12), "n29-t": (20, -12),
-    "n31-s": (12, -16), "n31-t": (14, 14), "n32-s": (-12, -16), "n32-t": (14, 14),
-    "n33-s": (16, -12), "n33-t": (12, -12), "n34-s": (22, -12), "n34-t": (12, -14),
+    "n29-s": (-14, -12), "n29-t": (20, -12), "n31-s": (22, 12), "n31-t": (-16, 12),
+    "n32-s": (12, -16), "n32-t": (14, 14), "n33-s": (-12, -16), "n33-t": (14, 14),
+    "n34-s": (16, -12), "n34-t": (12, -12), "n35-s": (22, -12), "n35-t": (12, -14),
 }.items():  # fmt: skip
     lab = next(x for x in model_root if x.get("id") == lid)
     lab.find("mxGeometry").find("mxPoint").attrib.update({"x": str(ox), "y": str(oy)})
@@ -1239,6 +1258,9 @@ for c in model_root:
             g.set("height", str(y0 + h0 - 175))
         if y0 + h0 < bottom and y0 + h0 > 1700:
             g.set("height", str(bottom - y0))
+
+        if c.get("id") == "zone-commerce":
+            c.set("value", "Thương mại: ví lượt, gói tháng, đơn mua")
 
 for d in root.iter("diagram"):
     d.set("name", "So do lop gon" if LEVEL == "core" else "So do lop chi tiet")
