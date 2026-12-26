@@ -10,7 +10,7 @@ Gói nộp này gồm hai loại tài liệu. Bản báo cáo Word (chương 3 v
 | Tài liệu | Nội dung | Link |
 | --- | --- | --- |
 | Chương 3: Phân tích nghiệp vụ và đặc tả yêu cầu | Quy trình nghiệp vụ, quy tắc nghiệp vụ, lược đồ use case, đặc tả chi tiết 19 use case chính, user story kèm tiêu chí chấp nhận, yêu cầu phi chức năng, từ điển dữ liệu | [Chuong_3_Phan_Tich_Nghiep_Vu_Va_Dac_Ta_Yeu_Cau.docx](https://github.com/ThanhSangLouis/ai-assessor-cefr/blob/dev/docs/sdd/diagrams/Usecase/Chuong_3_Phan_Tich_Nghiep_Vu_Va_Dac_Ta_Yeu_Cau.docx) |
-| Chương 4: Thiết kế hệ thống | Sơ đồ ngữ cảnh, kiến trúc ba dịch vụ, sơ đồ lớp, ERD, 5 sơ đồ trạng thái, 19 sơ đồ tuần tự thiết kế, sơ đồ triển khai, quyết định thiết kế, đối chiếu thiết kế với mã nguồn | [Chuong_4_Thiet_Ke_He_Thong.docx](https://github.com/ThanhSangLouis/ai-assessor-cefr/blob/dev/docs/sdd/diagrams/Usecase/Chuong_4_Thiet_Ke_He_Thong.docx) |
+| Chương 4: Thiết kế hệ thống | Sơ đồ ngữ cảnh, kiến trúc ba dịch vụ, ERD, 5 sơ đồ trạng thái, 19 sơ đồ tuần tự thiết kế, sơ đồ triển khai, quyết định thiết kế, đối chiếu thiết kế với mã nguồn | [Chuong_4_Thiet_Ke_He_Thong.docx](https://github.com/ThanhSangLouis/ai-assessor-cefr/blob/dev/docs/sdd/diagrams/Usecase/Chuong_4_Thiet_Ke_He_Thong.docx) |
 | SRS (đặc tả yêu cầu phần mềm) | 108 yêu cầu chức năng FR-01 đến FR-106 (mỗi yêu cầu có tiêu chí chấp nhận Given/When/Then), 18 yêu cầu phi chức năng, 40 quy tắc nghiệp vụ, 41 use case, lịch sử phiên bản | [docs/srs/SRS.md](https://github.com/ThanhSangLouis/ai-assessor-cefr/blob/dev/docs/srs/SRS.md) |
 | SDD (tài liệu thiết kế phần mềm) | Kiến trúc và lý do chọn, các sơ đồ thiết kế, thiết kế chi tiết từng module, thiết kế CSDL và API, ma trận truy vết SRS ↔ SDD ↔ mã nguồn, quyết định thiết kế, rủi ro | [docs/sdd/SDD.md](https://github.com/ThanhSangLouis/ai-assessor-cefr/blob/dev/docs/sdd/SDD.md) |
 
@@ -29,8 +29,8 @@ Gói nộp này gồm hai loại tài liệu. Bản báo cáo Word (chương 3 v
 | Sơ đồ | Hình | File nguồn |
 | --- | --- | --- |
 | Sơ đồ ngữ cảnh | 4.1 | [SPEAKUP_NguCanh.drawio](https://github.com/ThanhSangLouis/ai-assessor-cefr/blob/dev/docs/sdd/diagrams/ThietKe/SPEAKUP_NguCanh.drawio) |
-| Kiến trúc ba dịch vụ (core, speech, web) sau gateway | 4.2a | [SPEAKUP_KienTruc.drawio](https://github.com/ThanhSangLouis/ai-assessor-cefr/blob/dev/docs/sdd/diagrams/ThietKe/SPEAKUP_KienTruc.drawio) |
-| Sơ đồ lớp nghiệp vụ | 4.2b | [class/02_class_core.drawio](https://github.com/ThanhSangLouis/ai-assessor-cefr/blob/dev/docs/sdd/diagrams/class/02_class_core.drawio) |
+| Kiến trúc ba dịch vụ (core, speech, web) sau gateway | 4.2 | [SPEAKUP_KienTruc.drawio](https://github.com/ThanhSangLouis/ai-assessor-cefr/blob/dev/docs/sdd/diagrams/ThietKe/SPEAKUP_KienTruc.drawio) |
+| Sơ đồ lớp nghiệp vụ | Trong SDD, không in ở chương 4 | [class/02_class_core.drawio](https://github.com/ThanhSangLouis/ai-assessor-cefr/blob/dev/docs/sdd/diagrams/class/02_class_core.drawio) |
 | ERD phần chấm điểm và vận hành | 4.3 | [SPEAKUP_ERD_ChamDiem.drawio](https://github.com/ThanhSangLouis/ai-assessor-cefr/blob/dev/docs/sdd/diagrams/ThietKe/SPEAKUP_ERD_ChamDiem.drawio) |
 | ERD phần định danh và thông báo | 4.4 | [SPEAKUP_ERD_DinhDanh.drawio](https://github.com/ThanhSangLouis/ai-assessor-cefr/blob/dev/docs/sdd/diagrams/ThietKe/SPEAKUP_ERD_DinhDanh.drawio) |
 | Trạng thái: bài nộp, lượt giữ chỗ, đơn nạp lượt, tài khoản, lộ trình bài học | 4.5–4.9 | [SPEAKUP_SMD_*.drawio](https://github.com/ThanhSangLouis/ai-assessor-cefr/tree/dev/docs/sdd/diagrams/Usecase) |
