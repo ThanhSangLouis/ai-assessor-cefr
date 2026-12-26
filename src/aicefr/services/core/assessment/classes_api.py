@@ -5,30 +5,36 @@ assigns teachers to them (a teacher who makes a class teaches it); one teacher
 may teach many classes, and reviews only the work of their classes' members.
 Students are added by email. D074: the roster shows the bands each student studies.
 
-D075: one centre that places its learners itself -- no assessment tasks set
-to a class: a teacher reviews and writes band paths.
+D075: one centre that places its learners itself: an administrator adds them.
 
 D109: a class lets its teachers see its members' work, so a student joins
 only by their own act. A teacher's email invites the student, who accepts or
 declines on "Lớp của tôi" (/my-classes); or the student types the class's
 join code. An administrator adds students directly. A member may leave.
+
+D138: a class has a page for its students (/my-classes/{class_id}) with what
+its teachers ask of them and tell them: the prompts to answer by a day, one
+short notice, and what the class's teachers wrote on this student's responses.
+Nothing on it is about another student.
 """
 
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, HTTPException
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 from aicefr.api.deps import ADMIN_ONLY, STAFF_ONLY, STUDENT_ONLY
 from aicefr.contracts import CLASS_INVITED, CLASS_JOINED
 from aicefr.infra.limits import InMemoryRateLimiter
+from aicefr.practice.streak import LOCAL_TZ
 from aicefr.report.level import current_level, window_start
 from aicefr.scoring.band_map import thresholds_of
 from aicefr.services.core.assessment.context import active_model_name, students_of_class, svc
 from aicefr.storage.auth_repository import Account, Role
+from aicefr.storage.classroom_repository import MAX_ASSIGNED, Classroom
 from aicefr.storage.db import now_iso
 
 logger = logging.getLogger(__name__)
@@ -36,6 +42,7 @@ router = APIRouter()
 
 MAX_ADD = 200  # students in one request: a large lecture group
 JOIN_TRIES_PER_MINUTE = 10  # a code is six of 31 characters: guessing one takes far more
+COMMENTS_SHOWN = 5  # the latest comments on a class's page (D138)
 
 _join_tries = InMemoryRateLimiter()
 
@@ -58,6 +65,24 @@ class CodeIn(BaseModel):
 
 class TeacherIn(BaseModel):
     email: str = Field(min_length=1, max_length=254, validation_alias=AliasChoices("email", "who"))
+
+
+class AssignIn(BaseModel):
+    task_id: str = Field(min_length=1, max_length=40)
+    due_on: date
+
+
+class DueIn(BaseModel):
+    due_on: date
+
+
+class NoticeIn(BaseModel):
+    text: str = Field(min_length=1, max_length=200)
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def one_line(cls, v: object) -> object:
+        return " ".join(v.split()) if isinstance(v, str) else v
 
 
 def _owned(class_id: str, account: Account) -> dict:
@@ -209,11 +234,165 @@ def _titled(rows: list[dict]) -> list[dict]:
     return [{**r, "task_title": titles[r["task_id"]]} for r in rows]
 
 
+# ----------------------------------------------------------------- what is asked (D138)
+
+
+def _submissions(room: Classroom, account_ids: list[str]) -> dict[tuple[str, str], dict]:
+    """The answer that counts for each (assignment, account) that has one.
+
+    An answer counts from the moment the prompt was set. The one a teacher has
+    confirmed is preferred, else the latest.
+    """
+    if not room.assigned_tasks or not account_ids:
+        return {}
+    rows = svc().repo.submissions(
+        account_ids,
+        [a.task_id for a in room.assigned_tasks],
+        min(a.assigned_at for a in room.assigned_tasks),
+    )
+    best: dict[tuple[str, str], dict] = {}
+    for a in room.assigned_tasks:
+        for r in rows:  # newest first
+            if r["task_id"] != a.task_id or r["created_at"] < a.assigned_at:
+                continue
+            kept = best.setdefault((a.assignment_id, r["account_id"]), r)
+            if r["teacher_verified"] and not kept["teacher_verified"]:
+                best[(a.assignment_id, r["account_id"])] = r
+    return best
+
+
+def _assigned(room: Classroom) -> list[dict]:
+    """The prompts set to a class, the nearest day first. `open`: still in the bank."""
+    tasks = svc().tasks
+    active = {t.task_id: t for t in tasks.list_active()}
+    today = datetime.now(LOCAL_TZ).date().isoformat()
+    out = []
+    for a in sorted(room.assigned_tasks, key=lambda a: (a.due_on, a.assigned_at)):
+        task = active.get(a.task_id) or tasks.get(a.task_id)
+        out.append(
+            {
+                "assignment_id": a.assignment_id,
+                "task_id": a.task_id,
+                "prompt_text": task.prompt_text if task else "",
+                "band": task.band.value if task and task.band else None,
+                "due_on": a.due_on,
+                "overdue": a.due_on < today,
+                "open": a.task_id in active and not room.archived,
+            }
+        )
+    return out
+
+
+def _assigned_with_counts(room: Classroom) -> list[dict]:
+    """What a teacher sees: which members have answered, and which answers are confirmed.
+    A member who is not in `answers` has not answered."""
+    best = _submissions(room, room.member_ids)
+    out = []
+    for a in _assigned(room):
+        mine = [r for (aid, _), r in best.items() if aid == a["assignment_id"]]
+        out.append(
+            {
+                **a,
+                "submitted": len(mine),
+                "reviewed": sum(bool(r["teacher_verified"]) for r in mine),
+                "answers": [
+                    {
+                        "account_id": r["account_id"],
+                        "response_id": r["response_id"],
+                        "created_at": r["created_at"],
+                        "reviewed": bool(r["teacher_verified"]),
+                    }
+                    for r in mine
+                ],
+            }
+        )
+    return out
+
+
+def _not_past(day: date) -> str:
+    if day < datetime.now(LOCAL_TZ).date():
+        raise HTTPException(422, "hạn nộp phải từ hôm nay trở đi")
+    return day.isoformat()
+
+
+def _notice(room: Classroom) -> dict | None:
+    if room.notice is None:
+        return None
+    by = _teacher_views([room.notice.author_id])[0]["name"]
+    return {"text": room.notice.text, "by": by, "posted_at": room.notice.posted_at}
+
+
+@router.post("/api/v1/classes/{class_id}/assignments", tags=["teacher"])
+def assign_task(class_id: str, body: AssignIn, account: Account = STAFF_ONLY) -> dict:
+    """Set a prompt of the bank to the class, to be answered by a day (D138)."""
+    s = svc()
+    found = _owned(class_id, account)
+    due_on = _not_past(body.due_on)
+    if all(t.task_id != body.task_id for t in s.tasks.list_active()):
+        raise HTTPException(422, "không có đề này, hoặc đề đã ngừng dùng")
+    made = s.classrooms.assign(class_id, body.task_id, due_on)
+    if made is None:
+        if found["archived"]:
+            raise HTTPException(409, "lớp đã lưu trữ")
+        room = s.classrooms.load(class_id)
+        if room and any(a.task_id == body.task_id for a in room.assigned_tasks):
+            raise HTTPException(409, "đề này đang được giao cho lớp")
+        raise HTTPException(409, f"mỗi lớp giao tối đa {MAX_ASSIGNED} đề, hãy gỡ bớt đề cũ")
+    s.repo.write_audit(account.account_id, "class.assign", class_id, body.task_id)
+    return {"assignment_id": made}
+
+
+@router.patch("/api/v1/classes/{class_id}/assignments/{assignment_id}", tags=["teacher"])
+def move_due_day(
+    class_id: str, assignment_id: str, body: DueIn, account: Account = STAFF_ONLY
+) -> dict:
+    """Give the class another day for a prompt; what was handed in still counts (D138)."""
+    s = svc()
+    _owned(class_id, account)
+    due_on = _not_past(body.due_on)
+    if not s.classrooms.set_due(class_id, assignment_id, due_on):
+        raise HTTPException(404, "không có bài giao này")
+    s.repo.write_audit(account.account_id, "class.due", class_id, f"{assignment_id} {due_on}")
+    return {"due_on": due_on}
+
+
+@router.delete("/api/v1/classes/{class_id}/assignments/{assignment_id}", tags=["teacher"])
+def unassign_task(class_id: str, assignment_id: str, account: Account = STAFF_ONLY) -> dict:
+    """Take a prompt back from the class; what was already submitted stays (D138)."""
+    s = svc()
+    _owned(class_id, account)
+    if not s.classrooms.unassign(class_id, assignment_id):
+        raise HTTPException(404, "không có bài giao này")
+    s.repo.write_audit(account.account_id, "class.unassign", class_id, assignment_id)
+    return {"removed": assignment_id}
+
+
+@router.put("/api/v1/classes/{class_id}/notice", tags=["teacher"])
+def post_notice(class_id: str, body: NoticeIn, account: Account = STAFF_ONLY) -> dict:
+    """The class's one notice, in place of the one before (D138)."""
+    s = svc()
+    _owned(class_id, account)
+    if not s.classrooms.set_notice(class_id, body.text, account.account_id):
+        raise HTTPException(409, "lớp đã lưu trữ")
+    s.repo.write_audit(account.account_id, "class.notice", class_id, "on")
+    return {"posted": True}
+
+
+@router.delete("/api/v1/classes/{class_id}/notice", tags=["teacher"])
+def drop_notice(class_id: str, account: Account = STAFF_ONLY) -> dict:
+    s = svc()
+    _owned(class_id, account)
+    s.classrooms.clear_notice(class_id)
+    s.repo.write_audit(account.account_id, "class.notice", class_id, "off")
+    return {"posted": False}
+
+
 @router.get("/api/v1/classes/{class_id}", tags=["teacher"])
 def class_detail(class_id: str, account: Account = STAFF_ONLY) -> dict:
     s = svc()
     found = _owned(class_id, account)
-    members = [m["account_id"] for m in s.classrooms.members(class_id)]
+    room = s.classrooms.load(class_id)
+    members = room.member_ids
     bands = _bands_of(members)
     # D108: an archived class gives its teachers nothing about its members' work.
     levels = {} if found.get("archived") else _levels_of(members)
@@ -225,7 +404,10 @@ def class_detail(class_id: str, account: Account = STAFF_ONLY) -> dict:
             for p in _people(members)
         ],
         # D109: invited and not yet answered; they give the teacher nothing yet.
-        "invited": _people(s.classrooms.invited_of(class_id)),
+        "invited": _people(room.invited_ids),
+        # D138; D108: an archived class says nothing of its members' work.
+        "assignments": [] if room.archived else _assigned_with_counts(room),
+        "notice": _notice(room),
     }
 
 
@@ -398,6 +580,45 @@ def my_classes(account: Account = STUDENT_ONLY) -> dict:
     return {
         "classes": [_mine(c) for c in rooms.joined_by(account.account_id)],
         "invitations": [_mine(c) for c in rooms.invitations_of(account.account_id)],
+    }
+
+
+@router.get("/api/v1/me/classes/{class_id}", tags=["student"])
+def my_class(class_id: str, account: Account = STUDENT_ONLY) -> dict:
+    """What the class's teachers ask of this student and tell them (D138).
+
+    A class the student is not in answers 404, as one that does not exist.
+    """
+    s = svc()
+    room = s.classrooms.load(class_id)
+    if room is None or account.account_id not in room.member_ids:
+        raise HTTPException(404, "bạn không ở trong lớp này")
+    best = _submissions(room, [account.account_id])
+    assignments = []
+    for a in _assigned(room):
+        mine = best.get((a["assignment_id"], account.account_id))
+        state = "todo" if mine is None else "reviewed" if mine["teacher_verified"] else "submitted"
+        assignments.append(
+            {**a, "state": state, "response_id": mine["response_id"] if mine else None}
+        )
+    comments = _titled(
+        s.repo.comments_from(account.account_id, room.teacher_ids, limit=COMMENTS_SHOWN)
+    )
+    names = {t["account_id"]: t["name"] for t in _teacher_views(room.teacher_ids)}
+    return {
+        **_mine(room.view()),
+        "notice": _notice(room),
+        "assignments": assignments,
+        "comments": [
+            {
+                "response_id": c["response_id"],
+                "task_title": c["task_title"],
+                "text": c["text"],
+                "by": names[c["reviewer_id"]],
+                "decided_at": c["decided_at"],
+            }
+            for c in comments
+        ],
     }
 
 

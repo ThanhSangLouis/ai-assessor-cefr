@@ -13,7 +13,7 @@
 | Task / Feature | TC2.5 — Hồ sơ cá nhân và phiên đăng nhập |
 | Phạm vi test | `Postman · /api/v1/me/profile và /api/v1/me/sessions` · API/Postman hoặc môi trường kiểm thử kỹ thuật |
 | Phạm vi ảnh hưởng (PVAH) | Hồ sơ cá nhân và phiên đăng nhập. Ca cấp giao diện, API hoặc xử lý nền được xác định theo Scope ở mục 2. |
-| Nguồn code | `wt-dev` trên nền `f68a01e5`. [Lưu hồ sơ](../../../../src/aicefr/services/core/identity/accounts_api.py#L173) · [Đọc mục tiêu trên lộ trình](../../../../src/aicefr/services/core/learning/lessons_api.py#L388) · [Kiểm dữ liệu hồ sơ](../../../../src/aicefr/services/core/identity/accounts_api.py#L173) · [Danh sách và thu hồi phiên](../../../../src/aicefr/services/core/identity/accounts_api.py#L323) |
+| Nguồn code | `wt-dev` trên nền `f68a01e5`. [Lưu hồ sơ](../../../../src/aicefr/services/core/identity/accounts_api.py#L173) · [Đọc mục tiêu trên lộ trình](../../../../src/aicefr/services/core/learning/lessons_api.py#L391) · [Kiểm dữ liệu hồ sơ](../../../../src/aicefr/services/core/identity/accounts_api.py#L173) · [Danh sách và thu hồi phiên](../../../../src/aicefr/services/core/identity/accounts_api.py#L323) |
 | Tổng số test case | 3 |
 | Breakdown | Normal: 1 · Abnormal: 0 · Boundary: 1 · Edge: 1 |
 
@@ -85,9 +85,9 @@ Phạm vi này kiểm API hoặc logic kỹ thuật; xem mục 2 và 3 để th�
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Đổi mục tiêu hằng ngày thành 10 phút | [Lưu hồ sơ](../../../../src/aicefr/services/core/identity/accounts_api.py#L173) · [Đọc mục tiêu trên lộ trình](../../../../src/aicefr/services/core/learning/lessons_api.py#L388) | TC_AC_N06 | [AC-56.2](../../../srs/SRS.md#L1094) — SRS dẫn tên test |
-| Từ chối mục tiêu không có trong danh sách | [Kiểm dữ liệu hồ sơ](../../../../src/aicefr/services/core/identity/accounts_api.py#L173) | TC_AC_B01 | [AC-56.1](../../../srs/SRS.md#L1093) — SRS dẫn tên test |
-| Thu hồi một phiên của chính mình | [Danh sách và thu hồi phiên](../../../../src/aicefr/services/core/identity/accounts_api.py#L323) | TC_AC_E02 | [AC-57.1](../../../srs/SRS.md#L1110) — SRS dẫn tên test |
+| Đổi mục tiêu hằng ngày thành 10 phút | [Lưu hồ sơ](../../../../src/aicefr/services/core/identity/accounts_api.py#L173) · [Đọc mục tiêu trên lộ trình](../../../../src/aicefr/services/core/learning/lessons_api.py#L391) | TC_AC_N06 | [AC-56.2](../../../srs/SRS.md#L1096) — SRS dẫn tên test |
+| Từ chối mục tiêu không có trong danh sách | [Kiểm dữ liệu hồ sơ](../../../../src/aicefr/services/core/identity/accounts_api.py#L173) | TC_AC_B01 | [AC-56.1](../../../srs/SRS.md#L1095) — SRS dẫn tên test |
+| Thu hồi một phiên của chính mình | [Danh sách và thu hồi phiên](../../../../src/aicefr/services/core/identity/accounts_api.py#L323) | TC_AC_E02 | [AC-57.1](../../../srs/SRS.md#L1112) — SRS dẫn tên test |
 
 ### Đối chiếu với test tự động
 

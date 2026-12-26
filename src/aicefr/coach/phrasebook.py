@@ -20,6 +20,7 @@ import re
 from datetime import date, datetime, timedelta
 
 from aicefr.practice.streak import LOCAL_TZ
+from aicefr.pronunciation.ipa import ipa
 
 # Days until the next review once a card is in that box. Box 0 is new: due now.
 INTERVAL_DAYS = (0, 1, 3, 7, 16, 35)
@@ -36,10 +37,19 @@ def key_of(phrase: str) -> str:
     return " ".join(phrase.lower().split())
 
 
+def sentences_of(text: str) -> list[str]:
+    return [s.strip() for s in _SENTENCE.split(text or "") if s.strip()]
+
+
+def ipa_by_sentence(text: str) -> list[str]:
+    """How each sentence is said, split as shadow.js splits the text it reads aloud."""
+    return [ipa(s) for s in sentences_of(text)]
+
+
 def example_of(phrase: str, upgraded: str) -> str:
     """The sentence of the upgraded answer that uses the phrase, or nothing."""
     k = key_of(phrase)
-    return next((s.strip() for s in _SENTENCE.split(upgraded or "") if k in key_of(s)), "")
+    return next((s for s in sentences_of(upgraded) if k in key_of(s)), "")
 
 
 def _day(stamp: str | None, fallback: date) -> str:
@@ -64,11 +74,14 @@ def cards(upgrades: list[dict], states: dict[str, dict], today: date) -> list[di
             if k in out:
                 continue
             state = states.get(k) or {}
+            example = example_of(phrase, u.get("rewritten_text") or "")
             out[k] = {
                 "key": k,
                 "phrase": phrase,
+                "ipa": ipa(phrase),
                 "meaning_vi": p.get("meaning_vi") or "",
-                "example": example_of(phrase, u.get("rewritten_text") or ""),
+                "example": example,
+                "example_ipa": ipa(example),
                 "response_id": u["response_id"],
                 "box": int(state.get("box") or 0),
                 "due": state.get("due") or _day(u.get("created_at"), today),

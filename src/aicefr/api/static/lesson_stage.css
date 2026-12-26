@@ -497,10 +497,15 @@
 #lesson [data-kind="keywords"] .word-chips.big li { display: grid; place-items: center; min-width: 0; }
 #lesson .spoken-word button { justify-content: center; width: 100%; font-size: 16px; min-height: 44px; height: 100%; border-radius: 10px; }
 #lesson .spoken-word button:hover { background: var(--st-tint); }
+/* The pronunciation takes its own line: side by side, both break mid-word. */
+#lesson .spoken-word button:has(.ipa) { flex-wrap: wrap; align-content: center; row-gap: 2px; }
+#lesson .spoken-word .ipa { flex-basis: 100%; text-align: center; }
 @container (max-width: 420px) {
   #lesson .keyword-tools { margin-top: 4px; font-size: 13px; }
   #lesson [data-kind="keywords"] .word-chips.big { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
   #lesson .spoken-word button { flex-direction: column; gap: 2px; padding: 5px 2px; font-size: 13px; }
+  #lesson .spoken-word button:has(.ipa) { flex-wrap: nowrap; }
+  #lesson .spoken-word .ipa { flex-basis: auto; }
 }
 
 @media (max-width: 360px) {

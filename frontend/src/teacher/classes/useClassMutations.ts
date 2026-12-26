@@ -73,6 +73,22 @@ export function useClassChanges(classId: string) {
       mutationFn: (accountId: string) => api.delete("/api/v1/classes/{class_id}/teachers/{account_id}", { slots: slotsOf(accountId) }),
       onSuccess: reload,
     }),
+    assignTask: useMutation({
+      mutationFn: (body: { task_id: string; due_on: string }) => api.post("/api/v1/classes/{class_id}/assignments", body, { slots }),
+      onSuccess: reload,
+    }),
+    moveDue: useMutation({
+      mutationFn: ({ assignmentId, dueOn }: { assignmentId: string; dueOn: string }) =>
+        api.patch("/api/v1/classes/{class_id}/assignments/{assignment_id}", { due_on: dueOn }, { slots: { class_id: classId, assignment_id: assignmentId } }),
+      onSuccess: reload,
+    }),
+    unassignTask: useMutation({
+      mutationFn: (assignmentId: string) =>
+        api.delete("/api/v1/classes/{class_id}/assignments/{assignment_id}", { slots: { class_id: classId, assignment_id: assignmentId } }),
+      onSuccess: reload,
+    }),
+    postNotice: useMutation({ mutationFn: (text: string) => api.put("/api/v1/classes/{class_id}/notice", { text }, { slots }), onSuccess: reload }),
+    dropNotice: useMutation({ mutationFn: () => api.delete("/api/v1/classes/{class_id}/notice", { slots }), onSuccess: reload }),
     assignPath: useMutation({
       mutationFn: ({ pathId, accountIds }: { pathId: string; accountIds: string[] }) =>
         api.post("/api/v1/teach/paths/{path_id}/assign", { account_ids: accountIds }, { slots: { path_id: pathId } }) as Promise<Assigned>,

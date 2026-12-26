@@ -47,6 +47,7 @@ from aicefr.coach.providers import OPENAI_COMPATIBLE, PAID_KEY_ENV, provider_fro
 from aicefr.coach.upgrade import UpgradeError, parse, user_message
 from aicefr.contracts import COACH_QUOTA, Band, CoachUpgrade, Criterion, ResponseStatus
 from aicefr.observability import count
+from aicefr.pronunciation.ipa import ipa
 from aicefr.report.next_band import next_band_plan
 from aicefr.scoring.vocabulary import VocabularyMode, new_words
 from aicefr.services.core.assessment.context import can_view, name_of, svc
@@ -106,7 +107,7 @@ def coach(response_id: str, account: Account = Depends(require_login)) -> dict:
     )
     return {
         "next_band": _plan(report),
-        "upgrade": _with_new_words(upgrade, report),
+        "upgrade": _shown(upgrade, report),
         "can_upgrade": can,
         # D125: the band the rewrite would be written at. It follows the band of
         # the result, as the rewrite does; `next_band` may start from another.
@@ -115,14 +116,31 @@ def coach(response_id: str, account: Account = Depends(require_login)) -> dict:
     }
 
 
-def _with_new_words(upgrade: dict | None, report) -> dict | None:
+def _shown(upgrade: dict | None, report) -> dict | None:
+    """The upgrade as a screen shows it: its new words, and how each part is said."""
+    if not upgrade:
+        return upgrade
+    out = _with_new_words(upgrade, report)
+    out = {
+        **out,
+        "changes": [{**c, "ipa": ipa(c.get("to") or "")} for c in out.get("changes") or []],
+        "phrases": [{**p, "ipa": ipa(p.get("phrase") or "")} for p in out.get("phrases") or []],
+        "rewritten_ipa": phrasebook.ipa_by_sentence(out.get("rewritten_text") or ""),
+    }
+    if "new_words" in out:
+        listed = [w for band in out["new_words"]["words"].values() for w in band]
+        out["new_words"] = {**out["new_words"], "ipa": {w: ipa(w) for w in listed}}
+    return out
+
+
+def _with_new_words(upgrade: dict, report) -> dict:
     """The upgrade, with the words of B1 and above it adds to the learner's own (D125).
 
     Counted on read from the two texts, so an upgrade made before D125 gets it
     too and nothing new is stored. Left out when the vocabulary count is off.
     """
     s = svc()
-    if not upgrade or VocabularyMode.read(s.settings.vocab_ceiling) is VocabularyMode.OFF:
+    if VocabularyMode.read(s.settings.vocab_ceiling) is VocabularyMode.OFF:
         return upgrade
     status = s.repo.status_of(report.response_id) or {}
     task = s.tasks.get(status.get("task_id") or "")
@@ -137,7 +155,7 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
     report, _ = _scored(response_id, account, owner_only=True)
     kept = s.repo.upgrade_of(response_id)
     if kept:
-        return _with_new_words(kept, report)
+        return _shown(kept, report)
     a = report.assessment
     if (
         report.status not in SCORED
@@ -215,7 +233,7 @@ def upgrade(response_id: str, account: Account = Depends(require_login)) -> dict
         )
     s.repo.write_audit(account.account_id, "coach.upgrade", response_id, provider.name)
     count("coach_upgrade_total")
-    return _with_new_words(kept, report)
+    return _shown(kept, report)
 
 
 def _tier() -> usage.Tier:

@@ -1,6 +1,7 @@
-"""Classes (D054, D071, D075, D108, D109): who teaches whom, no assignments; an
-archived class gives its teachers no access until it is restored; a student
-joins only by their own act -- an invitation they accept or the class's code."""
+"""Classes (D054, D071, D075, D108, D109): who teaches whom; an archived class gives
+its teachers no access until it is restored; a student joins only by their own act --
+an invitation they accept or the class's code. What a class asks of its students is
+in test_d138_class_page.py."""
 
 from __future__ import annotations
 
@@ -50,7 +51,7 @@ def test_an_administrator_adds_students_and_the_teacher_sees_them_by_name(m):
     assert added.status_code == 200 and added.json()["added"] == [email_of("SV-001")]
     detail = teacher.get(f"/api/v1/classes/{c['class_id']}").json()
     assert [r["email"] for r in detail["members"]] == [email_of("SV-001")]
-    assert detail["invited"] == [] and "assignments" not in detail  # D075
+    assert detail["invited"] == [] and detail["assignments"] == []
     assert teacher.get("/api/v1/classes").json()[0]["members"] == 1
 
 
@@ -64,16 +65,14 @@ def test_another_teachers_class_is_not_found(m):
     assert admin.get(f"/api/v1/classes/{c['class_id']}").status_code == 200
 
 
-def test_students_cannot_make_classes_and_classes_set_no_assessments(m):
+def test_students_cannot_make_classes_or_set_anything_to_them(m):
     teacher = login_as(m, "GV-01", "teacher")
     student = login_as(m, "SV-001")
     assert student.post("/api/v1/classes", json={"name": "x"}).status_code == 403
     assert student.get("/api/v1/classes").status_code == 403
     c = make_class(teacher)
-    # D075: the assignments are gone.
-    assert student.get("/api/v1/me/assignments").status_code == 404
     url = f"/api/v1/classes/{c['class_id']}/assignments"
-    assert teacher.post(url, json={"task_id": "P3", "due_on": "2030-01-01"}).status_code == 404
+    assert student.post(url, json={"task_id": "P3", "due_on": "2030-01-01"}).status_code == 403
 
 
 def test_the_pages_render(m):

@@ -103,6 +103,8 @@ def test_the_unclear_words_are_offered_with_their_place_phrase_and_tip(m):
     d = student.get(f"/api/v1/learn/drill/{rid}").json()
     assert [w["word"] for w in d["words"]] == ["worked", "three"]  # "um" is a filler
     worked, three = d["words"]
+    assert (worked["ipa"], three["ipa"]) == ("wɜːrkt", "θriː")
+    assert worked["phrase_ipa"] == "aɪ wɜːrkt ˈveri hɑːrd"
     assert worked["phrase"] == "I worked very hard" and worked["start_s"] == 0.3
     assert worked["pattern"] == "ed_ending" and three["pattern"] == "th_sound"
     assert (worked["takes"], worked["passed"], d["pass_streak"]) == (0, False, 2)

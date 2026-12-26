@@ -86,8 +86,8 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Thanh toán một đơn rồi quay lại | Bill, Pay | TC_BL_N03 | [AC-91.6](../../../srs/SRS.md#L1637), [AC-100.2](../../../srs/SRS.md#L1749) — SRS dẫn tên test |
-| Rời trang thanh toán chưa làm đơn thành đã trả | Bill, Pay, State | TC_BL_A04 | [AC-100.4](../../../srs/SRS.md#L1751) — AC liên quan |
+| Thanh toán một đơn rồi quay lại | Bill, Pay | TC_BL_N03 | [AC-91.6](../../../srs/SRS.md#L1646), [AC-100.2](../../../srs/SRS.md#L1758) — SRS dẫn tên test |
+| Rời trang thanh toán chưa làm đơn thành đã trả | Bill, Pay, State | TC_BL_A04 | [AC-100.4](../../../srs/SRS.md#L1760) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

@@ -12,6 +12,7 @@
 // opening every folded section (a closed one would print as a single line).
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
+import { vnShort } from "../../lib/format";
 import { notify, notifyLink } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
 import { CommentsCard } from "./Comments";
@@ -190,6 +191,7 @@ function Report({
     return (
       <>
         <Summary data={data} s={s} />
+        {s.isStudent && <TeacherNote data={data} />}
         {staff && <DetailCard data={data} a={a} open />}
       </>
     );
@@ -197,6 +199,7 @@ function Report({
   return (
     <>
       <Summary data={data} s={s} />
+      {s.isStudent && <TeacherNote data={data} />}
       {staff && <CoachCard vocabulary={a.vocabulary} s={s} />}
       {staff && <CommentsCard a={a} s={s} />}
       <EvidenceCard data={data} a={a} s={s} player={player} />
@@ -211,6 +214,21 @@ function Report({
       )}
       {staff && <DetailCard data={data} a={a} open={false} />}
     </>
+  );
+}
+
+/** What the teacher wrote when they decided this response (D138). */
+function TeacherNote({ data }: { data: ReportData }) {
+  if (!data.reviews?.length) return null;
+  return (
+    <section className="card teacher-note" aria-labelledby="teacher-note-h">
+      <h2 id="teacher-note-h">Giảng viên nhận xét</h2>
+      {data.reviews.map((r) => (
+        <p key={r.decided_at}>
+          {r.reason} <small className="muted">{vnShort(r.decided_at)}</small>
+        </p>
+      ))}
+    </section>
   );
 }
 

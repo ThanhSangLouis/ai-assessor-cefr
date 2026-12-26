@@ -95,16 +95,16 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Chưa có bài nào được chấm | Chưa có bài nào được chấm | TC_PROGRESS_B01 | [FR-27a](../../../srs/SRS.md#L711) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Hai bài chưa đủ trình độ | Hai bài chưa đủ trình độ | TC_PROGRESS_B02 | [AC-106.1](../../../srs/SRS.md#L1840), [AC-106.10](../../../srs/SRS.md#L1849) — AC liên quan |
-| Có trình độ từ ba bài đủ điều kiện | Có trình độ từ ba bài đủ điều kiện | TC_PROGRESS_N01 | [AC-106.1](../../../srs/SRS.md#L1840), [AC-106.10](../../../srs/SRS.md#L1849) — AC liên quan |
-| Kết quả mới đặt trước kết quả cũ | Kết quả mới đặt trước kết quả cũ | TC_PROGRESS_N02 | [FR-27a](../../../srs/SRS.md#L711) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Phân trang khu Từng bài | Phân trang khu Từng bài | TC_PROGRESS_B03 | [FR-27a](../../../srs/SRS.md#L711) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Lọc đổi ngày đặt lại vị trí trang | Lọc đổi ngày đặt lại vị trí trang | TC_PROGRESS_N03 | [FR-27a](../../../srs/SRS.md#L711) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Khoảng lọc rỗng khi vẫn có lịch sử | Khoảng lọc rỗng khi vẫn có lịch sử | TC_PROGRESS_A01 | [FR-27a](../../../srs/SRS.md#L711) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Mở kết quả chi tiết từ Từng bài | Mở kết quả chi tiết từ Từng bài | TC_PROGRESS_N04 | [FR-27a](../../../srs/SRS.md#L711) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| In báo cáo tiến độ | In báo cáo tiến độ | TC_PROGRESS_N05 | [FR-27a](../../../srs/SRS.md#L711) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
-| Thành tựu nằm ở mục riêng với điểm | Thành tựu nằm ở mục riêng với điểm | TC_PROGRESS_N06 | [AC-65.10](../../../srs/SRS.md#L1231), [AC-65.2](../../../srs/SRS.md#L1223) — SRS dẫn tên test |
+| Chưa có bài nào được chấm | Chưa có bài nào được chấm | TC_PROGRESS_B01 | [FR-27a](../../../srs/SRS.md#L713) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Hai bài chưa đủ trình độ | Hai bài chưa đủ trình độ | TC_PROGRESS_B02 | [AC-106.1](../../../srs/SRS.md#L1849), [AC-106.10](../../../srs/SRS.md#L1858) — AC liên quan |
+| Có trình độ từ ba bài đủ điều kiện | Có trình độ từ ba bài đủ điều kiện | TC_PROGRESS_N01 | [AC-106.1](../../../srs/SRS.md#L1849), [AC-106.10](../../../srs/SRS.md#L1858) — AC liên quan |
+| Kết quả mới đặt trước kết quả cũ | Kết quả mới đặt trước kết quả cũ | TC_PROGRESS_N02 | [FR-27a](../../../srs/SRS.md#L713) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Phân trang khu Từng bài | Phân trang khu Từng bài | TC_PROGRESS_B03 | [FR-27a](../../../srs/SRS.md#L713) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Lọc đổi ngày đặt lại vị trí trang | Lọc đổi ngày đặt lại vị trí trang | TC_PROGRESS_N03 | [FR-27a](../../../srs/SRS.md#L713) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Khoảng lọc rỗng khi vẫn có lịch sử | Khoảng lọc rỗng khi vẫn có lịch sử | TC_PROGRESS_A01 | [FR-27a](../../../srs/SRS.md#L713) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Mở kết quả chi tiết từ Từng bài | Mở kết quả chi tiết từ Từng bài | TC_PROGRESS_N04 | [FR-27a](../../../srs/SRS.md#L713) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| In báo cáo tiến độ | In báo cáo tiến độ | TC_PROGRESS_N05 | [FR-27a](../../../srs/SRS.md#L713) — chi tiết hóa yêu cầu/luồng; chưa có AC riêng |
+| Thành tựu nằm ở mục riêng với điểm | Thành tựu nằm ở mục riêng với điểm | TC_PROGRESS_N06 | [AC-65.10](../../../srs/SRS.md#L1233), [AC-65.2](../../../srs/SRS.md#L1225) — SRS dẫn tên test |
 
 ### Đối chiếu với test tự động
 

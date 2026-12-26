@@ -131,6 +131,8 @@ export interface ReportData {
   speech_recognition: Transcript | null;
   reasons?: string[];
   prompt_version?: string | null;
+  /** What teachers decided on this response, oldest first; `reason` is written for the student (D138). */
+  reviews?: { reason: string; decided_at: string }[];
   /** Present on a refusal (404 body) only; the screen reads the status code instead. */
   detail?: string;
 }
@@ -157,9 +159,11 @@ export interface Upgrade {
   from_band: string;
   to_band: string;
   rewritten_text: string;
-  changes: { from: string; to: string; why_vi?: string | null }[];
-  phrases: { phrase: string; meaning_vi: string }[];
-  new_words?: { counts: Record<string, number>; words: Record<string, string[]> };
+  /** How each sentence of the text is said. */
+  rewritten_ipa: string[];
+  changes: { from: string; to: string; ipa: string; why_vi?: string | null }[];
+  phrases: { phrase: string; ipa: string; meaning_vi: string }[];
+  new_words?: { counts: Record<string, number>; words: Record<string, string[]>; ipa: Record<string, string> };
 }
 
 export interface Coach {

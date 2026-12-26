@@ -149,7 +149,7 @@ export function Retell({ responseId, hint }: { responseId: string; hint: string 
                 </span>
               </summary>
               <p className="rs-muted">Nghe và nhại theo một lần. Khi ghi âm, nói bằng lời của bạn, không đọc.</p>
-              <Shadowing id="retell-upgrade-text" text={q.data.rewritten_text} />
+              <Shadowing id="retell-upgrade-text" text={q.data.rewritten_text} ipa={q.data.rewritten_ipa} />
             </details>
           )}
 

@@ -80,8 +80,8 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Khôi phục bằng mã gửi qua email | Email, Auth | TC_AC_N03 | [AC-92.1](../../../srs/SRS.md#L1646), [AC-92.2](../../../srs/SRS.md#L1647) — SRS dẫn tên test |
-| Mã đặt lại không còn hợp lệ sau khi đổi email | Email, Account | TC_AC_A03 | [AC-92.2](../../../srs/SRS.md#L1647), [FR-93](../../../srs/SRS.md#L1650) — AC liên quan |
+| Khôi phục bằng mã gửi qua email | Email, Auth | TC_AC_N03 | [AC-92.1](../../../srs/SRS.md#L1655), [AC-92.2](../../../srs/SRS.md#L1656) — SRS dẫn tên test |
+| Mã đặt lại không còn hợp lệ sau khi đổi email | Email, Account | TC_AC_A03 | [AC-92.2](../../../srs/SRS.md#L1656), [FR-93](../../../srs/SRS.md#L1659) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

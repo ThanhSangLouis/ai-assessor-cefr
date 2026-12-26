@@ -106,16 +106,16 @@ Lấy điều kiện và dữ liệu theo mã ca ở mục 2. Các ca trong bả
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Mở rồi gập bản chép lời | [Màn kết quả](../../../../frontend/src/student/report/ReportScreen.tsx) | TC_RESULT_N01 | [AC-27.6](../../../srs/SRS.md#L705), [FR-10](../../../srs/SRS.md#L462) — SRS dẫn tên test |
-| Nói lại đúng đề từ kết quả | [Thẻ kết quả](../../../../frontend/src/student/report/Summary.tsx) | TC_RESULT_N02 | [AC-27.7](../../../srs/SRS.md#L706) — SRS dẫn tên test |
-| Mở màn chọn đề cho bài mới | [Thẻ kết quả](../../../../frontend/src/student/report/Summary.tsx) | TC_RESULT_N03 | [AC-27.6](../../../srs/SRS.md#L705), [FR-27](../../../srs/SRS.md#L694) — SRS dẫn tên test |
-| Phát bản ghi từ trang kết quả | [Màn kết quả](../../../../frontend/src/student/report/ReportScreen.tsx) · [Trình phát](../../../../frontend/src/student/report/Replay.tsx) | TC_RESULT_N04 | [AC-27.6](../../../srs/SRS.md#L705), [FR-10](../../../srs/SRS.md#L462) — AC liên quan |
-| Không kết nối được khi mở kết quả | [Màn kết quả](../../../../frontend/src/student/report/ReportScreen.tsx) | TC_RESULT_A01 | [FR-27](../../../srs/SRS.md#L694), [AC-27.6](../../../srs/SRS.md#L705) — AC liên quan |
-| Bài chờ xem lại và chưa có điểm | [Thẻ kết quả](../../../../frontend/src/student/report/Summary.tsx) | TC_RESULT_E01 | [AC-106.4](../../../srs/SRS.md#L1843), [FR-28](../../../srs/SRS.md#L726) — AC liên quan |
-| Bài hoàn tất có điểm và bản ghi | [Màn kết quả](../../../../frontend/src/student/report/ReportScreen.tsx) · [Điểm và band](../../../../frontend/src/student/report/Summary.tsx) | TC_SP_N06 | [AC-27.6](../../../srs/SRS.md#L705), [AC-27.3](../../../srs/SRS.md#L702) — SRS dẫn tên test |
-| Bài bị từ chối hiện lý do | [Nhánh bài REJECTED/FAILED](../../../../frontend/src/student/report/ReportScreen.tsx#L187) | TC_SP_A09 | [AC-07.4](../../../srs/SRS.md#L436), [AC-09.2](../../../srs/SRS.md#L458) — AC liên quan |
-| Học viên khác không xem được bài | [Quyền đọc báo cáo, audio và trạng thái](../../../../src/aicefr/services/core/assessment/responses_api.py#L202) | TC_SP_A10 | [AC-04.2](../../../srs/SRS.md#L372) — AC liên quan |
-| Báo lỗi khi bài không tồn tại | [Màn báo không tìm thấy bài](../../../../frontend/src/student/report/ReportScreen.tsx#L229) | TC_SP_A11 | [AC-04.2](../../../srs/SRS.md#L372) — AC liên quan |
+| Mở rồi gập bản chép lời | [Màn kết quả](../../../../frontend/src/student/report/ReportScreen.tsx) | TC_RESULT_N01 | [AC-27.6](../../../srs/SRS.md#L707), [FR-10](../../../srs/SRS.md#L464) — SRS dẫn tên test |
+| Nói lại đúng đề từ kết quả | [Thẻ kết quả](../../../../frontend/src/student/report/Summary.tsx) | TC_RESULT_N02 | [AC-27.7](../../../srs/SRS.md#L708) — SRS dẫn tên test |
+| Mở màn chọn đề cho bài mới | [Thẻ kết quả](../../../../frontend/src/student/report/Summary.tsx) | TC_RESULT_N03 | [AC-27.6](../../../srs/SRS.md#L707), [FR-27](../../../srs/SRS.md#L696) — SRS dẫn tên test |
+| Phát bản ghi từ trang kết quả | [Màn kết quả](../../../../frontend/src/student/report/ReportScreen.tsx) · [Trình phát](../../../../frontend/src/student/report/Replay.tsx) | TC_RESULT_N04 | [AC-27.6](../../../srs/SRS.md#L707), [FR-10](../../../srs/SRS.md#L464) — AC liên quan |
+| Không kết nối được khi mở kết quả | [Màn kết quả](../../../../frontend/src/student/report/ReportScreen.tsx) | TC_RESULT_A01 | [FR-27](../../../srs/SRS.md#L696), [AC-27.6](../../../srs/SRS.md#L707) — AC liên quan |
+| Bài chờ xem lại và chưa có điểm | [Thẻ kết quả](../../../../frontend/src/student/report/Summary.tsx) | TC_RESULT_E01 | [AC-106.4](../../../srs/SRS.md#L1852), [FR-28](../../../srs/SRS.md#L728) — AC liên quan |
+| Bài hoàn tất có điểm và bản ghi | [Màn kết quả](../../../../frontend/src/student/report/ReportScreen.tsx) · [Điểm và band](../../../../frontend/src/student/report/Summary.tsx) | TC_SP_N06 | [AC-27.6](../../../srs/SRS.md#L707), [AC-27.3](../../../srs/SRS.md#L704) — SRS dẫn tên test |
+| Bài bị từ chối hiện lý do | [Nhánh bài REJECTED/FAILED](../../../../frontend/src/student/report/ReportScreen.tsx#L188) | TC_SP_A09 | [AC-07.4](../../../srs/SRS.md#L438), [AC-09.2](../../../srs/SRS.md#L460) — AC liên quan |
+| Học viên khác không xem được bài | [Quyền đọc báo cáo, audio và trạng thái](../../../../src/aicefr/services/core/assessment/responses_api.py#L202) | TC_SP_A10 | [AC-04.2](../../../srs/SRS.md#L374) — AC liên quan |
+| Báo lỗi khi bài không tồn tại | [Màn báo không tìm thấy bài](../../../../frontend/src/student/report/ReportScreen.tsx#L247) | TC_SP_A11 | [AC-04.2](../../../srs/SRS.md#L374) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

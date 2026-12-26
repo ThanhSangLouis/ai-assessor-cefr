@@ -71,7 +71,7 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Không bán gói khi triển khai tắt thanh toán | Bill | TC_BL_A05 | [AC-87.3](../../../srs/SRS.md#L1579) — AC liên quan |
+| Không bán gói khi triển khai tắt thanh toán | Bill | TC_BL_A05 | [AC-87.3](../../../srs/SRS.md#L1581) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

@@ -986,6 +986,52 @@ class Repository(MongoStore):
         )
         return [_pick(r, LIST_FIELDS) for r in rows]  # type: ignore[misc]
 
+    def submissions(
+        self, account_ids: Collection[str], task_ids: Collection[str], since: str
+    ) -> list[dict]:
+        """The answers to these prompts from `since` on, newest first (D138).
+
+        A recording that could not be used (rejected, failed) is no answer: the
+        learner has to record again.
+        """
+        rows = (
+            self.col("response")
+            .find(
+                {
+                    "account_id": {"$in": list(account_ids)},
+                    "task_id": {"$in": list(task_ids)},
+                    "created_at": {"$gte": since},
+                    "status": {
+                        "$nin": [ResponseStatus.REJECTED.value, ResponseStatus.FAILED.value]
+                    },
+                }
+            )
+            .sort([("created_at", DESCENDING), ("_id", DESCENDING)])
+        )
+        return [_pick(r, LIST_FIELDS) for r in rows]  # type: ignore[misc]
+
+    def comments_from(
+        self, account_id: str, reviewer_ids: Collection[str], limit: int
+    ) -> list[dict]:
+        """What these teachers wrote on this person's responses, newest first (D138)."""
+        rows = self.col("response").find(
+            {"account_id": account_id, "reviews.reviewer_id": {"$in": list(reviewer_ids)}},
+            {"response_id": 1, "task_id": 1, "reviews": 1},
+        )
+        found = [
+            {
+                "response_id": r["response_id"],
+                "task_id": r["task_id"],
+                "reviewer_id": v["reviewer_id"],
+                "text": v["reason"],
+                "decided_at": v["decided_at"],
+            }
+            for r in rows
+            for v in r["reviews"]
+            if v["reviewer_id"] in reviewer_ids
+        ]
+        return sorted(found, key=lambda c: c["decided_at"], reverse=True)[:limit]
+
     def page_by_account(
         self, account_id: str, *, window: dict[str, str], skip: int, limit: int
     ) -> tuple[list[dict], int]:

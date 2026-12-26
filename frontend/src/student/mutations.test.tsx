@@ -57,7 +57,7 @@ it("only consumes the AI passage allowance for a model passage and updates measu
   vi.spyOn(api, "postForm").mockResolvedValue({ measured: true, words: [{ word: "go", drill: { streak: 1 } }] });
   const { client, result } = setup(usePassageMutations);
   client.setQueryData<PassageState>(passageKey, {
-    enough: true, min_words: 1, pass_streak: 2, daily_left: 2, words: [{ word: "go", streak: 0, passed: false }],
+    enough: true, min_words: 1, pass_streak: 2, daily_left: 2, words: [{ word: "go", ipa: "ɡoʊ", streak: 0, passed: false }],
   });
   await act(async () => {
     await result.current.make.mutateAsync({ source: "phrases", fresh: true });

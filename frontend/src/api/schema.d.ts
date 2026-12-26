@@ -1488,6 +1488,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/classes/{class_id}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign Task
+         * @description Set a prompt of the bank to the class, to be answered by a day (D138).
+         */
+        post: operations["assign_task_api_v1_classes__class_id__assignments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/classes/{class_id}/assignments/{assignment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unassign Task
+         * @description Take a prompt back from the class; what was already submitted stays (D138).
+         */
+        delete: operations["unassign_task_api_v1_classes__class_id__assignments__assignment_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Move Due Day
+         * @description Give the class another day for a prompt; what was handed in still counts (D138).
+         */
+        patch: operations["move_due_day_api_v1_classes__class_id__assignments__assignment_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/classes/{class_id}/notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Post Notice
+         * @description The class's one notice, in place of the one before (D138).
+         */
+        put: operations["post_notice_api_v1_classes__class_id__notice_put"];
+        post?: never;
+        /** Drop Notice */
+        delete: operations["drop_notice_api_v1_classes__class_id__notice_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/classes/{class_id}": {
         parameters: {
             query?: never;
@@ -1705,6 +1770,28 @@ export interface paths {
          * @description The classes this student is in, and the invitations waiting for an answer.
          */
         get: operations["my_classes_api_v1_me_classes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/classes/{class_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Class
+         * @description What the class's teachers ask of this student and tell them (D138).
+         *
+         *     A class the student is not in answers 404, as one that does not exist.
+         */
+        get: operations["my_class_api_v1_me_classes__class_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3241,7 +3328,7 @@ export interface paths {
         };
         /**
          * Page My Assignments Gone
-         * @description Classes set no assessments any more (D075): the old address goes to the path.
+         * @description The address of D054, gone in D075: what is set to a class is on the class's page (D138).
          */
         get: operations["page_my_assignments_gone_my_assignments_get"];
         put?: never;
@@ -3264,6 +3351,26 @@ export interface paths {
          * @description A student's classes and invitations, and the join code box (D109).
          */
         get: operations["page_my_classes_my_classes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-classes/{class_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page My Class
+         * @description One class of a student's: what its teachers ask and say (D138).
+         */
+        get: operations["page_my_class_my_classes__class_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3694,11 +3801,6 @@ export interface components {
              */
             intended: string;
         };
-        /** AssignIn */
-        AssignIn: {
-            /** Account Ids */
-            account_ids: string[];
-        };
         /**
          * AuditEntry
          * @description Mot dong nhat ky kiem toan. FR-31.
@@ -3842,6 +3944,14 @@ export interface components {
             criterion?: components["schemas"]["Criterion"] | null;
             /** Topic */
             topic: string;
+        };
+        /** DueIn */
+        DueIn: {
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
         };
         /**
          * EraseRequest
@@ -4021,6 +4131,11 @@ export interface components {
         MoveIn: {
             /** Direction */
             direction: number;
+        };
+        /** NoticeIn */
+        NoticeIn: {
+            /** Text */
+            text: string;
         };
         /** PackIn */
         PackIn: {
@@ -4528,6 +4643,16 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** AssignIn */
+        aicefr__services__core__assessment__classes_api__AssignIn: {
+            /** Task Id */
+            task_id: string;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+        };
         /** CodeIn */
         aicefr__services__core__assessment__classes_api__CodeIn: {
             /** Code */
@@ -4537,6 +4662,11 @@ export interface components {
         aicefr__services__core__identity__email_api__CodeIn: {
             /** Code */
             code: string;
+        };
+        /** AssignIn */
+        aicefr__services__core__learning__plans_api__AssignIn: {
+            /** Account Ids */
+            account_ids: string[];
         };
     };
     responses: never;
@@ -6974,6 +7104,185 @@ export interface operations {
             };
         };
     };
+    assign_task_api_v1_classes__class_id__assignments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["aicefr__services__core__assessment__classes_api__AssignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unassign_task_api_v1_classes__class_id__assignments__assignment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_due_day_api_v1_classes__class_id__assignments__assignment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_notice_api_v1_classes__class_id__notice_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_notice_api_v1_classes__class_id__notice_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     class_detail_api_v1_classes__class_id__get: {
         parameters: {
             query?: never;
@@ -7367,6 +7676,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    my_class_api_v1_me_classes__class_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -9498,7 +9840,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AssignIn"];
+                "application/json": components["schemas"]["aicefr__services__core__learning__plans_api__AssignIn"];
             };
         };
         responses: {
@@ -10081,6 +10423,37 @@ export interface operations {
                 };
                 content: {
                     "text/html": string;
+                };
+            };
+        };
+    };
+    page_my_class_my_classes__class_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

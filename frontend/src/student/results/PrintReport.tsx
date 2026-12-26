@@ -83,9 +83,9 @@ function Summary({ d, titles }: { d: Progress; titles: Record<string, string> })
   );
 }
 
-// What to practise next, from the three places the page knows it: words not yet
-// clear, the pronunciation patterns missed most, habits going the wrong way.
-function Next({ progress }: { progress: Progress }) {
+// What to practise next, from the two places the page knows it: words not yet
+// clear and the pronunciation patterns missed most.
+function Next() {
   const drills = useDrillOverview().data;
   const pronunciation = usePronunciation().data;
   const items: { key: string; node: ReactNode }[] = [];
@@ -111,19 +111,6 @@ function Next({ progress }: { progress: Progress }) {
       node: (
         <>
           <b>{p.name}:</b> máy nghe sai {p.errors}/{p.opportunities} lần ({Math.round((p.rate ?? 0) * 100)}%). {p.tip || ""}
-        </>
-      ),
-    });
-  }
-  for (const h of progress.habits ?? []) {
-    const m = h.movement;
-    if (!m || m.toward_better || m.delta === 0) continue;
-    items.push({
-      key: `h-${h.label}`,
-      node: (
-        <>
-          <b>{h.label}:</b> {m.delta > 0 ? "tăng" : "giảm"} từ {comma(m.first)} {m.delta > 0 ? "lên" : "xuống"} {comma(m.last)}{" "}
-          {h.unit}, trong khi {h.better === "up" ? "cao hơn" : "thấp hơn"} mới là tốt.
         </>
       ),
     });
@@ -176,7 +163,7 @@ export function PrintReport({ name }: { name: string }) {
       </section>
       <section>
         <h2>Cần luyện tiếp</h2>
-        <Next progress={progress} />
+        <Next />
       </section>
       {achievements && (
         <section>

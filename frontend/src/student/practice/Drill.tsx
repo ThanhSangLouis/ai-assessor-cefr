@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import { notify } from "../../lib/shell";
 import { Icon } from "../../ui/Icon";
+import { Ipa } from "../../ui/Ipa";
 import type { RecorderControl } from "../legacy";
 import { Recorder } from "../Recorder";
 import { CardTitle, Hero, messageOf, StagePage, StatePanel, useRecordingEnabled } from "../stage";
@@ -231,7 +232,8 @@ export function Drill({ responseId, hint }: { responseId: string; hint: string }
                 Từ{" "}
                 <span lang="en" id="drill-word">
                   {current?.word}
-                </span>
+                </span>{" "}
+                <Ipa text={current?.ipa} />
               </h2>
               <p className="rs-muted">Máy nghe rõ hai lần liền là xong từ.</p>
             </div>
@@ -289,7 +291,14 @@ export function Drill({ responseId, hint }: { responseId: string; hint: string }
               <h3>
                 <span className="pr-no">4</span>Nói lại cả cụm
               </h3>
-              {current ? <Phrase w={current} /> : <p className="pr-phrase" lang="en" id="drill-phrase" />}
+              {current ? (
+                <>
+                  <Phrase w={current} />
+                  <p className="pr-ipa">
+                    <Ipa text={current.phrase_ipa} />
+                  </p>
+                </>
+              ) : <p className="pr-phrase" lang="en" id="drill-phrase" />}
               <form className="recorder-card pr-recorder" id="drill-form">
                 <Recorder submitLabel="Gửi lượt này" hint={hint} maxSeconds={12} enabled={enabled} onSubmit={handleSubmit} controlRef={recorderRef} />
                 <div id="drill-wait" className="pr-wait" aria-live="polite">

@@ -89,13 +89,13 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Xem tóm tắt doanh thu | Xem tóm tắt doanh thu | TC_ORDERS_N01 | [AC-102.4](../../../srs/SRS.md#L1779), [UC-41](../../../srs/SRS.md#L2787) — AC liên quan |
-| Tìm bằng mã đơn | Tìm bằng mã đơn | TC_ORDERS_N02 | [AC-102.7](../../../srs/SRS.md#L1780) — AC liên quan |
-| Tìm theo người mua | Tìm theo người mua | TC_ORDERS_N03 | [AC-102.7](../../../srs/SRS.md#L1780) — AC liên quan |
-| Không tìm thấy và bỏ lọc | Không tìm thấy và bỏ lọc | TC_ORDERS_A01 | [AC-102.7](../../../srs/SRS.md#L1780) — AC liên quan |
-| Phân trang 23 đơn | Phân trang 23 đơn | TC_ORDERS_B01 | [AC-102.7](../../../srs/SRS.md#L1780) — AC liên quan |
-| Giới hạn đơn theo hôm nay | Giới hạn đơn theo hôm nay | TC_ORDERS_N04 | [AC-102.7](../../../srs/SRS.md#L1780) — AC liên quan |
-| Mở thông tin cổng ghi nhận | Mở thông tin cổng ghi nhận | TC_ORDERS_N05 | [AC-102.4](../../../srs/SRS.md#L1779), [UC-41](../../../srs/SRS.md#L2787) — AC liên quan |
+| Xem tóm tắt doanh thu | Xem tóm tắt doanh thu | TC_ORDERS_N01 | [AC-102.4](../../../srs/SRS.md#L1788), [UC-41](../../../srs/SRS.md#L2799) — AC liên quan |
+| Tìm bằng mã đơn | Tìm bằng mã đơn | TC_ORDERS_N02 | [AC-102.7](../../../srs/SRS.md#L1789) — AC liên quan |
+| Tìm theo người mua | Tìm theo người mua | TC_ORDERS_N03 | [AC-102.7](../../../srs/SRS.md#L1789) — AC liên quan |
+| Không tìm thấy và bỏ lọc | Không tìm thấy và bỏ lọc | TC_ORDERS_A01 | [AC-102.7](../../../srs/SRS.md#L1789) — AC liên quan |
+| Phân trang 23 đơn | Phân trang 23 đơn | TC_ORDERS_B01 | [AC-102.7](../../../srs/SRS.md#L1789) — AC liên quan |
+| Giới hạn đơn theo hôm nay | Giới hạn đơn theo hôm nay | TC_ORDERS_N04 | [AC-102.7](../../../srs/SRS.md#L1789) — AC liên quan |
+| Mở thông tin cổng ghi nhận | Mở thông tin cổng ghi nhận | TC_ORDERS_N05 | [AC-102.4](../../../srs/SRS.md#L1788), [UC-41](../../../srs/SRS.md#L2799) — AC liên quan |
 
 ### Đối chiếu với test tự động
 

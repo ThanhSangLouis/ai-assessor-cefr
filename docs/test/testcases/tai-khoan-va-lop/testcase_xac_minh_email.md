@@ -71,7 +71,7 @@ Các tình huống lỗi và giá trị biên được mô tả ở mục 2.
 
 | Behavior / Rule | Code Reference | Test Case IDs | SRS / AC liên quan |
 | :--- | :--- | :--- | :--- |
-| Xác minh email bằng mã mới nhận | Email | TC_AC_N02 | [AC-93.1](../../../srs/SRS.md#L1657) — SRS dẫn tên test |
+| Xác minh email bằng mã mới nhận | Email | TC_AC_N02 | [AC-93.1](../../../srs/SRS.md#L1666) — SRS dẫn tên test |
 
 ### Đối chiếu với test tự động
 
