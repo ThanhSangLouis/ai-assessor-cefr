@@ -1,4 +1,4 @@
-"""Kiem tra so do lop THIET KE DICH v3 (`docs/sdd/diagrams/target/`).
+"""Kiem tra so do lop THIET KE DICH v3 (`docs/sdd/sources/target/`).
 
 `tests/test_diagrams.py` bat so do HIEN TRANG mo ta dung ma dang chay. So do
 dich thi nguoc lai: no di truoc ma, nen khong the doi chieu voi `src/`. Thu co
@@ -23,8 +23,8 @@ import pytest
 
 # The full design, and the overview drawn from the same rules for people to read.
 DIAGRAMS = {
-    "v3": pathlib.Path("docs/sdd/diagrams/target/02_class_v3.drawio"),
-    "overview": pathlib.Path("docs/sdd/diagrams/target/02_class_v3_overview.drawio"),
+    "v3": pathlib.Path("docs/sdd/sources/target/02_class_v3.drawio"),
+    "overview": pathlib.Path("docs/sdd/sources/target/02_class_v3_overview.drawio"),
 }
 
 

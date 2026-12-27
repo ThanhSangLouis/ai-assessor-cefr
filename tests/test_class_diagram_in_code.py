@@ -37,10 +37,11 @@ pytestmark = pytest.mark.unit
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "aicefr"
-CLASS_DIR = ROOT / "docs" / "sdd" / "diagrams" / "class"
+SDD = ROOT / "docs" / "sdd"
+CLASS_DIR = SDD / "sources" / "class"
 DIAGRAM = CLASS_DIR / "detailed" / "02_class.drawio"
 DETAILED = CLASS_DIR / "detailed" / "02_class_detailed.drawio"
-CORE = CLASS_DIR / "02_class_core.drawio"
+CORE = SDD / "diagrams" / "class" / "02_class_core.drawio"
 PAGES = [DETAILED, CORE, DIAGRAM]
 SNAPSHOT = ROOT / "docs" / "db" / "schema_core.json"
 

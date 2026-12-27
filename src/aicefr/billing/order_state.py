@@ -16,7 +16,7 @@ in either order.
 
 The service asks the state before it settles; the store guards its atomic
 update with the same table (`sources`), so two messages racing for one order
-still move it once. `docs/sdd/diagrams/10_state_don_hang.mmd` draws this
+still move it once. `docs/sdd/sources/10_state_don_hang.mmd` draws this
 module, and a test keeps the drawing and `transitions()` the same.
 """
 
