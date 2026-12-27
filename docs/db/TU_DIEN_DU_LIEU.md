@@ -19,7 +19,7 @@
 
 ## 2. Collection theo phần
 
-Từ D060 mỗi collection là một aggregate root của sơ đồ lớp (`docs/sdd/diagrams/class/detailed/02_class.drawio`). Phần hợp thành nằm trong document của gốc, ghi ở cột "Phần nhúng".
+Từ D060 mỗi collection là một aggregate root của sơ đồ lớp (`docs/sdd/sources/class/detailed/02_class.drawio`). Phần hợp thành nằm trong document của gốc, ghi ở cột "Phần nhúng".
 
 D129 (10/12/2026): tên collection và tên trường nói đúng thứ nó giữ, trường không ai đọc hoặc tính lại được thì bỏ. Migration 28 bỏ trường, migration 29 đổi tên trường (chỉ đổi khoá, giữ nguyên giá trị), migration 30 đổi tên collection: `path` → `lesson_path`, `attempt` → `step_attempt`, `task` → `speaking_task`, `ledger` → `run_ledger`, `review_item` → `practice_item`, `system` → `system_setting`. Tên cũ của từng trường ghi ở dòng tương ứng bên dưới.
 
