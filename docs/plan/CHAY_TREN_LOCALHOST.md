@@ -416,12 +416,12 @@ luồng nền.
 
 ### Sửa sơ đồ rồi render lại
 
-Mã nguồn sơ đồ ở `docs/sdd/diagrams/` (`.mmd` Mermaid, `.puml` PlantUML), ảnh đã render ở
+Mã nguồn sơ đồ ở `docs/sdd/sources/` (`.mmd` Mermaid, `.puml` PlantUML), ảnh đã render ở
 `docs/sdd/images/`. Sơ đồ Mermaid render từng tệp:
 
 ```bash
 npx -y @mermaid-js/mermaid-cli@11 -c tools/mmdc-config.json -p tools/puppeteer-config.json \
-    -i docs/sdd/diagrams/01a_usecase_sinhvien.mmd \
+    -i docs/sdd/sources/01a_usecase_sinhvien.mmd \
     -o docs/sdd/images/01a_usecase_sinhvien.png -w 2000 -b white
 ```
 
@@ -492,7 +492,7 @@ phát hiện và sẽ gắn cờ `ASR_HALLUCINATION`. Nếu gặp thường xuy�
 — thường là do thu được quá nhiều im lặng hoặc mức thu quá nhỏ.
 
 **Test hỏng ở `test_diagrams.py`**
-Bạn vừa đổi tên một lớp mà chưa cập nhật sơ đồ trong `docs/sdd/diagrams/`, hoặc
+Bạn vừa đổi tên một lớp mà chưa cập nhật sơ đồ trong `docs/sdd/sources/`, hoặc
 ngược lại. Test này cố ý bắt lỗi lệch giữa tài liệu và mã.
 
 ---

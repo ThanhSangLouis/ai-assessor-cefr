@@ -3073,29 +3073,29 @@ REST theo OpenAPI 3.1, tiền tố `/api/v1`. Các endpoint chính đã liệt k
 
 ## 8.9. Sơ đồ thiết kế tham chiếu
 
-Toàn bộ sơ đồ thiết kế được đặt ở tài liệu `docs/sdd/SDD.md`. Bảng dưới liệt kê các sơ đồ của bản 1.34 cùng phạm vi yêu cầu mà mỗi sơ đồ minh họa. Sơ đồ use case chia theo vai: mỗi vai một hình, ghi đủ use case vai đó làm được trên hệ thống đang chạy.
+Các hình 1, 1a, 1b và 1c trong SDD dùng mã của 19 ca sử dụng thuộc báo cáo. Các tệp Mermaid trong bảng dưới dùng mã SRS cho toàn bộ 34 ca sử dụng đang hoạt động. Xem bảng đối chiếu ở mục 3.1.4 của [SDD](../sdd/SDD.md) và [bộ hình Draw.io](../sdd/diagrams/Usecase/SPEAKUP_UseCase.drawio).
 
 | Hình | Sơ đồ | Minh họa cho yêu cầu | File nguồn |
 | --- | --- | --- | --- |
-| 1a | Use case cho Sinh viên: tài khoản (UC-17, UC-35, UC-37, UC-16, UC-40), học và nộp bài (UC-24, UC-19, UC-01..UC-03), kết quả và luyện tiếp (UC-04, UC-25, UC-38, UC-39, UC-15, UC-26), lượt và lớp (UC-27, UC-36) | FR-01..FR-27, FR-81, FR-85..FR-88, FR-92..FR-98, FR-103, FR-104 | `diagrams/01a_usecase_sinhvien.mmd` |
-| 1b | Use case cho Giảng viên: duyệt và sửa kết quả (UC-05, UC-06), lộ trình và AI soạn nháp (UC-20, UC-28), ngân hàng đề (UC-29), lớp (UC-30), thống kê (UC-31), tài khoản (UC-17, UC-35) | FR-28..FR-31, FR-45..FR-49, FR-82, FR-88, FR-91 | `diagrams/01b_usecase_giangvien.mmd` |
-| 1c | Use case cho Quản trị viên: tài khoản và dữ liệu (UC-10, UC-07), mô hình và QC (UC-08, UC-09, UC-12), lớp (UC-30), lượt, giá và đơn (UC-32, UC-34, UC-41), AI (UC-33), tài khoản (UC-17, UC-35) | FR-08, FR-18..FR-20, FR-32..FR-36, FR-85, FR-87, FR-88, FR-102 | `diagrams/01c_usecase_quantri.mmd` |
-| 2 | Sơ đồ lớp, mô hình miền: 21 thực thể, 9 kiểu liệt kê, mọi thành viên ghi đủ kiểu, quan hệ ghi bội số | toàn bộ module | `diagrams/class/detailed/02_class.drawio` |
-| 2b | Kiến trúc: ba dịch vụ, bus và kho dữ liệu | NFR, D044..D051 | `diagrams/02b_kien_truc.puml` |
-| 2c | Cổng và bộ chuyển đổi | NFR, D044 | `diagrams/02c_cong_va_bo_chuyen_doi.puml` |
-| 3 | Sơ đồ tuần tự: nộp một bài nói, giữ lượt, chấm ở dịch vụ speech, báo trực tiếp, giảng viên duyệt | FR-01..FR-31, FR-85, FR-95, FR-96 | `diagrams/03_sequence.mmd` |
-| 3b | Sơ đồ tuần tự: sinh viên vào lớp bằng lời mời hay mã lớp, email cho sinh viên và giảng viên | FR-88 | `diagrams/11_sequence_vao_lop.mmd` |
-| 4 | Sơ đồ hoạt động: vòng đời một bài nói kèm nhánh lỗi và tính lượt | FR-06..FR-23, FR-85 | `diagrams/04_activity.mmd` |
-| 5 | Sơ đồ thực thể liên kết: phần chấm điểm, lớp và vận hành | mục 7 Yêu cầu dữ liệu | `diagrams/05_erd.mmd` |
-| 5b | Sơ đồ thực thể liên kết: lược đồ nghiên cứu dự kiến, chưa hiện thực | mục 7 Yêu cầu dữ liệu | `diagrams/05b_erd_target.mmd` |
-| 5c | Sơ đồ thực thể liên kết: định danh, phiên, thiết bị nhận thông báo | FR-32, FR-51, FR-92..FR-96 | `diagrams/05c_erd_identity.mmd` |
-| 6 | Sơ đồ triển khai production (EC2, Caddy, ba dịch vụ, dịch vụ ngoài) | NFR, FR-84 | `diagrams/06_deployment.mmd` |
-| 7 | Sơ đồ tuần tự: đăng nhập Google có PKCE | FR-56..FR-59, FR-74 | `diagrams/07_sequence_google_pkce.mmd` |
-| 8 | Sơ đồ tuần tự: mua gói lượt qua payOS | FR-87, FR-100..FR-102 | `diagrams/08_sequence_payos.mmd` |
-| 9 | Sơ đồ lớp phân hệ thanh toán và mẫu thiết kế | FR-100..FR-102 | `diagrams/09_class_thanh_toan.mmd` |
-| 10 | Sơ đồ trạng thái đơn gói lượt | FR-100, FR-102 | `diagrams/10_state_don_hang.mmd` |
+| 1a | Use case cho Sinh viên: tài khoản (UC-17, UC-35, UC-37, UC-16, UC-40), học và nộp bài (UC-24, UC-19, UC-01..UC-03), kết quả và luyện tiếp (UC-04, UC-25, UC-38, UC-39, UC-15, UC-26), lượt và lớp (UC-27, UC-36) | FR-01..FR-27, FR-81, FR-85..FR-88, FR-92..FR-98, FR-103, FR-104 | `sources/01a_usecase_sinhvien.mmd` |
+| 1b | Use case cho Giảng viên: duyệt và sửa kết quả (UC-05, UC-06), lộ trình và AI soạn nháp (UC-20, UC-28), ngân hàng đề (UC-29), lớp (UC-30), thống kê (UC-31), tài khoản (UC-17, UC-35) | FR-28..FR-31, FR-45..FR-49, FR-82, FR-88, FR-91 | `sources/01b_usecase_giangvien.mmd` |
+| 1c | Use case cho Quản trị viên: tài khoản và dữ liệu (UC-10, UC-07), mô hình và QC (UC-08, UC-09, UC-12), lớp (UC-30), lượt, giá và đơn (UC-32, UC-34, UC-41), AI (UC-33), tài khoản (UC-17, UC-35) | FR-08, FR-18..FR-20, FR-32..FR-36, FR-85, FR-87, FR-88, FR-102 | `sources/01c_usecase_quantri.mmd` |
+| 2 | Sơ đồ lớp, mô hình miền: 21 thực thể, 9 kiểu liệt kê, mọi thành viên ghi đủ kiểu, quan hệ ghi bội số | toàn bộ module | `sources/class/detailed/02_class.drawio` |
+| 2b | Kiến trúc: ba dịch vụ, bus và kho dữ liệu | NFR, D044..D051 | `sources/02b_kien_truc.puml` |
+| 2c | Cổng và bộ chuyển đổi | NFR, D044 | `sources/02c_cong_va_bo_chuyen_doi.puml` |
+| 3 | Sơ đồ tuần tự: nộp một bài nói, giữ lượt, chấm ở dịch vụ speech, báo trực tiếp, giảng viên duyệt | FR-01..FR-31, FR-85, FR-95, FR-96 | `sources/03_sequence.mmd` |
+| 3b | Sơ đồ tuần tự: sinh viên vào lớp bằng lời mời hay mã lớp, email cho sinh viên và giảng viên | FR-88 | `sources/11_sequence_vao_lop.mmd` |
+| 4 | Sơ đồ hoạt động: vòng đời một bài nói kèm nhánh lỗi và tính lượt | FR-06..FR-23, FR-85 | `sources/04_activity.mmd` |
+| 5 | Sơ đồ thực thể liên kết: phần chấm điểm, lớp và vận hành | mục 7 Yêu cầu dữ liệu | `sources/05_erd.mmd` |
+| 5b | Sơ đồ thực thể liên kết: lược đồ nghiên cứu dự kiến, chưa hiện thực | mục 7 Yêu cầu dữ liệu | `sources/05b_erd_target.mmd` |
+| 5c | Sơ đồ thực thể liên kết: định danh, phiên, thiết bị nhận thông báo | FR-32, FR-51, FR-92..FR-96 | `sources/05c_erd_identity.mmd` |
+| 6 | Sơ đồ triển khai production (EC2, Caddy, ba dịch vụ, dịch vụ ngoài) | NFR, FR-84 | `sources/06_deployment.mmd` |
+| 7 | Sơ đồ tuần tự: đăng nhập Google có PKCE | FR-56..FR-59, FR-74 | `sources/07_sequence_google_pkce.mmd` |
+| 8 | Sơ đồ tuần tự: mua gói lượt qua payOS | FR-87, FR-100..FR-102 | `sources/08_sequence_payos.mmd` |
+| 9 | Sơ đồ lớp phân hệ thanh toán và mẫu thiết kế | FR-100..FR-102 | `sources/09_class_thanh_toan.mmd` |
+| 10 | Sơ đồ trạng thái đơn gói lượt | FR-100, FR-102 | `sources/10_state_don_hang.mmd` |
 
-Sơ đồ được sinh từ mã nguồn dạng văn bản chứ không vẽ tay, nên khi thiết kế thay đổi thì sơ đồ được cập nhật bằng cách sửa mã và render lại. Kiểm thử `tests/test_diagrams.py` và `tests/test_class_diagram_in_code.py` giữ sơ đồ khớp với mã nguồn: mỗi thuộc tính và thao tác vẽ trên hình 2 phải có chỗ trong code, mỗi use case vẽ phải có trong bảng 4.1, bản dán trong SDD phải giống từng byte tệp nguồn.
+Các đường dẫn nguồn trong bảng tính từ `docs/sdd/`. Nhóm kiểm tra mã UC trong Mermaid với mục 4.1 bằng `tests/test_diagrams.py` và kiểm tra thuộc tính, thao tác của sơ đồ lớp bằng `tests/test_class_diagram_in_code.py`.
 
 **Phạm vi của hình 2.** Hình 2 là **mô hình miền**, chỉ vẽ khái niệm nghiệp vụ: tài khoản, đề, bài nói, lần duyệt, lớp, lộ trình và bài học, luyện từ, lượt và đơn. Cơ chế kỹ thuật (phiên đăng nhập, khoá duyệt, cấu hình, thiết bị nhận thông báo) không nằm ở hình 2 mà ở các ERD 5 và 5c, đúng tầng thiết kế của chúng.
 

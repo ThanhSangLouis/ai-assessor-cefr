@@ -260,5 +260,5 @@ COLUMN_IDS = [
 ]
 
 PAGE_NAME = "So do lop v3"
-OUT = "docs/sdd/diagrams/target/02_class_v3_overview.drawio"
+OUT = "docs/sdd/sources/target/02_class_v3_overview.drawio"
 LABEL_NUDGE: dict = {}
