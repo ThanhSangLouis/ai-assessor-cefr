@@ -141,39 +141,24 @@ Web UI  →  FastAPI  →  ResponseProcessor
 
 ## 3. Các sơ đồ thiết kế
 
-Tài liệu cung cấp **6 loại sơ đồ**, vượt ngưỡng "≥ 4 loại" của Mức 5 trong tiêu chí TC2.1. Mọi sơ đồ được lưu song song thành file `.mmd` trong `docs/sdd/diagrams/` và đã được kiểm tra cú pháp bằng bộ phân tích Mermaid v11.
+Các sơ đồ Use Case dùng chung nguồn với Chương 3 của báo cáo. Hình 4, 5, 5b, 5c và 10 nằm trong [SDD.drawio](sources/SDD.drawio), mỗi hình một trang.
 
 ### 3.1. Sơ đồ Use case
 
-Sơ đồ use case tách theo tác nhân, mỗi tác nhân một hình. Bản gộp cả ba tác nhân
-vào một hình đã bị bỏ: nó ra tỷ lệ 6,55 — rộng gấp sáu lần chiều cao — nên khi
-fit vào khổ A4 thì mọi nhãn co lại không đọc được. Ba hình dưới đây có tỷ lệ
-0,51 đến 1,24, in ra đọc được.
+[Bản nộp Chương 3 và 4 cùng 19 sơ đồ tuần tự hệ thống](../evidence/tc2-1-requirements-design/NOP_BAI_SRS_SDD.md)
 
-**Mã và tên use case lấy nguyên văn từ bảng SRS mục 4.1**, và có test ghim điều
-đó (`test_every_usecase_drawn_exists_in_the_srs` cùng chiều ngược lại
-`test_every_usecase_in_the_srs_is_drawn_somewhere`). Bản trước **tự đặt một hệ
-đánh số riêng** — UC01…UC32 — trùng mã nhưng khác nghĩa với SRS: `UC05` trên
-hình là *"Xem báo cáo và bằng chứng"* của sinh viên, còn `UC-05` trong SRS là
-*"Giảng viên duyệt bài trong hàng đợi"*. Người đọc đối chiếu hai tài liệu sẽ
-thấy chúng mâu thuẫn mà không biết tin cái nào.
+Bốn hình dưới đây dùng mã của 19 ca sử dụng trong báo cáo. Bảng đối chiếu sau Hình 1c liệt kê đủ 34 ca sử dụng đang hoạt động theo SRS. [Nguồn Draw.io](diagrams/Usecase/SPEAKUP_UseCase.drawio)
 
-**Chiều mũi tên `include` và `extend` ngược nhau, và bản trước vẽ sai.** Theo
-UML: `include` đi từ use case **gốc** tới use case **được gộp** (luôn xảy ra);
-`extend` đi từ use case **mở rộng** **ngược về** use case gốc (chỉ xảy ra khi có
-điều kiện). Bản trước viết `UC30 -. extend .-> UC31`, đọc ra là *"kiểm tra chất
-lượng audio là phần mở rộng của việc chuyển giảng viên"* — ngược hẳn ý định.
+![Hình 1. Tổng quan hệ thống SpeakUp](images/01_overview.png)
 
-**Ba hình này là THIẾT KẾ, không phải bảng theo dõi tiến độ.** Bản trước tô màu
-xanh/vàng theo trạng thái hiện thực và ghi "(chưa: …)" vào nhãn. Điều đó sai
-loại: sơ đồ use case mô tả hệ thống **phải làm gì**, còn đã làm tới đâu là thông
-tin khác — trộn vào sẽ khiến người đọc tưởng những ô chưa tô màu là chưa được
-hoạch định. Trạng thái hiện thực nay nằm ở cột "Hiện thực" trong bảng use case
-của báo cáo tuần (`docs/reports/bao_cao_tuan_01.md` mục 8.4), nơi nó thuộc về.
+*Hình 1. Các nhóm chức năng của SpeakUp và tác nhân tham gia.*
 
 #### 3.1.1. Tác nhân Sinh viên
 
-File: `docs/sdd/diagrams/01a_usecase_sinhvien.mmd`
+<details>
+<summary>Xem nguồn Mermaid để đối chiếu</summary>
+
+File: `docs/sdd/sources/01a_usecase_sinhvien.mmd`
 
 ```mermaid
 %% So do use case 1a: tac nhan Sinh vien
@@ -254,13 +239,18 @@ flowchart LR
     UC39 -. extend .-> UC38
 ```
 
+</details>
+
 ![Hình 1a. Use case Sinh viên](images/01a_usecase_sinhvien.png)
 
-*Hình 1a. Use case cho tác nhân Sinh viên. Nguồn: `diagrams/01a_usecase_sinhvien.mmd`*
+*Hình 1a. Sinh viên nộp bài, xem kết quả, luyện tập, vào lớp và nạp lượt.*
 
 #### 3.1.2. Tác nhân Giảng viên đánh giá
 
-File: `docs/sdd/diagrams/01b_usecase_giangvien.mmd`
+<details>
+<summary>Xem nguồn Mermaid để đối chiếu</summary>
+
+File: `docs/sdd/sources/01b_usecase_giangvien.mmd`
 
 ```mermaid
 %% So do use case 1b: tac nhan Giang vien danh gia
@@ -306,13 +296,18 @@ flowchart LR
     UC28 -. extend .-> UC20
 ```
 
+</details>
+
 ![Hình 1b. Use case Giảng viên](images/01b_usecase_giangvien.png)
 
-*Hình 1b. Use case cho tác nhân Giảng viên đánh giá. Nguồn: `diagrams/01b_usecase_giangvien.mmd`*
+*Hình 1b. Giảng viên duyệt bài, quản lý đề, lộ trình và lớp học.*
 
 #### 3.1.3. Tác nhân Quản trị viên
 
-File: `docs/sdd/diagrams/01c_usecase_quantri.mmd`
+<details>
+<summary>Xem nguồn Mermaid để đối chiếu</summary>
+
+File: `docs/sdd/sources/01c_usecase_quantri.mmd`
 
 ```mermaid
 %% So do use case 1c: tac nhan Quan tri vien
@@ -367,15 +362,60 @@ flowchart LR
     UC30 ~~~ UC09
 ```
 
+</details>
+
 ![Hình 1c. Use case Quản trị viên](images/01c_usecase_quantri.png)
 
-*Hình 1c. Use case cho tác nhân Quản trị viên. Nguồn: `diagrams/01c_usecase_quantri.mmd`*
+*Hình 1c. Quản trị viên quản lý lớp, cấu hình giá và đối soát đơn nạp lượt.*
 
-**Cách đọc ba hình trên.** Hình tròn là **tác nhân**; khung chữ nhật lớn là **ranh giới hệ thống** — trong khung là thứ nhóm xây dựng, ngoài khung là tác nhân. Mũi tên liền từ tác nhân tới use case nghĩa là tác nhân đó **khởi tạo** use case — và **use case mở rộng không có mũi tên nào từ tác nhân**: tác nhân khởi tạo use case *cơ sở*, còn phần mở rộng được chèn vào giữa luồng đó khi có điều kiện. Phép thử là đọc to lên: *"sinh viên nộp lại bài"* mà chưa từng nộp thì lấy đâu ra bài mà nộp lại; *"giảng viên sửa kết quả"* mà chưa mở bài ra duyệt thì sửa của ai. Bản trước vẽ cả `SV --> UC-02` lẫn `GV --> UC-06`, và cả hai đều sai theo đúng lý do đó. Hai quan hệ nét đứt có **chiều ngược nhau**, và đây là chỗ bản trước vẽ sai: `include` đi **từ use case gốc tới use case được gộp** và nghĩa là gốc **luôn luôn** kéo theo đích — `UC-01` nộp bài luôn kéo theo `UC-03` chạy pipeline chấm điểm; `extend` đi **từ use case mở rộng ngược về use case gốc** và nghĩa là phần mở rộng **chỉ** chạy khi có điều kiện — `UC-02` nộp lại bài chỉ xảy ra khi QC từ chối bài trước, `UC-06` sửa kết quả chỉ xảy ra trong lúc giảng viên đang duyệt ở `UC-05`. **Sơ đồ chỉ có hai quan hệ `extend` và một `include`, và đó là có chủ ý** — quan hệ nào cũng phải qua được phép thử: hành vi của use case mở rộng có thật sự được chèn vào giữa luồng của use case cơ sở không. `UC-14` rút đồng thuận từng bị vẽ là `extend` của `UC-13` ký đồng thuận; sai, vì `withdraw_consent` là một tuyến độc lập có kích hoạt riêng, không nằm trong luồng của `sign_consent`. Việc ký đồng thuận là **tiền điều kiện** của `UC-01`, mà tiền điều kiện thì không vẽ thành quan hệ trên sơ đồ use case. Ba hình không tô màu theo tiến độ: đây là bản thiết kế, và trạng thái hiện thực nằm ở bảng use case trong báo cáo tuần.
+**Cách đọc sơ đồ.** Hình người biểu thị tác nhân. Mỗi hình elip trong khung SpeakUp là một ca sử dụng. Đường liền nối tác nhân với chức năng mà họ tham gia.
 
-**Hai use case chấm mù (D030): UC-21 ở hình 1b, UC-22 ở hình 1c.** `UC-21` *Giảng viên chấm mù bài nói trong đợt chấm* (FR-62, FR-63) là việc của giám khảo: mở phiếu, nghe bản ghi, chấm năm tiêu chí và điểm tổng, nộp một lần. `UC-22` *Quản trị viên tổ chức đợt chấm mù và xem độ đồng thuận* (FR-61, FR-63, FR-64) là việc của người điều phối: tạo đợt, giao phân xử, đọc báo cáo đồng thuận, tải bản xuất phiếu chấm. Cả hai **không nối với use case nào bằng `include` hay `extend`**, và với `UC-21` đó là chỗ cố ý nhất của hình 1b: chấm mù **không** phải một bước trong luồng duyệt `UC-05`. Màn hình duyệt cho thấy điểm và band của máy — đúng thứ phiếu chấm mù phải giấu — nên hai use case đi hai đường riêng (ADR-08), và trong lúc giảng viên còn phiếu mù về một bài thì `UC-05` trên bài đó bị khoá với chính họ. Quan hệ khoá lẫn nhau ấy, cũng như việc phải có đợt ở `UC-22` thì `UC-21` mới có phiếu, là **thứ tự theo thời gian và tiền điều kiện**, không phải `include` hay `extend` — cùng lý do ký đồng thuận không được vẽ thành quan hệ với `UC-01`. Phép thử vẫn là câu hỏi ở trên: hành vi của `UC-21` có được chèn vào giữa luồng của `UC-22` không? Không: giám khảo chấm vào lúc của mình, theo thứ tự riêng của mình. Mã cho phép chọn cả quản trị viên làm giám khảo, nhưng tác nhân chính của `UC-21` trong bảng SRS là giảng viên, nên hình 1c không vẽ lại use case đó — giống `UC-05`, việc mà quản trị viên cũng làm được.
+- **«include»** chỉ một bước luôn diễn ra. Khi nhận bài nói (UC-01), hệ thống bắt đầu xử lý bài (UC-03).
+- **«extend»** chỉ một thao tác phát sinh khi đủ điều kiện. Chẳng hạn, giảng viên có thể sửa điểm (UC-06) trong lúc duyệt bài (UC-05). Mũi tên đi từ thao tác mở rộng về ca sử dụng gốc.
 
-**Ánh xạ sang mã nguồn (viết lại 07/10/2026).** Use case không nằm trong một tệp router duy nhất. Từ D044 (cập nhật 18/12/2026) mỗi phần của dịch vụ `core` có router riêng dưới `src/aicefr/services/core/`: `assessment/responses_api.py` cho nộp bài, báo cáo, tiến độ và xuất dữ liệu (`UC-01`…`UC-04`, `UC-15`, `UC-16`), `assessment/review_api.py` cho hàng đợi và quyết định duyệt (`UC-05`, `UC-06`), `assessment/admin_api.py` cho ngưỡng QC, mô hình và xoá dữ liệu (`UC-07`, `UC-08`, `UC-09`), `learning/lessons_api.py` cho lộ trình bài học (`/api/v1/learn/*` của `UC-19`, `/api/v1/teach/*` của `UC-20`), `identity/accounts_api.py`, `identity/auth_api.py` và `identity/google_api.py` cho tài khoản, đăng nhập và quản trị tài khoản (`UC-10`, `UC-17`), `billing/billing_api.py` cho thanh toán. `src/aicefr/api/main.py` chỉ ghép ba dịch vụ vào một tiến trình cho kiểm thử và chạy một máy. Chấm mù (`UC-21`, `UC-22`) đã gỡ ở D078. Nhánh duyệt vẫn dựa trên `Repository.apply_review` (`TeacherReviewService` **chưa hiện thực**) và nhóm quản trị vẫn là các endpoint rời dưới `/api/v1/admin/*` (`AdminService` **chưa hiện thực**). Ba quy tắc dùng chung — kiểm tra chất lượng audio, chuyển giảng viên, nhật ký kiểm toán — ở `src/aicefr/qc/audio_qc.py`, `src/aicefr/review/router.py` và bảng `audit_log` trong `src/aicefr/storage/repository.py`. Bản trước của đoạn này sai ba chỗ: nó dùng hệ đánh số cũ UC01…UC32 mà chính mục này đã bỏ; nó ghi các nhóm được tách bằng tag tiếng Việt, trong khi tag trong mã là `student`, `teacher`, `admin`, `auth`, `web`; và nó ghi "UC22 cấu hình ngưỡng" là chưa hiện thực, trong khi ngưỡng QC đổi được lúc chạy qua `/api/v1/admin/config` từ trước D028 — còn mã `UC-22` theo SRS nay là tổ chức đợt chấm mù, đúng kiểu trùng mã khác nghĩa đã nói ở trên.
+
+#### 3.1.4. Đối chiếu mã UC với SRS
+
+Cột báo cáo ghi mã trên sơ đồ. Dấu — chỉ các chức năng được mô tả riêng trong SRS.
+
+| Mã SRS | Ca sử dụng | Mã báo cáo |
+| --- | --- | --- |
+| UC-01 | Nộp bài nói theo band và nhận kết quả | UC-01 |
+| UC-02 | Nộp lại bài khi bị từ chối vì chất lượng | UC-02 |
+| UC-03 | Xử lý bài nói qua pipeline chấm điểm | UC-03 |
+| UC-04 | Xem báo cáo có bằng chứng | UC-04 |
+| UC-05 | Giảng viên duyệt bài trong hàng đợi | UC-05 |
+| UC-06 | Giảng viên sửa kết quả AI | UC-06 |
+| UC-07 | Quản trị viên xoá dữ liệu của một người học | — |
+| UC-08 | Quản trị viên cấu hình ngưỡng QC | — |
+| UC-09 | Quản trị viên kích hoạt phiên bản mô hình | — |
+| UC-10 | Quản trị viên tạo tài khoản và phân vai trò | — |
+| UC-12 | Huấn luyện lại mô hình từ manifest đã khóa | — |
+| UC-15 | Sinh viên xem kết quả theo thời gian | UC-13 |
+| UC-16 | Sinh viên xuất dữ liệu cá nhân | — |
+| UC-17 | Đăng nhập và kết thúc phiên | — |
+| UC-19 | Sinh viên học theo lộ trình band | UC-09 |
+| UC-20 | Giảng viên soạn lộ trình theo band | UC-10 |
+| UC-24 | Sinh viên chọn band bắt đầu và band đích | UC-08 |
+| UC-25 | Sinh viên nhờ AI viết lại bài lên band kế | UC-11 |
+| UC-26 | Sinh viên ôn sổ cụm từ | — |
+| UC-27 | Sinh viên nạp lượt qua payOS | UC-17 |
+| UC-28 | Giảng viên nhờ AI soạn nháp bài học | — |
+| UC-29 | Giảng viên quản lý ngân hàng đề theo band | UC-07 |
+| UC-30 | Giảng viên quản lý lớp và giao lộ trình band | UC-14 |
+| UC-31 | Giảng viên xem thống kê lớp theo band | UC-16 |
+| UC-32 | Quản trị viên đặt giá lượt và gói lượt | UC-19 |
+| UC-33 | Quản trị viên theo dõi AI viết lại và chọn gói nhà cung cấp | — |
+| UC-34 | Quản trị viên cộng lượt cho một tài khoản | — |
+| UC-35 | Đặt lại mật khẩu bằng mã gửi qua email | — |
+| UC-36 | Sinh viên vào lớp bằng mã lớp hoặc lời mời | UC-15 |
+| UC-37 | Sinh viên tự đăng ký và xác minh email | — |
+| UC-38 | Sinh viên luyện lại từ máy nghe kém rõ | UC-12 |
+| UC-39 | Sinh viên đọc đoạn văn AI viết quanh từ đang luyện dở | — |
+| UC-40 | Sinh viên tự xoá tài khoản | — |
+| UC-41 | Quản trị viên theo dõi đơn nạp lượt và đối soát | UC-18 |
+
+**Đối chiếu mã nguồn theo mã SRS.** Use case không nằm trong một tệp router duy nhất. Từ D044 (cập nhật 18/12/2026) mỗi phần của dịch vụ `core` có router riêng dưới `src/aicefr/services/core/`: `assessment/responses_api.py` cho nộp bài, báo cáo, tiến độ và xuất dữ liệu (`UC-01`…`UC-04`, `UC-15`, `UC-16`), `assessment/review_api.py` cho hàng đợi và quyết định duyệt (`UC-05`, `UC-06`), `assessment/admin_api.py` cho ngưỡng QC, mô hình và xoá dữ liệu (`UC-07`, `UC-08`, `UC-09`), `learning/lessons_api.py` cho lộ trình bài học (`/api/v1/learn/*` của `UC-19`, `/api/v1/teach/*` của `UC-20`), `identity/accounts_api.py`, `identity/auth_api.py` và `identity/google_api.py` cho tài khoản, đăng nhập và quản trị tài khoản (`UC-10`, `UC-17`), `billing/billing_api.py` cho thanh toán. `src/aicefr/api/main.py` chỉ ghép ba dịch vụ vào một tiến trình cho kiểm thử và chạy một máy. Chấm mù (`UC-21`, `UC-22`) đã gỡ ở D078. Nhánh duyệt vẫn dựa trên `Repository.apply_review` (`TeacherReviewService` **chưa hiện thực**) và nhóm quản trị vẫn là các endpoint rời dưới `/api/v1/admin/*` (`AdminService` **chưa hiện thực**). Ba quy tắc dùng chung — kiểm tra chất lượng audio, chuyển giảng viên, nhật ký kiểm toán — ở `src/aicefr/qc/audio_qc.py`, `src/aicefr/review/router.py` và bảng `audit_log` trong `src/aicefr/storage/repository.py`. Bản trước của đoạn này sai ba chỗ: nó dùng hệ đánh số cũ UC01…UC32 mà chính mục này đã bỏ; nó ghi các nhóm được tách bằng tag tiếng Việt, trong khi tag trong mã là `student`, `teacher`, `admin`, `auth`, `web`; và nó ghi "UC22 cấu hình ngưỡng" là chưa hiện thực, trong khi ngưỡng QC đổi được lúc chạy qua `/api/v1/admin/config` từ trước D028 — còn mã `UC-22` theo SRS nay là tổ chức đợt chấm mù, đúng kiểu trùng mã khác nghĩa đã nói ở trên.
 
 ### 3.2. Sơ đồ lớp (Class diagram)
 
@@ -407,13 +447,13 @@ nào*, đúng tầng thiết kế của chúng.
 
 | Khung nhìn | Tệp nguồn | Định dạng | Nội dung |
 | --- | --- | --- | --- |
-| Lớp | `docs/sdd/diagrams/class/detailed/02_class.drawio` | draw.io | Mô hình nghiệp vụ đầy đủ (cập nhật 26/12/2026, tới D138): 36 thực thể, 8 kiểu liệt kê, 70 quan hệ, cùng nội dung với Hình 2c, bố cục do `tools/gen_class_diagram.py` tự xếp. Ánh xạ thực thể → 15 collection nghiệp vụ: [`thiet-ke-gon-so-do-lop-va-collection.md`](diagrams/thiet-ke-gon-so-do-lop-va-collection.md); `tests/test_class_diagram_in_code.py` đối chiếu từng thuộc tính với code |
+| Lớp | `docs/sdd/sources/class/detailed/02_class.drawio` | draw.io | Mô hình nghiệp vụ đầy đủ (cập nhật 26/12/2026, tới D138): 36 thực thể, 8 kiểu liệt kê, 70 quan hệ, cùng nội dung với Hình 2c, bố cục do `tools/gen_class_diagram.py` tự xếp. Ánh xạ thực thể → 15 collection nghiệp vụ: [`thiet-ke-gon-so-do-lop-va-collection.md`](sources/thiet-ke-gon-so-do-lop-va-collection.md); `tests/test_class_diagram_in_code.py` đối chiếu từng thuộc tính với code |
 | Lớp — bản gọn | `docs/sdd/diagrams/class/02_class_core.drawio` | draw.io | Bố cục bản A4 của Nguyên, chỉ thuộc tính chính (Hình 2a): 22 thực thể, 8 kiểu liệt kê, 46 quan hệ; ẩn 14 bản ghi con của Hình 2c cùng thuộc tính và đường nối của chúng; dựng bằng `tools/derive_class_diagram.py --level core`; `tests/test_class_diagram_in_code.py` kiểm bản gọn là tập con của bản chi tiết và kiểm loại quan hệ theo quy tắc D128 |
-| Lớp — chi tiết | `docs/sdd/diagrams/class/detailed/02_class_detailed.drawio` | draw.io | Bố cục bản A4 của Nguyên, nội dung mức thiết kế chi tiết (Hình 2c): 36 thực thể, 8 kiểu liệt kê, 70 quan hệ (22 composition, 26 aggregation, 22 đường nét đứt tới kiểu liệt kê), dựng bằng `tools/derive_class_diagram.py`; `tests/test_class_diagram_in_code.py` kiểm từng thuộc tính với code và kiểm loại quan hệ theo quy tắc D128 |
-| Lớp — thiết kế đích v3, bản gọn | `docs/sdd/diagrams/target/02_class_v3_overview.drawio` | draw.io | Mô hình đối tượng để rã xuống mã: 25 lớp (một lớp trừu tượng `Actor` với ba lớp con theo vai trò, một interface `PaymentGateway`), 3 kiểu liệt kê, 29 quan hệ; là trang "So do lop v3" trên Drive |
-| Lớp — thiết kế đích v3, bản đầy đủ | `docs/sdd/diagrams/target/02_class_v3.drawio` | draw.io | Đủ thuộc tính: 78 hộp, 115 quan hệ; mỗi lớp của bản gọn là một lớp ở đây; mã chưa chuyển theo, xem `diagrams/target/README.md` (D021, D022, D023, bổ sung D025–D036) |
-| Kiến trúc tổng thể | `docs/sdd/diagrams/02b_kien_truc.puml` | PlantUML | Ba dịch vụ sau gateway nginx, năm phần của core (mỗi phần một facade), bus Redis, ba database MongoDB, kho bản ghi âm, cổng thanh toán, giám sát |
-| Cổng và bộ chuyển đổi | `docs/sdd/diagrams/02c_cong_va_bo_chuyen_doi.puml` | PlantUML | 9 cổng (8 cổng của `ports.py` trừ `ResponseStore`, cộng `MessageBus`), 17 bộ chuyển đổi (D075 bỏ VNPay và MoMo), 13 kho kế thừa `MongoStore` |
+| Lớp — chi tiết | `docs/sdd/sources/class/detailed/02_class_detailed.drawio` | draw.io | Bố cục bản A4 của Nguyên, nội dung mức thiết kế chi tiết (Hình 2c): 36 thực thể, 8 kiểu liệt kê, 70 quan hệ (22 composition, 26 aggregation, 22 đường nét đứt tới kiểu liệt kê), dựng bằng `tools/derive_class_diagram.py`; `tests/test_class_diagram_in_code.py` kiểm từng thuộc tính với code và kiểm loại quan hệ theo quy tắc D128 |
+| Lớp — thiết kế đích v3, bản gọn | `docs/sdd/sources/target/02_class_v3_overview.drawio` | draw.io | Mô hình đối tượng để rã xuống mã: 25 lớp (một lớp trừu tượng `Actor` với ba lớp con theo vai trò, một interface `PaymentGateway`), 3 kiểu liệt kê, 29 quan hệ; là trang "So do lop v3" trên Drive |
+| Lớp — thiết kế đích v3, bản đầy đủ | `docs/sdd/sources/target/02_class_v3.drawio` | draw.io | Đủ thuộc tính: 78 hộp, 115 quan hệ; mỗi lớp của bản gọn là một lớp ở đây; mã chưa chuyển theo, xem `sources/target/README.md` (D021, D022, D023, bổ sung D025–D036) |
+| Kiến trúc tổng thể | `docs/sdd/sources/02b_kien_truc.puml` | PlantUML | Ba dịch vụ sau gateway nginx, năm phần của core (mỗi phần một facade), bus Redis, ba database MongoDB, kho bản ghi âm, cổng thanh toán, giám sát |
+| Cổng và bộ chuyển đổi | `docs/sdd/sources/02c_cong_va_bo_chuyen_doi.puml` | PlantUML | 9 cổng (8 cổng của `ports.py` trừ `ResponseStore`, cộng `MessageBus`), 17 bộ chuyển đổi (D075 bỏ VNPay và MoMo), 13 kho kế thừa `MongoStore` |
 
 **Vì sao sơ đồ lớp dùng draw.io chứ không phải PlantUML.** PlantUML tự đặt vị
 trí các hộp; người đọc không sắp xếp lại được. Sơ đồ lớp là hình phải chỉnh tay
@@ -649,7 +689,7 @@ thứ hai của một biểu thức chính quy trong `report.js`.
 
 ![Hình 2. Sơ đồ lớp](images/02_class.png)
 
-*Hình 2. Các đối tượng nghiệp vụ. Nguồn: `diagrams/class/detailed/02_class.drawio`*
+*Hình 2. Các đối tượng nghiệp vụ. Nguồn: `sources/class/detailed/02_class.drawio`*
 
 ![Hình 2a. Sơ đồ lớp nghiệp vụ, bản gọn](images/02_class_core.png)
 
@@ -657,15 +697,15 @@ thứ hai của một biểu thức chính quy trong `report.js`.
 
 ![Hình 2c. Sơ đồ lớp chi tiết](images/02_class_detailed.png)
 
-*Hình 2c. Sơ đồ lớp chi tiết, dùng để rã xuống code: giữ nguyên bố cục, vị trí hộp và đường nối của bản A4 do Nguyên sửa (`diagrams/class/detailed/02_class_a4_ngang.drawio`), chỉ đổi nội dung. Đủ trường nghiệp vụ và mã định danh của từng thực thể (`orderId`, `responseId`, ...), bỏ chi tiết kỹ thuật thuần (mốc thời gian không luật nào dựa vào, mã tham chiếu cổng thanh toán, mã OTP, khoá duyệt). Quan hệ theo quy tắc D128: composition ◆ khi bộ phận sống chết theo toàn thể; aggregation ◇ khi lớp giữ có thuộc tính kiểu lớp kia, một đối tượng hay một `List`, kim cương ở lớp giữ; thuộc tính kiểu enum là nét đứt, mũi tên mở trỏ vào enum; không có association vì đường nào cũng có thuộc tính tương ứng. D128 cũng bỏ `StepAttempt.overriddenBy` khỏi hình: chức năng ghi trường này đã gỡ (SCRUM-182). D128: bản ghi nằm trong một lớp là một lớp có hộp riêng, nối composition với lớp giữ, không ghi `List<Map>`: `RunPack`, `PlanOffer` (của `PriceList`); `Grant` (của `Wallet`); `UpgradeChange`, `UpgradePhrase` (của `CoachUpgrade`); `StepResult` (của `StepAttempt`); `PlanGoal`, `PlannedUnit` (của `LearningPlan`); `PlannedLesson` (của `PlannedUnit`); kết quả chấm là `Assessment`, bộ phận của `Response`, với bốn bộ phận của nó là `ScoreInterval`, `CriterionIndicator`, `Comment`, `VocabularyProfile` (vốn từ theo band, D127); `Wallet` và `Account` là 1 : 1, mỗi tài khoản có đúng một ví. Mỗi dòng trên hình rã xuống code theo bảng luật ở `diagrams/class/README.md`, test kiểm từng dòng. D110: không vẽ `AuditEntry` và `LedgerEntry` (ghi chép kỹ thuật, còn ở ERD); `Order.buyer` là người mua. D114: `MonthlyPlan` là gói tháng, bộ phận của `Wallet` (◆), giữ `Order` đã mua nó (◇). D138: `AssignedTask` (đề giảng viên giao, giữ `Task`) và `ClassNotice` (tin ghim, giữ `Account` của người ghim) là bộ phận của `Classroom`. Nguồn: `diagrams/class/detailed/02_class_detailed.drawio`, dựng bằng `tools/derive_class_diagram.py`*
+*Hình 2c. Sơ đồ lớp chi tiết, dùng để rã xuống code: giữ nguyên bố cục, vị trí hộp và đường nối của bản A4 do Nguyên sửa (`sources/class/detailed/02_class_a4_ngang.drawio`), chỉ đổi nội dung. Đủ trường nghiệp vụ và mã định danh của từng thực thể (`orderId`, `responseId`, ...), bỏ chi tiết kỹ thuật thuần (mốc thời gian không luật nào dựa vào, mã tham chiếu cổng thanh toán, mã OTP, khoá duyệt). Quan hệ theo quy tắc D128: composition ◆ khi bộ phận sống chết theo toàn thể; aggregation ◇ khi lớp giữ có thuộc tính kiểu lớp kia, một đối tượng hay một `List`, kim cương ở lớp giữ; thuộc tính kiểu enum là nét đứt, mũi tên mở trỏ vào enum; không có association vì đường nào cũng có thuộc tính tương ứng. D128 cũng bỏ `StepAttempt.overriddenBy` khỏi hình: chức năng ghi trường này đã gỡ (SCRUM-182). D128: bản ghi nằm trong một lớp là một lớp có hộp riêng, nối composition với lớp giữ, không ghi `List<Map>`: `RunPack`, `PlanOffer` (của `PriceList`); `Grant` (của `Wallet`); `UpgradeChange`, `UpgradePhrase` (của `CoachUpgrade`); `StepResult` (của `StepAttempt`); `PlanGoal`, `PlannedUnit` (của `LearningPlan`); `PlannedLesson` (của `PlannedUnit`); kết quả chấm là `Assessment`, bộ phận của `Response`, với bốn bộ phận của nó là `ScoreInterval`, `CriterionIndicator`, `Comment`, `VocabularyProfile` (vốn từ theo band, D127); `Wallet` và `Account` là 1 : 1, mỗi tài khoản có đúng một ví. Mỗi dòng trên hình rã xuống code theo bảng luật ở `sources/class/README.md`, test kiểm từng dòng. D110: không vẽ `AuditEntry` và `LedgerEntry` (ghi chép kỹ thuật, còn ở ERD); `Order.buyer` là người mua. D114: `MonthlyPlan` là gói tháng, bộ phận của `Wallet` (◆), giữ `Order` đã mua nó (◇). D138: `AssignedTask` (đề giảng viên giao, giữ `Task`) và `ClassNotice` (tin ghim, giữ `Account` của người ghim) là bộ phận của `Classroom`. Nguồn: `sources/class/detailed/02_class_detailed.drawio`, dựng bằng `tools/derive_class_diagram.py`*
 
 ![Hình 2b. Kiến trúc tổng thể](images/02b_kien_truc.png)
 
-*Hình 2b. Kiến trúc tổng thể: ba dịch vụ, bus và kho dữ liệu. Nguồn: `diagrams/02b_kien_truc.puml`*
+*Hình 2b. Kiến trúc tổng thể: ba dịch vụ, bus và kho dữ liệu. Nguồn: `sources/02b_kien_truc.puml`*
 
 ![Hình 2c. Cổng và bộ chuyển đổi](images/02c_cong_va_bo_chuyen_doi.png)
 
-*Hình 2c. Cổng và bộ chuyển đổi. Nguồn: `diagrams/02c_cong_va_bo_chuyen_doi.puml`*
+*Hình 2c. Cổng và bộ chuyển đổi. Nguồn: `sources/02c_cong_va_bo_chuyen_doi.puml`*
 
 **Cách đọc sơ đồ lớp.** Hình thoi **đặc** (`◆`) là hợp thành: bộ phận thuộc về
 đúng một thể, sinh ra cùng thể và mất theo thể. Dùng nó cho `Response`
@@ -835,7 +875,7 @@ Ghi ở đây thay vì để hội đồng tự tìm. Chi tiết và số dòng 
 
 ### 3.3. Sơ đồ tuần tự (Sequence diagram)
 
-File: `docs/sdd/diagrams/03_sequence.mmd`
+File: `docs/sdd/sources/03_sequence.mmd`
 
 ```mermaid
 %% SDD - So do 03: Sequence diagram nop mot bai noi va nhan ket qua.
@@ -905,7 +945,7 @@ sequenceDiagram
 
 ![Hình 3. Sơ đồ tuần tự](images/03_sequence.png)
 
-*Hình 3. Sơ đồ tuần tự. File nguồn: `diagrams/03_sequence.mmd`*
+*Hình 3. Sơ đồ tuần tự. File nguồn: `sources/03_sequence.mmd`*
 
 **Cách đọc.** Trục dọc là thời gian, chảy từ trên xuống. Mũi tên đặc là lời gọi đồng bộ, nét đứt là giá trị trả về, mũi tên hở là thông điệp đi qua Redis. Khối `alt` ngoài cùng tách hết lượt (402) khỏi giữ được lượt. Khối bên trong tách lúc không gửi được việc chấm (`FAILED`, trả lượt, 503) khỏi lúc đã gửi (202). Sau 202, dịch vụ speech báo `RUNNING`, rồi báo `failed` khi giải mã lỗi hay pipeline văng lỗi, hoặc gửi báo cáo. Kết cục nào thì `scoring` cũng chốt lượt và báo trình duyệt qua SSE và Web Push. Ghi chú `sweep_overdue` đóng các bài kẹt quá hạn. Khối `opt` cuối là giảng viên duyệt bài `REVIEW_REQUIRED`: giữ hoặc sửa band kèm lý do thì bài thành `COMPLETED` và `teacher_verified` bật; bài không chấm được thì đóng thành `REJECTED`.
 
@@ -915,7 +955,7 @@ sequenceDiagram
 
 Lớp cho giảng viên quyền xem và duyệt bài của thành viên, nên chỉ việc của sinh viên mới đưa sinh viên vào lớp: chấp nhận lời mời hoặc nhập mã lớp. Lớp học nằm ở core; địa chỉ email nằm ở dịch vụ định danh. Vì vậy core chỉ phát sự kiện `classroom.invited` và `classroom.joined` lên bus, còn dịch vụ định danh nghe và gửi thư. Đây là cùng kiểu Observer với email thanh toán (D096). Thư chỉ gửi tới email đã xác minh và có hộp thư thật; mỗi sự kiện gửi đúng một lần dù bus giao lại.
 
-File: `docs/sdd/diagrams/11_sequence_vao_lop.mmd`
+File: `docs/sdd/sources/11_sequence_vao_lop.mmd`
 
 ```mermaid
 %% SDD - So do 11: Sequence diagram sinh vien vao lop (D109)
@@ -988,11 +1028,14 @@ sequenceDiagram
 
 ![Hình 3b. Sinh viên vào lớp bằng lời mời hoặc mã lớp](images/11_sequence_vao_lop.png)
 
-*Hình 3b. Sinh viên vào lớp bằng lời mời hoặc mã lớp, kèm email cho sinh viên và giảng viên. File nguồn: `diagrams/11_sequence_vao_lop.mmd`*
+*Hình 3b. Sinh viên vào lớp bằng lời mời hoặc mã lớp, kèm email cho sinh viên và giảng viên. File nguồn: `sources/11_sequence_vao_lop.mmd`*
 
 ### 3.4. Sơ đồ hoạt động (Activity diagram)
 
-File: `docs/sdd/diagrams/04_activity.mmd`
+<details>
+<summary>Xem nguồn Mermaid để đối chiếu</summary>
+
+File: `docs/sdd/sources/04_activity.mmd`
 
 ```mermaid
 %% SDD - So do 04: Activity diagram - vong doi mot bai noi.
@@ -1023,17 +1066,24 @@ flowchart TD
   RV --> T["Giảng viên giữ hoặc sửa band kèm lý do: COMPLETED,<br/>teacher_verified = true; bài không chấm được thì đóng: REJECTED"]
 ```
 
+</details>
+
 ![Hình 4. Sơ đồ hoạt động](images/04_activity.png)
 
-*Hình 4. Sơ đồ hoạt động. File nguồn: `diagrams/04_activity.mmd`*
+*Hình 4. Luồng chấm bài nói và xử lý các trường hợp cần giảng viên duyệt.*
 
-**Cách đọc.** Hình bo tròn là điểm bắt đầu; hình chữ nhật là hoạt động; hình thoi là điểm quyết định, nhãn nằm trên cạnh. Mỗi ô ghi dịch vụ làm việc đó (`core` hay `speech`). Bài đi qua `QUEUED`, `RUNNING` rồi dừng ở một trong bốn trạng thái `COMPLETED`, `REVIEW_REQUIRED`, `REJECTED`, `FAILED`. Có hai loại nhánh. Nhánh dừng cứng (giải mã lỗi, QC `REJECT`, lỗi nhận dạng) không chấm tiếp và không có điểm. Cờ mềm (QC `REVIEW`, chép lời kém tin cậy, lạc đề, chép đề, từ vựng dưới bậc, ngoài phân bố, chấm theo đoạn) không dừng pipeline; `ReviewRouter` gom chúng một lần ở ô "Cần người?". Bản chép rỗng hoặc không phải tiếng Anh và thiếu tệp mô hình đi thẳng vào `REVIEW_REQUIRED`. Cuối cùng `core` chốt lượt: bài có điểm thì thu, còn lại trả.
+**Cách đọc.** Ba cột cho biết ai thực hiện từng bước. Hình thoi có nhãn điều kiện trên các nhánh đi ra đánh dấu một lựa chọn. Hình thoi có nhiều nhánh đi vào gom các luồng về cùng bước xử lý.
 
-**Ánh xạ sang mã nguồn.** Ô "Hợp lệ, còn lượt?" là phần đầu của `submit_response` (`src/aicefr/services/core/assessment/responses_api.py`): `require_login` (401), đề không tồn tại (422), quá 25 MiB hay quá ngân sách giải mã (413), `sniff(head)` ở `src/aicefr/audio/decoder.py` (415), `MeteringFacade.hold` (402). Lưu `QUEUED`, gửi việc và trả 503 khi gửi lỗi cũng nằm ở đó. Ô "speech giải mã được?" là `SpeechWorker._score` (`src/aicefr/services/speech/worker.py`). Các ô còn lại của dịch vụ speech nằm trong `ResponseProcessor.process` (`src/aicefr/pipeline.py`) theo đúng thứ tự: `AudioQualityChecker` (`src/aicefr/qc/audio_qc.py`), `SileroVad.segments` (`src/aicefr/asr/vad.py`) và `trim_to_speech`, `AsrEngine.transcribe` (`src/aicefr/asr/whisper_adapter.py`), `detect_repetition` (`src/aicefr/asr/hallucination.py`), `FeatureExtractor` (`src/aicefr/features/extract.py`), mô hình chấm do `build_scorer` chọn (`src/aicefr/scoring/factory.py`; mô hình ghép là `DebertaScorer` ở `src/aicefr/scoring/fusion.py`), chấm theo đoạn bằng `plan_windows` (`src/aicefr/scoring/windows.py`), `EvidenceBuilder` (`src/aicefr/report/evidence.py`) và `ReviewRouter.route` (`src/aicefr/review/router.py`). Lưu kết quả và chốt lượt là `on_scoring` và `settle_charge`; bài quá hạn do `sweep_overdue` đóng (`src/aicefr/services/core/assessment/scoring.py`). Giảng viên duyệt hay đóng bài ở `src/aicefr/services/core/assessment/review_api.py` và `Repository.apply_review`.
+Bản ghi bị từ chối khi không đạt kiểm tra chất lượng (`REJECTED`). Nếu giải mã, nhận dạng hoặc xử lý quá hạn gặp lỗi, hệ thống ghi nhận `FAILED`. Bài có cờ cảnh báo, thiếu mô hình, bản chép rỗng hoặc lời nói không phải tiếng Anh được chuyển sang `REVIEW_REQUIRED`. Giảng viên có thể xác nhận, sửa kết quả hoặc đóng bài không chấm được.
+
+**Ánh xạ sang mã nguồn.** Bước kiểm tra trước khi nhận bài là phần đầu của `submit_response` (`src/aicefr/services/core/assessment/responses_api.py`): `require_login` (401), đề không tồn tại (422), quá 25 MiB hay quá ngân sách giải mã (413), `sniff(head)` ở `src/aicefr/audio/decoder.py` (415), `MeteringFacade.hold` (402). Lưu `QUEUED`, gửi việc và trả 503 khi gửi lỗi cũng nằm ở đó. Bước giải mã bản ghi là `SpeechWorker._score` (`src/aicefr/services/speech/worker.py`). Các ô còn lại của dịch vụ speech nằm trong `ResponseProcessor.process` (`src/aicefr/pipeline.py`) theo đúng thứ tự: `AudioQualityChecker` (`src/aicefr/qc/audio_qc.py`), `SileroVad.segments` (`src/aicefr/asr/vad.py`) và `trim_to_speech`, `AsrEngine.transcribe` (`src/aicefr/asr/whisper_adapter.py`), `detect_repetition` (`src/aicefr/asr/hallucination.py`), `FeatureExtractor` (`src/aicefr/features/extract.py`), mô hình chấm do `build_scorer` chọn (`src/aicefr/scoring/factory.py`; mô hình ghép là `DebertaScorer` ở `src/aicefr/scoring/fusion.py`), chấm theo đoạn bằng `plan_windows` (`src/aicefr/scoring/windows.py`), `EvidenceBuilder` (`src/aicefr/report/evidence.py`) và `ReviewRouter.route` (`src/aicefr/review/router.py`). Lưu kết quả và chốt lượt là `on_scoring` và `settle_charge`; bài quá hạn do `sweep_overdue` đóng (`src/aicefr/services/core/assessment/scoring.py`). Giảng viên duyệt hay đóng bài ở `src/aicefr/services/core/assessment/review_api.py` và `Repository.apply_review`.
 
 ### 3.5. Sơ đồ thực thể – quan hệ (ERD)
 
-File: `docs/sdd/diagrams/05_erd.mmd`
+<details>
+<summary>Xem nguồn Mermaid để đối chiếu</summary>
+
+File: `docs/sdd/sources/05_erd.mmd`
 
 ```mermaid
 %% SDD - Diagram 05: ERD - phan cham diem va van hanh (MongoDB, database core)
@@ -1114,9 +1164,11 @@ erDiagram
     }
 ```
 
+</details>
+
 ![Hình 5. Sơ đồ thực thể liên kết](images/05_erd.png)
 
-*Hình 5. Các collection đang chạy (D060) — phần chấm điểm, lớp học và vận hành. Nguồn: `diagrams/05_erd.mmd`*
+*Hình 5. Dữ liệu chấm điểm, lớp học và vận hành trong MongoDB.*
 
 #### 3.5a. Định danh, đồng thuận và trạng thái theo tài khoản
 
@@ -1124,7 +1176,10 @@ Các collection đang chạy (D060, mục 5.3a) của phần chấm điểm và 
 
 Từ D060 mỗi aggregate root của sơ đồ lớp là một collection, và phần hợp thành nằm trong document của gốc dưới dạng trường kiểu mảng hoặc document con: trong hình, `array` và `object` là những phần đó. Liên kết Google (`identities`) và mã gửi qua email (`email_codes`) nằm trong `account`. Phiên đăng nhập là collection riêng `session`; ảnh đại diện là collection riêng `avatar`, mỗi tài khoản tối đa một ảnh (SCRUM-172).
 
-File: `docs/sdd/diagrams/05c_erd_identity.mmd`
+<details>
+<summary>Xem nguồn Mermaid để đối chiếu</summary>
+
+File: `docs/sdd/sources/05c_erd_identity.mmd`
 
 ```mermaid
 %% SDD - Diagram 5c: ERD - dinh danh (MongoDB, database core, D060)
@@ -1189,9 +1244,11 @@ erDiagram
     }
 ```
 
-![Hình 5c. Định danh, đồng thuận và trạng thái theo tài khoản](images/05c_erd_identity.png)
+</details>
 
-*Hình 5c. Tài khoản, phiên đăng nhập, ảnh đại diện và đăng ký nhận thông báo. Nguồn: `diagrams/05c_erd_identity.mmd`*
+![Hình 5c. Tài khoản, phiên đăng nhập, ảnh đại diện và thông báo](images/05c_erd_identity.png)
+
+*Hình 5c. Tài khoản, phiên đăng nhập, ảnh đại diện và đăng ký nhận thông báo.*
 
 **Cách đọc.** Ký hiệu chân quạ ở hai đầu quan hệ cho biết bội số: `||` là chính xác một, `o{` là không hoặc nhiều, `o|` là không hoặc một. Quan hệ giữa hai collection là tham chiếu do mã giữ (`account_id`, `task_id`): MongoDB không ép khoá ngoại. Kiểu ghi trong hình là kiểu của document; thời điểm là chuỗi ISO-8601 UTC. Báo cáo chấm nằm ngay trong các trường của `response` (`audio_quality`, `speech_recognition`, `features`, `assessment`, `reasons`); lịch sử duyệt (`reviews`), khoá duyệt (`review_lock`), nhãn nghe lại (`replay_labels`) và bản AI viết lại (`coach_upgrade`) nằm cạnh đó trong cùng document.
 
@@ -1205,7 +1262,10 @@ D078 (01/11/2026) gỡ chấm mù kép (D030) và thực nghiệm phản hồi (
 
 Hình dưới là thiết kế mục tiêu cho đợt thu dữ liệu nghiên cứu, vẽ theo mục 7 của SRS. **Không bảng nào trong hình này tồn tại trong mã nguồn hôm nay.** Giữ nó ở một hình riêng là có chủ ý: gộp chung với lược đồ thật thì người đọc không còn phân biệt được cái gì đã làm và cái gì mới là dự định — và rubric coi tài liệu mâu thuẫn với mã là lỗi nặng.
 
-File: `docs/sdd/diagrams/05b_erd_target.mmd`
+<details>
+<summary>Xem nguồn Mermaid để đối chiếu</summary>
+
+File: `docs/sdd/sources/05b_erd_target.mmd`
 
 ```mermaid
 %% SDD - Diagram 05b: ERD - schema nghien cuu DU KIEN, CHUA HIEN THUC
@@ -1416,13 +1476,15 @@ erDiagram
     }
 ```
 
+</details>
+
 ![Hình 5b. Lược đồ nghiên cứu dự kiến](images/05b_erd_target.png)
 
-*Hình 5b. Lược đồ nghiên cứu dự kiến, chưa hiện thực. Nguồn: `diagrams/05b_erd_target.mmd`*
+*Hình 5b. Mô hình dữ liệu nghiên cứu dự kiến. Các bảng này chưa được triển khai.*
 
 ### 3.6. Sơ đồ thành phần và triển khai
 
-File: `docs/sdd/diagrams/06_deployment.mmd`
+File: `docs/sdd/sources/06_deployment.mmd`
 
 ```mermaid
 %% SDD - Diagram 06: Deployment diagram - production https://speakup.fit (ban 1.34)
@@ -1482,7 +1544,7 @@ flowchart TB
 
 ![Hình 6. Sơ đồ thành phần và triển khai](images/06_deployment.png)
 
-*Hình 6. Sơ đồ thành phần và triển khai. File nguồn: `diagrams/06_deployment.mmd`*
+*Hình 6. Sơ đồ thành phần và triển khai. File nguồn: `sources/06_deployment.mmd`*
 
 **Cách đọc.** Sau D044 hệ thống chạy thành ba dịch vụ trên một máy EC2, bằng Docker Compose. Caddy giữ cổng 80/443 và chứng chỉ HTTPS. Sau Caddy là gateway (nginx): với mỗi yêu cầu, gateway hỏi `core` ai đang gọi (`/internal/identity/session`) rồi chuyển tới dịch vụ sở hữu đường dẫn (API cho `core`, trang cho `web`), kèm tài khoản trong `X-Aicefr-Account` và khoá gateway `X-Aicefr-Gateway`. `core` giữ dữ liệu trong ba database MongoDB `aicefr`, `aicefr_learning`, `aicefr_metering`. `web` không có kho dữ liệu, cần gì thì hỏi `core` qua HTTP nội bộ (khoá `X-Aicefr-Internal`). `speech` không đọc database: mọi thứ cần để chấm nằm trong việc gửi qua Redis, bản ghi âm đọc từ volume `uploads`. Bộ giám sát Prometheus, Grafana, Loki, Alloy chỉ chạy khi `.env` trên máy có `GRAFANA_PASSWORD`.
 
@@ -2184,7 +2246,7 @@ Router không import `main`: nó nhận một `Services` (hàm ghi kiểm toán,
 
 **PKCE đúng chuẩn.** `_challenge` là BASE64URL(SHA-256(verifier)) không đệm; test đối chiếu với ví dụ ở Phụ lục B của RFC 7636 thay vì tin chính hàm. Verifier sinh bằng `secrets.token_urlsafe(48)`: 64 ký tự trong bảng chữ không dành riêng, nằm trong khoảng 43–128 của RFC. Test: `test_the_pkce_challenge_is_s256_as_rfc_7636_shows`, `test_the_google_button_leaves_with_a_pkce_challenge`.
 
-File: `docs/sdd/diagrams/07_sequence_google_pkce.mmd`
+File: `docs/sdd/sources/07_sequence_google_pkce.mmd`
 
 ```mermaid
 %% SDD - So do 07: dang nhap Google, luong ma uy quyen co PKCE (D029, D036)
@@ -2229,7 +2291,7 @@ sequenceDiagram
 
 ![Hình 7. Đăng nhập Google, luồng mã uỷ quyền có PKCE](images/07_sequence_google_pkce.png)
 
-*Hình 7. Đăng nhập Google, luồng mã uỷ quyền có PKCE và cookie có chữ ký. File nguồn: `diagrams/07_sequence_google_pkce.mmd`*
+*Hình 7. Đăng nhập Google, luồng mã uỷ quyền có PKCE và cookie có chữ ký. File nguồn: `sources/07_sequence_google_pkce.mmd`*
 
 **Cách đọc.** Bước 3–6 là việc của `/auth/google/start`: ba giá trị ngẫu nhiên, khoá của bản triển khai, cookie có chữ ký và chuyển hướng 303. Bước 7 cho thấy thứ duy nhất của PKCE rời máy là **thử thách** S256; verifier ở lại trong cookie HttpOnly và chỉ đi tới Google ở bước 13, qua kết nối từ máy chủ tới điểm cuối token. Khối `alt` ngoài là bất biến 8: luồng không do máy chủ viết dừng ở bước 12, trước khi Google được hỏi. Khối `alt` trong là bất biến 1 và 6 của mục 4.12: Google không tạo tài khoản, tài khoản đã tắt không vào được.
 
@@ -2380,7 +2442,7 @@ sequenceDiagram
 
 **Bất biến 9 — không giữ gì của người trả.** Stripe giữ email và tên người trả trong `customer_details` của phiên; `StripeGateway` không đọc trường đó, `PaymentResult.details` chỉ có mã phiên. MoMo chỉ để lại `payType` và `responseTime` (BR-32). Test: `test_stripe_return_is_read_back_from_stripe`.
 
-File: `docs/sdd/diagrams/08_sequence_payos.mmd` (D097 thay sơ đồ Stripe cũ)
+File: `docs/sdd/sources/08_sequence_payos.mmd` (D097 thay sơ đồ Stripe cũ)
 
 ```mermaid
 %% SDD - So do 08: mua goi luot qua payOS, chuyen khoan VietQR (D095, D096, D097)
@@ -2434,25 +2496,25 @@ sequenceDiagram
 
 ![Hình 8. Mua gói lượt qua payOS](images/08_sequence_payos.png)
 
-*Hình 8. Mua gói lượt qua payOS (chuyển khoản VietQR), kèm email biên nhận. File nguồn: `diagrams/08_sequence_payos.mmd`*
+*Hình 8. Mua gói lượt qua payOS (chuyển khoản VietQR), kèm email biên nhận. File nguồn: `sources/08_sequence_payos.mmd`*
 
 **Cách đọc.** Hệ thống gọi payOS **trước** khi chuyển trình duyệt và giữ `paymentLinkId` vào đơn. Khối `par` là hai đường báo kết quả chạy độc lập: trình duyệt quay về (hệ thống hỏi lại payOS, không tin trạng thái trong địa chỉ; link lạ thì không hỏi) và webhook có chữ ký. `settle` chỉ đổi đơn một lần; sau đó sự kiện `billing.order_settled` đi qua bus tới dịch vụ định danh để gửi email (D096).
 
 ![Hình 9. Lớp của phân hệ thanh toán](images/09_class_thanh_toan.png)
 
-*Hình 9. Lớp của phân hệ thanh toán sau D097 và D099, và các mẫu thiết kế: Adapter và Strategy (`PaymentGateway`), Template Method (`SignedRedirect`), Factory (`build_gateways`), Repository, Value Object, Observer (`billing.order_settled`), State (`OrderState`). File nguồn: `diagrams/09_class_thanh_toan.mmd`*
+*Hình 9. Lớp của phân hệ thanh toán sau D097 và D099, và các mẫu thiết kế: Adapter và Strategy (`PaymentGateway`), Template Method (`SignedRedirect`), Factory (`build_gateways`), Repository, Value Object, Observer (`billing.order_settled`), State (`OrderState`). File nguồn: `sources/09_class_thanh_toan.mmd`*
 
 **Cách đọc hình 9.** Đọc từ giữa ra. `BillingService` là nơi duy nhất đổi trạng thái đơn; nó không biết cổng nào đang chạy, chỉ giữ một danh sách `PaymentGateway` (Strategy) do `build_gateways` dựng từ cấu hình (Factory). Mỗi cổng là một bộ chuyển đổi (Adapter) đưa API riêng của nhà cung cấp về cùng năm thao tác; cổng thử và payOS khác nhau hoàn toàn bên trong (chữ ký trong địa chỉ so với gọi API đọc lại) nhưng dịch vụ gọi y như nhau. `PayosGateway` nhận `Transport` từ ngoài (tiêm phụ thuộc), nên test thay payOS bằng bản giả mà không đổi một dòng mã. Mọi kết quả đi về dịch vụ dưới dạng `PaymentResult` (Value Object, bất biến); trước khi chốt, dịch vụ hỏi `OrderState` của đơn (State, hình 10). Chốt xong, dịch vụ phát `billing.order_settled` lên bus và không biết ai nghe (Observer): dịch vụ định danh nghe để gửi email. D099 thêm hai đường: `reconcile()` mỗi hai phút hỏi lại payOS bằng `look_up` về các đơn còn mở trong một giờ (webhook lạc và người mua đóng tab vẫn được cộng lượt), và `pending_count` chặn quá năm đơn chờ trong mười phút cho một tài khoản.
 
 ![Hình 10. Vòng đời đơn gói lượt](images/10_state_don_hang.png)
 
-*Hình 10. Vòng đời đơn gói lượt theo mẫu State (D098): mỗi trạng thái là một lớp trong `billing/order_state.py`; đơn hết hạn vẫn nhận tiền đến muộn, ba trạng thái cuối không chuyển được nữa; chỉ đơn `Đã thanh toán` được lưu lại (D131). Test giữ sơ đồ khớp với `transitions()`. File nguồn: `diagrams/10_state_don_hang.mmd`*
+*Hình 10. Vòng đời đơn nạp lượt. Đơn hết hạn chờ vẫn có thể nhận thanh toán muộn (D098, D131).*
 
 **Cách đọc hình 10.** Hai trạng thái mở (`Chờ thanh toán`, `Hết hạn chờ`) và ba trạng thái cuối. Mũi tên nào có trên hình thì có một phương thức trả về đích đó trong lớp trạng thái nguồn; không có mũi tên nghĩa là phương thức ném `TransitionRefused`. Đơn hết hạn vẫn đi được sang `Đã thanh toán`: tiền đã chuyển thì phải ghi nhận, dù trễ. Cùng một bảng chuyển trạng thái được dùng hai lần: dịch vụ hỏi trạng thái trước khi chốt, và kho dữ liệu đặt điều kiện `status ∈ sources(đích)` vào **một** lệnh cập nhật nguyên tử, nên trình duyệt quay về, webhook và vòng đối soát (D099) có chạy cùng lúc thì đơn vẫn chỉ đổi một lần.
 
 **Chỉ đơn đã thanh toán được lưu (D131).** Đơn tới `Không thành công` hoặc `Đã huỷ` bị xoá ngay sau khi nhật ký kiểm toán ghi xong. Đơn `Hết hạn chờ` còn được giữ một giờ kể từ lúc đặt (`RECONCILE_WINDOW`): trong lúc đó link của cổng có thể còn mở và vòng đối soát còn hỏi; hết giờ thì `BillingService.sweep()` xoá. Người mua đặt đơn mới thì đơn đang chờ của họ chuyển sang `Hết hạn chờ` (`retire_waiting`), nên không có lúc nào đơn chờ chặn đơn mới.
 
-**Sơ đồ không thể lệch khỏi mã.** `tests/test_d098_order_state.py` đọc tệp `10_state_don_hang.mmd`, lấy mọi mũi tên `A --> B`, rồi so với `transitions()` tính từ các lớp trạng thái. Thêm một trạng thái hay một bước chuyển vào mã mà không vẽ (hoặc vẽ mà không làm) thì test đỏ và CI chặn merge. Đây là cách nhóm giữ cam kết "sơ đồ là nguồn chuẩn" mà không phải đối chiếu bằng mắt.
+**Kiểm tra trạng thái.** `tests/test_d098_order_state.py` đối chiếu các bước chuyển trong [nguồn Mermaid](sources/10_state_don_hang.mmd) với `transitions()` trong mã. Khi thay đổi nghiệp vụ, cần cập nhật cả trang 10 của [bản Draw.io](sources/SDD.drawio) và xuất lại ảnh.
 
 ### 4.17. Bằng chứng học tập — hiện thực FR-75…FR-80 (D039–D042)
 
@@ -3216,24 +3278,24 @@ Thành phần của thiết kế cũ đã gỡ khỏi mã nên không còn dòng
 
 | File | Loại sơ đồ | Cú pháp |
 | --- | --- | --- |
-| `docs/sdd/diagrams/01a_usecase_sinhvien.mmd` | Use case a | Mermaid `flowchart LR` |
-| `docs/sdd/diagrams/01b_usecase_giangvien.mmd` | Use case b | Mermaid `flowchart LR` |
-| `docs/sdd/diagrams/01c_usecase_quantri.mmd` | Use case c | Mermaid `flowchart LR` |
-| `docs/sdd/diagrams/class/detailed/02_class.drawio` | Sơ đồ lớp | draw.io |
+| `docs/sdd/sources/01a_usecase_sinhvien.mmd` | Use case a | Mermaid `flowchart LR` |
+| `docs/sdd/sources/01b_usecase_giangvien.mmd` | Use case b | Mermaid `flowchart LR` |
+| `docs/sdd/sources/01c_usecase_quantri.mmd` | Use case c | Mermaid `flowchart LR` |
+| `docs/sdd/sources/class/detailed/02_class.drawio` | Sơ đồ lớp | draw.io |
 | `docs/sdd/diagrams/class/02_class_core.drawio` | Sơ đồ lớp nghiệp vụ, bản gọn | draw.io |
-| `docs/sdd/diagrams/class/detailed/02_class_detailed.drawio` | Sơ đồ lớp chi tiết (bố cục A4) | draw.io |
-| `docs/sdd/diagrams/02b_kien_truc.puml` | Kiến trúc tổng thể | PlantUML |
-| `docs/sdd/diagrams/02c_cong_va_bo_chuyen_doi.puml` | Cổng và bộ chuyển đổi | PlantUML |
-| `docs/sdd/diagrams/03_sequence.mmd` | Sequence | Mermaid `sequenceDiagram` |
-| `docs/sdd/diagrams/04_activity.mmd` | Activity | Mermaid `flowchart TD` |
-| `docs/sdd/diagrams/05_erd.mmd` | ERD chấm điểm và vận hành | Mermaid `erDiagram` |
-| `docs/sdd/diagrams/05c_erd_identity.mmd` | ERD định danh, đồng thuận và trạng thái theo tài khoản | Mermaid `erDiagram` (`direction LR`) |
-| `docs/sdd/diagrams/05b_erd_target.mmd` | ERD dự kiến | Mermaid `erDiagram` |
-| `docs/sdd/diagrams/06_deployment.mmd` | Component/Deployment | Mermaid `flowchart TB` |
-| `docs/sdd/diagrams/07_sequence_google_pkce.mmd` | Sequence: đăng nhập Google có PKCE (D029, D036) | Mermaid `sequenceDiagram` |
-| `docs/sdd/diagrams/08_sequence_payos.mmd` | Sequence: mua gói lượt qua payOS và email biên nhận (D095–D097) | Mermaid `sequenceDiagram` |
-| `docs/sdd/diagrams/09_class_thanh_toan.mmd` | Lớp: phân hệ thanh toán và các mẫu thiết kế (D097, D099) | Mermaid `classDiagram` |
-| `docs/sdd/diagrams/10_state_don_hang.mmd` | Trạng thái: vòng đời đơn gói lượt, mẫu State (D098) | Mermaid `stateDiagram-v2` |
+| `docs/sdd/sources/class/detailed/02_class_detailed.drawio` | Sơ đồ lớp chi tiết (bố cục A4) | draw.io |
+| `docs/sdd/sources/02b_kien_truc.puml` | Kiến trúc tổng thể | PlantUML |
+| `docs/sdd/sources/02c_cong_va_bo_chuyen_doi.puml` | Cổng và bộ chuyển đổi | PlantUML |
+| `docs/sdd/sources/03_sequence.mmd` | Sequence | Mermaid `sequenceDiagram` |
+| `docs/sdd/sources/04_activity.mmd` | Activity | Mermaid `flowchart TD` |
+| `docs/sdd/sources/05_erd.mmd` | ERD chấm điểm và vận hành | Mermaid `erDiagram` |
+| `docs/sdd/sources/05c_erd_identity.mmd` | ERD định danh, đồng thuận và trạng thái theo tài khoản | Mermaid `erDiagram` (`direction LR`) |
+| `docs/sdd/sources/05b_erd_target.mmd` | ERD dự kiến | Mermaid `erDiagram` |
+| `docs/sdd/sources/06_deployment.mmd` | Component/Deployment | Mermaid `flowchart TB` |
+| `docs/sdd/sources/07_sequence_google_pkce.mmd` | Sequence: đăng nhập Google có PKCE (D029, D036) | Mermaid `sequenceDiagram` |
+| `docs/sdd/sources/08_sequence_payos.mmd` | Sequence: mua gói lượt qua payOS và email biên nhận (D095–D097) | Mermaid `sequenceDiagram` |
+| `docs/sdd/sources/09_class_thanh_toan.mmd` | Lớp: phân hệ thanh toán và các mẫu thiết kế (D097, D099) | Mermaid `classDiagram` |
+| `docs/sdd/sources/10_state_don_hang.mmd` | Trạng thái: vòng đời đơn gói lượt, mẫu State (D098) | Mermaid `stateDiagram-v2` |
 
 Thư mục hiện có mười một tệp `.mmd` (D078 bỏ sơ đồ 5d), và ngày 07/10/2026 cả mười một đều kết xuất được bằng mermaid-cli 11.17.0 (mermaid 11.17.2); hai tệp 07 và 08 được thêm ở bản 1.6. Ba tệp 05, 05c và 05d được kết xuất lại vào `docs/sdd/images/` hôm đó, với cấu hình chung của thư mục, chạy từ gốc kho mã:
 

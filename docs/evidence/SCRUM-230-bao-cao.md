@@ -64,7 +64,7 @@ Sổ defect ghi mã, mức, mô tả, cách sửa, minh chứng và trạng thá
 - [E.1 CI toàn bộ](https://github.com/ThanhSangLouis/ai-assessor-cefr/actions/runs/50433418171).
 - [B.3 Lint và jscpd CI #806](tc2-4-code-quality/reports/quality-ci-806.svg).
 - [E.2 Trích kết quả test và coverage](tc2-5-testing/test-ci-806.svg).
-- [F.1 Nhật ký AI hợp nhất W01–W14](tc2-3-ai-usage/AI-Prompt-Log-Tong-hop-W01-W14.xlsx).
+- [F.1 Nhật ký AI hợp nhất W01–W15](tc2-3-ai-usage/Nhom3-DT-TLCN-23110328-23110301-23110272_NhatKySuDungAI.xlsx).
 - [Danh sách testcase](../test/testcases/README.md) và [SRS](../srs/SRS.md).
 
 - [Ảnh giao diện CI cuối](tc2-5-testing/ci-2026-12-19-summary.svg).

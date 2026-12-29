@@ -29,17 +29,17 @@ SRC = pathlib.Path("src/aicefr")
 # Hai dinh dang, mot ly do. So do lop nam o `.drawio` vi day la hinh ma nguoi
 # ta phai keo tha sap xep lai bang tay -- PlantUML tu dat vi tri, khong sua duoc.
 # So do kien truc van la `.puml` vi no nho va bo cuc tu dong dung roi.
-# The class diagrams live together in `class/` (shown) and `class/detailed/`.
+# The compact report page and the detailed technical diagrams live separately.
 # Nguyên's A4 page there is the layout the two figures are derived from
 # (`tools/derive_class_diagram.py`), not a figure of its own: it is left out.
 LAYOUT_SOURCE = "02_class_a4_ngang.drawio"
 DIAGRAMS = sorted(
     [
-        *pathlib.Path("docs/sdd/diagrams").glob("02*.puml"),
-        *pathlib.Path("docs/sdd/diagrams").glob("02*.drawio"),
+        *pathlib.Path("docs/sdd/sources").glob("02*.puml"),
+        *pathlib.Path("docs/sdd/diagrams/class").glob("02*.drawio"),
         *(
             p
-            for p in pathlib.Path("docs/sdd/diagrams/class").rglob("02*.drawio")
+            for p in pathlib.Path("docs/sdd/sources/class").rglob("02*.drawio")
             if p.name != LAYOUT_SOURCE
         ),
     ]
@@ -638,13 +638,13 @@ def test_inline_mermaid_matches_its_source_file() -> None:
     renders the image sees the file. A test is cheaper than remembering.
     """
     sdd = pathlib.Path("docs/sdd/SDD.md").read_text(encoding="utf-8")
-    pattern = re.compile(r"File: `docs/sdd/diagrams/(\w+\.mmd)`\n\n```mermaid\n(.*?)```", re.S)
+    pattern = re.compile(r"File: `docs/sdd/sources/(\w+\.mmd)`\n\n```mermaid\n(.*?)```", re.S)
     found = pattern.findall(sdd)
     assert found, "không tìm thấy khối mermaid nào trong SDD, biểu thức tìm kiếm đã lỗi thời"
 
     drifted = []
     for name, embedded in found:
-        source = (pathlib.Path("docs/sdd/diagrams") / name).read_text(encoding="utf-8")
+        source = (pathlib.Path("docs/sdd/sources") / name).read_text(encoding="utf-8")
         if not source.endswith("\n"):
             source += "\n"
         if source != embedded:
@@ -654,7 +654,7 @@ def test_inline_mermaid_matches_its_source_file() -> None:
 
 def test_every_mermaid_source_is_rendered_and_shown() -> None:
     """Same rule the PlantUML diagrams live under, applied to the Mermaid ones."""
-    for source in pathlib.Path("docs/sdd/diagrams").glob("*.mmd"):
+    for source in pathlib.Path("docs/sdd/sources").glob("*.mmd"):
         image = IMAGES / f"{source.stem}.png"
         assert image.is_file(), f"chưa render {image}"
         assert image.name in embedded_images(), f"{image.name} không được tài liệu nào nhúng"
@@ -781,7 +781,7 @@ def test_no_two_edges_are_drawn_on_top_of_each_other(diagram: pathlib.Path) -> N
 # ------------------------------------------------------------------ use case
 
 
-USECASE_DIAGRAMS = sorted(pathlib.Path("docs/sdd/diagrams").glob("01?_usecase_*.mmd"))
+USECASE_DIAGRAMS = sorted(pathlib.Path("docs/sdd/sources").glob("01?_usecase_*.mmd"))
 
 
 def usecases_in_srs() -> dict[str, str]:

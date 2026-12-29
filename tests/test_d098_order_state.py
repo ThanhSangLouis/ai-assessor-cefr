@@ -27,7 +27,7 @@ from aicefr.billing.order_state import (
 )
 from aicefr.billing.payments import OrderStatus as S
 
-DIAGRAM = Path(__file__).resolve().parents[1] / "docs/sdd/diagrams/10_state_don_hang.mmd"
+DIAGRAM = Path(__file__).resolve().parents[1] / "docs/sdd/sources/10_state_don_hang.mmd"
 ALLOWED = {
     (S.PENDING, S.PAID),
     (S.PENDING, S.FAILED),

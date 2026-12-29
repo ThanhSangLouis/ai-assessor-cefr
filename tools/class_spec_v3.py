@@ -1,13 +1,13 @@
 """Dac ta so do lop THIET KE DICH v3 cho `tools/gen_class_diagram.py --spec v3`.
 
-So do `docs/sdd/diagrams/class/detailed/02_class.drawio` la so do HIEN TRANG: bo test
+So do `docs/sdd/sources/class/detailed/02_class.drawio` la so do HIEN TRANG: bo test
 `tests/test_diagrams.py` bat no mo ta dung ma dang chay. Tep nay la nguoc lai --
 THIET KE DICH ma ma nguon phai di theo. Thiet ke la nguon chuan; ma map theo
 sau. Khi ma da chuyen xong sang v3 thi v3 thay cho so do hien trang.
 
 Chin quyet dinh D1-D9 da duoc chu du an duyet ngay 02/10/2026; ly do tung
 quyet dinh va danh sach viec ma phai doi nam o
-`docs/sdd/diagrams/target/README.md`.
+`docs/sdd/sources/target/README.md`.
 
 Quy uoc ky hieu (UML 2.5, muc "property"):
   * thuoc tinh `- ten: Kieu`; tap hop `List<X>`; anh xa `Map<K, V>`;
@@ -929,5 +929,5 @@ COLUMN_IDS = [
 ]
 
 PAGE_NAME = "So do lop v3"
-OUT = "docs/sdd/diagrams/target/02_class_v3.drawio"
+OUT = "docs/sdd/sources/target/02_class_v3.drawio"
 LABEL_NUDGE: dict = {}
