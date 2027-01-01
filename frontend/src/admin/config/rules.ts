@@ -89,6 +89,28 @@ export interface PriceDraft {
   plans: { tier: string; name: string; runs: string; price: string; days: string }[];
 }
 
+/** The prices in force that say whether a field decides anything. */
+type Saved = { first_minute_runs: number; extra_minute_runs: number; lesson_minute_runs: number };
+
+/** The prices that decide nothing now, which the form leaves out. One already in force is shown, since it charges. */
+export function idlePrices(saved: Saved): Set<string> {
+  // The NetID channel is not connected and no screen shows IDPoint; the saved rate is kept.
+  const idle = new Set<string>(["idpoint_per_run"]);
+  if (!saved.extra_minute_runs) idle.add("extra_minute_runs");
+  // D107: the run a recording was scored for already pays for its rewrite.
+  if (saved.first_minute_runs > 0) idle.add("upgrade_runs");
+  // D106: the learning path is free, so neither its price nor a free count is asked for.
+  if (!saved.lesson_minute_runs) idle.add("lesson_minute_runs").add("lesson_free_per_day");
+  return idle;
+}
+
+/** What is checked and saved: an idle free count stays as saved, inside the day's ceiling, so a field nobody sees never blocks the form. */
+export function effectiveNumbers<K extends string>(numbers: Record<K, string>, saved: Saved & { lesson_free_per_day: number }): Record<K, string> {
+  if (!idlePrices(saved).has("lesson_free_per_day")) return numbers;
+  const cap = Math.max(0, Math.floor(Number((numbers as Record<string, string>).lesson_daily_cap) || 0));
+  return { ...numbers, lesson_free_per_day: String(Math.min(saved.lesson_free_per_day, cap)) };
+}
+
 /** A pack row nobody typed in: left out of what is saved, never an error. */
 export const blankPack = (p: { runs: string; price: string }) => !p.runs.trim() && !p.price.trim();
 
