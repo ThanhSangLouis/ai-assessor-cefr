@@ -115,9 +115,10 @@ function Approx({ usd }: { usd: string }) {
 /**
  * D073: the administrator's switch; the tier never switches by itself. SCRUM-172:
  * on the free tier the second field is the overflow budget, what the paid key may
- * spend a day once the free quota is gone (0 = off: learners wait for the reset).
+ * spend a day once the free quota is gone. It shows only while one is in force, so it
+ * can be lowered or turned off (0: learners wait for the reset).
  */
-function TierBox({ d }: { d: Coach }) {
+export function TierBox({ d }: { d: Coach }) {
   const ask = useConfirm();
   const saveTier = useSaveTier();
   const [tier, setTier] = useState(d.tier);
@@ -159,7 +160,6 @@ function TierBox({ d }: { d: Coach }) {
   return (
     <div className="adm-block adm-tier">
       <h3>Gói đang dùng</h3>
-      {/* Both fields always hold a label and a 40px control, so switching the tier moves nothing. */}
       <div className="adm-tier-row">
         <div className="adm-tier-col">
           <span className="adm-label" id="coach-tier-label">
@@ -174,36 +174,38 @@ function TierBox({ d }: { d: Coach }) {
             </button>
           </div>
         </div>
-        <div className="adm-tier-col adm-tier-limit">
-          {tier === "paid" ? (
-            <>
-              <label className="adm-label" htmlFor="coach-budget">
-                Ngân sách mỗi ngày (USD)
-              </label>
-              <input id="coach-budget" type="number" min={0.5} max={500} step={0.5} inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} />
-              <Approx usd={budget} />
-            </>
-          ) : (
-            <>
-              <label className="adm-label" htmlFor="coach-overflow">
-                Tràn sang trả phí (USD/ngày)
-              </label>
-              <input
-                id="coach-overflow"
-                type="number"
-                min={0}
-                max={500}
-                step={0.5}
-                inputMode="decimal"
-                value={overflow}
-                disabled={!d.paid_ready}
-                title={needsKey}
-                onChange={(e) => setOverflow(e.target.value)}
-              />
-              <Approx usd={overflow} />
-            </>
-          )}
-        </div>
+        {(tier === "paid" || d.overflow_budget_usd > 0) && (
+          <div className="adm-tier-col adm-tier-limit">
+            {tier === "paid" ? (
+              <>
+                <label className="adm-label" htmlFor="coach-budget">
+                  Ngân sách mỗi ngày (USD)
+                </label>
+                <input id="coach-budget" type="number" min={0.5} max={500} step={0.5} inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} />
+                <Approx usd={budget} />
+              </>
+            ) : (
+              <>
+                <label className="adm-label" htmlFor="coach-overflow">
+                  Tràn sang trả phí (USD/ngày)
+                </label>
+                <input
+                  id="coach-overflow"
+                  type="number"
+                  min={0}
+                  max={500}
+                  step={0.5}
+                  inputMode="decimal"
+                  value={overflow}
+                  disabled={!d.paid_ready}
+                  title={needsKey}
+                  onChange={(e) => setOverflow(e.target.value)}
+                />
+                <Approx usd={overflow} />
+              </>
+            )}
+          </div>
+        )}
         <button type="button" className="adm-tier-save" onClick={handleSave} disabled={saveTier.isPending || !changed}>
           <Icon name="check" /> Lưu
         </button>

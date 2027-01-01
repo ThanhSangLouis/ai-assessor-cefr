@@ -1,10 +1,10 @@
 """Derive the class diagrams from Nguyên's A4 page, changing content only.
 
-    D=docs/sdd/diagrams/class
+    D=docs/sdd/sources/class
     .venv/bin/python tools/derive_class_diagram.py \
         $D/detailed/02_class_a4_ngang.drawio $D/detailed/02_class_detailed.drawio
     .venv/bin/python tools/derive_class_diagram.py --level core \
-        $D/detailed/02_class_a4_ngang.drawio $D/02_class_core.drawio
+        $D/detailed/02_class_a4_ngang.drawio docs/sdd/diagrams/class/02_class_core.drawio
 
 The A4 page (`class/detailed/02_class_a4_ngang.drawio`) is the official layout and is
 never edited here. Both pages keep its boxes, frames and edge waypoints, so
