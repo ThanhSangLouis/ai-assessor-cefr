@@ -8,7 +8,7 @@ import { Icon } from "../../ui/Icon";
 import { Badge, ErrorBox, Facts, Loading, Panel } from "../../ui/Panel";
 import { SubmitButton } from "../../ui/SubmitButton";
 import { keys } from "../queries";
-import { blankPack, checkPrices, DAYS, MAX_PACKS, NAME_LENGTH, PRICE_RANGES, PRICE_VND, RUNS } from "./rules";
+import { blankPack, checkPrices, DAYS, effectiveNumbers, idlePrices, MAX_PACKS, NAME_LENGTH, PRICE_RANGES, PRICE_VND, RUNS } from "./rules";
 import { useSavePrices } from "./useConfigMutations";
 
 type NumberKey = Exclude<keyof BodyOf<"/api/v1/admin/prices", "put">, "packs" | "plans">;
@@ -21,7 +21,7 @@ const GROUPS: [title: string, icon: string, fields: [NumberKey, string, string, 
     [
       ["first_minute_runs", "Một bài nói", "lượt", 1],
       ["extra_minute_runs", "Mỗi phút thêm", "lượt", 1],
-      ["upgrade_runs", "AI viết lại / soạn bài", "lượt", 1],
+      ["upgrade_runs", "AI viết lại", "lượt", 1],
       ["passage_runs", "Đoạn đọc AI viết", "lượt", 1],
     ],
   ],
@@ -107,7 +107,9 @@ function PriceForm({ data }: { data: PriceData }) {
     setDraft((x) => ({ ...x, plans: x.plans.map((p, j) => (j === i ? { ...p, ...patch } : p)) }));
 
   // Every field is checked as it is typed (rules.ts); the server checks the same again.
-  const errors = checkPrices(draft);
+  const idle = idlePrices(data);
+  const inForce = effectiveNumbers(draft.numbers, data);
+  const errors = checkPrices({ ...draft, numbers: inForce });
   const wrong = Object.keys(errors).length;
   /** What a field's input carries when it is wrong, and the id its sentence has. */
   const bad = (field: string) => (errors[field] ? { "aria-invalid": true, "aria-describedby": `err-${field}` } : {});
@@ -129,7 +131,7 @@ function PriceForm({ data }: { data: PriceData }) {
     }
     const plans = draft.plans.map((p) => ({ tier: p.tier, name: p.name.trim(), runs: Number(p.runs), price_vnd: Number(p.price), days: Number(p.days) }));
     const packs = draft.packs.filter((p) => !blankPack(p)).map((p) => ({ runs: Number(p.runs), price_vnd: Number(p.price) }));
-    const numbers = Object.fromEntries(KEYS.map((k) => [k, Number(draft.numbers[k])])) as Record<NumberKey, number>;
+    const numbers = Object.fromEntries(KEYS.map((k) => [k, Number(inForce[k])])) as Record<NumberKey, number>;
     try {
       // The new version remounts this form (key in Prices) from what is now in force.
       await savePrices.mutateAsync({ ...numbers, packs, plans });
@@ -149,7 +151,7 @@ function PriceForm({ data }: { data: PriceData }) {
               <Icon name={icon} /> {title}
             </legend>
             <div className="adm-price-fields">
-              {fields.map(([k, label, unit, step]) => (
+              {fields.filter(([k]) => !idle.has(k)).map(([k, label, unit, step]) => (
                 <div className="adm-price-field" key={k}>
                   <label htmlFor={`price-${k}`}>{label}</label>
                   <span className="unit-input">

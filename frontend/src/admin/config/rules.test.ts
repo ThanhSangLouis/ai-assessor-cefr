@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkPrices, checkThresholds, typed, type PriceDraft, type Range } from "./rules";
+import { checkPrices, checkThresholds, effectiveNumbers, idlePrices, typed, type PriceDraft, type Range } from "./rules";
 
 const FIELDS: Record<string, Range> = {
   min_duration_s: { min: 1, max: 600 },
@@ -115,6 +115,24 @@ describe("checkPrices", () => {
     const d = draft();
     d.numbers.lesson_free_per_day = "31";
     expect(checkPrices(d)).toEqual({ lesson_free_per_day: "Không được nhiều hơn số tối đa mỗi ngày." });
+  });
+
+  it("leaves out the prices that decide nothing, and shows them once they do", () => {
+    const all = ["idpoint_per_run", "extra_minute_runs", "upgrade_runs", "lesson_minute_runs", "lesson_free_per_day"];
+    expect([...idlePrices({ first_minute_runs: 1, extra_minute_runs: 0, lesson_minute_runs: 0 })]).toEqual(all);
+    expect([...idlePrices({ first_minute_runs: 0, extra_minute_runs: 1, lesson_minute_runs: 1 })]).toEqual(["idpoint_per_run"]);
+  });
+
+  it("never blocks the form on the free count nobody sees", () => {
+    const saved = { first_minute_runs: 1, extra_minute_runs: 0, lesson_minute_runs: 0, lesson_free_per_day: 5 };
+    const d = draft();
+    d.numbers.lesson_daily_cap = "3";
+    const numbers = effectiveNumbers(d.numbers, saved);
+    expect(numbers.lesson_free_per_day).toBe("3");
+    expect(checkPrices({ ...d, numbers })).toEqual({});
+    d.numbers.lesson_daily_cap = "";
+    expect(Object.keys(checkPrices({ ...d, numbers: effectiveNumbers(d.numbers, saved) }))).toEqual(["lesson_daily_cap"]);
+    expect(effectiveNumbers(d.numbers, { ...saved, lesson_minute_runs: 1 })).toBe(d.numbers);
   });
 
   it("checks every field of a monthly plan", () => {
